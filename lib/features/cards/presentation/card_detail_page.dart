@@ -1,0 +1,412 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/di.dart';
+import '../../../app/theme/finance_colors.dart';
+import '../../../core/date_labels.dart';
+import '../../../core/local_date.dart';
+import '../../../core/money/money.dart';
+import '../../../core/money/money_formatter.dart';
+import '../../../domain/cards/card.dart';
+import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/money_text.dart';
+import '../../transactions/presentation/transaction_editor.dart';
+import '../../transactions/presentation/transaction_tile.dart';
+import 'card_editor.dart';
+import 'card_payment_sheet.dart';
+
+/// Detalle de una tarjeta: deuda, cupo, próximo pago, compras a cuotas y
+/// movimientos.
+class CardDetailPage extends ConsumerWidget {
+  const CardDetailPage({required this.cardId, super.key});
+
+  final String cardId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cards = ref.watch(cardsProvider);
+    final card = cards.value?.where((c) => c.account.id == cardId).firstOrNull;
+    if (card == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: cards.isLoading
+              ? const CircularProgressIndicator()
+              : const Text('La tarjeta no existe.'),
+        ),
+      );
+    }
+
+    final today = ref.today;
+    final plans = ref.watch(installmentPlansProvider(cardId)).value ?? const [];
+    final active = plans.where((p) => !p.isCompleted).toList();
+    final completed = plans.where((p) => p.isCompleted).toList();
+    final movements = (ref.watch(transactionsProvider).value ?? const [])
+        .where((t) => t.lines.any((l) => l.accountId == cardId))
+        .take(20)
+        .toList();
+    final archived = card.account.isArchived;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(card.account.name),
+        actions: [
+          IconButton(
+            tooltip: 'Editar tarjeta',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () => unawaited(showCardEditor(context, existing: card)),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          _Summary(card: card, today: today),
+          const SizedBox(height: 12),
+          if (!archived)
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () =>
+                        unawaited(showCardPaymentSheet(context, card)),
+                    icon: const Icon(Icons.payments_outlined),
+                    label: const Text('Pagar'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => unawaited(
+                      showTransactionEditor(context, initialAccountId: cardId),
+                    ),
+                    icon: const Icon(Icons.shopping_bag_outlined),
+                    label: const Text('Compra'),
+                  ),
+                ),
+              ],
+            )
+          else
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.archive_outlined),
+                title: Text('Tarjeta archivada'),
+                subtitle: Text(
+                  'Reactívala desde "Editar" para volver a usarla.',
+                ),
+              ),
+            ),
+          const SizedBox(height: 24),
+          const _Header('Compras a cuotas'),
+          if (active.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              child: Text(
+                'No hay cuotas pendientes. Al registrar una compra con esta '
+                'tarjeta puedes diferirla a cuotas.',
+              ),
+            )
+          else
+            Card(
+              child: Column(
+                children: [
+                  for (final p in active) _PlanTile(plan: p, today: today),
+                ],
+              ),
+            ),
+          if (completed.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Card(
+              child: ExpansionTile(
+                title: Text('Compras ya pagadas (${completed.length})'),
+                shape: const Border(),
+                children: [
+                  for (final p in completed) _PlanTile(plan: p, today: today),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+          const _Header('Movimientos de la tarjeta'),
+          if (movements.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              child: Text('Aún no hay movimientos en esta tarjeta.'),
+            )
+          else
+            Card(
+              child: Column(
+                children: [
+                  for (final tx in movements)
+                    TransactionTile(
+                      tx: tx,
+                      onTap: () => unawaited(
+                        showTransactionEditor(context, existing: tx),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({required this.card, required this.today});
+
+  final CardSummary card;
+  final LocalDate today;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = FinanceColors.of(context);
+    final limit = card.details.creditLimit;
+    final used = limit.isZero
+        ? 0.0
+        : (card.debt.minor / limit.minor).clamp(0.0, 1.0);
+    final fee = card.details.fee;
+    final suggested = card.suggestedPayment(today);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Deuda', style: theme.textTheme.labelLarge),
+            MoneyText(
+              card.debt,
+              tone: card.debt.isZero ? MoneyTone.neutral : MoneyTone.debt,
+              style: theme.textTheme.displaySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (card.creditBalance.isPositive)
+              Text(
+                'Saldo a favor: ${MoneyFormatter.format(card.creditBalance)}',
+                style: theme.textTheme.bodyMedium,
+              ),
+            const SizedBox(height: 16),
+            Semantics(
+              label: 'Cupo usado ${(used * 100).round()} por ciento',
+              child: LinearProgressIndicator(
+                value: used,
+                minHeight: 8,
+                borderRadius: BorderRadius.circular(4),
+                color: card.isOverLimit ? theme.colorScheme.error : colors.debt,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _Figure(
+                    label: 'Cupo disponible',
+                    money: card.availableCredit,
+                  ),
+                ),
+                Expanded(
+                  child: _Figure(label: 'Cupo total', money: limit),
+                ),
+              ],
+            ),
+            if (card.isOverLimit) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Superaste el cupo de la tarjeta.',
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ],
+            const Divider(height: 32),
+            Row(
+              children: [
+                Expanded(
+                  child: _Figure(
+                    label:
+                        'Pago sugerido al '
+                        '${DateLabels.short(card.nextDue(today), today: today)}',
+                    money: suggested,
+                  ),
+                ),
+                IconButton(
+                  tooltip: '¿Cómo se calcula?',
+                  icon: const Icon(Icons.info_outline),
+                  onPressed: () => unawaited(
+                    showInfoDialog(
+                      context,
+                      title: 'Pago sugerido',
+                      message:
+                          'Es toda la deuda menos las cuotas que vencen después '
+                          'del próximo pago. Incluye las compras a una cuota, '
+                          'los cargos y las cuotas de este mes.\n\n'
+                          'Es una estimación: el valor exacto (con intereses) '
+                          'lo indica el extracto de tu banco.',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Corte el día ${card.details.statementDay} · pago el día '
+              '${card.details.dueDay}',
+              style: theme.textTheme.bodySmall,
+            ),
+            if (fee != null)
+              Text(
+                'Cuota de manejo ${MoneyFormatter.format(fee.amount)} '
+                '${fee.frequency.label.toLowerCase()} · próximo cobro '
+                '${DateLabels.short(fee.nextChargeDate, today: today)}',
+                style: theme.textTheme.bodySmall,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlanTile extends ConsumerWidget {
+  const _PlanTile({required this.plan, required this.today});
+
+  final InstallmentPlanView plan;
+  final LocalDate today;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final next = plan.nextPending;
+    return ExpansionTile(
+      shape: const Border(),
+      leading: CircleAvatar(
+        backgroundColor: theme.colorScheme.secondaryContainer,
+        foregroundColor: theme.colorScheme.onSecondaryContainer,
+        child: Text(plan.categoryEmoji ?? '🛍️'),
+      ),
+      title: Text(plan.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        [
+          '${plan.paidCount}/${plan.count} cuotas',
+          if (next != null)
+            'próxima ${DateLabels.short(next.dueDate, today: today)}',
+        ].join(' · '),
+      ),
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          MoneyText(plan.pendingPrincipal, style: theme.textTheme.titleSmall),
+          Text(
+            'de ${MoneyFormatter.format(plan.total)}',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
+      childrenPadding: const EdgeInsets.only(bottom: 8),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: LinearProgressIndicator(
+            value: plan.count == 0 ? 0 : plan.paidCount / plan.count,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Text(
+            'Compra del ${DateLabels.numeric(plan.purchaseDate)}. Las cuotas '
+            'son solo capital; los intereses se registran aparte como cargo.',
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+        for (final i in plan.installments)
+          _InstallmentRow(installment: i, count: plan.count, today: today),
+      ],
+    );
+  }
+}
+
+class _InstallmentRow extends ConsumerWidget {
+  const _InstallmentRow({
+    required this.installment,
+    required this.count,
+    required this.today,
+  });
+
+  final InstallmentView installment;
+  final int count;
+  final LocalDate today;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final i = installment;
+    // Pagada por un pago registrado: se desmarca eliminando ese pago.
+    final paidByPayment = i.isPaid && i.paidManuallyOn == null;
+    final overdue = !i.isPaid && i.dueDate.isBefore(today);
+    return CheckboxListTile(
+      dense: true,
+      value: i.isPaid,
+      title: Text('Cuota ${i.number} de $count'),
+      subtitle: Text(
+        paidByPayment
+            ? 'Pagada con un pago registrado'
+            : i.isPaid
+            ? 'Marcada como pagada'
+            : overdue
+            ? 'Venció el ${DateLabels.numeric(i.dueDate)}'
+            : 'Vence ${DateLabels.short(i.dueDate, today: today)}',
+        style: overdue
+            ? TextStyle(color: Theme.of(context).colorScheme.error)
+            : null,
+      ),
+      secondary: MoneyText(i.principal),
+      onChanged: paidByPayment
+          ? null
+          : (v) => unawaited(() async {
+              try {
+                await ref
+                    .read(cardRepositoryProvider)
+                    .setInstallmentPaidManually(
+                      i.id,
+                      paidOn: (v ?? false) ? today : null,
+                    );
+              } on Object catch (e) {
+                if (context.mounted) showErrorSnack(context, e);
+              }
+            }()),
+    );
+  }
+}
+
+class _Figure extends StatelessWidget {
+  const _Figure({required this.label, required this.money});
+
+  final String label;
+  final Money money;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: Theme.of(context).textTheme.labelMedium),
+      MoneyText(money, style: Theme.of(context).textTheme.titleLarge),
+    ],
+  );
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: 8),
+    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+  );
+}

@@ -5,10 +5,12 @@ import '../core/local_date.dart';
 import '../data/backup/backup_service.dart';
 import '../data/database/app_database.dart';
 import '../data/repositories/drift_account_repository.dart';
+import '../data/repositories/drift_card_repository.dart';
 import '../data/repositories/drift_category_repository.dart';
 import '../data/repositories/drift_ledger_repository.dart';
 import '../data/repositories/drift_profile_repository.dart';
 import '../domain/accounts/account.dart';
+import '../domain/cards/card.dart';
 import '../domain/categories/category.dart';
 import '../domain/ledger/balance_calculator.dart';
 import '../domain/ledger/transaction.dart';
@@ -52,6 +54,13 @@ final ledgerRepositoryProvider = Provider<LedgerRepository>(
   (ref) => DriftLedgerRepository(ref.watch(databaseProvider)),
 );
 
+final cardRepositoryProvider = Provider<CardRepository>(
+  (ref) => DriftCardRepository(
+    ref.watch(databaseProvider),
+    ref.watch(ledgerRepositoryProvider),
+  ),
+);
+
 final backupServiceProvider = Provider<BackupService>(
   (ref) => BackupService(ref.watch(databaseProvider), ref.watch(clockProvider)),
 );
@@ -75,6 +84,16 @@ final categoriesProvider = StreamProvider<List<Category>>(
 final transactionsProvider = StreamProvider<List<TransactionView>>(
   (ref) => ref.watch(ledgerRepositoryProvider).watchTransactions(),
 );
+
+final cardsProvider = StreamProvider<List<CardSummary>>(
+  (ref) => ref.watch(cardRepositoryProvider).watchCards(),
+);
+
+/// Compras a cuotas de una tarjeta.
+final installmentPlansProvider =
+    StreamProvider.family<List<InstallmentPlanView>, String>(
+      (ref, cardId) => ref.watch(cardRepositoryProvider).watchPlans(cardId),
+    );
 
 /// Disponible / deuda / por cobrar, por moneda.
 final totalsProvider = Provider<AsyncValue<List<CurrencyTotals>>>(

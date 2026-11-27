@@ -3,12 +3,21 @@ import '../../core/money/money.dart';
 
 /// Tipo de operación. Se guarda por nombre en la base de datos.
 ///
-/// Fases siguientes añadirán: pago de tarjeta, cuota de manejo, devolución,
-/// ajuste, etc. Cada tipo tiene reglas propias en `LedgerRules`.
+/// compra ≠ cuota de manejo ≠ pago de tarjeta: cada uno es un tipo distinto
+/// con reglas propias en `LedgerRules`. Fases siguientes añadirán devolución,
+/// ajuste, etc.
 enum TransactionType {
   income('Ingreso'),
   expense('Gasto'),
-  transfer('Transferencia');
+  transfer('Transferencia'),
+
+  /// Pago de la deuda de una tarjeta desde una cuenta. NO es un gasto: el
+  /// gasto se registró al comprar.
+  cardPayment('Pago de tarjeta'),
+
+  /// Cargo de la tarjeta que no es una compra: cuota de manejo, intereses,
+  /// comisiones. Sí es un gasto y aumenta la deuda.
+  cardFee('Cargo de tarjeta');
 
   const TransactionType(this.label);
 
@@ -66,12 +75,17 @@ final class ExpenseDraft extends TransactionDraft {
     required this.accountId,
     required this.categoryId,
     super.description,
+    this.installments = 1,
   });
 
   /// Cuenta que paga: efectivo/banco (reduce disponible) o tarjeta de crédito
   /// (aumenta la deuda, no toca el disponible).
   final String accountId;
   final String categoryId;
+
+  /// Número de cuotas (solo con tarjeta). Con más de 1 se crea un plan de
+  /// cuotas; la deuda aumenta por el total desde el día de la compra.
+  final int installments;
 
   @override
   TransactionType get type => TransactionType.expense;
@@ -93,6 +107,38 @@ final class TransferDraft extends TransactionDraft {
   TransactionType get type => TransactionType.transfer;
 }
 
+final class CardPaymentDraft extends TransactionDraft {
+  const CardPaymentDraft({
+    required super.date,
+    required super.amount,
+    required this.fromAccountId,
+    required this.cardId,
+    super.description,
+  });
+
+  final String fromAccountId;
+  final String cardId;
+
+  @override
+  TransactionType get type => TransactionType.cardPayment;
+}
+
+final class CardFeeDraft extends TransactionDraft {
+  const CardFeeDraft({
+    required super.date,
+    required super.amount,
+    required this.cardId,
+    required this.categoryId,
+    super.description,
+  });
+
+  final String cardId;
+  final String categoryId;
+
+  @override
+  TransactionType get type => TransactionType.cardFee;
+}
+
 /// Operación registrada, lista para mostrarse (incluye nombres resueltos).
 final class TransactionView {
   const TransactionView({
@@ -104,6 +150,7 @@ final class TransactionView {
     this.categoryId,
     this.categoryName,
     this.categoryEmoji,
+    this.installmentCount,
   });
 
   final String id;
@@ -115,12 +162,15 @@ final class TransactionView {
   final String? categoryEmoji;
   final List<TransactionLine> lines;
 
+  /// Número de cuotas si es una compra a cuotas.
+  final int? installmentCount;
+
   /// Efecto en ingresos/gastos: suma de partidas (0 en transferencias).
   Money get effect => lines.map((l) => l.amount).reduce((a, b) => a + b);
 
   /// Importe positivo de la operación, tal como lo escribió el usuario.
   Money get amount => switch (type) {
-    TransactionType.transfer =>
+    TransactionType.transfer || TransactionType.cardPayment =>
       lines.firstWhere((l) => l.amount.isPositive).amount,
     _ => effect.abs(),
   };
@@ -145,12 +195,27 @@ final class TransactionView {
       accountId: source!.accountId,
       categoryId: categoryId!,
       description: description,
+      installments: installmentCount ?? 1,
     ),
     TransactionType.transfer => TransferDraft(
       date: date,
       amount: amount,
       fromAccountId: source!.accountId,
       toAccountId: destination!.accountId,
+      description: description,
+    ),
+    TransactionType.cardPayment => CardPaymentDraft(
+      date: date,
+      amount: amount,
+      fromAccountId: source!.accountId,
+      cardId: destination!.accountId,
+      description: description,
+    ),
+    TransactionType.cardFee => CardFeeDraft(
+      date: date,
+      amount: amount,
+      cardId: source!.accountId,
+      categoryId: categoryId!,
       description: description,
     ),
   };

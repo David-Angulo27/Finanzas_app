@@ -19,7 +19,8 @@ final class CurrencyTotals {
   /// Lo que se debe, como importe positivo (tarjetas, personas).
   final Money debt;
 
-  /// Lo que le deben al usuario, como importe positivo.
+  /// Lo que le deben al usuario, como importe positivo (incluye saldos a
+  /// favor en tarjetas).
   final Money receivable;
 
   /// Disponible + por cobrar − deuda.
@@ -55,14 +56,22 @@ abstract final class BalanceCalculator {
         CurrencyTotals(
           currencyCode: code,
           available: _sum(code, items, AccountGroup.available),
-          debt: -_sum(code, items, AccountGroup.debt),
-          receivable: _sum(code, items, AccountGroup.receivable),
+          // Una tarjeta pagada de más tiene saldo a favor: no es deuda
+          // negativa ni dinero disponible, es dinero que el banco te debe.
+          debt: -_sum(code, items, AccountGroup.debt, (m) => m.isNegative),
+          receivable:
+              _sum(code, items, AccountGroup.receivable) +
+              _sum(code, items, AccountGroup.debt, (m) => m.isPositive),
         ),
     ];
   }
 
-  static Money _sum(String code, List<AccountBalance> items, AccountGroup g) =>
-      items
-          .where((b) => b.account.group == g)
-          .fold(Money.zero(code), (sum, b) => sum + b.balance);
+  static Money _sum(
+    String code,
+    List<AccountBalance> items,
+    AccountGroup g, [
+    bool Function(Money)? where,
+  ]) => items
+      .where((b) => b.account.group == g && (where?.call(b.balance) ?? true))
+      .fold(Money.zero(code), (sum, b) => sum + b.balance);
 }

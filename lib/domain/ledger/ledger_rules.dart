@@ -1,4 +1,5 @@
 import '../accounts/account.dart';
+import '../cards/installment_schedule.dart';
 import '../categories/category.dart';
 import '../errors.dart';
 import 'transaction.dart';
@@ -38,7 +39,11 @@ abstract final class LedgerRules {
         _sameCurrency(draft, account);
         return [Entry(accountId: account.id, amount: draft.amount)];
 
-      case ExpenseDraft(:final accountId, :final categoryId):
+      case ExpenseDraft(
+        :final accountId,
+        :final categoryId,
+        :final installments,
+      ):
         final account = _account(accounts, accountId, previous, 'de pago');
         final allowed =
             account.group == AccountGroup.available ||
@@ -47,6 +52,18 @@ abstract final class LedgerRules {
           throw DomainException(
             'No se puede pagar un gasto con "${account.name}" '
             '(${account.kind.label.toLowerCase()}).',
+          );
+        }
+        if (installments < 1 ||
+            installments > InstallmentSchedule.maxInstallments) {
+          throw const DomainException(
+            'El número de cuotas debe estar entre 1 y '
+            '${InstallmentSchedule.maxInstallments}.',
+          );
+        }
+        if (installments > 1 && account.kind != AccountKind.creditCard) {
+          throw const DomainException(
+            'Solo las compras con tarjeta de crédito se pueden diferir a cuotas.',
           );
         }
         _category(categories, categoryId, CategoryKind.expense, previous);
@@ -83,6 +100,43 @@ abstract final class LedgerRules {
           Entry(accountId: from.id, amount: -draft.amount),
           Entry(accountId: to.id, amount: draft.amount),
         ];
+
+      case CardPaymentDraft(:final fromAccountId, :final cardId):
+        final from = _account(accounts, fromAccountId, previous, 'de pago');
+        final card = _account(accounts, cardId, previous, 'tarjeta');
+        if (from.group != AccountGroup.available) {
+          throw DomainException(
+            'La tarjeta se paga desde una cuenta de dinero disponible '
+            '("${from.name}" es ${from.kind.label.toLowerCase()}).',
+          );
+        }
+        _requireCard(card);
+        if (from.currencyCode != card.currencyCode) {
+          throw const DomainException(
+            'Pagar una tarjeta en otra moneda requiere una tasa de cambio '
+            '(todavía no disponible).',
+          );
+        }
+        _sameCurrency(draft, from);
+        // Suma cero: reduce la cuenta y la deuda; NO crea un gasto nuevo (el
+        // gasto ya se registró al comprar).
+        return [
+          Entry(accountId: from.id, amount: -draft.amount),
+          Entry(accountId: card.id, amount: draft.amount),
+        ];
+
+      case CardFeeDraft(:final cardId, :final categoryId):
+        final card = _account(accounts, cardId, previous, 'tarjeta');
+        _requireCard(card);
+        _category(categories, categoryId, CategoryKind.expense, previous);
+        _sameCurrency(draft, card);
+        return [Entry(accountId: card.id, amount: -draft.amount)];
+    }
+  }
+
+  static void _requireCard(Account account) {
+    if (account.kind != AccountKind.creditCard) {
+      throw DomainException('"${account.name}" no es una tarjeta de crédito.');
     }
   }
 
@@ -138,25 +192,31 @@ abstract final class LedgerRules {
   }
 
   static bool _previousUsesAccount(TransactionDraft? p, String id) =>
-      switch (p) {
-        IncomeDraft(:final accountId) => accountId == id,
-        ExpenseDraft(:final accountId) => accountId == id,
-        TransferDraft(:final fromAccountId, :final toAccountId) =>
-          fromAccountId == id || toAccountId == id,
-        null => false,
-      };
+      p != null && accountsOf(p).contains(id);
 
   static bool _previousUsesCategory(TransactionDraft? p, String id) =>
-      switch (p) {
-        IncomeDraft(:final categoryId) => categoryId == id,
-        ExpenseDraft(:final categoryId) => categoryId == id,
-        _ => false,
-      };
+      p != null && categoryOf(p) == id;
 
-  /// Categoría que corresponde al borrador (o `null` en transferencias).
+  /// Cuentas que toca el borrador.
+  static List<String> accountsOf(TransactionDraft draft) => switch (draft) {
+    IncomeDraft(:final accountId) => [accountId],
+    ExpenseDraft(:final accountId) => [accountId],
+    TransferDraft(:final fromAccountId, :final toAccountId) => [
+      fromAccountId,
+      toAccountId,
+    ],
+    CardPaymentDraft(:final fromAccountId, :final cardId) => [
+      fromAccountId,
+      cardId,
+    ],
+    CardFeeDraft(:final cardId) => [cardId],
+  };
+
+  /// Categoría que corresponde al borrador (o `null` si el tipo no la usa).
   static String? categoryOf(TransactionDraft draft) => switch (draft) {
     IncomeDraft(:final categoryId) => categoryId,
     ExpenseDraft(:final categoryId) => categoryId,
-    TransferDraft() => null,
+    CardFeeDraft(:final categoryId) => categoryId,
+    TransferDraft() || CardPaymentDraft() => null,
   };
 }

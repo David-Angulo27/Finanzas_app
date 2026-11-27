@@ -70,6 +70,30 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
 - La categoría debe ser del tipo correcto (ingreso/gasto).
 - Toda escritura ocurre en una transacción de base de datos: si una validación falla, no queda nada a medias.
 
+## Tarjetas de crédito (Fase 3)
+
+- **Compra con tarjeta** = gasto. Aumenta la deuda y no toca el dinero disponible. A 1 cuota o diferida a N
+  (1–72) cuotas; la deuda aumenta por el **total desde el día de la compra**.
+- **Calendario de cuotas**: la compra entra en el corte de ese mes (el mismo día del corte incluido); la
+  primera cuota vence en el primer día de pago posterior al corte, y luego cada mes. Los días 29–31 se
+  ajustan al último día del mes sin "arrastrar" el ajuste.
+- **Reparto del capital** en unidades visibles de la moneda (pesos enteros en COP): $1.000.000 / 3 =
+  333.333 + 333.333 + 333.334. La suma siempre es exactamente el total.
+- **Capital e intereses separados**: las cuotas son solo capital. Intereses y comisiones del extracto se
+  registran como **cargo de tarjeta** (categoría "Intereses y comisiones"): gasto que aumenta la deuda.
+- **Pago de tarjeta** ≠ gasto: cuenta −X, deuda −X, suma cero. Solo desde dinero disponible y en la misma
+  moneda. Marca las cuotas que cubre; eliminarlo las devuelve a pendientes.
+- **Cuota de manejo**: cargo automático el día de corte, según su frecuencia. Se genera al abrir la app, en
+  una sola transacción que también avanza la fecha del próximo cobro: nunca se duplica. Tarjetas archivadas
+  no generan cobros.
+- **Editar una compra a cuotas**: si ninguna cuota está pagada, cambiar importe, tarjeta, fecha o número de
+  cuotas recalcula el calendario. Si alguna está pagada, solo se pueden cambiar descripción y categoría.
+- **Cupo disponible** = cupo − deuda. Superarlo se advierte, no se bloquea (el registro debe reflejar la
+  realidad).
+- **Pago sugerido** = deuda − cuotas que vencen después del próximo pago. Es una estimación prudente; el
+  extracto del banco manda.
+- **Saldo a favor** (pagar de más): no es deuda negativa ni dinero disponible; cuenta como "te deben".
+
 ## Estado de las pruebas
 
 | Regla | Prueba |
@@ -79,4 +103,7 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
 | Eliminación + deshacer | `test/data/ledger_repository_test.dart` |
 | Atomicidad (nada a medias) | `test/data/ledger_repository_test.dart` |
 | SQL = `BalanceCalculator` (200 operaciones aleatorias) | `test/data/ledger_repository_test.dart` |
-| Pago de tarjeta, cuotas, devoluciones, ajustes | Fases 3 y 7 |
+| Tarjeta: compra, pago, cuota de manejo, saldo a favor, calendario, reparto | `test/domain/card_rules_test.dart` |
+| Cuotas, pagos, "Deshacer", atomicidad, cuota de manejo sin duplicados | `test/data/card_repository_test.dart` |
+| Migración v2 → v3 conserva datos | `test/drift/app_database/migration_test.dart` |
+| Devoluciones, ajustes | Fase 7 |

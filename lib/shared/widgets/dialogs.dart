@@ -37,6 +37,25 @@ Future<bool> confirmAction(
   return result ?? false;
 }
 
+/// Explicación breve con un solo botón.
+Future<void> showInfoDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: Text(title),
+    content: Text(message),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Entendido'),
+      ),
+    ],
+  ),
+);
+
 /// Mensaje legible para un error: los de dominio ya están redactados para el
 /// usuario; el resto se muestra de forma genérica.
 String errorMessage(Object error) => switch (error) {

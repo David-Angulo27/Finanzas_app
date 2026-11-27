@@ -51,8 +51,17 @@ abstract final class DefaultCategories {
     ('Entretenimiento', '🎬'),
     ('Compras', '🛍️'),
     ('Ahorro', '🐷'),
+    (cardFee, '💳'),
+    (interest, '🏦'),
     ('Otros gastos', '📦'),
   ];
+
+  /// Usada por los cargos automáticos de cuota de manejo.
+  static const cardFee = 'Cuota de manejo';
+
+  /// Intereses y comisiones del banco: costo de financiarse, separado del
+  /// capital de las compras.
+  static const interest = 'Intereses y comisiones';
 
   static const income = <(String, String)>[
     ('Trabajo', '💼'),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,7 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/accounts/account.dart';
+import '../../../domain/cards/installment_schedule.dart';
 import '../../../domain/categories/category.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
@@ -20,6 +22,7 @@ Future<void> showTransactionEditor(
   BuildContext context, {
   TransactionView? existing,
   TransactionType initialType = TransactionType.expense,
+  String? initialAccountId,
 }) async {
   // Un aviso anterior ("Gasto registrado…") taparía el botón Guardar.
   final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
@@ -28,8 +31,11 @@ Future<void> showTransactionEditor(
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) =>
-        TransactionEditor(existing: existing, initialType: initialType),
+    builder: (_) => TransactionEditor(
+      existing: existing,
+      initialType: initialType,
+      initialAccountId: initialAccountId,
+    ),
   );
   if (result != null) {
     messenger
@@ -44,11 +50,15 @@ class TransactionEditor extends ConsumerStatefulWidget {
   const TransactionEditor({
     this.existing,
     this.initialType = TransactionType.expense,
+    this.initialAccountId,
     super.key,
   });
 
   final TransactionView? existing;
   final TransactionType initialType;
+
+  /// Cuenta preseleccionada al crear (si es válida para el tipo).
+  final String? initialAccountId;
 
   @override
   ConsumerState<TransactionEditor> createState() => _TransactionEditorState();
@@ -57,11 +67,12 @@ class TransactionEditor extends ConsumerStatefulWidget {
 class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   final _amount = TextEditingController();
   final _description = TextEditingController();
+  final _installments = TextEditingController(text: '1');
   late TransactionType _type;
   late LocalDate _date;
   String? _categoryId;
   String? _accountId; // gasto: paga · ingreso: recibe · transferencia: origen
-  String? _toAccountId; // solo transferencia
+  String? _toAccountId; // transferencia: destino · pago de tarjeta: tarjeta
   String? _error;
   bool _saving = false;
 
@@ -76,6 +87,10 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
       _type = widget.initialType;
       _date = ref.today;
       _applyDefaults();
+      final initial = widget.initialAccountId;
+      if (_accountOptions(forDestination: false).any((a) => a.id == initial)) {
+        _accountId = initial;
+      }
       return;
     }
     _type = original.type;
@@ -84,12 +99,25 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     _amount.text = MoneyFormatter.format(original.amount, withSymbol: false);
     switch (original) {
       case IncomeDraft(:final accountId, :final categoryId):
-      case ExpenseDraft(:final accountId, :final categoryId):
         _accountId = accountId;
         _categoryId = categoryId;
+      case ExpenseDraft(
+        :final accountId,
+        :final categoryId,
+        :final installments,
+      ):
+        _accountId = accountId;
+        _categoryId = categoryId;
+        _installments.text = '$installments';
       case TransferDraft(:final fromAccountId, :final toAccountId):
         _accountId = fromAccountId;
         _toAccountId = toAccountId;
+      case CardPaymentDraft(:final fromAccountId, :final cardId):
+        _accountId = fromAccountId;
+        _toAccountId = cardId;
+      case CardFeeDraft(:final cardId, :final categoryId):
+        _accountId = cardId;
+        _categoryId = categoryId;
     }
   }
 
@@ -97,6 +125,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   void dispose() {
     _amount.dispose();
     _description.dispose();
+    _installments.dispose();
     super.dispose();
   }
 
@@ -128,6 +157,9 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
           last?.destination?.accountId,
           destinations.where((a) => a.id != _accountId).toList(),
         );
+      case TransactionType.cardPayment || TransactionType.cardFee:
+        // Solo se editan (se crean desde la pantalla de la tarjeta).
+        break;
     }
     _categoryId = categories.any((c) => c.id == last?.categoryId)
         ? last?.categoryId
@@ -139,11 +171,13 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   List<Account> _accountOptions({required bool forDestination}) {
     final all = ref.read(accountBalancesProvider).value ?? const [];
     bool allowed(Account a) {
+      final isCard = a.kind == AccountKind.creditCard;
+      final isAvailable = a.group == AccountGroup.available;
       final ok = switch (_type) {
-        TransactionType.expense =>
-          a.group == AccountGroup.available || a.kind == AccountKind.creditCard,
-        TransactionType.income ||
-        TransactionType.transfer => a.group == AccountGroup.available,
+        TransactionType.expense => isAvailable || isCard,
+        TransactionType.income || TransactionType.transfer => isAvailable,
+        TransactionType.cardPayment => forDestination ? isCard : isAvailable,
+        TransactionType.cardFee => isCard,
       };
       final keep = a.id == _accountId || a.id == _toAccountId;
       return ok && (!a.isArchived || (_isEditing && keep));
@@ -178,6 +212,47 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         ref.read(profileProvider).value?.mainCurrencyCode ??
         Currencies.cop.code;
     return Currencies.byCode(code);
+  }
+
+  Account? _accountById(String? id) =>
+      (ref.read(accountBalancesProvider).value ?? const [])
+          .map((b) => b.account)
+          .where((a) => a.id == id)
+          .firstOrNull;
+
+  /// ¿Se está registrando un gasto con tarjeta? (permite diferir a cuotas).
+  bool get _isCardExpense =>
+      _type == TransactionType.expense &&
+      _accountById(_accountId)?.kind == AccountKind.creditCard;
+
+  int get _installmentCount =>
+      _isCardExpense ? int.tryParse(_installments.text) ?? 0 : 1;
+
+  /// Texto de ayuda: cuándo vence la primera cuota y cuánto es cada una.
+  String? _installmentHint(Currency currency) {
+    final count = _installmentCount;
+    if (count < 2) return null;
+    final card = (ref.read(cardsProvider).value ?? const [])
+        .where((c) => c.account.id == _accountId)
+        .firstOrNull;
+    if (card == null) return null;
+    final cycle = card.details.cycle;
+    final first = cycle.firstDueFor(_date);
+    final label = 'Primera cuota: ${DateLabels.numeric(first)}';
+    final amount = MoneyFormatter.tryParse(_amount.text, currency);
+    if (amount == null || !amount.isPositive) return label;
+    try {
+      final schedule = InstallmentSchedule.build(
+        total: amount,
+        count: count,
+        firstDue: first,
+        cycle: cycle,
+      );
+      return '$label · ${MoneyFormatter.format(schedule.first.principal)} '
+          'por cuota, sin intereses';
+    } on Object {
+      return label;
+    }
   }
 
   Future<void> _save() async {
@@ -218,12 +293,28 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   TransactionDraft? _buildDraft(Money amount) {
     final description = _description.text;
     String? missing;
+    final needsCategory = switch (_type) {
+      TransactionType.income ||
+      TransactionType.expense ||
+      TransactionType.cardFee => true,
+      TransactionType.transfer || TransactionType.cardPayment => false,
+    };
     if (_accountId == null) missing = 'Selecciona una cuenta.';
-    if (_type != TransactionType.transfer && _categoryId == null) {
+    if (needsCategory && _categoryId == null) {
       missing = 'Selecciona una categoría.';
     }
     if (_type == TransactionType.transfer && _toAccountId == null) {
       missing = 'Selecciona la cuenta de destino.';
+    }
+    if (_type == TransactionType.cardPayment && _toAccountId == null) {
+      missing = 'Selecciona la tarjeta.';
+    }
+    final installments = _installmentCount;
+    if (installments < 1 ||
+        installments > InstallmentSchedule.maxInstallments) {
+      missing =
+          'Escribe un número de cuotas entre 1 y '
+          '${InstallmentSchedule.maxInstallments}.';
     }
     if (missing != null) {
       setState(() => _error = missing);
@@ -236,6 +327,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         accountId: _accountId!,
         categoryId: _categoryId!,
         description: description,
+        installments: installments,
       ),
       TransactionType.income => IncomeDraft(
         date: _date,
@@ -251,6 +343,20 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         toAccountId: _toAccountId!,
         description: description,
       ),
+      TransactionType.cardPayment => CardPaymentDraft(
+        date: _date,
+        amount: amount,
+        fromAccountId: _accountId!,
+        cardId: _toAccountId!,
+        description: description,
+      ),
+      TransactionType.cardFee => CardFeeDraft(
+        date: _date,
+        amount: amount,
+        cardId: _accountId!,
+        categoryId: _categoryId!,
+        description: description,
+      ),
     };
   }
 
@@ -259,6 +365,12 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     final consequence = switch (existing.type) {
       TransactionType.transfer =>
         'Las dos cuentas volverán al saldo que tenían sin esta transferencia.',
+      TransactionType.cardPayment =>
+        'La cuenta y la deuda de la tarjeta volverán a como estaban, y las '
+            'cuotas que cubría este pago quedarán pendientes.',
+      _ when existing.installmentCount != null =>
+        'La compra y sus ${existing.installmentCount} cuotas dejarán de '
+            'contar en la deuda de la tarjeta.',
       _ =>
         'El saldo de "${existing.lines.first.accountName}" se recalculará '
             'automáticamente.',
@@ -317,8 +429,22 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     final theme = Theme.of(context);
     final sources = _accountOptions(forDestination: false);
     final destinations = _accountOptions(forDestination: true);
+    ref.watch(cardsProvider);
     final categories = _categoryOptions();
     final currency = _currency;
+    final isBasicType = switch (_type) {
+      TransactionType.income ||
+      TransactionType.expense ||
+      TransactionType.transfer => true,
+      TransactionType.cardPayment || TransactionType.cardFee => false,
+    };
+    final showCategory =
+        _type != TransactionType.transfer &&
+        _type != TransactionType.cardPayment;
+    final showSecondAccount =
+        _type == TransactionType.transfer ||
+        _type == TransactionType.cardPayment;
+    final installmentHint = _isCardExpense ? _installmentHint(currency) : null;
 
     // Campos desplazables arriba y acciones FIJAS abajo: el botón Guardar
     // siempre queda visible sobre el teclado (pocos pasos para modificar).
@@ -335,29 +461,32 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SegmentedButton<TransactionType>(
-                    segments: const [
-                      ButtonSegment(
-                        value: TransactionType.expense,
-                        label: Text('Gasto'),
-                      ),
-                      ButtonSegment(
-                        value: TransactionType.income,
-                        label: Text('Ingreso'),
-                      ),
-                      ButtonSegment(
-                        value: TransactionType.transfer,
-                        label: Text('Transferir'),
-                      ),
-                    ],
-                    selected: {_type},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (s) => setState(() {
-                      _type = s.first;
-                      _error = null;
-                      _applyDefaults();
-                    }),
-                  ),
+                  if (!isBasicType)
+                    Text(_type.label, style: theme.textTheme.titleLarge)
+                  else
+                    SegmentedButton<TransactionType>(
+                      segments: const [
+                        ButtonSegment(
+                          value: TransactionType.expense,
+                          label: Text('Gasto'),
+                        ),
+                        ButtonSegment(
+                          value: TransactionType.income,
+                          label: Text('Ingreso'),
+                        ),
+                        ButtonSegment(
+                          value: TransactionType.transfer,
+                          label: Text('Transferir'),
+                        ),
+                      ],
+                      selected: {_type},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (s) => setState(() {
+                        _type = s.first;
+                        _error = null;
+                        _applyDefaults();
+                      }),
+                    ),
                   const SizedBox(height: 16),
                   TextField(
                     key: const Key('amount'),
@@ -375,6 +504,9 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       hintText: '0',
                       labelText: 'Importe',
                     ),
+                    onChanged: (_) {
+                      if (_isCardExpense) setState(() {});
+                    },
                     onSubmitted: (_) => unawaited(_save()),
                   ),
                   const SizedBox(height: 12),
@@ -388,7 +520,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       counterText: '',
                     ),
                   ),
-                  if (_type != TransactionType.transfer) ...[
+                  if (showCategory) ...[
                     const SizedBox(height: 16),
                     Text('Categoría', style: theme.textTheme.labelLarge),
                     const SizedBox(height: 8),
@@ -412,6 +544,8 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       TransactionType.expense => 'Pagado con',
                       TransactionType.income => 'Recibido en',
                       TransactionType.transfer => 'Desde',
+                      TransactionType.cardPayment => 'Pagado desde',
+                      TransactionType.cardFee => 'Tarjeta',
                     },
                     value: _accountId,
                     options: _type == TransactionType.income
@@ -419,10 +553,32 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                         : sources,
                     onChanged: (id) => setState(() => _accountId = id),
                   ),
-                  if (_type == TransactionType.transfer) ...[
+                  if (_isCardExpense) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      key: const Key('installments'),
+                      controller: _installments,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(2),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: 'Número de cuotas',
+                        helperText:
+                            installmentHint ??
+                            '1 = se paga completo en el próximo pago',
+                        helperMaxLines: 2,
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ],
+                  if (showSecondAccount) ...[
                     const SizedBox(height: 12),
                     _AccountDropdown(
-                      label: 'Hacia',
+                      label: _type == TransactionType.cardPayment
+                          ? 'Tarjeta'
+                          : 'Hacia',
                       value: _toAccountId,
                       options: destinations
                           .where((a) => a.id != _accountId)

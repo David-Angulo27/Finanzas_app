@@ -75,6 +75,35 @@ El panel de registro/edición mantiene "Guardar" fijo al pie, visible sobre el t
 Transferir COP → USD requiere guardar tasa e importes de ambos lados. Se rechaza con un mensaje claro
 hasta implementar conversiones explícitas.
 
+## D19 — La tarjeta es una cuenta; su deuda es su saldo derivado
+No se guarda "deuda actual": se calcula como en cualquier cuenta. Los datos propios (cupo, corte, pago,
+cuota de manejo) van en `card_details`. Así el disponible y la deuda nunca se mezclan y un solo cálculo
+sirve para todo.
+
+## D20 — Cuotas = solo capital; intereses como cargo aparte
+El interés real depende de la tasa del banco y del saldo de cada mes; calcularlo en la app daría cifras
+falsas con apariencia exacta. Las cuotas guardan solo capital (exacto) y los intereses del extracto se
+registran como cargo de tarjeta. Así el capital y el costo de financiarse quedan separados en informes.
+
+## D21 — "Pagada" se deriva del pago vinculado
+Una cuota pagada con un pago registrado apunta a ese pago. Si el pago se elimina (o se deshace la
+eliminación), el estado de la cuota se corrige solo, sin escrituras adicionales que puedan quedar
+desincronizadas.
+
+## D22 — La cuota de manejo se cobra al abrir la app, sin servicios en segundo plano
+Al abrir o volver a la app se registran los cobros vencidos, en una transacción que avanza la fecha del
+próximo cobro. Es idempotente y no requiere permisos de ejecución en segundo plano. Si la app no se abre
+en semanas, al abrirla se registran todos los cobros pendientes con su fecha real.
+
+## D23 — Cambiar corte o pago no mueve cuotas ya calculadas
+Las cuotas reflejan lo que el banco programó al momento de la compra. Los días nuevos aplican a compras
+futuras.
+
+## D24 — Limitación conocida: compras a cuotas anteriores a la app
+Se incluyen en la "deuda al empezar" de la tarjeta, pero no tienen calendario. Registrarlas como compra
+duplicaría la deuda. Se evaluará en la Fase 6 (importación) una forma de cargar planes existentes sin
+afectar saldos.
+
 ## Pendientes de decidir (en su fase)
 - Librería de la tabla editable (Fase 6). Candidata: `two_dimensional_scrollables` (oficial, sin licencias).
   Syncfusion requiere licencia si se publica.

@@ -5,11 +5,13 @@ import '../../core/ids.dart';
 import '../../core/local_date.dart';
 import '../../core/money/currency.dart';
 import '../../domain/accounts/account.dart';
+import '../../domain/cards/card.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/ledger/transaction.dart';
 import '../../domain/profile/user_profile.dart';
 import 'app_database.steps.dart';
 import 'converters.dart';
+import 'tables/card_tables.dart';
 import 'tables/currencies_table.dart';
 import 'tables/ledger_tables.dart';
 import 'tables/user_profile_table.dart';
@@ -29,6 +31,9 @@ part 'app_database.g.dart';
     CategoryTable,
     TransactionTable,
     EntryTable,
+    CardDetailsTable,
+    InstallmentPlanTable,
+    InstallmentTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -43,8 +48,9 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// v1: monedas y perfil.
   /// v2: cuentas, categorías, operaciones y partidas.
+  /// v3: tarjetas de crédito, compras a cuotas y cuotas.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -63,6 +69,13 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(schema.idxEntriesAccount);
         await m.createIndex(schema.idxEntriesTransaction);
         await _seedLedgerDefaults();
+      },
+      from2To3: (m, schema) async {
+        await m.createTable(schema.cardDetails);
+        await m.createTable(schema.installmentPlans);
+        await m.createTable(schema.installments);
+        await m.createIndex(schema.idxInstallmentsPaidBy);
+        await _seedCardCategories();
       },
     ),
     beforeOpen: (details) async {
@@ -123,6 +136,24 @@ class AppDatabase extends _$AppDatabase {
           [newId(), name, kind.name, emoji, order++],
         );
       }
+    }
+  }
+
+  /// Categorías de cargos de tarjeta para bases creadas antes de v3. Si el
+  /// usuario ya tenía una categoría con ese nombre, se conserva la suya.
+  Future<void> _seedCardCategories() async {
+    final emojis = Map.fromEntries(
+      DefaultCategories.expense.map((e) => MapEntry(e.$1, e.$2)),
+    );
+    for (final name in [
+      DefaultCategories.cardFee,
+      DefaultCategories.interest,
+    ]) {
+      await customStatement(
+        'INSERT OR IGNORE INTO categories (id, name, kind, emoji, sort_order) '
+        'SELECT ?, ?, ?, ?, COALESCE(MAX(sort_order), 0) + 1 FROM categories',
+        [newId(), name, CategoryKind.expense.name, emojis[name]],
+      );
     }
   }
 }

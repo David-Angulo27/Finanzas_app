@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/di.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/finance_colors.dart';
+import '../../../core/date_labels.dart';
 import '../../../core/money/money.dart';
+import '../../../core/money/money_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/ledger/balance_calculator.dart';
 import '../../../shared/widgets/account_icon.dart';
@@ -31,7 +33,17 @@ class HomePage extends ConsumerWidget {
     final recent = (ref.watch(transactionsProvider).value ?? const [])
         .take(5)
         .toList();
-    final active = balances.where((b) => !b.account.isArchived).toList();
+    // Las tarjetas van en su propia sección: no son dinero disponible.
+    final active = balances
+        .where(
+          (b) =>
+              !b.account.isArchived && b.account.kind != AccountKind.creditCard,
+        )
+        .toList();
+    final cards = (ref.watch(cardsProvider).value ?? const [])
+        .where((c) => !c.account.isArchived)
+        .toList();
+    final today = ref.today;
 
     return Scaffold(
       appBar: AppBar(
@@ -84,6 +96,37 @@ class HomePage extends ConsumerWidget {
               ],
             ),
           ),
+          if (cards.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            const _SectionHeader(title: 'Tarjetas de crédito'),
+            Card(
+              child: Column(
+                children: [
+                  for (final c in cards)
+                    ListTile(
+                      leading: const Icon(Icons.credit_card),
+                      title: Text(c.account.name),
+                      subtitle: Text(
+                        c.debt.isZero
+                            ? 'Sin deuda'
+                            : c.suggestedPayment(today).isZero
+                            ? 'Nada que pagar en este corte'
+                            : 'Pagar ${MoneyFormatter.format(c.suggestedPayment(today))} '
+                                  'al ${DateLabels.short(c.nextDue(today), today: today)}',
+                      ),
+                      trailing: MoneyText(
+                        c.debt,
+                        tone: c.debt.isZero
+                            ? MoneyTone.neutral
+                            : MoneyTone.debt,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      onTap: () => context.go(Routes.card(c.account.id)),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
           _SectionHeader(
             title: 'Últimos movimientos',

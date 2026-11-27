@@ -13,17 +13,19 @@ class TransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isTransfer = tx.type == TransactionType.transfer;
-    final title =
-        tx.description ??
-        tx.categoryName ??
-        (isTransfer ? 'Transferencia' : tx.type.label);
-    final subtitle = isTransfer
+    // Transferencias y pagos de tarjeta mueven dinero entre cuentas propias:
+    // no son ingreso ni gasto, se muestran sin signo ni color.
+    final isMove =
+        tx.type == TransactionType.transfer ||
+        tx.type == TransactionType.cardPayment;
+    final title = tx.description ?? tx.categoryName ?? tx.type.label;
+    final subtitle = isMove
         ? '${tx.source?.accountName ?? '?'} → ${tx.destination?.accountName ?? '?'}'
         : [
             if (tx.description != null && tx.categoryName != null)
               tx.categoryName!,
             tx.lines.first.accountName,
+            if (tx.installmentCount != null) '${tx.installmentCount} cuotas',
           ].join(' · ');
 
     return ListTile(
@@ -31,8 +33,12 @@ class TransactionTile extends StatelessWidget {
       leading: CircleAvatar(
         backgroundColor: scheme.secondaryContainer,
         foregroundColor: scheme.onSecondaryContainer,
-        child: isTransfer
-            ? const Icon(Icons.swap_horiz)
+        child: isMove
+            ? Icon(
+                tx.type == TransactionType.cardPayment
+                    ? Icons.credit_score_outlined
+                    : Icons.swap_horiz,
+              )
             : Text(
                 tx.categoryEmoji ?? '•',
                 style: const TextStyle(fontSize: 20),
@@ -41,9 +47,9 @@ class TransactionTile extends StatelessWidget {
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: MoneyText(
-        isTransfer ? tx.amount : tx.effect,
-        tone: isTransfer ? MoneyTone.neutral : MoneyTone.signed,
-        showPlus: !isTransfer,
+        isMove ? tx.amount : tx.effect,
+        tone: isMove ? MoneyTone.neutral : MoneyTone.signed,
+        showPlus: !isMove,
         style: Theme.of(context).textTheme.titleMedium,
       ),
     );

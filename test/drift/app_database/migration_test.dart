@@ -69,4 +69,59 @@ void main() {
       await db.close();
     },
   );
+
+  test('v2 → v3 conserva cuentas y movimientos, y agrega las categorías de '
+      'tarjeta sin duplicar las del usuario', () async {
+    final schema = await verifier.schemaAt(2);
+    schema.rawDatabase
+      ..execute(
+        "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+      )
+      ..execute(
+        'INSERT INTO user_profile (id, main_currency_code, '
+        'theme_preference, onboarding_completed, created_at, updated_at) '
+        "VALUES (1, 'COP', 'system', 1, '2026-11-26T10:00:00', "
+        "'2026-11-26T10:00:00')",
+      )
+      ..execute(
+        'INSERT INTO accounts (id, name, kind, currency_code, '
+        'opening_balance, opening_date, sort_order, created_at, updated_at) '
+        "VALUES ('a1', 'Efectivo', 'cash', 'COP', 5000000, '2026-11-01', 0, "
+        "'2026-11-26T10:00:00', '2026-11-26T10:00:00')",
+      )
+      ..execute(
+        'INSERT INTO categories (id, name, kind, emoji, sort_order, '
+        'created_at, updated_at) VALUES '
+        "('c1', 'Alimentación', 'expense', '🍽️', 0, "
+        "'2026-11-26T10:00:00', '2026-11-26T10:00:00'), "
+        "('c2', 'Cuota de manejo', 'expense', '🏧', 1, "
+        "'2026-11-26T10:00:00', '2026-11-26T10:00:00')",
+      )
+      ..execute(
+        'INSERT INTO transactions (id, type, date, category_id, '
+        "created_at, updated_at) VALUES ('t1', 'expense', '2026-11-20', "
+        "'c1', '2026-11-26T10:00:00', '2026-11-26T10:00:00')",
+      )
+      ..execute(
+        'INSERT INTO entries (id, transaction_id, account_id, amount, '
+        "currency_code) VALUES ('e1', 't1', 'a1', -1500000, 'COP')",
+      );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 3);
+
+    final account = await db.select(db.accountTable).getSingle();
+    expect(account.openingBalance, 5000000);
+    final entry = await db.select(db.entryTable).getSingle();
+    expect(entry.amount, -1500000);
+
+    final categories = await db.select(db.categoryTable).get();
+    final fees = categories.where((c) => c.name == 'Cuota de manejo');
+    expect(fees, hasLength(1));
+    expect(fees.single.emoji, '🏧', reason: 'se conserva la del usuario');
+    expect(categories.map((c) => c.name), contains('Intereses y comisiones'));
+    expect(await db.select(db.cardDetailsTable).get(), isEmpty);
+
+    await db.close();
+  });
 }

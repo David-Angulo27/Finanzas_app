@@ -1,0 +1,108 @@
+import 'package:finanzas_app/app/app.dart';
+import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/core/clock.dart';
+import 'package:finanzas_app/core/local_date.dart';
+import 'package:finanzas_app/core/money/money.dart';
+import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_card_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
+import 'package:finanzas_app/domain/accounts/account.dart';
+import 'package:finanzas_app/domain/cards/card.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../helpers/test_database.dart';
+
+Money cop(int major) => Money.major(major, 'COP');
+final today = LocalDate(2026, 11, 26);
+
+void main() {
+  late AppDatabase db;
+
+  setUp(() async {
+    db = createTestDatabase();
+    await DriftAccountRepository(db).create(
+      AccountInput(
+        name: 'Bancolombia',
+        kind: AccountKind.bank,
+        currencyCode: 'COP',
+        openingBalance: cop(1000000),
+        openingDate: today,
+      ),
+    );
+    // Corte el 30, pago el 15: la primera cuota vence el 15 de diciembre.
+    await DriftCardRepository(db, DriftLedgerRepository(db)).create(
+      CardInput(
+        name: 'Visa',
+        currencyCode: 'COP',
+        creditLimit: cop(3000000),
+        currentDebt: cop(0),
+        openingDate: today,
+        statementDay: 30,
+        dueDay: 15,
+      ),
+    );
+  });
+  tearDown(() => db.close());
+
+  Future<void> pumpHome(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(
+            FixedClock(DateTime(2026, 11, 26, 10)),
+          ),
+        ],
+        child: const FinanzasApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Omitir por ahora'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('comprar a 12 cuotas y pagar la primera desde la tarjeta', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    expect(find.text('Tarjetas de crédito'), findsOneWidget);
+
+    // Inicio → tarjeta.
+    await tester.tap(find.text('Visa'));
+    await tester.pumpAndSettle();
+    expect(find.text('Compras a cuotas'), findsOneWidget);
+
+    // Compra: la tarjeta ya viene seleccionada.
+    await tester.tap(find.text('Compra'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '1200000');
+    await tester.enterText(find.byKey(const Key('description')), 'Televisor');
+    await tester.tap(find.text('🛍️ Compras'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('installments')), '12');
+    await tester.pumpAndSettle();
+    expect(find.textContaining(r'$100.000 por cuota'), findsOneWidget);
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    // Deuda por el total; el dinero disponible no cambia.
+    expect(find.text(r'$1.200.000'), findsWidgets);
+    expect(find.textContaining('0/12 cuotas'), findsOneWidget);
+
+    // Pagar: se sugiere solo la primera cuota y queda marcada.
+    await tester.tap(find.text('Pagar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('cuota 1/12'), findsOneWidget);
+    await tester.tap(find.text('Registrar pago'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('1/12 cuotas'), findsOneWidget);
+    expect(find.text(r'$1.100.000'), findsWidgets);
+  });
+}

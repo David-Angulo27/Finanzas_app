@@ -16,6 +16,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 |---|---|---|
 | 1 | 1 | `currencies`, `user_profile` |
 | 2 | 2 | `accounts`, `categories`, `transactions`, `entries` + índices; se crean "Efectivo" y las categorías iniciales |
+| 3 | 3 | `card_details`, `installment_plans`, `installments`; categorías "Cuota de manejo" e "Intereses y comisiones" |
 
 ## Tablas de la versión 1
 
@@ -84,16 +85,49 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 
 Saldo de una cuenta (SQL): `opening_balance + SUM(entries.amount)` de operaciones con `deleted_at IS NULL`.
 
-## Modelo planificado (Fases 3+)
+## Tablas de la versión 3 (Fase 3)
+
+Una tarjeta es una cuenta `kind = creditCard`. Su **deuda es el saldo derivado** de la cuenta (negativo = se
+debe). La deuda que había al empezar se guarda como saldo inicial negativo.
+
+Nuevos tipos de operación en `transactions.type` (texto, sin cambio de columnas):
+`cardPayment` (pago de tarjeta, suma cero) y `cardFee` (cuota de manejo, intereses, comisiones: gasto).
+
+### `card_details`
+| Columna | Tipo | Notas |
+|---|---|---|
+| account_id | TEXT PK FK CASCADE → accounts | |
+| credit_limit | INTEGER | cupo total, `>= 0` |
+| statement_day, due_day | INTEGER | 1–31; se ajustan a meses cortos |
+| fee_amount, fee_frequency, fee_next_date | ? | cuota de manejo: las tres nulas o las tres con valor (CHECK) |
+
+### `installment_plans` (compra diferida)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| transaction_id | TEXT UNIQUE FK CASCADE | el gasto completo; el plan solo reparte el capital |
+| card_id | TEXT FK RESTRICT | |
+
+### `installments`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| plan_id | TEXT FK CASCADE | `UNIQUE(plan_id, number)` |
+| number, due_date | | vencimiento calculado con corte y pago de la tarjeta |
+| principal | INTEGER | solo capital, `> 0`; la suma es exactamente el total |
+| paid_by_transaction_id | TEXT? FK SET NULL | pago de tarjeta que la cubrió (índice) |
+| paid_manually_on | TEXT? | pagada fuera de la app (p. ej. antes de usarla) |
+
+"Pagada" **se deriva**: `paid_manually_on` no nulo, o un pago vinculado que **no** esté eliminado. Eliminar un
+pago devuelve sus cuotas a pendientes sin tocar esta tabla; "Deshacer" las vuelve a marcar.
+
+## Modelo planificado (Fases 4+)
 
 Se agregará mediante migraciones, en la fase correspondiente.
 
 ```
-card_details       cuenta (PK/FK), cupo, día de corte, día de pago, cuota de manejo + frecuencia
 transactions (+)   devolución_de?, plan_cuotas?, regla_recurrente?, lote_importación?,
                    conversión (importe, moneda, tasa)?
-installment_plans  compra, tarjeta, total, nº cuotas, interés
-installments       plan, número, vencimiento, capital, interés, estado, pagada_por?
 budgets            categoría, periodo, límite, umbral de alerta
 recurring_rules    tipo, importe, cuenta, categoría, frecuencia, inicio, fin?, próxima, automático
 people             personas para deudas y gastos compartidos
