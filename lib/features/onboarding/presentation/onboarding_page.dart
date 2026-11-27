@@ -1,0 +1,116 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/di.dart';
+import '../../../core/money/currency.dart';
+import '../../profile/avatar_catalog.dart';
+import '../../profile/presentation/avatar_view.dart';
+
+/// Configuración inicial. Nada es obligatorio: "Omitir por ahora" deja todo
+/// con valores por defecto y se puede completar después en Ajustes.
+///
+/// Cuentas, efectivo, tarjetas, deudas y categorías se agregarán a este flujo
+/// cuando existan sus módulos (Fases 2, 3 y 7).
+class OnboardingPage extends ConsumerStatefulWidget {
+  const OnboardingPage({super.key});
+
+  @override
+  ConsumerState<OnboardingPage> createState() => _OnboardingPageState();
+}
+
+class _OnboardingPageState extends ConsumerState<OnboardingPage> {
+  final _nameController = TextEditingController();
+  String _avatarKey = AvatarCatalog.fallback;
+  String _currencyCode = Currencies.cop.code;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _finish({required bool skip}) async {
+    setState(() => _saving = true);
+    try {
+      await ref
+          .read(profileRepositoryProvider)
+          .completeOnboarding(
+            displayName: skip ? null : _nameController.text,
+            avatarKey: skip ? null : _avatarKey,
+            mainCurrencyCode: skip ? null : _currencyCode,
+          );
+      // La navegación ocurre sola: el router observa el perfil.
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('No se pudo guardar: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Text('Bienvenido', style: theme.textTheme.headlineMedium),
+            const SizedBox(height: 8),
+            Text(
+              'Configura lo básico. Todo es opcional y puedes cambiarlo '
+              'después en Ajustes.',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 32),
+            TextField(
+              controller: _nameController,
+              maxLength: 60,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: '¿Cómo te llamas?',
+                hintText: 'Tu nombre',
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('Elige un avatar', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            AvatarPicker(
+              selected: _avatarKey,
+              onSelected: (key) => setState(() => _avatarKey = key),
+            ),
+            const SizedBox(height: 24),
+            DropdownButtonFormField<String>(
+              initialValue: _currencyCode,
+              decoration: const InputDecoration(labelText: 'Moneda principal'),
+              items: [
+                for (final c in Currencies.all)
+                  DropdownMenuItem(
+                    value: c.code,
+                    child: Text('${c.code} — ${c.name}'),
+                  ),
+              ],
+              onChanged: (code) {
+                if (code != null) setState(() => _currencyCode = code);
+              },
+            ),
+            const SizedBox(height: 32),
+            FilledButton(
+              onPressed: _saving ? null : () => _finish(skip: false),
+              child: const Text('Empezar'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: _saving ? null : () => _finish(skip: true),
+              child: const Text('Omitir por ahora'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

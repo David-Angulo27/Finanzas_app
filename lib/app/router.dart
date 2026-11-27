@@ -1,0 +1,86 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/data_grid/presentation/data_grid_page.dart';
+import '../features/home/presentation/home_page.dart';
+import '../features/onboarding/presentation/onboarding_page.dart';
+import '../features/settings/presentation/settings_page.dart';
+import '../features/transactions/presentation/transactions_page.dart';
+import 'di.dart';
+import 'shell.dart';
+
+abstract final class Routes {
+  static const onboarding = '/bienvenida';
+  static const home = '/inicio';
+  static const transactions = '/movimientos';
+  static const data = '/datos';
+  static const settings = '/ajustes';
+}
+
+/// Router de la app. Si la configuración inicial no se ha completado, envía a
+/// la bienvenida; al completarla (o al omitirla), entra al inicio.
+final routerProvider = Provider<GoRouter>((ref) {
+  // Avisa al router cuando cambia el perfil para que reevalúe la redirección.
+  final refresh = ValueNotifier<int>(0);
+  ref
+    ..listen(profileProvider, (_, _) => refresh.value++)
+    ..onDispose(refresh.dispose);
+
+  final router = GoRouter(
+    initialLocation: Routes.home,
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final profile = ref.read(profileProvider).value;
+      if (profile == null) return null;
+      final atOnboarding = state.matchedLocation == Routes.onboarding;
+      if (!profile.onboardingCompleted && !atOnboarding) {
+        return Routes.onboarding;
+      }
+      if (profile.onboardingCompleted && atOnboarding) return Routes.home;
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: Routes.onboarding,
+        builder: (_, _) => const OnboardingPage(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => AppShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: Routes.home, builder: (_, _) => const HomePage()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.transactions,
+                builder: (_, _) => const TransactionsPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.data,
+                builder: (_, _) => const DataGridPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.settings,
+                builder: (_, _) => const SettingsPage(),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});

@@ -1,0 +1,173 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/di.dart';
+import '../../../core/money/currency.dart';
+import '../../../domain/profile/user_profile.dart';
+import '../../profile/presentation/avatar_view.dart';
+
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileProvider).value;
+    if (profile == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final repo = ref.read(profileRepositoryProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ajustes')),
+      body: ListView(
+        children: [
+          ListTile(
+            leading: AvatarView(
+              avatarKey: profile.avatarKey,
+              displayName: profile.displayName,
+            ),
+            title: Text(profile.displayName ?? 'Sin nombre'),
+            subtitle: const Text('Toca para editar tu perfil'),
+            trailing: const Icon(Icons.edit_outlined),
+            onTap: () => unawaited(_editProfile(context, ref, profile)),
+          ),
+          const Divider(),
+          const _SectionTitle('Apariencia'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: SegmentedButton<ThemePreference>(
+              segments: const [
+                ButtonSegment(
+                  value: ThemePreference.system,
+                  label: Text('Sistema'),
+                  icon: Icon(Icons.brightness_auto_outlined),
+                ),
+                ButtonSegment(
+                  value: ThemePreference.light,
+                  label: Text('Claro'),
+                  icon: Icon(Icons.light_mode_outlined),
+                ),
+                ButtonSegment(
+                  value: ThemePreference.dark,
+                  label: Text('Oscuro'),
+                  icon: Icon(Icons.dark_mode_outlined),
+                ),
+              ],
+              selected: {profile.themePreference},
+              onSelectionChanged: (s) =>
+                  unawaited(repo.updateThemePreference(s.first)),
+            ),
+          ),
+          const Divider(),
+          const _SectionTitle('Moneda'),
+          ListTile(
+            title: const Text('Moneda principal'),
+            subtitle: const Text(
+              'Cada movimiento conserva su propia moneda; esta es la que se '
+              'propone por defecto.',
+            ),
+            trailing: DropdownButton<String>(
+              value: profile.mainCurrencyCode,
+              underline: const SizedBox.shrink(),
+              items: [
+                for (final c in Currencies.all)
+                  DropdownMenuItem(value: c.code, child: Text(c.code)),
+              ],
+              onChanged: (code) {
+                if (code != null) unawaited(repo.updateMainCurrency(code));
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editProfile(
+    BuildContext context,
+    WidgetRef ref,
+    UserProfile profile,
+  ) async {
+    final result = await showModalBottomSheet<({String name, String? avatar})>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _ProfileEditor(profile: profile),
+    );
+    if (result == null) return;
+    await ref
+        .read(profileRepositoryProvider)
+        .updateProfile(displayName: result.name, avatarKey: result.avatar);
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.labelLarge
+          ?.copyWith(color: Theme.of(context).colorScheme.secondary),
+    ),
+  );
+}
+
+class _ProfileEditor extends StatefulWidget {
+  const _ProfileEditor({required this.profile});
+
+  final UserProfile profile;
+
+  @override
+  State<_ProfileEditor> createState() => _ProfileEditorState();
+}
+
+class _ProfileEditorState extends State<_ProfileEditor> {
+  late final _name = TextEditingController(text: widget.profile.displayName);
+  late String? _avatar = widget.profile.avatarKey;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      24,
+      0,
+      24,
+      24 + MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _name,
+          maxLength: 60,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Nombre'),
+        ),
+        const SizedBox(height: 8),
+        AvatarPicker(
+          selected: _avatar,
+          onSelected: (k) => setState(() => _avatar = k),
+        ),
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: () =>
+              Navigator.of(context).pop((name: _name.text, avatar: _avatar)),
+          child: const Text('Guardar'),
+        ),
+      ],
+    ),
+  );
+}
