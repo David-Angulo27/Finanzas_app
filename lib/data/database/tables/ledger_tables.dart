@@ -54,6 +54,24 @@ class DebitCardTable extends Table with AuditColumns {
   ];
 }
 
+/// Lote de importación (v6): agrupa los movimientos que entraron desde un
+/// archivo, para poder deshacer la importación completa.
+@DataClassName('ImportBatchRow')
+class ImportBatchTable extends Table with AuditColumns {
+  @override
+  String get tableName => 'import_batches';
+
+  TextColumn get id => text()();
+  TextColumn get fileName => text().withLength(max: 200)();
+  IntColumn get rowCount => integer()();
+
+  /// Cuándo se deshizo (sus movimientos quedaron eliminados).
+  DateTimeColumn get undoneAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 @DataClassName('CategoryRow')
 class CategoryTable extends Table with AuditColumns {
   @override
@@ -101,6 +119,13 @@ class TransactionTable extends Table with AuditColumns, SoftDeleteColumn {
     DebitCardTable,
     #id,
     onDelete: KeyAction.restrict,
+  )();
+
+  /// Lote de importación del que vino (v6).
+  TextColumn get importBatchId => text().nullable().references(
+    ImportBatchTable,
+    #id,
+    onDelete: KeyAction.setNull,
   )();
 
   /// Regla recurrente que generó esta operación (v4). Si la regla se borra,

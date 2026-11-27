@@ -21,11 +21,12 @@ lib/
   main.dart
   app/                 app raíz, router (go_router), shell de navegación, inyección de dependencias
     theme/             paleta del usuario, temas claro/oscuro, colores financieros
-  core/                utilidades transversales: Money, monedas, ids, reloj
+  core/                utilidades transversales: Money, monedas, ids, reloj, CSV
   domain/              reglas de negocio (una carpeta por área)
   data/
     database/          AppDatabase, tablas, migraciones
     repositories/      implementaciones Drift de los contratos del dominio
+    io/                Excel (.xlsx), exportación, selector de archivos y "Compartir"
   features/            un módulo por funcionalidad (onboarding, home, transactions, data_grid, settings…)
   shared/widgets/      widgets reutilizables
 test/                  espejo de lib/ + helpers (base de datos en memoria)

@@ -1,5 +1,6 @@
 import '../../core/local_date.dart';
 import '../../core/money/money.dart';
+import '../errors.dart';
 
 /// Tipo de operación. Se guarda por nombre en la base de datos.
 ///
@@ -267,11 +268,15 @@ final class TransactionLine {
     required this.accountId,
     required this.accountName,
     required this.amount,
+    this.isCreditCard = false,
   });
 
   final String accountId;
   final String accountName;
   final Money amount;
+
+  /// ¿La cuenta es una tarjeta de crédito?
+  final bool isCreditCard;
 }
 
 abstract interface class LedgerRepository {
@@ -294,24 +299,27 @@ abstract interface class LedgerRepository {
   Future<void> undoDelete(String id);
 }
 
-/// Edición rápida: el mismo borrador con importe, fecha o categoría
-/// cambiados. Lo demás (cuentas, tarjeta, cuotas) se conserva, y las reglas
-/// lo validan igual que una edición completa.
+/// Edición rápida y edición directa en la tabla: el mismo borrador con un
+/// dato cambiado. Lo demás (cuentas, tarjeta, cuotas) se conserva, y las
+/// reglas lo validan igual que una edición completa.
 extension TransactionDraftQuickEdit on TransactionDraft {
+  /// [description] vacía la quita.
   TransactionDraft withChanges({
     Money? amount,
     LocalDate? date,
     String? categoryId,
+    String? description,
   }) {
     final a = amount ?? this.amount;
     final d = date ?? this.date;
+    final text = description ?? this.description;
     return switch (this) {
       IncomeDraft(:final accountId, categoryId: final c) => IncomeDraft(
         date: d,
         amount: a,
         accountId: accountId,
         categoryId: categoryId ?? c,
-        description: description,
+        description: text,
       ),
       ExpenseDraft(
         :final accountId,
@@ -323,7 +331,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
           amount: a,
           accountId: accountId,
           categoryId: categoryId ?? c,
-          description: description,
+          description: text,
           debitCardId: debitCardId,
           installments: installments,
         ),
@@ -332,7 +340,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         amount: a,
         fromAccountId: fromAccountId,
         toAccountId: toAccountId,
-        description: description,
+        description: text,
         debitCardId: debitCardId,
       ),
       CardPaymentDraft(:final fromAccountId, :final cardId) => CardPaymentDraft(
@@ -340,7 +348,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         amount: a,
         fromAccountId: fromAccountId,
         cardId: cardId,
-        description: description,
+        description: text,
         debitCardId: debitCardId,
       ),
       CardFeeDraft(:final cardId, categoryId: final c) => CardFeeDraft(
@@ -348,7 +356,97 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         amount: a,
         cardId: cardId,
         categoryId: categoryId ?? c,
+        description: text,
+      ),
+    };
+  }
+
+  /// Cambia la cuenta principal (la que paga, recibe u origina) y, con ella,
+  /// la tarjeta débito: [debitCardId] debe ser de [accountId] (o `null`).
+  /// Elegir una tarjeta de crédito en un gasto es "pagar con esa tarjeta".
+  TransactionDraft withPaymentMethod({
+    required String accountId,
+    String? debitCardId,
+  }) => switch (this) {
+    IncomeDraft(:final categoryId) => IncomeDraft(
+      date: date,
+      amount: amount,
+      accountId: accountId,
+      categoryId: categoryId,
+      description: description,
+    ),
+    ExpenseDraft(:final categoryId, :final installments) => ExpenseDraft(
+      date: date,
+      amount: amount,
+      accountId: accountId,
+      categoryId: categoryId,
+      description: description,
+      debitCardId: debitCardId,
+      installments: installments,
+    ),
+    TransferDraft(:final toAccountId) => TransferDraft(
+      date: date,
+      amount: amount,
+      fromAccountId: accountId,
+      toAccountId: toAccountId,
+      description: description,
+      debitCardId: debitCardId,
+    ),
+    CardPaymentDraft(:final cardId) => CardPaymentDraft(
+      date: date,
+      amount: amount,
+      fromAccountId: accountId,
+      cardId: cardId,
+      description: description,
+      debitCardId: debitCardId,
+    ),
+    CardFeeDraft(:final categoryId) => CardFeeDraft(
+      date: date,
+      amount: amount,
+      cardId: accountId,
+      categoryId: categoryId,
+      description: description,
+    ),
+  };
+
+  /// Cambia gasto ↔ ingreso (con la categoría del tipo nuevo). Los demás
+  /// cambios de tipo necesitan otros datos (cuenta de destino, tarjeta…) y
+  /// se hacen con la edición completa.
+  TransactionDraft withType(
+    TransactionType type, {
+    required String categoryId,
+  }) {
+    final accountId = switch (this) {
+      IncomeDraft(:final accountId) ||
+      ExpenseDraft(:final accountId) => accountId,
+      _ => throw const DomainException(
+        'Este movimiento no puede cambiar de tipo desde aquí. Usa "Editar '
+        'todo".',
+      ),
+    };
+    if (this case ExpenseDraft(installments: > 1)) {
+      throw const DomainException(
+        'Una compra a cuotas no puede convertirse en ingreso.',
+      );
+    }
+    return switch (type) {
+      TransactionType.income => IncomeDraft(
+        date: date,
+        amount: amount,
+        accountId: accountId,
+        categoryId: categoryId,
         description: description,
+      ),
+      TransactionType.expense => ExpenseDraft(
+        date: date,
+        amount: amount,
+        accountId: accountId,
+        categoryId: categoryId,
+        description: description,
+      ),
+      _ => throw const DomainException(
+        'Solo se puede cambiar entre gasto e ingreso desde aquí. Usa "Editar '
+        'todo".',
       ),
     };
   }

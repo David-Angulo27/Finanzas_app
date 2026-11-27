@@ -242,4 +242,40 @@ void main() {
 
     await db.close();
   });
+
+  test(
+    'v5 → v6 conserva movimientos y agrega los lotes de importación',
+    () async {
+      final schema = await verifier.schemaAt(5);
+      schema.rawDatabase
+        ..execute(
+          "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+        )
+        ..execute(
+          'INSERT INTO accounts (id, name, kind, currency_code, '
+          'opening_balance, opening_date, sort_order, created_at, updated_at) '
+          "VALUES ('a1', 'Bancolombia', 'savings', 'COP', 100000000, "
+          "'2026-11-01', 0, '2026-11-26T10:00:00', '2026-11-26T10:00:00')",
+        )
+        ..execute(
+          'INSERT INTO transactions (id, type, date, created_at, updated_at) '
+          "VALUES ('t1', 'income', '2026-11-20', '2026-11-26T10:00:00', "
+          "'2026-11-26T10:00:00')",
+        )
+        ..execute(
+          'INSERT INTO entries (id, transaction_id, account_id, amount, '
+          "currency_code) VALUES ('e1', 't1', 'a1', 800000, 'COP')",
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 6);
+
+      final tx = await db.select(db.transactionTable).getSingle();
+      expect(tx.importBatchId, equals(null));
+      expect((await db.select(db.entryTable).getSingle()).amount, 800000);
+      expect(await db.select(db.importBatchTable).get(), isEmpty);
+
+      await db.close();
+    },
+  );
 }

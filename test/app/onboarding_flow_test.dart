@@ -68,7 +68,7 @@ void main() {
 
     await tester.tap(find.text('Datos'));
     await tester.pumpAndSettle();
-    expect(find.text('Vista de tabla'), findsOneWidget);
+    expect(find.text('Tabla vacía'), findsOneWidget);
 
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();

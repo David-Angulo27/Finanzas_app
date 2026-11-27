@@ -170,6 +170,34 @@ Las tarjetas de crédito y las deudas no entran en ningún grupo del disponible.
 - **Eliminar** siempre pide confirmación y explica qué se recalcula (cuentas, deuda, cuotas). Si el
   movimiento lo generó un recurrente, se advierte que esa fecha no volverá a quedar pendiente.
 
+## Vista de tabla, importación y exportación (Fase 6)
+
+- **Tabla**: Fecha, Tipo, Categoría, Descripción, Cuenta, Tarjeta, Importe. Una compra con tarjeta de
+  crédito no tiene cuenta (—) y su tarjeta es la de crédito; un pago con débito muestra el banco y la débito.
+- **Orden** por cualquier columna (tocar el encabezado). Los importes de monedas distintas no se comparan:
+  se agrupan por moneda.
+- **Edición directa**: tocar una celda cambia fecha, importe, descripción, categoría, cuenta o tarjeta, con
+  "Deshacer". El tipo solo cambia entre gasto e ingreso (eligiendo una categoría del tipo nuevo) y sin
+  cuotas; lo demás abre la edición completa. Siempre pasa por `LedgerRules`: los saldos se recalculan.
+- **Importar** (CSV o Excel .xlsx): se elige la cuenta, qué columna es cada dato y cómo leer signos y
+  fechas. Nada se guarda hasta confirmar la vista previa.
+  - Fechas: 26/11/2026, 26-11-26, 2026-11-26 o número de serie de Excel. Una fecha imposible (31/02) es
+    error, nunca se "corrige".
+  - Importes: `$25.000`, `-25.000`, `(25.000)`, `25.000-`, `25.000,50`, `25,000.50`. Tres cifras tras el
+    único separador = miles. Más decimales de los que admite la moneda = error (no se redondea).
+  - Signo → tipo: negativo = gasto (o "todos son gastos/ingresos"), o columna Tipo. Débito y crédito en
+    columnas separadas también.
+  - Categoría desconocida → la elegida por defecto ("Otros gastos"/"Otros ingresos"), con aviso. Cuenta
+    desconocida o archivada → error. Pagos y cargos de tarjeta no se importan (necesitan cuotas).
+  - **Duplicado** = misma fecha, cuenta, importe con signo y descripción (sin tildes ni mayúsculas) que un
+    movimiento existente. No se importa salvo que el usuario lo pida.
+  - Las filas con error **nunca** se importan. Lo demás entra **todo junto o nada** (una transacción) y se
+    puede deshacer como lote.
+- **Exportar** lo que se ve en la tabla (todo, o filtrado por período, cuenta, tarjeta, categoría o
+  búsqueda) a Excel o CSV (`;` y coma decimal para Excel en español). Importes exactos desde enteros,
+  fechas reales en Excel. El archivo se vuelve a importar sin perder datos.
+- La exportación es para el usuario; la **copia de seguridad** (Ajustes) es la que guarda todo.
+
 ## Estado de las pruebas
 
 | Regla | Prueba |
@@ -190,4 +218,8 @@ Las tarjetas de crédito y las deudas no entran en ningún grupo del disponible.
 | Tarjetas débito: vínculo a la cuenta, archivar, borrar, cuentas con tarjetas | `test/data/debit_card_repository_test.dart` |
 | Inicio por grupos, historial, edición rápida con Deshacer, débito recordada | `test/app/history_flow_test.dart` |
 | Migración v4 → v5 conserva datos; CHECK de 4 dígitos | `test/drift/app_database/migration_test.dart` |
+| Tabla (orden, celdas), edición directa, valores importados, columnas, vista previa, duplicados | `test/domain/table_import_rules_test.dart` |
+| CSV y Excel de ida y vuelta, importación atómica, deshacer, exportar → importar | `test/data/import_export_test.dart` |
+| Tabla: ordenar, editar celdas, exportar lo filtrado, importar con errores y duplicados | `test/app/data_grid_flow_test.dart` |
+| Migración v5 → v6 conserva datos | `test/drift/app_database/migration_test.dart` |
 | Devoluciones, ajustes | Fase 7 |

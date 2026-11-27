@@ -19,6 +19,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 3 | 3 | `card_details`, `installment_plans`, `installments`; categorías "Cuota de manejo" e "Intereses y comisiones" |
 | 4 | 4 | `budgets`, `recurring_rules`, `notification_log`; `transactions.recurring_rule_id`, `user_profile.notifications_enabled` |
 | 5 | 5 | `debit_cards`; `transactions.debit_card_id` |
+| 6 | 6 | `import_batches`; `transactions.import_batch_id` |
 
 ## Tablas de la versión 1
 
@@ -173,16 +174,28 @@ Columnas nuevas: `transactions.recurring_rule_id` (FK SET NULL: borrar la regla 
 Columna nueva: `transactions.debit_card_id` (FK RESTRICT: una tarjeta usada se archiva, no se borra). La
 tarjeta debe ser de la cuenta de origen de la operación; no cambia ninguna partida.
 
-## Modelo planificado (Fases 6+)
+## Tablas de la versión 6 (Fase 6)
+
+### `import_batches` (una importación desde un archivo)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| file_name | TEXT | nombre del archivo (máx. 200); no se guarda su contenido |
+| row_count | INTEGER | movimientos que entraron |
+| undone_at | DATETIME? | cuándo se deshizo (sus movimientos quedaron eliminados) |
+
+Columna nueva: `transactions.import_batch_id` (FK SET NULL). Deshacer una importación hace borrado lógico
+de todos los movimientos del lote en una transacción.
+
+## Modelo planificado (Fases 7+)
 
 Se agregará mediante migraciones, en la fase correspondiente.
 
 ```
-transactions (+)   devolución_de?, lote_importación?, conversión (importe, moneda, tasa)?
+transactions (+)   devolución_de?, conversión (importe, moneda, tasa)?
 people             personas para deudas y gastos compartidos
 attachments        transacción, ruta, tamaño, hash
 reconciliations    cuenta, fecha, saldo app, saldo real, ajuste generado
-import_batches     archivo, fecha, filas (permite deshacer una importación)
 ```
 
 Ver [Reglas financieras](REGLAS_FINANCIERAS.md) para cómo las partidas (`entries`) representan cada operación.

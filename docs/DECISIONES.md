@@ -143,9 +143,35 @@ Cambiar importe, categoría o fecha es un solo paso y se puede deshacer, porque 
 cambio pequeño contradice "pocos pasos para modificar algo". Eliminar sí pide confirmación (y también
 ofrece "Deshacer").
 
+## D33 — Tabla propia en lugar de una librería
+`two_dimensional_scrollables` no estaba disponible (sin conexión) y Syncfusion exige licencia. La tabla es
+un `ListView` perezoso de filas de ancho fijo dentro de un desplazamiento horizontal, con el encabezado
+fuera de la lista (fijo). Basta para miles de filas y no agrega dependencias. Si hiciera falta fijar
+también la primera columna, se reevaluará.
+
+## D34 — Excel, CSV y selector de archivos propios
+- **.xlsx** se escribe y lee con `archive` (ZIP) y `xml` (ambos de dart.dev, BSD): el paquete `excel` está
+  sin mantenimiento. Se escriben fechas reales y números exactos (texto decimal armado desde enteros,
+  sin `double`). Los .xls antiguos no se leen: se pide guardarlos como .xlsx o .csv.
+- **CSV** propio (RFC 4180), con `;` y BOM para que Excel en español lo abra en columnas.
+- **Selector**: canal nativo `finanzas/files` con `ACTION_OPEN_DOCUMENT` en `MainActivity.kt`. No pide
+  permisos de almacenamiento (el usuario concede solo ese archivo) y evita una dependencia. Máximo 20 MB.
+  En iOS habrá que implementar el mismo canal.
+
+## D35 — Importación en lotes que se pueden deshacer
+Cada importación es un `import_batch`. Si salió mal (cuenta equivocada, archivo repetido), se deshace
+completa sin borrar movimientos uno por uno. Todo entra en una transacción: si una fila falla al guardar,
+no entra ninguna.
+
+## D36 — Exportar = lo que se ve
+La exportación usa la búsqueda, los filtros y el orden actuales de la tabla: así se exporta "todo, un
+período, una cuenta, una tarjeta, una categoría o un resultado de búsqueda" sin otra pantalla. Incluye tipo,
+cuentas por nombre, moneda e id para poder volver a importarla; las relaciones internas (cuotas, pagos)
+solo las conserva la copia de seguridad.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.
-- Librería de la tabla editable (Fase 6). Candidata: `two_dimensional_scrollables` (oficial, sin licencias).
-  Syncfusion requiere licencia si se publica.
-- Librería de Excel (Fase 6). `excel` no se actualiza desde 2024; evaluar alternativas.
+- Importar pagos de tarjeta y compras a cuotas desde archivos (hoy son error): requieren elegir tarjeta y
+  cuotas por fila.
+- Fijar la primera columna (Fecha) de la tabla al desplazarse horizontalmente.

@@ -5,6 +5,8 @@ import '../core/local_date.dart';
 import '../core/year_month.dart';
 import '../data/backup/backup_service.dart';
 import '../data/database/app_database.dart';
+import '../data/io/file_picker.dart';
+import '../data/io/file_sharer.dart';
 import '../data/notifications/drift_notification_log.dart';
 import '../data/notifications/local_notification_scheduler.dart';
 import '../data/repositories/drift_account_repository.dart';
@@ -12,6 +14,7 @@ import '../data/repositories/drift_budget_repository.dart';
 import '../data/repositories/drift_card_repository.dart';
 import '../data/repositories/drift_category_repository.dart';
 import '../data/repositories/drift_debit_card_repository.dart';
+import '../data/repositories/drift_import_repository.dart';
 import '../data/repositories/drift_ledger_repository.dart';
 import '../data/repositories/drift_profile_repository.dart';
 import '../data/repositories/drift_recurring_repository.dart';
@@ -20,6 +23,7 @@ import '../domain/accounts/debit_card.dart';
 import '../domain/budgets/budget.dart';
 import '../domain/cards/card.dart';
 import '../domain/categories/category.dart';
+import '../domain/import/import_batch.dart';
 import '../domain/ledger/balance_calculator.dart';
 import '../domain/ledger/transaction.dart';
 import '../domain/profile/user_profile.dart';
@@ -68,6 +72,13 @@ final ledgerRepositoryProvider = Provider<LedgerRepository>(
   (ref) => DriftLedgerRepository(ref.watch(databaseProvider)),
 );
 
+final importRepositoryProvider = Provider<ImportRepository>(
+  (ref) => DriftImportRepository(
+    ref.watch(databaseProvider),
+    DriftLedgerRepository(ref.watch(databaseProvider)),
+  ),
+);
+
 final cardRepositoryProvider = Provider<CardRepository>(
   (ref) => DriftCardRepository(
     ref.watch(databaseProvider),
@@ -95,6 +106,16 @@ final notificationSchedulerProvider = Provider<NotificationScheduler>(
   (ref) => LocalNotificationScheduler(),
 );
 
+/// Selector de archivos del sistema. Las pruebas lo sustituyen.
+final filePickerProvider = Provider<FilePicker>(
+  (ref) => const SystemFilePicker(),
+);
+
+/// Entrega de archivos exportados. Las pruebas lo sustituyen.
+final fileSharerProvider = Provider<FileSharer>(
+  (ref) => const SystemFileSharer(),
+);
+
 final backupServiceProvider = Provider<BackupService>(
   (ref) => BackupService(ref.watch(databaseProvider), ref.watch(clockProvider)),
 );
@@ -114,6 +135,10 @@ final accountBalancesProvider = StreamProvider<List<AccountBalance>>(
 /// Tarjetas débito (activas y archivadas).
 final debitCardsProvider = StreamProvider<List<DebitCard>>(
   (ref) => ref.watch(debitCardRepositoryProvider).watchAll(),
+);
+
+final importBatchesProvider = StreamProvider<List<ImportBatch>>(
+  (ref) => ref.watch(importRepositoryProvider).watchBatches(),
 );
 
 final categoriesProvider = StreamProvider<List<Category>>(

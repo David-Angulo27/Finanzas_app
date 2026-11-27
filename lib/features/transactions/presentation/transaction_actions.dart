@@ -141,9 +141,9 @@ Future<void> showQuickEdit(
   final original = tx.toDraft();
   switch (action) {
     case _QuickAction.amount:
-      final amount = await _askAmount(context, tx.amount);
+      final amount = await askAmount(context, tx.amount);
       if (amount == null || amount == tx.amount || !context.mounted) return;
-      await _apply(
+      await applyTransactionChange(
         context,
         ref,
         tx,
@@ -152,13 +152,20 @@ Future<void> showQuickEdit(
         '${MoneyFormatter.format(amount)}',
       );
     case _QuickAction.category:
-      final category = await _askCategory(context, ref, tx);
+      final category = await askCategory(
+        context,
+        ref,
+        kind: tx.type == TransactionType.income
+            ? CategoryKind.income
+            : CategoryKind.expense,
+        selectedId: tx.categoryId,
+      );
       if (category == null ||
           category.id == tx.categoryId ||
           !context.mounted) {
         return;
       }
-      await _apply(
+      await applyTransactionChange(
         context,
         ref,
         tx,
@@ -175,7 +182,7 @@ Future<void> showQuickEdit(
       if (picked == null || !context.mounted) return;
       final date = LocalDate.fromDateTime(picked);
       if (date == tx.date) return;
-      await _apply(
+      await applyTransactionChange(
         context,
         ref,
         tx,
@@ -194,7 +201,7 @@ Future<void> showQuickEdit(
 }
 
 /// Guarda el cambio y ofrece "Deshacer" (vuelve al borrador original).
-Future<void> _apply(
+Future<void> applyTransactionChange(
   BuildContext context,
   WidgetRef ref,
   TransactionView tx,
@@ -229,7 +236,8 @@ Future<void> _apply(
     );
 }
 
-Future<Money?> _askAmount(BuildContext context, Money current) =>
+/// Pide un importe positivo en la moneda de [current].
+Future<Money?> askAmount(BuildContext context, Money current) =>
     showDialog<Money>(
       context: context,
       builder: (_) => _AmountDialog(current: current),
@@ -293,14 +301,14 @@ class _AmountDialogState extends State<_AmountDialog> {
   }
 }
 
-Future<Category?> _askCategory(
+/// Elige una categoría activa de [kind].
+Future<Category?> askCategory(
   BuildContext context,
-  WidgetRef ref,
-  TransactionView tx,
-) {
-  final kind = tx.type == TransactionType.income
-      ? CategoryKind.income
-      : CategoryKind.expense;
+  WidgetRef ref, {
+  required CategoryKind kind,
+  String? selectedId,
+  String title = 'Cambiar categoría',
+}) {
   final options = [
     for (final c in ref.read(categoriesProvider).value ?? const <Category>[])
       if (c.kind == kind && !c.isArchived) c,
@@ -316,10 +324,7 @@ Future<Category?> _askCategory(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'Cambiar categoría',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            Text(title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -328,7 +333,7 @@ Future<Category?> _askCategory(
                 for (final c in options)
                   ChoiceChip(
                     label: Text('${c.emoji} ${c.name}'),
-                    selected: c.id == tx.categoryId,
+                    selected: c.id == selectedId,
                     onSelected: (_) => Navigator.of(context).pop(c),
                   ),
               ],

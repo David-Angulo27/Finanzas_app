@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../core/ids.dart';
 import '../../core/local_date.dart';
 import '../../core/money/money.dart';
+import '../../domain/accounts/account.dart';
 import '../../domain/accounts/debit_card.dart';
 import '../../domain/cards/card_cycle.dart';
 import '../../domain/cards/installment_schedule.dart';
@@ -24,6 +25,12 @@ const installmentPaidSql =
 /// Registro de operaciones. Toda escritura:
 /// 1. ocurre dentro de una transacción de base de datos (todo o nada);
 /// 2. pasa por `LedgerRules`, que valida y genera las partidas.
+/// Cuentas y categorías para validar con `LedgerRules`.
+typedef _RulesContext = ({
+  Map<String, Account> accounts,
+  Map<String, Category> categories,
+});
+
 final class DriftLedgerRepository implements LedgerRepository {
   const DriftLedgerRepository(this._db);
 
@@ -36,7 +43,8 @@ final class DriftLedgerRepository implements LedgerRepository {
         '  t.recurring_rule_id, t.debit_card_id, '
         '  d.name AS debit_card_name, d.last_digits AS debit_card_digits, '
         '  c.name AS category_name, c.emoji AS category_emoji, '
-        '  e.account_id, a.name AS account_name, e.amount, e.currency_code, '
+        '  e.account_id, a.name AS account_name, a.kind AS account_kind, '
+        '  e.amount, e.currency_code, '
         '  (SELECT COUNT(*) FROM installment_plans p '
         '   JOIN installments i ON i.plan_id = p.id '
         '   WHERE p.transaction_id = t.id) AS installment_count '
@@ -98,6 +106,8 @@ final class DriftLedgerRepository implements LedgerRepository {
           accountId: r.read<String>('account_id'),
           accountName: r.read<String>('account_name'),
           amount: Money(r.read<int>('amount'), r.read<String>('currency_code')),
+          isCreditCard:
+              r.read<String>('account_kind') == AccountKind.creditCard.name,
         ),
       );
     }
@@ -110,8 +120,28 @@ final class DriftLedgerRepository implements LedgerRepository {
   Future<void> validate(TransactionDraft draft) => _validate(draft);
 
   @override
-  Future<String> record(TransactionDraft draft) => _db.transaction(() async {
-    final entries = await _validate(draft);
+  Future<String> record(TransactionDraft draft) =>
+      _db.transaction(() => _insert(draft));
+
+  /// Registra todos los borradores en UNA transacción: si uno falla, no se
+  /// registra ninguno. Se usa para importar archivos.
+  Future<void> recordAll(
+    List<TransactionDraft> drafts, {
+    String? importBatchId,
+  }) => _db.transaction(() async {
+    // Cuentas y categorías no cambian durante la importación: se leen una vez.
+    final context = await _loadContext();
+    for (final draft in drafts) {
+      await _insert(draft, importBatchId: importBatchId, context: context);
+    }
+  });
+
+  Future<String> _insert(
+    TransactionDraft draft, {
+    String? importBatchId,
+    _RulesContext? context,
+  }) async {
+    final entries = await _validate(draft, context: context);
     final id = newId();
     await _db
         .into(_db.transactionTable)
@@ -123,6 +153,7 @@ final class DriftLedgerRepository implements LedgerRepository {
             description: Value(cleanOptional(draft.description)),
             categoryId: Value(LedgerRules.categoryOf(draft)),
             debitCardId: Value(draft.debitCardId),
+            importBatchId: Value(importBatchId),
           ),
         );
     await _insertEntries(id, entries);
@@ -130,7 +161,7 @@ final class DriftLedgerRepository implements LedgerRepository {
       await _createPlan(id, draft);
     }
     return id;
-  });
+  }
 
   @override
   Future<void> update(String id, TransactionDraft draft) =>
@@ -280,18 +311,23 @@ final class DriftLedgerRepository implements LedgerRepository {
     if (n != 1) throw const DomainException('El movimiento no existe.');
   }
 
+  Future<_RulesContext> _loadContext() async => (
+    accounts: {
+      for (final r in await _db.select(_db.accountTable).get())
+        r.id: r.toDomain(),
+    },
+    categories: <String, Category>{
+      for (final r in await _db.select(_db.categoryTable).get())
+        r.id: r.toDomain(),
+    },
+  );
+
   Future<List<Entry>> _validate(
     TransactionDraft draft, {
     TransactionDraft? previous,
+    _RulesContext? context,
   }) async {
-    final accounts = {
-      for (final r in await _db.select(_db.accountTable).get())
-        r.id: r.toDomain(),
-    };
-    final categories = <String, Category>{
-      for (final r in await _db.select(_db.categoryTable).get())
-        r.id: r.toDomain(),
-    };
+    final (:accounts, :categories) = context ?? await _loadContext();
     final debitCards = <String, DebitCard>{
       if (draft.debitCardId case final id?)
         for (final r in await (_db.select(
