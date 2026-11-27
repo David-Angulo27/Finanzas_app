@@ -1,0 +1,175 @@
+import 'package:drift/drift.dart';
+
+import '../../core/ids.dart';
+import '../../core/money/money.dart';
+import '../../domain/accounts/account.dart';
+import '../../domain/errors.dart';
+import '../database/app_database.dart';
+import 'mappers.dart';
+
+final class DriftAccountRepository implements AccountRepository {
+  const DriftAccountRepository(this._db);
+
+  final AppDatabase _db;
+
+  /// Saldo = saldo inicial + suma de partidas de operaciones NO eliminadas.
+  /// Es la versión SQL de `BalanceCalculator.balanceOf`; las pruebas verifican
+  /// que ambas coinciden.
+  @override
+  Stream<List<AccountBalance>> watchBalances() => _db
+      .customSelect(
+        'SELECT a.*, a.opening_balance + COALESCE(SUM('
+        '  CASE WHEN t.deleted_at IS NULL THEN e.amount ELSE 0 END'
+        '), 0) AS balance '
+        'FROM accounts a '
+        'LEFT JOIN entries e ON e.account_id = a.id '
+        'LEFT JOIN transactions t ON t.id = e.transaction_id '
+        'GROUP BY a.id '
+        'ORDER BY a.archived_at IS NOT NULL, a.sort_order, a.name',
+        readsFrom: {_db.accountTable, _db.entryTable, _db.transactionTable},
+      )
+      .watch()
+      .map(
+        (rows) => [
+          for (final row in rows)
+            () {
+              final account = _db.accountTable.map(row.data).toDomain();
+              return AccountBalance(
+                account,
+                Money(row.read<int>('balance'), account.currencyCode),
+              );
+            }(),
+        ],
+      );
+
+  @override
+  Future<String> create(AccountInput input) => _db.transaction(() async {
+    final name = cleanName(input.name, what: 'cuenta');
+    await _checkUniqueName(name);
+    _checkInput(input);
+    final id = newId();
+    final maxOrder = await _maxSortOrder();
+    await _db
+        .into(_db.accountTable)
+        .insert(
+          AccountTableCompanion.insert(
+            id: id,
+            name: name,
+            kind: input.kind,
+            currencyCode: input.currencyCode,
+            openingBalance: Value(input.openingBalance.minor),
+            openingDate: input.openingDate,
+            institution: Value(cleanOptional(input.institution)),
+            sortOrder: Value(maxOrder + 1),
+          ),
+        );
+    return id;
+  });
+
+  @override
+  Future<void> update(String id, AccountInput input) => _db.transaction(
+    () async {
+      final current = await _get(id);
+      final name = cleanName(input.name, what: 'cuenta');
+      await _checkUniqueName(name, exceptId: id);
+      _checkInput(input);
+
+      if (input.currencyCode != current.currencyCode && await _hasEntries(id)) {
+        throw const DomainException(
+          'No se puede cambiar la moneda de una cuenta con movimientos.',
+        );
+      }
+      if (input.kind.group != current.kind.group && await _hasEntries(id)) {
+        throw const DomainException(
+          'No se puede convertir una cuenta con movimientos en otro tipo '
+          'de cuenta (p. ej. de dinero disponible a deuda).',
+        );
+      }
+
+      await (_db.update(_db.accountTable)..where((t) => t.id.equals(id))).write(
+        AccountTableCompanion(
+          name: Value(name),
+          kind: Value(input.kind),
+          currencyCode: Value(input.currencyCode),
+          openingBalance: Value(input.openingBalance.minor),
+          openingDate: Value(input.openingDate),
+          institution: Value(cleanOptional(input.institution)),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+    },
+  );
+
+  @override
+  Future<void> setArchived(String id, {required bool archived}) async {
+    await _get(id);
+    await (_db.update(_db.accountTable)..where((t) => t.id.equals(id))).write(
+      AccountTableCompanion(
+        archivedAt: Value(archived ? DateTime.now() : null),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  @override
+  Future<void> deleteIfUnused(String id) => _db.transaction(() async {
+    await _get(id);
+    if (await _hasEntries(id)) {
+      throw const DomainException(
+        'Esta cuenta tiene movimientos: no se puede eliminar sin perder '
+        'historial. Puedes archivarla.',
+      );
+    }
+    await (_db.delete(_db.accountTable)..where((t) => t.id.equals(id))).go();
+  });
+
+  void _checkInput(AccountInput input) {
+    if (!AccountKind.userCreatable.contains(input.kind)) {
+      throw DomainException(
+        '${input.kind.label} todavía no se puede crear desde aquí.',
+      );
+    }
+    if (input.openingBalance.currencyCode != input.currencyCode) {
+      throw const DomainException(
+        'El saldo inicial debe estar en la moneda de la cuenta.',
+      );
+    }
+  }
+
+  Future<AccountRow> _get(String id) async {
+    final row = await (_db.select(
+      _db.accountTable,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null) throw const DomainException('La cuenta no existe.');
+    return row;
+  }
+
+  Future<void> _checkUniqueName(String name, {String? exceptId}) async {
+    final rows = await _db
+        .customSelect(
+          'SELECT id FROM accounts WHERE lower(name) = lower(?)',
+          variables: [Variable.withString(name)],
+        )
+        .get();
+    if (rows.any((r) => r.read<String>('id') != exceptId)) {
+      throw DomainException('Ya existe una cuenta llamada "$name".');
+    }
+  }
+
+  Future<bool> _hasEntries(String accountId) async {
+    final row = await _db
+        .customSelect(
+          'SELECT EXISTS(SELECT 1 FROM entries WHERE account_id = ?) AS used',
+          variables: [Variable.withString(accountId)],
+        )
+        .getSingle();
+    return row.read<bool>('used');
+  }
+
+  Future<int> _maxSortOrder() async {
+    final row = await _db
+        .customSelect('SELECT COALESCE(MAX(sort_order), 0) AS m FROM accounts')
+        .getSingle();
+    return row.read<int>('m');
+  }
+}

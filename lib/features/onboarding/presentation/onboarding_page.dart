@@ -85,13 +85,17 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             ),
             const SizedBox(height: 24),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _currencyCode,
               decoration: const InputDecoration(labelText: 'Moneda principal'),
               items: [
                 for (final c in Currencies.all)
                   DropdownMenuItem(
                     value: c.code,
-                    child: Text('${c.code} — ${c.name}'),
+                    child: Text(
+                      '${c.code} — ${c.name}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
               ],
               onChanged: (code) {

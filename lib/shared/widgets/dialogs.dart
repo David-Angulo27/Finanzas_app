@@ -1,0 +1,51 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/errors.dart';
+
+/// Pide confirmación. Devuelve `true` solo si el usuario confirma.
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+  bool destructive = false,
+}) async {
+  final scheme = Theme.of(context).colorScheme;
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          style: destructive
+              ? FilledButton.styleFrom(
+                  backgroundColor: scheme.error,
+                  foregroundColor: scheme.onError,
+                )
+              : null,
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
+/// Mensaje legible para un error: los de dominio ya están redactados para el
+/// usuario; el resto se muestra de forma genérica.
+String errorMessage(Object error) => switch (error) {
+  DomainException(:final message) => message,
+  _ => 'Ocurrió un error inesperado: $error',
+};
+
+void showErrorSnack(BuildContext context, Object error) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(errorMessage(error))));
+}

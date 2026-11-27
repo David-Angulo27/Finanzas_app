@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/accounts/presentation/accounts_page.dart';
+import '../features/categories/presentation/categories_page.dart';
 import '../features/data_grid/presentation/data_grid_page.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
@@ -13,9 +15,11 @@ import 'shell.dart';
 abstract final class Routes {
   static const onboarding = '/bienvenida';
   static const home = '/inicio';
+  static const accounts = '/inicio/cuentas';
   static const transactions = '/movimientos';
   static const data = '/datos';
   static const settings = '/ajustes';
+  static const categories = '/ajustes/categorias';
 }
 
 /// Router de la app. Si la configuración inicial no se ha completado, envía a
@@ -50,7 +54,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(path: Routes.home, builder: (_, _) => const HomePage()),
+              GoRoute(
+                path: Routes.home,
+                builder: (_, _) => const HomePage(),
+                routes: [
+                  GoRoute(
+                    path: 'cuentas',
+                    builder: (_, _) => const AccountsPage(),
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -74,6 +87,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Routes.settings,
                 builder: (_, _) => const SettingsPage(),
+                routes: [
+                  GoRoute(
+                    path: 'categorias',
+                    builder: (_, _) => const CategoriesPage(),
+                  ),
+                ],
               ),
             ],
           ),

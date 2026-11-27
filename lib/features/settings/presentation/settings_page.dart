@@ -1,11 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../app/di.dart';
+import '../../../app/router.dart';
 import '../../../core/money/currency.dart';
 import '../../../domain/profile/user_profile.dart';
+import '../../../shared/widgets/dialogs.dart';
 import '../../profile/presentation/avatar_view.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -32,6 +37,34 @@ class SettingsPage extends ConsumerWidget {
             subtitle: const Text('Toca para editar tu perfil'),
             trailing: const Icon(Icons.edit_outlined),
             onTap: () => unawaited(_editProfile(context, ref, profile)),
+          ),
+          const Divider(),
+          const _SectionTitle('Finanzas'),
+          ListTile(
+            leading: const Icon(Icons.account_balance_outlined),
+            title: const Text('Cuentas'),
+            subtitle: const Text('Efectivo, bancos y billeteras'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go(Routes.accounts),
+          ),
+          ListTile(
+            leading: const Icon(Icons.category_outlined),
+            title: const Text('Categorías'),
+            subtitle: const Text('Crear, editar o desactivar'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go(Routes.categories),
+          ),
+          const Divider(),
+          const _SectionTitle('Datos'),
+          ListTile(
+            leading: const Icon(Icons.backup_outlined),
+            title: const Text('Exportar copia de seguridad'),
+            subtitle: const Text(
+              'Guarda una copia completa fuera del teléfono (Drive, correo…). '
+              'Si desinstalas la app, tus datos solo sobreviven en esa copia.',
+            ),
+            isThreeLine: true,
+            onTap: () => unawaited(_exportBackup(context, ref)),
           ),
           const Divider(),
           const _SectionTitle('Apariencia'),
@@ -83,6 +116,21 @@ class SettingsPage extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _exportBackup(BuildContext context, WidgetRef ref) async {
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = await ref.read(backupServiceProvider).createBackup(dir);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'application/vnd.sqlite3')],
+          subject: 'Copia de seguridad — Finanzas',
+        ),
+      );
+    } on Object catch (e) {
+      if (context.mounted) showErrorSnack(context, e);
+    }
   }
 
   Future<void> _editProfile(

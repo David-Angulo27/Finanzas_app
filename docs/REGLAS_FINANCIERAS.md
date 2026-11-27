@@ -59,5 +59,24 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
 - Pago de tarjeta: cuenta −$500.000, deuda −$500.000, el gasto no se duplica
 - Además: edición, eliminación, cuotas, devoluciones, ajustes, importación, exportación.
 
-Estado: las reglas aritméticas de `Money` ya están probadas (`test/core/money_test.dart`).
-Las reglas de partidas llegan con la Fase 2.
+## Validaciones (implementadas en `LedgerRules`)
+
+- Importe siempre mayor que cero (el signo lo decide el tipo de operación).
+- Ingreso: solo a cuentas de dinero disponible.
+- Gasto: desde dinero disponible o tarjeta de crédito; nunca desde "me deben".
+- Transferencia: entre dos cuentas **distintas** de dinero disponible y de la **misma moneda**.
+- La moneda del importe debe ser la de la cuenta (nunca se convierte en silencio).
+- Cuentas archivadas y categorías desactivadas no se usan en movimientos nuevos (al editar se conserva la original).
+- La categoría debe ser del tipo correcto (ingreso/gasto).
+- Toda escritura ocurre en una transacción de base de datos: si una validación falla, no queda nada a medias.
+
+## Estado de las pruebas
+
+| Regla | Prueba |
+|---|---|
+| Punto 46 (gasto, ingreso, transferencia, tarjeta, ejemplo del punto 4) | `test/domain/ledger_rules_test.dart` y `test/data/ledger_repository_test.dart` |
+| Edición recalcula saldos (punto 44) | `test/data/ledger_repository_test.dart` |
+| Eliminación + deshacer | `test/data/ledger_repository_test.dart` |
+| Atomicidad (nada a medias) | `test/data/ledger_repository_test.dart` |
+| SQL = `BalanceCalculator` (200 operaciones aleatorias) | `test/data/ledger_repository_test.dart` |
+| Pago de tarjeta, cuotas, devoluciones, ajustes | Fases 3 y 7 |

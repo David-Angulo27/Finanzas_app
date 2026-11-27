@@ -1,0 +1,186 @@
+import '../../core/local_date.dart';
+import '../../core/money/money.dart';
+
+/// Tipo de operación. Se guarda por nombre en la base de datos.
+///
+/// Fases siguientes añadirán: pago de tarjeta, cuota de manejo, devolución,
+/// ajuste, etc. Cada tipo tiene reglas propias en `LedgerRules`.
+enum TransactionType {
+  income('Ingreso'),
+  expense('Gasto'),
+  transfer('Transferencia');
+
+  const TransactionType(this.label);
+
+  final String label;
+}
+
+/// Partida: el efecto de una operación sobre una cuenta.
+final class Entry {
+  const Entry({required this.accountId, required this.amount});
+
+  final String accountId;
+
+  /// Con signo: positivo aumenta el saldo de la cuenta, negativo lo reduce.
+  final Money amount;
+}
+
+/// Lo que el usuario quiere registrar. `LedgerRules` lo valida y lo convierte
+/// en partidas; nunca se escriben partidas "a mano" desde la interfaz.
+sealed class TransactionDraft {
+  const TransactionDraft({
+    required this.date,
+    required this.amount,
+    this.description,
+  });
+
+  final LocalDate date;
+
+  /// Importe positivo; el signo de cada partida lo decide el tipo.
+  final Money amount;
+  final String? description;
+
+  TransactionType get type;
+}
+
+final class IncomeDraft extends TransactionDraft {
+  const IncomeDraft({
+    required super.date,
+    required super.amount,
+    required this.accountId,
+    required this.categoryId,
+    super.description,
+  });
+
+  final String accountId;
+  final String categoryId;
+
+  @override
+  TransactionType get type => TransactionType.income;
+}
+
+final class ExpenseDraft extends TransactionDraft {
+  const ExpenseDraft({
+    required super.date,
+    required super.amount,
+    required this.accountId,
+    required this.categoryId,
+    super.description,
+  });
+
+  /// Cuenta que paga: efectivo/banco (reduce disponible) o tarjeta de crédito
+  /// (aumenta la deuda, no toca el disponible).
+  final String accountId;
+  final String categoryId;
+
+  @override
+  TransactionType get type => TransactionType.expense;
+}
+
+final class TransferDraft extends TransactionDraft {
+  const TransferDraft({
+    required super.date,
+    required super.amount,
+    required this.fromAccountId,
+    required this.toAccountId,
+    super.description,
+  });
+
+  final String fromAccountId;
+  final String toAccountId;
+
+  @override
+  TransactionType get type => TransactionType.transfer;
+}
+
+/// Operación registrada, lista para mostrarse (incluye nombres resueltos).
+final class TransactionView {
+  const TransactionView({
+    required this.id,
+    required this.type,
+    required this.date,
+    required this.lines,
+    this.description,
+    this.categoryId,
+    this.categoryName,
+    this.categoryEmoji,
+  });
+
+  final String id;
+  final TransactionType type;
+  final LocalDate date;
+  final String? description;
+  final String? categoryId;
+  final String? categoryName;
+  final String? categoryEmoji;
+  final List<TransactionLine> lines;
+
+  /// Efecto en ingresos/gastos: suma de partidas (0 en transferencias).
+  Money get effect => lines.map((l) => l.amount).reduce((a, b) => a + b);
+
+  /// Importe positivo de la operación, tal como lo escribió el usuario.
+  Money get amount => switch (type) {
+    TransactionType.transfer =>
+      lines.firstWhere((l) => l.amount.isPositive).amount,
+    _ => effect.abs(),
+  };
+
+  TransactionLine? get source =>
+      lines.where((l) => l.amount.isNegative).firstOrNull;
+  TransactionLine? get destination =>
+      lines.where((l) => l.amount.isPositive).firstOrNull;
+
+  /// Reconstruye el borrador para poder editar la operación.
+  TransactionDraft toDraft() => switch (type) {
+    TransactionType.income => IncomeDraft(
+      date: date,
+      amount: amount,
+      accountId: destination!.accountId,
+      categoryId: categoryId!,
+      description: description,
+    ),
+    TransactionType.expense => ExpenseDraft(
+      date: date,
+      amount: amount,
+      accountId: source!.accountId,
+      categoryId: categoryId!,
+      description: description,
+    ),
+    TransactionType.transfer => TransferDraft(
+      date: date,
+      amount: amount,
+      fromAccountId: source!.accountId,
+      toAccountId: destination!.accountId,
+      description: description,
+    ),
+  };
+}
+
+final class TransactionLine {
+  const TransactionLine({
+    required this.accountId,
+    required this.accountName,
+    required this.amount,
+  });
+
+  final String accountId;
+  final String accountName;
+  final Money amount;
+}
+
+abstract interface class LedgerRepository {
+  /// Movimientos no eliminados, del más reciente al más antiguo.
+  Stream<List<TransactionView>> watchTransactions();
+
+  Future<String> record(TransactionDraft draft);
+
+  /// Reemplaza la operación completa (tipo, importe, cuentas…) en una sola
+  /// transacción de base de datos. Los saldos se recalculan solos porque se
+  /// derivan de las partidas.
+  Future<void> update(String id, TransactionDraft draft);
+
+  /// Borrado lógico: deja de contar en saldos, pero puede deshacerse.
+  Future<void> delete(String id);
+
+  Future<void> undoDelete(String id);
+}

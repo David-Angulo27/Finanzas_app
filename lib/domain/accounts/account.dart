@@ -1,0 +1,114 @@
+import '../../core/local_date.dart';
+import '../../core/money/money.dart';
+
+/// A qué grupo pertenece el saldo de una cuenta en el resumen financiero.
+enum AccountGroup {
+  /// Dinero que realmente es del usuario (efectivo, bancos, billeteras).
+  available,
+
+  /// Dinero que el usuario debe (tarjetas, deudas con personas).
+  debt,
+
+  /// Dinero que le deben al usuario.
+  receivable,
+}
+
+/// Tipo de cuenta. Se guarda por nombre en la base de datos.
+///
+/// Las tarjetas (Fase 3) y las deudas con personas (Fase 7) ya existen en el
+/// modelo para que las reglas del resumen sean correctas desde el inicio,
+/// aunque todavía no se puedan crear desde la interfaz.
+enum AccountKind {
+  cash('Efectivo', AccountGroup.available),
+  bank('Cuenta bancaria', AccountGroup.available),
+  savings('Cuenta de ahorros', AccountGroup.available),
+  checking('Cuenta corriente', AccountGroup.available),
+  wallet('Billetera digital', AccountGroup.available),
+  creditCard('Tarjeta de crédito', AccountGroup.debt),
+  personPayable('Dinero que debo', AccountGroup.debt),
+  personReceivable('Dinero que me deben', AccountGroup.receivable);
+
+  const AccountKind(this.label, this.group);
+
+  final String label;
+  final AccountGroup group;
+
+  /// Tipos que se pueden crear en la pantalla de cuentas (Fase 2).
+  static const userCreatable = [cash, bank, savings, checking, wallet];
+}
+
+final class Account {
+  const Account({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.currencyCode,
+    required this.openingBalance,
+    required this.openingDate,
+    this.institution,
+    this.isArchived = false,
+    this.sortOrder = 0,
+  });
+
+  final String id;
+  final String name;
+  final AccountKind kind;
+  final String currencyCode;
+
+  /// Saldo al empezar a usar la app. El saldo actual NUNCA se guarda: se
+  /// calcula como saldo inicial + partidas.
+  final Money openingBalance;
+  final LocalDate openingDate;
+
+  /// Banco o entidad (opcional). Nunca se guarda el número de cuenta.
+  final String? institution;
+  final bool isArchived;
+  final int sortOrder;
+
+  AccountGroup get group => kind.group;
+}
+
+/// Cuenta junto con su saldo actual calculado.
+final class AccountBalance {
+  const AccountBalance(this.account, this.balance);
+
+  final Account account;
+  final Money balance;
+}
+
+/// Datos para crear o modificar una cuenta.
+final class AccountInput {
+  const AccountInput({
+    required this.name,
+    required this.kind,
+    required this.currencyCode,
+    required this.openingBalance,
+    required this.openingDate,
+    this.institution,
+  });
+
+  final String name;
+  final AccountKind kind;
+  final String currencyCode;
+  final Money openingBalance;
+  final LocalDate openingDate;
+  final String? institution;
+}
+
+abstract interface class AccountRepository {
+  /// Todas las cuentas (activas y archivadas) con su saldo, observadas en vivo.
+  Stream<List<AccountBalance>> watchBalances();
+
+  Future<String> create(AccountInput input);
+
+  /// No permite cambiar la moneda si la cuenta ya tiene movimientos: los
+  /// importes registrados quedarían en una moneda equivocada.
+  Future<void> update(String id, AccountInput input);
+
+  /// Archivar conserva todo el historial; la cuenta deja de ofrecerse para
+  /// nuevos movimientos.
+  Future<void> setArchived(String id, {required bool archived});
+
+  /// Solo elimina cuentas sin movimientos. Con historial → archivar.
+  Future<void> deleteIfUnused(String id);
+}

@@ -18,7 +18,7 @@ Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no e
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Base: Flutter, arquitectura, Drift, navegación, tema, configuración inicial | ✅ |
-| 2 | Núcleo financiero: cuentas, efectivo, categorías, ingresos, gastos, transferencias, saldos, backup básico | ⏳ |
+| 2 | Núcleo financiero: cuentas, efectivo, categorías, ingresos, gastos, transferencias, saldos, backup básico | ✅ |
 | 3 | Tarjetas, cuotas, pagos, cuota de manejo | — |
 | 4 | Presupuestos, recurrentes, notificaciones | — |
 | 5 | Historial, búsqueda, filtros, edición rápida | — |

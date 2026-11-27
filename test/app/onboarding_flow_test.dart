@@ -66,6 +66,6 @@ void main() {
 
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
-    expect(find.text('Moneda principal'), findsOneWidget);
+    expect(find.text('Categorías'), findsOneWidget);
   });
 }

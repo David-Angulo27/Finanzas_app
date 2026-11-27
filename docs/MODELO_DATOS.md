@@ -10,7 +10,14 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 - **Auditoría**: `created_at`, `updated_at`; borrado lógico con `deleted_at` donde haya historial.
 - **Enums**: guardados por nombre (`'system'`, `'dark'`…), no por posición.
 
-## Esquema actual — versión 1 (Fase 1)
+## Historial de versiones
+
+| Versión | Fase | Cambios |
+|---|---|---|
+| 1 | 1 | `currencies`, `user_profile` |
+| 2 | 2 | `accounts`, `categories`, `transactions`, `entries` + índices; se crean "Efectivo" y las categorías iniciales |
+
+## Tablas de la versión 1
 
 ### `currencies`
 | Columna | Tipo | Notas |
@@ -32,19 +39,59 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | onboarding_completed | BOOL | |
 | created_at, updated_at | TEXT | |
 
-## Modelo planificado (Fases 2+)
+## Tablas de la versión 2 (Fase 2)
+
+### `accounts`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | UUID v7 |
+| name | TEXT | 1–60, único sin distinguir mayúsculas |
+| kind | TEXT | `cash`, `bank`, `savings`, `checking`, `wallet` (+ `creditCard`, `personPayable`, `personReceivable` reservados) |
+| currency_code | TEXT FK → currencies | no cambia si la cuenta tiene movimientos |
+| opening_balance | INTEGER | unidad mínima; el saldo actual se **deriva** |
+| opening_date | TEXT | `yyyy-MM-dd` |
+| institution | TEXT? | banco/entidad; nunca el número de cuenta |
+| archived_at | TEXT? | archivada = conserva historial y sigue contando en totales |
+| sort_order, created_at, updated_at | | |
+
+### `categories`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| name | TEXT | 1–40, `UNIQUE(kind, name)` |
+| kind | TEXT | `income` / `expense`; no cambia si ya se usó |
+| emoji | TEXT | |
+| archived_at | TEXT? | desactivada: no se ofrece en movimientos nuevos |
+
+### `transactions`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| type | TEXT | `income`, `expense`, `transfer` |
+| date | TEXT | fecha de calendario `yyyy-MM-dd` (índice) |
+| description | TEXT? | máx. 200 |
+| category_id | TEXT? FK RESTRICT | obligatoria en ingresos/gastos, nula en transferencias |
+| deleted_at | TEXT? | borrado lógico (permite "Deshacer") |
+
+### `entries` (fuente de verdad de saldos)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| transaction_id | TEXT FK CASCADE | índice |
+| account_id | TEXT FK RESTRICT | índice; una cuenta con partidas no se puede borrar |
+| amount | INTEGER | con signo, `CHECK (amount <> 0)` |
+| currency_code | TEXT FK | igual a la moneda de la cuenta |
+
+Saldo de una cuenta (SQL): `opening_balance + SUM(entries.amount)` de operaciones con `deleted_at IS NULL`.
+
+## Modelo planificado (Fases 3+)
 
 Se agregará mediante migraciones, en la fase correspondiente.
 
 ```
-accounts           id, nombre, tipo, moneda, saldo_inicial, fecha_inicial, archivada
-                   tipos: cash | bank | wallet | savings | checking | credit_card |
-                          person_payable (debo a…) | person_receivable (me debe…)
 card_details       cuenta (PK/FK), cupo, día de corte, día de pago, cuota de manejo + frecuencia
-categories         id, nombre, tipo (ingreso|gasto), emoji, archivada
-transactions       id, tipo, fecha, descripción, categoría?, devolución_de?, plan_cuotas?,
-                   regla_recurrente?, lote_importación?, conversión (importe, moneda, tasa)?
-entries            id, transacción, cuenta, importe con signo, moneda      ← fuente de verdad
+transactions (+)   devolución_de?, plan_cuotas?, regla_recurrente?, lote_importación?,
+                   conversión (importe, moneda, tasa)?
 installment_plans  compra, tarjeta, total, nº cuotas, interés
 installments       plan, número, vencimiento, capital, interés, estado, pagada_por?
 budgets            categoría, periodo, límite, umbral de alerta

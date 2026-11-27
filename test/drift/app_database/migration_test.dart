@@ -1,0 +1,72 @@
+// ignore_for_file: unused_local_variable, unused_import
+import 'package:drift/drift.dart';
+import 'package:drift_dev/api/migrations_native.dart';
+import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'generated/schema.dart';
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  late SchemaVerifier verifier;
+
+  setUpAll(() {
+    verifier = SchemaVerifier(GeneratedHelper());
+  });
+
+  group('el esquema resultante de cada migración es idéntico al de una instalación nueva', () {
+    const versions = GeneratedHelper.versions;
+    for (final (i, fromVersion) in versions.indexed) {
+      group('desde v$fromVersion', () {
+        for (final toVersion in versions.skip(i + 1)) {
+          test('hasta v$toVersion', () async {
+            final schema = await verifier.schemaAt(fromVersion);
+            final db = AppDatabase(schema.newConnection());
+            await verifier.migrateAndValidate(db, toVersion);
+            await db.close();
+          });
+        }
+      });
+    }
+  });
+
+  test(
+    'v1 → v2 conserva el perfil y crea Efectivo en la moneda del usuario',
+    () async {
+      final schema = await verifier.schemaAt(1);
+      schema.rawDatabase
+        ..execute(
+          "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0),"
+          "('USD','Dólar estadounidense','US\$',2,2)",
+        )
+        ..execute(
+          'INSERT INTO user_profile (id, display_name, avatar_key, '
+          'main_currency_code, theme_preference, onboarding_completed, '
+          "created_at, updated_at) VALUES (1, 'David', 'emoji:🍄', 'USD', "
+          "'dark', 1, '2026-11-26T10:00:00', '2026-11-26T10:00:00')",
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 2);
+
+      final profile = await db.select(db.userProfileTable).getSingle();
+      expect(profile.displayName, 'David');
+      expect(profile.avatarKey, 'emoji:🍄');
+      expect(profile.mainCurrencyCode, 'USD');
+      expect(profile.onboardingCompleted, isTrue);
+
+      final accounts = await db.select(db.accountTable).get();
+      expect(accounts.single.name, 'Efectivo');
+      expect(accounts.single.currencyCode, 'USD');
+      expect(accounts.single.openingBalance, 0);
+
+      final categories = await db.select(db.categoryTable).get();
+      expect(
+        categories.map((c) => c.name),
+        containsAll(['Alimentación', 'Ahorro', 'Trabajo']),
+      );
+
+      await db.close();
+    },
+  );
+}
