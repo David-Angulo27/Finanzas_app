@@ -12,10 +12,12 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/accounts/account.dart';
+import '../../../domain/accounts/debit_card.dart';
 import '../../../domain/cards/installment_schedule.dart';
 import '../../../domain/categories/category.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
+import 'transaction_actions.dart';
 
 /// Abre el registro rápido. Con [existing], edita ese movimiento.
 Future<void> showTransactionEditor(
@@ -73,6 +75,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   String? _categoryId;
   String? _accountId; // gasto: paga · ingreso: recibe · transferencia: origen
   String? _toAccountId; // transferencia: destino · pago de tarjeta: tarjeta
+  String? _debitCardId; // tarjeta débito de la cuenta que paga (opcional)
   String? _error;
   bool _saving = false;
 
@@ -89,12 +92,13 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
       _applyDefaults();
       final initial = widget.initialAccountId;
       if (_accountOptions(forDestination: false).any((a) => a.id == initial)) {
-        _accountId = initial;
+        _selectAccount(initial);
       }
       return;
     }
     _type = original.type;
     _date = original.date;
+    _debitCardId = original.debitCardId;
     _description.text = original.description ?? '';
     _amount.text = MoneyFormatter.format(original.amount, withSymbol: false);
     switch (original) {
@@ -161,6 +165,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         // Solo se editan (se crean desde la pantalla de la tarjeta).
         break;
     }
+    _debitCardId = _defaultCardFor(_accountId);
     _categoryId = categories.any((c) => c.id == last?.categoryId)
         ? last?.categoryId
         : null;
@@ -188,6 +193,50 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         if (allowed(b.account)) b.account,
     ];
   }
+
+  /// ¿Este tipo de movimiento se puede pagar con tarjeta débito?
+  bool get _typeUsesDebitCard => switch (_type) {
+    TransactionType.expense ||
+    TransactionType.transfer ||
+    TransactionType.cardPayment => true,
+    TransactionType.income || TransactionType.cardFee => false,
+  };
+
+  /// Tarjetas débito de la cuenta que paga. Incluye la original aunque esté
+  /// archivada, para poder editar pagos antiguos.
+  List<DebitCard> _cardOptions() {
+    if (!_typeUsesDebitCard || _accountId == null) return const [];
+    final original = _original?.debitCardId;
+    return [
+      for (final c in ref.read(debitCardsProvider).value ?? const <DebitCard>[])
+        if (c.accountId == _accountId &&
+            (!c.isArchived || (_isEditing && c.id == original)))
+          c,
+    ];
+  }
+
+  /// Valor predeterminado: la tarjeta que se usó la última vez que se pagó
+  /// desde esa cuenta (o ninguna, si esa vez no se usó tarjeta).
+  String? _defaultCardFor(String? accountId) {
+    if (!_typeUsesDebitCard || accountId == null) return null;
+    final txs = ref.read(transactionsProvider).value ?? const [];
+    final last = txs
+        .where((t) => t.source?.accountId == accountId)
+        .firstOrNull
+        ?.debitCardId;
+    final active = (ref.read(debitCardsProvider).value ?? const <DebitCard>[])
+        .where((c) => c.accountId == accountId && !c.isArchived);
+    return active.any((c) => c.id == last) ? last : null;
+  }
+
+  void _selectAccount(String? id) {
+    _accountId = id;
+    _debitCardId = _defaultCardFor(id);
+  }
+
+  /// Tarjeta a guardar: solo si sigue siendo de la cuenta elegida.
+  String? get _validDebitCardId =>
+      _cardOptions().any((c) => c.id == _debitCardId) ? _debitCardId : null;
 
   List<Category> _categoryOptions() {
     final kind = switch (_type) {
@@ -327,6 +376,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         accountId: _accountId!,
         categoryId: _categoryId!,
         description: description,
+        debitCardId: _validDebitCardId,
         installments: installments,
       ),
       TransactionType.income => IncomeDraft(
@@ -342,6 +392,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         fromAccountId: _accountId!,
         toAccountId: _toAccountId!,
         description: description,
+        debitCardId: _validDebitCardId,
       ),
       TransactionType.cardPayment => CardPaymentDraft(
         date: _date,
@@ -349,6 +400,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         fromAccountId: _accountId!,
         cardId: _toAccountId!,
         description: description,
+        debitCardId: _validDebitCardId,
       ),
       TransactionType.cardFee => CardFeeDraft(
         date: _date,
@@ -361,52 +413,17 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   }
 
   Future<void> _delete() async {
-    final existing = widget.existing!;
-    final consequence = switch (existing.type) {
-      TransactionType.transfer =>
-        'Las dos cuentas volverán al saldo que tenían sin esta transferencia.',
-      TransactionType.cardPayment =>
-        'La cuenta y la deuda de la tarjeta volverán a como estaban, y las '
-            'cuotas que cubría este pago quedarán pendientes.',
-      _ when existing.installmentCount != null =>
-        'La compra y sus ${existing.installmentCount} cuotas dejarán de '
-            'contar en la deuda de la tarjeta.',
-      _ =>
-        'El saldo de "${existing.lines.first.accountName}" se recalculará '
-            'automáticamente.',
-    };
-    final ok = await confirmAction(
-      context,
-      title: '¿Eliminar este movimiento?',
-      message:
-          '${existing.type.label} de '
-          '${MoneyFormatter.format(existing.amount)}.\n\n$consequence',
-      confirmLabel: 'Eliminar',
-      destructive: true,
-    );
-    if (!ok || !mounted) return;
-
-    final repo = ref.read(ledgerRepositoryProvider);
-    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
     try {
-      await repo.delete(existing.id);
+      final deleted = await confirmAndDeleteTransaction(
+        context,
+        ref,
+        widget.existing!,
+      );
+      if (deleted && mounted) navigator.pop();
     } on Object catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
-      return;
     }
-    if (!mounted) return;
-    Navigator.of(context).pop();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: const Text('Movimiento eliminado'),
-          action: SnackBarAction(
-            label: 'Deshacer',
-            onPressed: () => unawaited(repo.undoDelete(existing.id)),
-          ),
-        ),
-      );
   }
 
   Future<void> _pickDate() async {
@@ -425,7 +442,8 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     // Mantiene las listas al día si cambian mientras el panel está abierto.
     ref
       ..watch(accountBalancesProvider)
-      ..watch(categoriesProvider);
+      ..watch(categoriesProvider)
+      ..watch(debitCardsProvider);
     final theme = Theme.of(context);
     final sources = _accountOptions(forDestination: false);
     final destinations = _accountOptions(forDestination: true);
@@ -445,6 +463,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         _type == TransactionType.transfer ||
         _type == TransactionType.cardPayment;
     final installmentHint = _isCardExpense ? _installmentHint(currency) : null;
+    final debitCards = _cardOptions();
 
     // Campos desplazables arriba y acciones FIJAS abajo: el botón Guardar
     // siempre queda visible sobre el teclado (pocos pasos para modificar).
@@ -551,8 +570,42 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                     options: _type == TransactionType.income
                         ? destinations
                         : sources,
-                    onChanged: (id) => setState(() => _accountId = id),
+                    onChanged: (id) => setState(() => _selectAccount(id)),
                   ),
+                  if (debitCards.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text('Medio de pago', style: theme.textTheme.labelLarge),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        ChoiceChip(
+                          label: Text(
+                            _type == TransactionType.transfer
+                                ? 'Transferencia'
+                                : 'Sin tarjeta',
+                          ),
+                          selected: _validDebitCardId == null,
+                          onSelected: (_) =>
+                              setState(() => _debitCardId = null),
+                        ),
+                        for (final c in debitCards)
+                          ChoiceChip(
+                            avatar: const Icon(
+                              Icons.payment_outlined,
+                              size: 18,
+                            ),
+                            label: Text(
+                              c.isArchived ? '${c.label} (archivada)' : c.label,
+                            ),
+                            selected: c.id == _validDebitCardId,
+                            onSelected: (_) =>
+                                setState(() => _debitCardId = c.id),
+                          ),
+                      ],
+                    ),
+                  ],
                   if (_isCardExpense) ...[
                     const SizedBox(height: 12),
                     TextField(

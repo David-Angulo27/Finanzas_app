@@ -134,6 +134,42 @@ Son complementarias: un fallo nunca afecta el registro de datos.
   cambios seguidos en 2 s). El permiso se pide solo cuando hay algo que avisar. Se pueden desactivar en
   Ajustes.
 
+## Saldos por grupo (Fase 5)
+
+El dinero disponible se muestra desglosado y su total es exactamente la suma:
+
+- **Bancos**: cuentas bancarias, de ahorros y corrientes.
+- **Billeteras**: billeteras digitales (Nequi, Daviplata…), en su propia línea.
+- **Efectivo**.
+
+Las tarjetas de crédito y las deudas no entran en ningún grupo del disponible. Cada moneda por separado.
+
+## Tarjetas débito (Fase 5)
+
+- Una tarjeta débito es un **medio de pago de una cuenta** (bancaria o billetera), no una cuenta: no tiene
+  saldo propio. Pagar con ella descuenta del saldo derivado de su cuenta, exactamente igual que sin ella.
+- Solo se guardan un nombre y, opcionalmente, los **últimos 4 dígitos** (la base de datos rechaza más).
+- Se puede usar en gastos, transferencias (p. ej. retiro en cajero) y pagos de tarjeta de crédito, y debe
+  pertenecer a la cuenta de la que sale el dinero. No aplica a ingresos ni cargos de tarjeta.
+- Usada → no se borra ni cambia de cuenta; se archiva. Archivada → no sirve para pagos nuevos, pero los
+  pagos que ya la usaban se pueden editar. Una cuenta con tarjetas no se borra ni pasa a ser efectivo.
+- Cada movimiento muestra **"Pagado con …"** (la tarjeta, o la cuenta si no se usó tarjeta), **"Recibido
+  en …"** en ingresos, y **"origen → destino"** en transferencias y pagos.
+
+## Historial, búsqueda y edición (Fase 5)
+
+- **Búsqueda** sin distinguir tildes ni mayúsculas en descripción, categoría, cuentas, tarjeta débito, tipo
+  e importe ("45.000" o "45000"). Con varias palabras deben estar todas.
+- **Filtros** combinables con la búsqueda: fecha (rango incluido), tipo, categoría, cuenta o tarjeta de
+  crédito (como origen o destino), tarjeta débito, moneda e importe. El rango de importe solo coincide con
+  movimientos en su moneda: no se comparan monedas.
+- **Totales del resultado** por moneda: transferencias y pagos de tarjeta no son ingreso ni gasto.
+- **Edición rápida** (mantener presionado): cambiar importe, categoría o fecha en un paso, con "Deshacer".
+  Conserva cuentas, tarjeta y cuotas, y pasa por las mismas reglas que la edición completa (p. ej. una
+  compra con cuotas pagadas no cambia de importe).
+- **Eliminar** siempre pide confirmación y explica qué se recalcula (cuentas, deuda, cuotas). Si el
+  movimiento lo generó un recurrente, se advierte que esa fecha no volverá a quedar pendiente.
+
 ## Estado de las pruebas
 
 | Regla | Prueba |
@@ -150,4 +186,8 @@ Son complementarias: un fallo nunca afecta el registro de datos.
 | Recurrentes sin duplicados, automáticos, borrar conserva movimientos; registro de avisos | `test/data/planning_repository_test.dart` |
 | Confirmar recurrente desde Inicio; aviso de presupuesto una sola vez | `test/app/planning_flow_test.dart` |
 | Migración v3 → v4 conserva datos y activa notificaciones | `test/drift/app_database/migration_test.dart` |
+| Saldos por grupo, tarjetas débito, búsqueda, filtros, totales, edición rápida | `test/domain/history_debit_rules_test.dart` |
+| Tarjetas débito: vínculo a la cuenta, archivar, borrar, cuentas con tarjetas | `test/data/debit_card_repository_test.dart` |
+| Inicio por grupos, historial, edición rápida con Deshacer, débito recordada | `test/app/history_flow_test.dart` |
+| Migración v4 → v5 conserva datos; CHECK de 4 dígitos | `test/drift/app_database/migration_test.dart` |
 | Devoluciones, ajustes | Fase 7 |

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../core/ids.dart';
 import '../../core/local_date.dart';
 import '../../core/money/money.dart';
+import '../../domain/accounts/debit_card.dart';
 import '../../domain/cards/card_cycle.dart';
 import '../../domain/cards/installment_schedule.dart';
 import '../../domain/categories/category.dart';
@@ -32,6 +33,8 @@ final class DriftLedgerRepository implements LedgerRepository {
   Stream<List<TransactionView>> watchTransactions() => _db
       .customSelect(
         'SELECT t.id, t.type, t.date, t.description, t.category_id, '
+        '  t.recurring_rule_id, t.debit_card_id, '
+        '  d.name AS debit_card_name, d.last_digits AS debit_card_digits, '
         '  c.name AS category_name, c.emoji AS category_emoji, '
         '  e.account_id, a.name AS account_name, e.amount, e.currency_code, '
         '  (SELECT COUNT(*) FROM installment_plans p '
@@ -41,6 +44,7 @@ final class DriftLedgerRepository implements LedgerRepository {
         'JOIN entries e ON e.transaction_id = t.id '
         'JOIN accounts a ON a.id = e.account_id '
         'LEFT JOIN categories c ON c.id = t.category_id '
+        'LEFT JOIN debit_cards d ON d.id = t.debit_card_id '
         'WHERE t.deleted_at IS NULL '
         'ORDER BY t.date DESC, t.created_at DESC, t.id DESC, e.amount ASC',
         readsFrom: {
@@ -50,6 +54,7 @@ final class DriftLedgerRepository implements LedgerRepository {
           _db.categoryTable,
           _db.installmentPlanTable,
           _db.installmentTable,
+          _db.debitCardTable,
         },
       )
       .watch()
@@ -75,6 +80,15 @@ final class DriftLedgerRepository implements LedgerRepository {
             categoryName: r.readNullable<String>('category_name'),
             categoryEmoji: r.readNullable<String>('category_emoji'),
             installmentCount: _countOrNull(r.read<int>('installment_count')),
+            recurringRuleId: r.readNullable<String>('recurring_rule_id'),
+            debitCardId: r.readNullable<String>('debit_card_id'),
+            debitCardLabel: switch (r.readNullable<String>('debit_card_name')) {
+              null => null,
+              final name => DebitCard.labelFor(
+                name,
+                r.readNullable<String>('debit_card_digits'),
+              ),
+            },
             lines: lines,
           ),
         );
@@ -108,6 +122,7 @@ final class DriftLedgerRepository implements LedgerRepository {
             date: draft.date,
             description: Value(cleanOptional(draft.description)),
             categoryId: Value(LedgerRules.categoryOf(draft)),
+            debitCardId: Value(draft.debitCardId),
           ),
         );
     await _insertEntries(id, entries);
@@ -130,6 +145,7 @@ final class DriftLedgerRepository implements LedgerRepository {
             date: Value(draft.date),
             description: Value(cleanOptional(draft.description)),
             categoryId: Value(LedgerRules.categoryOf(draft)),
+            debitCardId: Value(draft.debitCardId),
             updatedAt: Value(DateTime.now()),
           ),
         );
@@ -276,10 +292,18 @@ final class DriftLedgerRepository implements LedgerRepository {
       for (final r in await _db.select(_db.categoryTable).get())
         r.id: r.toDomain(),
     };
+    final debitCards = <String, DebitCard>{
+      if (draft.debitCardId case final id?)
+        for (final r in await (_db.select(
+          _db.debitCardTable,
+        )..where((c) => c.id.equals(id))).get())
+          r.id: r.toDomain(),
+    };
     return LedgerRules.buildEntries(
       draft,
       accounts: accounts,
       categories: categories,
+      debitCards: debitCards,
       previous: previous,
     );
   }
@@ -319,6 +343,7 @@ final class DriftLedgerRepository implements LedgerRepository {
       date: tx.date,
       description: tx.description,
       categoryId: tx.categoryId,
+      debitCardId: tx.debitCardId,
       installmentCount: _countOrNull(count.read<int>('n')),
       lines: [
         for (final e in entries)

@@ -18,22 +18,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_notifications.dart';
+import '../helpers/settle.dart';
 import '../helpers/test_database.dart';
 
 Money cop(int major) => Money.major(major, 'COP');
-
-/// Deja terminar la sincronización de notificaciones: la espera que agrupa
-/// cambios (reloj simulado) y las consultas a SQLite que hace por detrás, que
-/// con el reloj simulado de las pruebas de widgets no avanzan solas.
-Future<void> settleNotifications(WidgetTester tester) async {
-  Future<void> realWait() => tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 300)),
-  );
-  await realWait();
-  await tester.pump(const Duration(seconds: 3));
-  await realWait();
-  await tester.pumpAndSettle();
-}
 
 void main() {
   late AppDatabase db;
@@ -91,7 +79,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Omitir por ahora'));
     await tester.pumpAndSettle();
-    await settleNotifications(tester);
+    await settleBackgroundTasks(tester);
   }
 
   testWidgets('confirmar el arriendo con el importe real desde Inicio', (
@@ -131,7 +119,7 @@ void main() {
       await tester.tap(find.text('🍽️ Alimentación'));
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
-      await settleNotifications(tester);
+      await settleBackgroundTasks(tester);
     }
 
     await spend('85000');

@@ -39,6 +39,7 @@ part 'app_database.g.dart';
     BudgetTable,
     RecurringRuleTable,
     NotificationLogTable,
+    DebitCardTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -56,8 +57,9 @@ class AppDatabase extends _$AppDatabase {
   /// v3: tarjetas de crédito, compras a cuotas y cuotas.
   /// v4: presupuestos, recurrentes, registro de avisos y preferencia de
   ///     notificaciones.
+  /// v5: tarjetas débito y medio de pago de cada operación.
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -96,6 +98,10 @@ class AppDatabase extends _$AppDatabase {
           schema.userProfile,
           schema.userProfile.notificationsEnabled,
         );
+      },
+      from4To5: (m, schema) async {
+        await m.createTable(schema.debitCards);
+        await m.addColumn(schema.transactions, schema.transactions.debitCardId);
       },
     ),
     beforeOpen: (details) async {

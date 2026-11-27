@@ -29,6 +29,31 @@ class AccountTable extends Table with AuditColumns {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Tarjeta débito (v5): medio de pago de una cuenta bancaria o billetera.
+/// No tiene saldo propio. Solo se guardan los últimos 4 dígitos, nunca el
+/// número completo. RESTRICT: una cuenta con tarjetas no se borra.
+@DataClassName('DebitCardRow')
+class DebitCardTable extends Table with AuditColumns {
+  @override
+  String get tableName => 'debit_cards';
+
+  TextColumn get id => text()();
+  TextColumn get accountId =>
+      text().references(AccountTable, #id, onDelete: KeyAction.restrict)();
+  TextColumn get name => text().withLength(min: 1, max: 40)();
+  TextColumn get lastDigits => text().nullable()();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (last_digits IS NULL OR (length(last_digits) = 4 AND '
+        "last_digits GLOB '[0-9][0-9][0-9][0-9]'))",
+  ];
+}
+
 @DataClassName('CategoryRow')
 class CategoryTable extends Table with AuditColumns {
   @override
@@ -66,6 +91,14 @@ class TransactionTable extends Table with AuditColumns, SoftDeleteColumn {
   /// categoría usada no se puede borrar (se desactiva).
   TextColumn get categoryId => text().nullable().references(
     CategoryTable,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
+
+  /// Tarjeta débito con la que se pagó (v5). RESTRICT: una tarjeta usada se
+  /// archiva, no se borra.
+  TextColumn get debitCardId => text().nullable().references(
+    DebitCardTable,
     #id,
     onDelete: KeyAction.restrict,
   )();

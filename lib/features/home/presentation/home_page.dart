@@ -19,6 +19,7 @@ import '../../../shared/widgets/money_text.dart';
 import '../../budgets/presentation/budgets_page.dart';
 import '../../profile/presentation/avatar_view.dart';
 import '../../recurring/presentation/recurring_page.dart';
+import '../../transactions/presentation/transaction_actions.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 
@@ -47,6 +48,15 @@ class HomePage extends ConsumerWidget {
     final cards = (ref.watch(cardsProvider).value ?? const [])
         .where((c) => !c.account.isArchived)
         .toList();
+    // Grupos que se muestran: los que tienen alguna cuenta en la moneda
+    // principal (aunque su saldo sea cero) o saldo distinto de cero.
+    final buckets = {
+      for (final b in balances)
+        if (b.account.currencyCode == mainCurrency &&
+            b.account.kind.bucket != null &&
+            (!b.account.isArchived || !b.balance.isZero))
+          b.account.kind.bucket!,
+    };
     final today = ref.today;
     final pending = ref.watch(pendingOccurrencesProvider);
     // Primero los presupuestos en alerta.
@@ -75,7 +85,11 @@ class HomePage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
-          _SummaryCard(totals: totals, mainCurrency: mainCurrency),
+          _SummaryCard(
+            totals: totals,
+            mainCurrency: mainCurrency,
+            buckets: buckets,
+          ),
           if (pending.isNotEmpty) ...[
             const SizedBox(height: 24),
             _SectionHeader(
@@ -199,6 +213,8 @@ class HomePage extends ConsumerWidget {
                       onTap: () => unawaited(
                         showTransactionEditor(context, existing: tx),
                       ),
+                      onLongPress: () =>
+                          unawaited(showQuickEdit(context, ref, tx)),
                     ),
                 ],
               ),
@@ -210,10 +226,17 @@ class HomePage extends ConsumerWidget {
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.totals, required this.mainCurrency});
+  const _SummaryCard({
+    required this.totals,
+    required this.mainCurrency,
+    required this.buckets,
+  });
 
   final List<CurrencyTotals> totals;
   final String mainCurrency;
+
+  /// Grupos del disponible que se desglosan (Bancos, Billeteras, Efectivo).
+  final Set<MoneyBucket> buckets;
 
   @override
   Widget build(BuildContext context) {
@@ -221,12 +244,7 @@ class _SummaryCard extends StatelessWidget {
     final colors = FinanceColors.of(context);
     final main =
         totals.where((t) => t.currencyCode == mainCurrency).firstOrNull ??
-        CurrencyTotals(
-          currencyCode: mainCurrency,
-          available: Money.zero(mainCurrency),
-          debt: Money.zero(mainCurrency),
-          receivable: Money.zero(mainCurrency),
-        );
+        CurrencyTotals.zero(mainCurrency);
     final others = totals.where((t) => t.currencyCode != mainCurrency);
 
     return Card(
@@ -250,6 +268,27 @@ class _SummaryCard extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
+            // Desglose: bancos, billeteras y efectivo suman el total (con un
+            // solo grupo sería repetir la cifra).
+            if (buckets.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: [
+                    for (final bucket in MoneyBucket.values)
+                      if (buckets.contains(bucket))
+                        Expanded(
+                          child: _Figure(
+                            key: Key('bucket-${bucket.name}'),
+                            label: bucket.label,
+                            money: main.of(bucket),
+                            color: theme.colorScheme.onPrimaryContainer,
+                            small: true,
+                          ),
+                        ),
+                  ],
+                ),
+              ),
             if (!main.debt.isZero || !main.receivable.isZero) ...[
               const SizedBox(height: 16),
               Row(
@@ -286,23 +325,39 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _Figure extends StatelessWidget {
-  const _Figure({required this.label, required this.money, this.color});
+  const _Figure({
+    required this.label,
+    required this.money,
+    this.color,
+    this.small = false,
+    super.key,
+  });
 
   final String label;
   final Money money;
   final Color? color;
+  final bool small;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: Theme.of(context).textTheme.labelMedium),
-      MoneyText(
-        money,
-        style: Theme.of(context).textTheme.titleLarge?.copyWith(color: color),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: text.labelMedium),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: MoneyText(
+            money,
+            style: (small ? text.titleMedium : text.titleLarge)?.copyWith(
+              color: color,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _SectionHeader extends StatelessWidget {

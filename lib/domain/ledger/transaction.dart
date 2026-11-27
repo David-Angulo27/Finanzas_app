@@ -41,6 +41,7 @@ sealed class TransactionDraft {
     required this.date,
     required this.amount,
     this.description,
+    this.debitCardId,
   });
 
   final LocalDate date;
@@ -48,6 +49,11 @@ sealed class TransactionDraft {
   /// Importe positivo; el signo de cada partida lo decide el tipo.
   final Money amount;
   final String? description;
+
+  /// Tarjeta débito con la que se pagó (gasto, transferencia o pago de
+  /// tarjeta). Debe pertenecer a la cuenta de origen; no cambia el cálculo
+  /// del saldo, solo indica el medio de pago.
+  final String? debitCardId;
 
   TransactionType get type;
 }
@@ -75,6 +81,7 @@ final class ExpenseDraft extends TransactionDraft {
     required this.accountId,
     required this.categoryId,
     super.description,
+    super.debitCardId,
     this.installments = 1,
   });
 
@@ -98,6 +105,7 @@ final class TransferDraft extends TransactionDraft {
     required this.fromAccountId,
     required this.toAccountId,
     super.description,
+    super.debitCardId,
   });
 
   final String fromAccountId;
@@ -114,6 +122,7 @@ final class CardPaymentDraft extends TransactionDraft {
     required this.fromAccountId,
     required this.cardId,
     super.description,
+    super.debitCardId,
   });
 
   final String fromAccountId;
@@ -151,6 +160,9 @@ final class TransactionView {
     this.categoryName,
     this.categoryEmoji,
     this.installmentCount,
+    this.debitCardId,
+    this.debitCardLabel,
+    this.recurringRuleId,
   });
 
   final String id;
@@ -164,6 +176,32 @@ final class TransactionView {
 
   /// Número de cuotas si es una compra a cuotas.
   final int? installmentCount;
+
+  /// Tarjeta débito con la que se pagó, si se indicó.
+  final String? debitCardId;
+  final String? debitCardLabel;
+
+  /// Regla recurrente que generó el movimiento, si la hay.
+  final String? recurringRuleId;
+
+  String get currencyCode => lines.first.amount.currencyCode;
+
+  /// Cuenta "principal" del movimiento: la que paga en gastos y cargos, la
+  /// que recibe en ingresos, la de origen en transferencias y pagos.
+  TransactionLine get mainLine => switch (type) {
+    TransactionType.income => destination ?? lines.first,
+    _ => source ?? lines.first,
+  };
+
+  /// "Pagado con …" / "Recibido en …": de dónde salió o a dónde llegó el
+  /// dinero. Con tarjeta débito se nombra la tarjeta.
+  String get moneyTrail => switch (type) {
+    TransactionType.income => 'Recibido en ${mainLine.accountName}',
+    TransactionType.transfer || TransactionType.cardPayment =>
+      '${debitCardLabel ?? source?.accountName ?? '?'} → '
+          '${destination?.accountName ?? '?'}',
+    _ => 'Pagado con ${debitCardLabel ?? mainLine.accountName}',
+  };
 
   /// Efecto en ingresos/gastos: suma de partidas (0 en transferencias).
   Money get effect => lines.map((l) => l.amount).reduce((a, b) => a + b);
@@ -195,6 +233,7 @@ final class TransactionView {
       accountId: source!.accountId,
       categoryId: categoryId!,
       description: description,
+      debitCardId: debitCardId,
       installments: installmentCount ?? 1,
     ),
     TransactionType.transfer => TransferDraft(
@@ -203,6 +242,7 @@ final class TransactionView {
       fromAccountId: source!.accountId,
       toAccountId: destination!.accountId,
       description: description,
+      debitCardId: debitCardId,
     ),
     TransactionType.cardPayment => CardPaymentDraft(
       date: date,
@@ -210,6 +250,7 @@ final class TransactionView {
       fromAccountId: source!.accountId,
       cardId: destination!.accountId,
       description: description,
+      debitCardId: debitCardId,
     ),
     TransactionType.cardFee => CardFeeDraft(
       date: date,
@@ -251,4 +292,64 @@ abstract interface class LedgerRepository {
   Future<void> delete(String id);
 
   Future<void> undoDelete(String id);
+}
+
+/// Edición rápida: el mismo borrador con importe, fecha o categoría
+/// cambiados. Lo demás (cuentas, tarjeta, cuotas) se conserva, y las reglas
+/// lo validan igual que una edición completa.
+extension TransactionDraftQuickEdit on TransactionDraft {
+  TransactionDraft withChanges({
+    Money? amount,
+    LocalDate? date,
+    String? categoryId,
+  }) {
+    final a = amount ?? this.amount;
+    final d = date ?? this.date;
+    return switch (this) {
+      IncomeDraft(:final accountId, categoryId: final c) => IncomeDraft(
+        date: d,
+        amount: a,
+        accountId: accountId,
+        categoryId: categoryId ?? c,
+        description: description,
+      ),
+      ExpenseDraft(
+        :final accountId,
+        categoryId: final c,
+        :final installments,
+      ) =>
+        ExpenseDraft(
+          date: d,
+          amount: a,
+          accountId: accountId,
+          categoryId: categoryId ?? c,
+          description: description,
+          debitCardId: debitCardId,
+          installments: installments,
+        ),
+      TransferDraft(:final fromAccountId, :final toAccountId) => TransferDraft(
+        date: d,
+        amount: a,
+        fromAccountId: fromAccountId,
+        toAccountId: toAccountId,
+        description: description,
+        debitCardId: debitCardId,
+      ),
+      CardPaymentDraft(:final fromAccountId, :final cardId) => CardPaymentDraft(
+        date: d,
+        amount: a,
+        fromAccountId: fromAccountId,
+        cardId: cardId,
+        description: description,
+        debitCardId: debitCardId,
+      ),
+      CardFeeDraft(:final cardId, categoryId: final c) => CardFeeDraft(
+        date: d,
+        amount: a,
+        cardId: cardId,
+        categoryId: categoryId ?? c,
+        description: description,
+      ),
+    };
+  }
 }

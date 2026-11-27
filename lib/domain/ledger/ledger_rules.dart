@@ -1,4 +1,5 @@
 import '../accounts/account.dart';
+import '../accounts/debit_card.dart';
 import '../cards/installment_schedule.dart';
 import '../categories/category.dart';
 import '../errors.dart';
@@ -12,19 +13,21 @@ import 'transaction.dart';
 abstract final class LedgerRules {
   /// Valida [draft] y devuelve sus partidas.
   ///
-  /// [accounts] y [categories] deben contener las entidades referenciadas.
-  /// [previous] es el borrador original cuando se está editando: permite
-  /// conservar una cuenta o categoría ya archivada que la operación usaba,
-  /// pero no elegir una archivada nueva.
+  /// [accounts], [categories] y [debitCards] deben contener las entidades
+  /// referenciadas. [previous] es el borrador original cuando se está
+  /// editando: permite conservar una cuenta, categoría o tarjeta ya
+  /// archivada que la operación usaba, pero no elegir una archivada nueva.
   static List<Entry> buildEntries(
     TransactionDraft draft, {
     required Map<String, Account> accounts,
     required Map<String, Category> categories,
+    Map<String, DebitCard> debitCards = const {},
     TransactionDraft? previous,
   }) {
     if (!draft.amount.isPositive) {
       throw const DomainException('El importe debe ser mayor que cero.');
     }
+    _debitCard(draft, accounts, debitCards, previous);
 
     switch (draft) {
       case IncomeDraft(:final accountId, :final categoryId):
@@ -131,6 +134,43 @@ abstract final class LedgerRules {
         _category(categories, categoryId, CategoryKind.expense, previous);
         _sameCurrency(draft, card);
         return [Entry(accountId: card.id, amount: -draft.amount)];
+    }
+  }
+
+  /// La tarjeta débito es solo el medio de pago: debe ser de la cuenta de
+  /// la que sale el dinero.
+  static void _debitCard(
+    TransactionDraft draft,
+    Map<String, Account> accounts,
+    Map<String, DebitCard> debitCards,
+    TransactionDraft? previous,
+  ) {
+    final id = draft.debitCardId;
+    if (id == null) return;
+    final sourceId = switch (draft) {
+      ExpenseDraft(:final accountId) => accountId,
+      TransferDraft(:final fromAccountId) => fromAccountId,
+      CardPaymentDraft(:final fromAccountId) => fromAccountId,
+      IncomeDraft() || CardFeeDraft() => throw DomainException(
+        'Un ${draft.type.label.toLowerCase()} no se paga con tarjeta débito.',
+      ),
+    };
+    final card = debitCards[id];
+    if (card == null) {
+      throw const DomainException('Selecciona una tarjeta débito válida.');
+    }
+    if (card.accountId != sourceId) {
+      final account = accounts[sourceId];
+      throw DomainException(
+        'La tarjeta "${card.label}" no es de '
+        '"${account?.name ?? 'esa cuenta'}". Elige una tarjeta de la cuenta '
+        'que paga.',
+      );
+    }
+    if (card.isArchived && previous?.debitCardId != id) {
+      throw DomainException(
+        'La tarjeta "${card.label}" está archivada. Reactívala para usarla.',
+      );
     }
   }
 

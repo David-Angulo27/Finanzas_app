@@ -87,6 +87,7 @@ class _AppShellState extends ConsumerState<AppShell>
     ref
       ..watch(accountBalancesProvider)
       ..watch(categoriesProvider)
+      ..watch(debitCardsProvider)
       ..watch(transactionsProvider)
       ..watch(cardsProvider)
       ..watch(budgetsProvider)

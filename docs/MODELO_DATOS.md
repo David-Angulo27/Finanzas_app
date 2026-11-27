@@ -18,6 +18,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 2 | 2 | `accounts`, `categories`, `transactions`, `entries` + índices; se crean "Efectivo" y las categorías iniciales |
 | 3 | 3 | `card_details`, `installment_plans`, `installments`; categorías "Cuota de manejo" e "Intereses y comisiones" |
 | 4 | 4 | `budgets`, `recurring_rules`, `notification_log`; `transactions.recurring_rule_id`, `user_profile.notifications_enabled` |
+| 5 | 5 | `debit_cards`; `transactions.debit_card_id` |
 
 ## Tablas de la versión 1
 
@@ -158,7 +159,21 @@ Lo gastado **no se guarda**: se deriva de los movimientos del mes (ver reglas fi
 Columnas nuevas: `transactions.recurring_rule_id` (FK SET NULL: borrar la regla conserva sus movimientos) y
 `user_profile.notifications_enabled` (por defecto `true`).
 
-## Modelo planificado (Fases 5+)
+## Tablas de la versión 5 (Fase 5)
+
+### `debit_cards` (medio de pago de una cuenta, sin saldo propio)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| account_id | TEXT FK RESTRICT → accounts | cuenta bancaria, de ahorros, corriente o billetera |
+| name | TEXT | 1–40 |
+| last_digits | TEXT? | exactamente 4 dígitos (CHECK); **nunca** el número completo |
+| archived_at | DATETIME? | archivada = no se ofrece para pagos nuevos |
+
+Columna nueva: `transactions.debit_card_id` (FK RESTRICT: una tarjeta usada se archiva, no se borra). La
+tarjeta debe ser de la cuenta de origen de la operación; no cambia ninguna partida.
+
+## Modelo planificado (Fases 6+)
 
 Se agregará mediante migraciones, en la fase correspondiente.
 

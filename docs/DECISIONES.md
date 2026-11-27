@@ -123,7 +123,29 @@ teléfono (`RECEIVE_BOOT_COMPLETED`). Requiere desugaring de Java en Android.
 Son configuración, no historial: lo gastado se deriva y los movimientos generados por una regla se conservan
 (`recurring_rule_id` pasa a nulo). Para detener una regla sin borrarla está "Pausar".
 
+## D29 — La tarjeta débito es un medio de pago, no una cuenta
+Si fuera una cuenta tendría saldo propio y habría que transferir entre ella y el banco: el mismo dinero
+aparecería dos veces o habría que cuadrarlo a mano. Como medio de pago (`transactions.debit_card_id`), el
+saldo sigue derivándose solo de la cuenta y la tarjeta únicamente dice con qué se pagó. Solo se guardan los
+últimos 4 dígitos.
+
+## D30 — El historial se filtra en memoria
+Los filtros y la búsqueda se aplican en Dart sobre la lista observada (`TransactionFilter`, con pruebas),
+no en SQL. Para el volumen de una persona (miles de movimientos) es instantáneo, se actualiza en vivo y la
+búsqueda sin tildes es más simple y correcta que en SQLite. Si algún día el volumen lo exige, se moverá a
+consultas con índices sin cambiar la interfaz.
+
+## D31 — Billeteras digitales en su propia línea
+Pedido del usuario: Inicio muestra Bancos, Billeteras y Efectivo por separado, y el total disponible.
+
+## D32 — Edición rápida con "Deshacer" en lugar de confirmación
+Cambiar importe, categoría o fecha es un solo paso y se puede deshacer, porque pedir confirmación en cada
+cambio pequeño contradice "pocos pasos para modificar algo". Eliminar sí pide confirmación (y también
+ofrece "Deshacer").
+
 ## Pendientes de decidir (en su fase)
+- Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
+  movimiento; evaluar si vale la pena en la regla misma.
 - Librería de la tabla editable (Fase 6). Candidata: `two_dimensional_scrollables` (oficial, sin licencias).
   Syncfusion requiere licencia si se publica.
 - Librería de Excel (Fase 6). `excel` no se actualiza desde 2024; evaluar alternativas.

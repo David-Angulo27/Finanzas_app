@@ -1,5 +1,6 @@
 import '../../core/money/money.dart';
 import '../../domain/accounts/account.dart';
+import '../../domain/accounts/debit_card.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/errors.dart';
 import '../database/app_database.dart';
@@ -16,6 +17,16 @@ extension AccountRowMapper on AccountRow {
     institution: institution,
     isArchived: archivedAt != null,
     sortOrder: sortOrder,
+  );
+}
+
+extension DebitCardRowMapper on DebitCardRow {
+  DebitCard toDomain() => DebitCard(
+    id: id,
+    accountId: accountId,
+    name: name,
+    lastDigits: lastDigits,
+    isArchived: archivedAt != null,
   );
 }
 

@@ -13,6 +13,17 @@ enum AccountGroup {
   receivable,
 }
 
+/// Subgrupo del dinero disponible que se muestra por separado en Inicio.
+enum MoneyBucket {
+  banks('Bancos'),
+  wallets('Billeteras'),
+  cash('Efectivo');
+
+  const MoneyBucket(this.label);
+
+  final String label;
+}
+
 /// Tipo de cuenta. Se guarda por nombre en la base de datos.
 ///
 /// Las tarjetas (Fase 3) y las deudas con personas (Fase 7) ya existen en el
@@ -35,6 +46,17 @@ enum AccountKind {
 
   /// Tipos que se pueden crear en la pantalla de cuentas (Fase 2).
   static const userCreatable = [cash, bank, savings, checking, wallet];
+
+  /// Subgrupo del disponible (`null` si no es dinero disponible).
+  MoneyBucket? get bucket => switch (this) {
+    cash => MoneyBucket.cash,
+    bank || savings || checking => MoneyBucket.banks,
+    wallet => MoneyBucket.wallets,
+    creditCard || personPayable || personReceivable => null,
+  };
+
+  /// Cuentas que pueden tener tarjetas débito.
+  bool get supportsDebitCards => bucket == MoneyBucket.banks || this == wallet;
 }
 
 final class Account {

@@ -6,15 +6,39 @@ import 'transaction.dart';
 final class CurrencyTotals {
   const CurrencyTotals({
     required this.currencyCode,
-    required this.available,
+    required this.banks,
+    required this.wallets,
+    required this.cash,
     required this.debt,
     required this.receivable,
   });
 
+  CurrencyTotals.zero(this.currencyCode)
+    : banks = Money.zero(currencyCode),
+      wallets = Money.zero(currencyCode),
+      cash = Money.zero(currencyCode),
+      debt = Money.zero(currencyCode),
+      receivable = Money.zero(currencyCode);
+
   final String currencyCode;
 
-  /// Suma de saldos de efectivo, bancos y billeteras.
-  final Money available;
+  /// Cuentas bancarias, de ahorros y corrientes.
+  final Money banks;
+
+  /// Billeteras digitales (Nequi, Daviplata…).
+  final Money wallets;
+
+  /// Efectivo.
+  final Money cash;
+
+  /// Dinero disponible: bancos + billeteras + efectivo.
+  Money get available => banks + wallets + cash;
+
+  Money of(MoneyBucket bucket) => switch (bucket) {
+    MoneyBucket.banks => banks,
+    MoneyBucket.wallets => wallets,
+    MoneyBucket.cash => cash,
+  };
 
   /// Lo que se debe, como importe positivo (tarjetas, personas).
   final Money debt;
@@ -55,7 +79,9 @@ abstract final class BalanceCalculator {
       for (final MapEntry(key: code, value: items) in byCurrency.entries)
         CurrencyTotals(
           currencyCode: code,
-          available: _sum(code, items, AccountGroup.available),
+          banks: _bucket(code, items, MoneyBucket.banks),
+          wallets: _bucket(code, items, MoneyBucket.wallets),
+          cash: _bucket(code, items, MoneyBucket.cash),
           // Una tarjeta pagada de más tiene saldo a favor: no es deuda
           // negativa ni dinero disponible, es dinero que el banco te debe.
           debt: -_sum(code, items, AccountGroup.debt, (m) => m.isNegative),
@@ -65,6 +91,14 @@ abstract final class BalanceCalculator {
         ),
     ];
   }
+
+  static Money _bucket(
+    String code,
+    List<AccountBalance> items,
+    MoneyBucket bucket,
+  ) => items
+      .where((b) => b.account.kind.bucket == bucket)
+      .fold(Money.zero(code), (sum, b) => sum + b.balance);
 
   static Money _sum(
     String code,

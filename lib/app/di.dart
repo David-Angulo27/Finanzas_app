@@ -11,10 +11,12 @@ import '../data/repositories/drift_account_repository.dart';
 import '../data/repositories/drift_budget_repository.dart';
 import '../data/repositories/drift_card_repository.dart';
 import '../data/repositories/drift_category_repository.dart';
+import '../data/repositories/drift_debit_card_repository.dart';
 import '../data/repositories/drift_ledger_repository.dart';
 import '../data/repositories/drift_profile_repository.dart';
 import '../data/repositories/drift_recurring_repository.dart';
 import '../domain/accounts/account.dart';
+import '../domain/accounts/debit_card.dart';
 import '../domain/budgets/budget.dart';
 import '../domain/cards/card.dart';
 import '../domain/categories/category.dart';
@@ -52,6 +54,10 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
 
 final accountRepositoryProvider = Provider<AccountRepository>(
   (ref) => DriftAccountRepository(ref.watch(databaseProvider)),
+);
+
+final debitCardRepositoryProvider = Provider<DebitCardRepository>(
+  (ref) => DriftDebitCardRepository(ref.watch(databaseProvider)),
 );
 
 final categoryRepositoryProvider = Provider<CategoryRepository>(
@@ -103,6 +109,11 @@ final profileProvider = StreamProvider<UserProfile>(
 
 final accountBalancesProvider = StreamProvider<List<AccountBalance>>(
   (ref) => ref.watch(accountRepositoryProvider).watchBalances(),
+);
+
+/// Tarjetas débito (activas y archivadas).
+final debitCardsProvider = StreamProvider<List<DebitCard>>(
+  (ref) => ref.watch(debitCardRepositoryProvider).watchAll(),
 );
 
 final categoriesProvider = StreamProvider<List<Category>>(

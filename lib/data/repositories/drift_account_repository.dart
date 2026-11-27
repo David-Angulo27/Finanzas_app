@@ -85,6 +85,13 @@ final class DriftAccountRepository implements AccountRepository {
           'de cuenta (p. ej. de dinero disponible a deuda).',
         );
       }
+      if (!input.kind.supportsDebitCards && await _hasDebitCards(id)) {
+        throw DomainException(
+          'Esta cuenta tiene tarjetas débito: no puede pasar a ser '
+          '${input.kind.label.toLowerCase()}. Archiva o elimina las tarjetas '
+          'primero.',
+        );
+      }
 
       await (_db.update(_db.accountTable)..where((t) => t.id.equals(id))).write(
         AccountTableCompanion(
@@ -133,8 +140,25 @@ final class DriftAccountRepository implements AccountRepository {
         'esa regla primero, o archiva la cuenta.',
       );
     }
+    if (await _hasDebitCards(id)) {
+      throw const DomainException(
+        'Esta cuenta tiene tarjetas débito. Elimínalas primero, o archiva la '
+        'cuenta.',
+      );
+    }
     await (_db.delete(_db.accountTable)..where((t) => t.id.equals(id))).go();
   });
+
+  Future<bool> _hasDebitCards(String accountId) async {
+    final row = await _db
+        .customSelect(
+          'SELECT EXISTS(SELECT 1 FROM debit_cards WHERE account_id = ?) '
+          'AS used',
+          variables: [Variable.withString(accountId)],
+        )
+        .getSingle();
+    return row.read<bool>('used');
+  }
 
   void _checkInput(AccountInput input) {
     if (!AccountKind.userCreatable.contains(input.kind)) {

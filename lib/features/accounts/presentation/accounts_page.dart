@@ -7,10 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/di.dart';
 import '../../../app/router.dart';
 import '../../../domain/accounts/account.dart';
+import '../../../domain/accounts/debit_card.dart';
 import '../../../shared/widgets/account_icon.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../cards/presentation/card_editor.dart';
 import 'account_editor.dart';
+import 'debit_card_editor.dart';
 
 class AccountsPage extends ConsumerWidget {
   const AccountsPage({super.key});
@@ -18,6 +20,12 @@ class AccountsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final balances = ref.watch(accountBalancesProvider).value ?? const [];
+    final debitCards = ref.watch(debitCardsProvider).value ?? const [];
+    List<DebitCard> cardsOf(Account a) =>
+        debitCards.where((c) => c.accountId == a.id).toList();
+    final canAddDebit = balances.any(
+      (b) => !b.account.isArchived && b.account.kind.supportsDebitCards,
+    );
     bool isCard(AccountBalance b) => b.account.kind == AccountKind.creditCard;
     final active = balances
         .where((b) => !b.account.isArchived && !isCard(b))
@@ -35,7 +43,19 @@ class AccountsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 96),
         children: [
-          for (final b in active) _AccountTile(b),
+          for (final b in active) ...[
+            _AccountTile(b),
+            for (final c in cardsOf(b.account)) _DebitCardTile(c),
+          ],
+          if (canAddDebit)
+            ListTile(
+              leading: const Icon(Icons.add_card_outlined),
+              title: const Text('Agregar tarjeta débito'),
+              subtitle: const Text(
+                'Vinculada a una cuenta bancaria o billetera',
+              ),
+              onTap: () => unawaited(showDebitCardEditor(context)),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
             child: Text(
@@ -60,7 +80,10 @@ class AccountsPage extends ConsumerWidget {
                 style: Theme.of(context).textTheme.labelLarge,
               ),
             ),
-            for (final b in archived) _AccountTile(b),
+            for (final b in archived) ...[
+              _AccountTile(b),
+              for (final c in cardsOf(b.account)) _DebitCardTile(c),
+            ],
           ],
         ],
       ),
@@ -94,4 +117,23 @@ class _AccountTile extends StatelessWidget {
           : () => unawaited(showAccountEditor(context, existing: balance)),
     );
   }
+}
+
+/// Tarjeta débito, sangrada bajo su cuenta: no tiene saldo propio.
+class _DebitCardTile extends StatelessWidget {
+  const _DebitCardTile(this.card);
+
+  final DebitCard card;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: const EdgeInsets.only(left: 56, right: 16),
+    dense: true,
+    leading: const Icon(Icons.payment_outlined),
+    title: Text(card.label),
+    subtitle: Text(
+      card.isArchived ? 'Tarjeta débito · archivada' : 'Tarjeta débito',
+    ),
+    onTap: () => unawaited(showDebitCardEditor(context, existing: card)),
+  );
 }

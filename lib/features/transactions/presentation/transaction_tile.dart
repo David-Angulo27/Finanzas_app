@@ -5,10 +5,18 @@ import '../../../shared/widgets/money_text.dart';
 
 /// Fila de un movimiento en listas.
 class TransactionTile extends StatelessWidget {
-  const TransactionTile({required this.tx, this.onTap, super.key});
+  const TransactionTile({
+    required this.tx,
+    this.onTap,
+    this.onLongPress,
+    super.key,
+  });
 
   final TransactionView tx;
   final VoidCallback? onTap;
+
+  /// Edición rápida (importe, categoría, fecha).
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -19,17 +27,17 @@ class TransactionTile extends StatelessWidget {
         tx.type == TransactionType.transfer ||
         tx.type == TransactionType.cardPayment;
     final title = tx.description ?? tx.categoryName ?? tx.type.label;
-    final subtitle = isMove
-        ? '${tx.source?.accountName ?? '?'} → ${tx.destination?.accountName ?? '?'}'
-        : [
-            if (tx.description != null && tx.categoryName != null)
-              tx.categoryName!,
-            tx.lines.first.accountName,
-            if (tx.installmentCount != null) '${tx.installmentCount} cuotas',
-          ].join(' · ');
+    // "Pagado con …" / "Recibido en …" / "Origen → destino".
+    final subtitle = [
+      if (!isMove && tx.description != null && tx.categoryName != null)
+        tx.categoryName!,
+      tx.moneyTrail,
+      if (tx.installmentCount != null) '${tx.installmentCount} cuotas',
+    ].join(' · ');
 
     return ListTile(
       onTap: onTap,
+      onLongPress: onLongPress,
       leading: CircleAvatar(
         backgroundColor: scheme.secondaryContainer,
         foregroundColor: scheme.onSecondaryContainer,
