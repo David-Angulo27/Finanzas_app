@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "dev.finanzas.finanzas_app"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications y androidx.core 1.19 exigen compilar contra
+    // la API 37. Solo afecta la compilación: targetSdk y minSdk no cambian.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
