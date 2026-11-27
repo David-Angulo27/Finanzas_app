@@ -5,6 +5,11 @@ Fuente de verdad: base de datos SQLite local vía Drift. Sin backend, Firebase n
 
 Prioridad: 1) integridad financiera 2) funcionalidad 3) arquitectura 4) seguridad 5) usabilidad 6) diseño visual.
 
+## Estado del proyecto
+
+**Al empezar, leer [`docs/ESTADO.md`](docs/ESTADO.md)**: fases hechas y pendientes, próxima fase, limitaciones
+abiertas y cómo retomar. Actualizarlo al cerrar cada fase. No empezar una fase nueva sin que el usuario lo pida.
+
 ## Comandos
 
 Flutter está en `C:\Users\davis\Desktop\flutter\bin` (en el PATH de usuario).
