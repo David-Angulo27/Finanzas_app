@@ -2,19 +2,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/clock.dart';
 import '../core/local_date.dart';
+import '../core/year_month.dart';
 import '../data/backup/backup_service.dart';
 import '../data/database/app_database.dart';
+import '../data/notifications/drift_notification_log.dart';
+import '../data/notifications/local_notification_scheduler.dart';
 import '../data/repositories/drift_account_repository.dart';
+import '../data/repositories/drift_budget_repository.dart';
 import '../data/repositories/drift_card_repository.dart';
 import '../data/repositories/drift_category_repository.dart';
 import '../data/repositories/drift_ledger_repository.dart';
 import '../data/repositories/drift_profile_repository.dart';
+import '../data/repositories/drift_recurring_repository.dart';
 import '../domain/accounts/account.dart';
+import '../domain/budgets/budget.dart';
 import '../domain/cards/card.dart';
 import '../domain/categories/category.dart';
 import '../domain/ledger/balance_calculator.dart';
 import '../domain/ledger/transaction.dart';
 import '../domain/profile/user_profile.dart';
+import '../domain/recurring/recurring.dart';
+import '../domain/reminders/reminder_planner.dart';
 
 /// Proveedores de infraestructura. Las pruebas los sustituyen con
 /// `ProviderScope(overrides: [...])` (por ejemplo, una base de datos en memoria).
@@ -61,6 +69,26 @@ final cardRepositoryProvider = Provider<CardRepository>(
   ),
 );
 
+final budgetRepositoryProvider = Provider<BudgetRepository>(
+  (ref) => DriftBudgetRepository(ref.watch(databaseProvider)),
+);
+
+final recurringRepositoryProvider = Provider<RecurringRepository>(
+  (ref) => DriftRecurringRepository(
+    ref.watch(databaseProvider),
+    ref.watch(ledgerRepositoryProvider),
+  ),
+);
+
+final notificationLogProvider = Provider<NotificationLog>(
+  (ref) => DriftNotificationLog(ref.watch(databaseProvider)),
+);
+
+/// Notificaciones del sistema. Las pruebas lo sustituyen por uno falso.
+final notificationSchedulerProvider = Provider<NotificationScheduler>(
+  (ref) => LocalNotificationScheduler(),
+);
+
 final backupServiceProvider = Provider<BackupService>(
   (ref) => BackupService(ref.watch(databaseProvider), ref.watch(clockProvider)),
 );
@@ -94,6 +122,36 @@ final installmentPlansProvider =
     StreamProvider.family<List<InstallmentPlanView>, String>(
       (ref, cardId) => ref.watch(cardRepositoryProvider).watchPlans(cardId),
     );
+
+final budgetsProvider = StreamProvider<List<Budget>>(
+  (ref) => ref.watch(budgetRepositoryProvider).watchAll(),
+);
+
+final recurringRulesProvider = StreamProvider<List<RecurringRule>>(
+  (ref) => ref.watch(recurringRepositoryProvider).watchRules(),
+);
+
+/// Estado de los presupuestos en un mes (lo gastado se deriva de los
+/// movimientos en vivo).
+final budgetStatusesProvider = Provider.family<List<BudgetStatus>, YearMonth>(
+  (ref, month) => BudgetRules.statuses(
+    budgets: ref.watch(budgetsProvider).value ?? const [],
+    categories: {
+      for (final c in ref.watch(categoriesProvider).value ?? const <Category>[])
+        c.id: c,
+    },
+    transactions: ref.watch(transactionsProvider).value ?? const [],
+    month: month,
+  ),
+);
+
+/// Ocurrencias recurrentes vencidas que esperan confirmación.
+final pendingOccurrencesProvider = Provider<List<PendingOccurrence>>(
+  (ref) => RecurrenceRules.pending(
+    ref.watch(recurringRulesProvider).value ?? const [],
+    todayOf(ref),
+  ),
+);
 
 /// Disponible / deuda / por cobrar, por moneda.
 final totalsProvider = Provider<AsyncValue<List<CurrencyTotals>>>(

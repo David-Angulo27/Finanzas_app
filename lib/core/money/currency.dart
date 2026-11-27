@@ -31,6 +31,17 @@ final class Currency {
     return f;
   }
 
+  /// Unidad mínima que se muestra normalmente, en unidades mínimas: en COP
+  /// (2 dígitos, se muestran 0) es 100 = un peso entero. Se usa para repartir
+  /// importes sin generar centavos que el usuario no ve.
+  int get visibleUnit {
+    var f = 1;
+    for (var i = 0; i < minorUnits - displayDecimals; i++) {
+      f *= 10;
+    }
+    return f;
+  }
+
   @override
   bool operator ==(Object other) => other is Currency && other.code == code;
 

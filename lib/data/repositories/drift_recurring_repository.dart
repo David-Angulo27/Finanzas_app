@@ -1,0 +1,274 @@
+import 'package:drift/drift.dart';
+
+import '../../core/ids.dart';
+import '../../core/local_date.dart';
+import '../../core/money/money.dart';
+import '../../domain/errors.dart';
+import '../../domain/ledger/transaction.dart';
+import '../../domain/recurring/recurring.dart';
+import '../database/app_database.dart';
+import 'mappers.dart';
+
+/// Movimientos recurrentes. Registrar una ocurrencia y avanzar la regla
+/// ocurren en la MISMA transacción de base de datos: no hay duplicados ni
+/// ocurrencias perdidas aunque se toque dos veces o se abra la app dos veces.
+final class DriftRecurringRepository implements RecurringRepository {
+  const DriftRecurringRepository(this._db, this._ledger);
+
+  final AppDatabase _db;
+  final LedgerRepository _ledger;
+
+  @override
+  Stream<List<RecurringRule>> watchRules() => _db
+      .customSelect(
+        'SELECT r.*, a.name AS account_name, b.name AS to_account_name, '
+        '  c.name AS category_name, c.emoji AS category_emoji '
+        'FROM recurring_rules r '
+        'JOIN accounts a ON a.id = r.account_id '
+        'LEFT JOIN accounts b ON b.id = r.to_account_id '
+        'LEFT JOIN categories c ON c.id = r.category_id '
+        'ORDER BY r.paused_at IS NOT NULL, r.next_date, r.created_at',
+        readsFrom: {
+          _db.recurringRuleTable,
+          _db.accountTable,
+          _db.categoryTable,
+        },
+      )
+      .watch()
+      .map(
+        (rows) => [
+          for (final row in rows)
+            _toDomain(
+              _db.recurringRuleTable.map(row.data),
+              accountName: row.read<String>('account_name'),
+              toAccountName: row.readNullable<String>('to_account_name'),
+              categoryName: row.readNullable<String>('category_name'),
+              categoryEmoji: row.readNullable<String>('category_emoji'),
+            ),
+        ],
+      );
+
+  static RecurringRule _toDomain(
+    RecurringRuleRow r, {
+    String? accountName,
+    String? toAccountName,
+    String? categoryName,
+    String? categoryEmoji,
+  }) => RecurringRule(
+    id: r.id,
+    type: r.type,
+    amount: Money(r.amount, r.currencyCode),
+    accountId: r.accountId,
+    toAccountId: r.toAccountId,
+    categoryId: r.categoryId,
+    description: r.description,
+    frequency: r.frequency,
+    startDate: r.startDate,
+    endDate: r.endDate,
+    nextDate: r.nextDate,
+    isAutomatic: r.isAutomatic,
+    isPaused: r.pausedAt != null,
+    accountName: accountName,
+    toAccountName: toAccountName,
+    categoryName: categoryName,
+    categoryEmoji: categoryEmoji,
+  );
+
+  @override
+  Future<String> create(RecurringInput input) => _db.transaction(() async {
+    await _validate(input);
+    final id = newId();
+    await _db
+        .into(_db.recurringRuleTable)
+        .insert(
+          RecurringRuleTableCompanion.insert(
+            id: id,
+            type: input.type,
+            amount: input.amount.minor,
+            currencyCode: input.amount.currencyCode,
+            accountId: input.accountId,
+            toAccountId: Value(input.toAccountId),
+            categoryId: Value(input.categoryId),
+            description: Value(cleanOptional(input.description)),
+            frequency: input.frequency,
+            startDate: input.startDate,
+            endDate: Value(input.endDate),
+            nextDate: input.startDate,
+            isAutomatic: Value(input.isAutomatic),
+          ),
+        );
+    return id;
+  });
+
+  @override
+  Future<void> update(String id, RecurringInput input) =>
+      _db.transaction(() async {
+        await _validate(input);
+        final current = await _get(id);
+        var next = current.nextDate;
+        if (input.startDate != current.startDate ||
+            input.frequency != current.frequency) {
+          // No se crean pendientes anteriores a la ocurrencia que ya estaba.
+          next = RecurrenceRules.firstOnOrAfter(
+            input.startDate,
+            input.frequency,
+            current.nextDate,
+          );
+        }
+        await (_db.update(
+          _db.recurringRuleTable,
+        )..where((r) => r.id.equals(id))).write(
+          RecurringRuleTableCompanion(
+            type: Value(input.type),
+            amount: Value(input.amount.minor),
+            currencyCode: Value(input.amount.currencyCode),
+            accountId: Value(input.accountId),
+            toAccountId: Value(input.toAccountId),
+            categoryId: Value(input.categoryId),
+            description: Value(cleanOptional(input.description)),
+            frequency: Value(input.frequency),
+            startDate: Value(input.startDate),
+            endDate: Value(input.endDate),
+            nextDate: Value(next),
+            isAutomatic: Value(input.isAutomatic),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+      });
+
+  @override
+  Future<void> setPaused(String id, {required bool paused, LocalDate? today}) =>
+      _db.transaction(() async {
+        final current = await _get(id);
+        final from = today ?? LocalDate.fromDateTime(DateTime.now());
+        await (_db.update(
+          _db.recurringRuleTable,
+        )..where((r) => r.id.equals(id))).write(
+          RecurringRuleTableCompanion(
+            pausedAt: Value(paused ? DateTime.now() : null),
+            // Al reactivar, lo que pasó mientras estaba en pausa no queda
+            // pendiente.
+            nextDate: paused || current.nextDate.isAfter(from)
+                ? const Value.absent()
+                : Value(
+                    RecurrenceRules.firstOnOrAfter(
+                      current.startDate,
+                      current.frequency,
+                      from,
+                    ),
+                  ),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+      });
+
+  @override
+  Future<void> delete(String id) async {
+    final n = await (_db.delete(
+      _db.recurringRuleTable,
+    )..where((r) => r.id.equals(id))).go();
+    if (n != 1) throw const DomainException('La regla no existe.');
+  }
+
+  @override
+  Future<String> confirm(
+    String ruleId,
+    LocalDate occurrence, {
+    Money? amount,
+    LocalDate? date,
+  }) => _db.transaction(() async {
+    final rule = await _pendingRule(ruleId, occurrence);
+    final id = await _record(rule, occurrence, amount: amount, date: date);
+    await _advance(rule, occurrence);
+    return id;
+  });
+
+  @override
+  Future<void> skip(String ruleId, LocalDate occurrence) =>
+      _db.transaction(() async {
+        final rule = await _pendingRule(ruleId, occurrence);
+        await _advance(rule, occurrence);
+      });
+
+  @override
+  Future<int> generateAutomatic(LocalDate today) => _db.transaction(() async {
+    final rows =
+        await (_db.select(_db.recurringRuleTable)..where(
+              (r) =>
+                  r.isAutomatic.equals(true) &
+                  r.pausedAt.isNull() &
+                  r.nextDate.isSmallerOrEqualValue(today.toIso()),
+            ))
+            .get();
+    var generated = 0;
+    for (final row in rows) {
+      final rule = _toDomain(row);
+      final dates = RecurrenceRules.occurrencesUntil(rule, today);
+      if (dates.isEmpty) continue;
+      // Se valida antes de escribir: si una regla quedó inválida (p. ej. su
+      // cuenta se archivó), se deja pendiente sin bloquear las demás.
+      try {
+        await _ledger.validate(rule.draftFor(dates.first));
+      } on DomainException {
+        continue;
+      }
+      for (final d in dates) {
+        await _record(rule, d);
+        generated++;
+      }
+      await _advance(rule, dates.last);
+    }
+    return generated;
+  });
+
+  Future<String> _record(
+    RecurringRule rule,
+    LocalDate occurrence, {
+    Money? amount,
+    LocalDate? date,
+  }) async {
+    final id = await _ledger.record(
+      rule.draftFor(date ?? occurrence, amount: amount),
+    );
+    await (_db.update(_db.transactionTable)..where((t) => t.id.equals(id)))
+        .write(TransactionTableCompanion(recurringRuleId: Value(rule.id)));
+    return id;
+  }
+
+  Future<void> _advance(RecurringRule rule, LocalDate occurrence) =>
+      (_db.update(
+        _db.recurringRuleTable,
+      )..where((r) => r.id.equals(rule.id))).write(
+        RecurringRuleTableCompanion(
+          nextDate: Value(
+            RecurrenceRules.next(occurrence, rule.frequency, rule.startDate),
+          ),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+
+  /// La regla, solo si [occurrence] es su próxima ocurrencia pendiente.
+  Future<RecurringRule> _pendingRule(String id, LocalDate occurrence) async {
+    final rule = _toDomain(await _get(id));
+    if (rule.isPaused) {
+      throw const DomainException('Esta regla está en pausa.');
+    }
+    if (rule.nextDate != occurrence || rule.isFinished) {
+      throw const DomainException('Esta ocurrencia ya se registró u omitió.');
+    }
+    return rule;
+  }
+
+  Future<RecurringRuleRow> _get(String id) async {
+    final row = await (_db.select(
+      _db.recurringRuleTable,
+    )..where((r) => r.id.equals(id))).getSingleOrNull();
+    if (row == null) throw const DomainException('La regla no existe.');
+    return row;
+  }
+
+  Future<void> _validate(RecurringInput input) async {
+    RecurrenceRules.validate(input);
+    await _ledger.validate(input.templateDraft);
+  }
+}

@@ -47,6 +47,15 @@ actualizan solas. No hay copias ni cachés independientes.
 3. El repositorio escribe todo dentro de una transacción de base de datos.
 4. Drift notifica a los `watch()` → saldos, historial y tabla se actualizan.
 
+## Tareas al abrir la app (a partir de la Fase 4)
+
+`DailyTasks` (`lib/app/daily_tasks.dart`) se ejecuta al abrir o volver a la app: registra cuotas de manejo y
+recurrentes automáticos vencidos, y luego sincroniza las notificaciones. Todo es idempotente.
+
+`ReminderPlanner` (dominio, Dart puro) decide **qué** avisar y **cuándo**; `NotificationScheduler` (datos,
+`flutter_local_notifications`) solo programa lo que el planificador devuelve. Las pruebas usan un
+programador falso.
+
 ## Navegación
 
 `go_router` con `StatefulShellRoute`: 4 pestañas (Inicio, Movimientos, Datos, Ajustes), cada una con su

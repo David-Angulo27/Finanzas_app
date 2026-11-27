@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/fake_notifications.dart';
 import '../helpers/test_database.dart';
 
 Money cop(int major) => Money.major(major, 'COP');
@@ -55,6 +56,9 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          notificationSchedulerProvider.overrideWithValue(
+            FakeNotificationScheduler(),
+          ),
           clockProvider.overrideWithValue(
             FixedClock(DateTime(2026, 11, 26, 10)),
           ),

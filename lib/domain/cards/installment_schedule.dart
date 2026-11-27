@@ -43,11 +43,7 @@ abstract final class InstallmentSchedule {
       );
     }
 
-    final currency = total.currency;
-    var unit = 1;
-    for (var i = 0; i < currency.minorUnits - currency.displayDecimals; i++) {
-      unit *= 10;
-    }
+    var unit = total.currency.visibleUnit;
     // Si el total no es múltiplo de la unidad visible, se reparte al centavo.
     if (total.minor % unit != 0) unit = 1;
 

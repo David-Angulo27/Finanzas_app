@@ -120,6 +120,19 @@ final class DriftAccountRepository implements AccountRepository {
         'historial. Puedes archivarla.',
       );
     }
+    final inRules = await _db
+        .customSelect(
+          'SELECT EXISTS(SELECT 1 FROM recurring_rules '
+          'WHERE account_id = ?1 OR to_account_id = ?1) AS used',
+          variables: [Variable.withString(id)],
+        )
+        .getSingle();
+    if (inRules.read<bool>('used')) {
+      throw const DomainException(
+        'Esta cuenta se usa en un movimiento recurrente. Elimina o cambia '
+        'esa regla primero, o archiva la cuenta.',
+      );
+    }
     await (_db.delete(_db.accountTable)..where((t) => t.id.equals(id))).go();
   });
 

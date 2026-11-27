@@ -104,6 +104,25 @@ Se incluyen en la "deuda al empezar" de la tarjeta, pero no tienen calendario. R
 duplicaría la deuda. Se evaluará en la Fase 6 (importación) una forma de cargar planes existentes sin
 afectar saldos.
 
+## D25 — Recurrentes: confirmar por defecto, automático como opción
+El importe real de un arriendo, un servicio o el salario suele variar. Registrar solo el esperado dejaría
+saldos falsos sin que el usuario lo note. Por eso cada ocurrencia espera confirmación con el importe real;
+lo que no varía (una suscripción) puede marcarse como automático.
+
+## D26 — Presupuesto: la compra a cuotas cuenta completa en su mes
+El gasto ocurre el día de la compra; las cuotas son la forma de pagar la deuda. Repartirla en meses haría
+que el presupuesto dependiera de la financiación y no del consumo.
+
+## D27 — Notificaciones locales sin alarmas exactas ni servicios en segundo plano
+Se usa `flutter_local_notifications` con recordatorios inexactos (no se piden `SCHEDULE_EXACT_ALARM` ni
+`USE_EXACT_ALARM`): un aviso a las 9:00 no necesita precisión de segundos y esos permisos tienen
+restricciones en Play Store. Se reprograman al abrir la app (horizonte de 35 días) y tras reiniciar el
+teléfono (`RECEIVE_BOOT_COMPLETED`). Requiere desugaring de Java en Android.
+
+## D28 — Presupuestos y reglas recurrentes se eliminan, no se archivan
+Son configuración, no historial: lo gastado se deriva y los movimientos generados por una regla se conservan
+(`recurring_rule_id` pasa a nulo). Para detener una regla sin borrarla está "Pausar".
+
 ## Pendientes de decidir (en su fase)
 - Librería de la tabla editable (Fase 6). Candidata: `two_dimensional_scrollables` (oficial, sin licencias).
   Syncfusion requiere licencia si se publica.

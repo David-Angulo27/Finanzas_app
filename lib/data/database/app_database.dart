@@ -9,11 +9,13 @@ import '../../domain/cards/card.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/ledger/transaction.dart';
 import '../../domain/profile/user_profile.dart';
+import '../../domain/recurring/recurring.dart';
 import 'app_database.steps.dart';
 import 'converters.dart';
 import 'tables/card_tables.dart';
 import 'tables/currencies_table.dart';
 import 'tables/ledger_tables.dart';
+import 'tables/planning_tables.dart';
 import 'tables/user_profile_table.dart';
 
 part 'app_database.g.dart';
@@ -34,6 +36,9 @@ part 'app_database.g.dart';
     CardDetailsTable,
     InstallmentPlanTable,
     InstallmentTable,
+    BudgetTable,
+    RecurringRuleTable,
+    NotificationLogTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -49,8 +54,10 @@ class AppDatabase extends _$AppDatabase {
   /// v1: monedas y perfil.
   /// v2: cuentas, categorías, operaciones y partidas.
   /// v3: tarjetas de crédito, compras a cuotas y cuotas.
+  /// v4: presupuestos, recurrentes, registro de avisos y preferencia de
+  ///     notificaciones.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -76,6 +83,19 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(schema.installments);
         await m.createIndex(schema.idxInstallmentsPaidBy);
         await _seedCardCategories();
+      },
+      from3To4: (m, schema) async {
+        await m.createTable(schema.budgets);
+        await m.createTable(schema.recurringRules);
+        await m.createTable(schema.notificationLog);
+        await m.addColumn(
+          schema.transactions,
+          schema.transactions.recurringRuleId,
+        );
+        await m.addColumn(
+          schema.userProfile,
+          schema.userProfile.notificationsEnabled,
+        );
       },
     ),
     beforeOpen: (details) async {

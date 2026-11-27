@@ -239,6 +239,9 @@ abstract interface class LedgerRepository {
 
   Future<String> record(TransactionDraft draft);
 
+  /// Valida un borrador con las cuentas y categorías actuales, sin guardar.
+  Future<void> validate(TransactionDraft draft);
+
   /// Reemplaza la operación completa (tipo, importe, cuentas…) en una sola
   /// transacción de base de datos. Los saldos se recalculan solos porque se
   /// derivan de las partidas.

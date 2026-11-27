@@ -90,6 +90,19 @@ final class DriftCategoryRepository implements CategoryRepository {
         'el historial. Puedes desactivarla.',
       );
     }
+    final inRules = await _db
+        .customSelect(
+          'SELECT EXISTS(SELECT 1 FROM recurring_rules WHERE category_id = ?) '
+          'AS used',
+          variables: [Variable.withString(id)],
+        )
+        .getSingle();
+    if (inRules.read<bool>('used')) {
+      throw const DomainException(
+        'Esta categoría se usa en un movimiento recurrente. Cambia esa regla '
+        'primero, o desactiva la categoría.',
+      );
+    }
     await (_db.delete(_db.categoryTable)..where((t) => t.id.equals(id))).go();
   });
 

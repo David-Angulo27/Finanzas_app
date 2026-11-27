@@ -10,6 +10,7 @@ final class UserProfile {
     required this.mainCurrencyCode,
     required this.themePreference,
     required this.onboardingCompleted,
+    this.notificationsEnabled = true,
   });
 
   final String? displayName;
@@ -17,6 +18,7 @@ final class UserProfile {
   final String mainCurrencyCode;
   final ThemePreference themePreference;
   final bool onboardingCompleted;
+  final bool notificationsEnabled;
 }
 
 /// Contrato de acceso al perfil. La implementación vive en la capa de datos.
@@ -38,4 +40,6 @@ abstract interface class ProfileRepository {
   Future<void> updateMainCurrency(String currencyCode);
 
   Future<void> updateThemePreference(ThemePreference preference);
+
+  Future<void> setNotificationsEnabled({required bool enabled});
 }

@@ -24,6 +24,10 @@ class UserProfileTable extends Table with AuditColumns {
   BoolColumn get onboardingCompleted =>
       boolean().withDefault(const Constant(false))();
 
+  /// Recordatorios y avisos del sistema (v4).
+  BoolColumn get notificationsEnabled =>
+      boolean().withDefault(const Constant(true))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 

@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/accounts/presentation/accounts_page.dart';
+import '../features/budgets/presentation/budgets_page.dart';
 import '../features/cards/presentation/card_detail_page.dart';
 import '../features/categories/presentation/categories_page.dart';
 import '../features/data_grid/presentation/data_grid_page.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
+import '../features/recurring/presentation/recurring_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/transactions/presentation/transactions_page.dart';
 import 'di.dart';
@@ -18,6 +20,8 @@ abstract final class Routes {
   static const home = '/inicio';
   static const accounts = '/inicio/cuentas';
   static String card(String id) => '/inicio/tarjetas/$id';
+  static const budgets = '/inicio/presupuestos';
+  static const recurring = '/inicio/recurrentes';
   static const transactions = '/movimientos';
   static const data = '/datos';
   static const settings = '/ajustes';
@@ -63,6 +67,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'cuentas',
                     builder: (_, _) => const AccountsPage(),
+                  ),
+                  GoRoute(
+                    path: 'presupuestos',
+                    builder: (_, _) => const BudgetsPage(),
+                  ),
+                  GoRoute(
+                    path: 'recurrentes',
+                    builder: (_, _) => const RecurringPage(),
                   ),
                   GoRoute(
                     path: 'tarjetas/:id',

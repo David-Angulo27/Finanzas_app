@@ -6,6 +6,7 @@ import '../../../domain/ledger/transaction.dart';
 import '../converters.dart';
 import 'common.dart';
 import 'currencies_table.dart';
+import 'planning_tables.dart';
 
 /// Cuentas: efectivo, bancos, billeteras… (y, en fases siguientes, tarjetas
 /// y deudas con personas). El saldo actual NO se guarda: se deriva.
@@ -67,6 +68,14 @@ class TransactionTable extends Table with AuditColumns, SoftDeleteColumn {
     CategoryTable,
     #id,
     onDelete: KeyAction.restrict,
+  )();
+
+  /// Regla recurrente que generó esta operación (v4). Si la regla se borra,
+  /// el movimiento se conserva.
+  TextColumn get recurringRuleId => text().nullable().references(
+    RecurringRuleTable,
+    #id,
+    onDelete: KeyAction.setNull,
   )();
 
   @override

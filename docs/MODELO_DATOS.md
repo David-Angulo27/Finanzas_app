@@ -17,6 +17,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 1 | 1 | `currencies`, `user_profile` |
 | 2 | 2 | `accounts`, `categories`, `transactions`, `entries` + índices; se crean "Efectivo" y las categorías iniciales |
 | 3 | 3 | `card_details`, `installment_plans`, `installments`; categorías "Cuota de manejo" e "Intereses y comisiones" |
+| 4 | 4 | `budgets`, `recurring_rules`, `notification_log`; `transactions.recurring_rule_id`, `user_profile.notifications_enabled` |
 
 ## Tablas de la versión 1
 
@@ -121,15 +122,48 @@ Nuevos tipos de operación en `transactions.type` (texto, sin cambio de columnas
 "Pagada" **se deriva**: `paid_manually_on` no nulo, o un pago vinculado que **no** esté eliminado. Eliminar un
 pago devuelve sus cuotas a pendientes sin tocar esta tabla; "Deshacer" las vuelve a marcar.
 
-## Modelo planificado (Fases 4+)
+## Tablas de la versión 4 (Fase 4)
+
+### `budgets` (límite mensual por categoría)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| category_id | TEXT FK CASCADE → categories | `UNIQUE(category_id, currency_code)` |
+| limit_amount | INTEGER | `> 0` |
+| currency_code | TEXT FK → currencies | |
+| alert_percent | INTEGER | 1–100, por defecto 80 |
+
+Lo gastado **no se guarda**: se deriva de los movimientos del mes (ver reglas financieras).
+
+### `recurring_rules`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| type | TEXT | `expense`, `income` o `transfer` |
+| amount, currency_code | INTEGER, TEXT | importe esperado, `> 0` |
+| account_id, to_account_id?, category_id? | TEXT FK RESTRICT | una cuenta o categoría usada por una regla no se borra |
+| description | TEXT? | máx. 200 |
+| frequency | TEXT | `weekly`, `biweekly`, `monthly`, `bimonthly`, `quarterly`, `semiannual`, `yearly` |
+| start_date, end_date? | TEXT | |
+| next_date | TEXT | próxima ocurrencia sin registrar ni omitir; avanza en la misma transacción que registra |
+| is_automatic | BOOL | por defecto `false` (cada ocurrencia espera confirmación) |
+| paused_at | DATETIME? | pausada = no genera ni recuerda |
+
+### `notification_log`
+| Columna | Tipo | Notas |
+|---|---|---|
+| key | TEXT PK | p. ej. `budget:<id>:2026-11:warning`; garantiza que un aviso único se envíe una sola vez |
+| sent_at | DATETIME | |
+
+Columnas nuevas: `transactions.recurring_rule_id` (FK SET NULL: borrar la regla conserva sus movimientos) y
+`user_profile.notifications_enabled` (por defecto `true`).
+
+## Modelo planificado (Fases 5+)
 
 Se agregará mediante migraciones, en la fase correspondiente.
 
 ```
-transactions (+)   devolución_de?, plan_cuotas?, regla_recurrente?, lote_importación?,
-                   conversión (importe, moneda, tasa)?
-budgets            categoría, periodo, límite, umbral de alerta
-recurring_rules    tipo, importe, cuenta, categoría, frecuencia, inicio, fin?, próxima, automático
+transactions (+)   devolución_de?, lote_importación?, conversión (importe, moneda, tasa)?
 people             personas para deudas y gastos compartidos
 attachments        transacción, ruta, tamaño, hash
 reconciliations    cuenta, fecha, saldo app, saldo real, ajuste generado

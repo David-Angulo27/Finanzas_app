@@ -93,6 +93,9 @@ final class DriftLedgerRepository implements LedgerRepository {
   static int? _countOrNull(int n) => n == 0 ? null : n;
 
   @override
+  Future<void> validate(TransactionDraft draft) => _validate(draft);
+
+  @override
   Future<String> record(TransactionDraft draft) => _db.transaction(() async {
     final entries = await _validate(draft);
     final id = newId();

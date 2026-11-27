@@ -49,11 +49,18 @@ void main() {
       final db = AppDatabase(schema.newConnection());
       await verifier.migrateAndValidate(db, 2);
 
-      final profile = await db.select(db.userProfileTable).getSingle();
-      expect(profile.displayName, 'David');
-      expect(profile.avatarKey, 'emoji:🍄');
-      expect(profile.mainCurrencyCode, 'USD');
-      expect(profile.onboardingCompleted, isTrue);
+      // SQL directo: las clases generadas son las del esquema actual y tienen
+      // columnas que en v2 todavía no existen.
+      final profile = await db
+          .customSelect(
+            'SELECT display_name, avatar_key, main_currency_code, '
+            'onboarding_completed FROM user_profile',
+          )
+          .getSingle();
+      expect(profile.read<String>('display_name'), 'David');
+      expect(profile.read<String>('avatar_key'), 'emoji:🍄');
+      expect(profile.read<String>('main_currency_code'), 'USD');
+      expect(profile.read<bool>('onboarding_completed'), isTrue);
 
       final accounts = await db.select(db.accountTable).get();
       expect(accounts.single.name, 'Efectivo');
@@ -124,4 +131,54 @@ void main() {
 
     await db.close();
   });
+
+  test(
+    'v3 → v4 conserva movimientos y perfil, y activa las notificaciones',
+    () async {
+      final schema = await verifier.schemaAt(3);
+      schema.rawDatabase
+        ..execute(
+          "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+        )
+        ..execute(
+          'INSERT INTO user_profile (id, display_name, main_currency_code, '
+          'theme_preference, onboarding_completed, created_at, updated_at) '
+          "VALUES (1, 'David', 'COP', 'dark', 1, '2026-11-26T10:00:00', "
+          "'2026-11-26T10:00:00')",
+        )
+        ..execute(
+          'INSERT INTO accounts (id, name, kind, currency_code, '
+          'opening_balance, opening_date, sort_order, created_at, updated_at) '
+          "VALUES ('a1', 'Efectivo', 'cash', 'COP', 0, '2026-11-01', 0, "
+          "'2026-11-26T10:00:00', '2026-11-26T10:00:00')",
+        )
+        ..execute(
+          'INSERT INTO categories (id, name, kind, emoji, sort_order, '
+          "created_at, updated_at) VALUES ('c1', 'Alimentación', 'expense', "
+          "'🍽️', 0, '2026-11-26T10:00:00', '2026-11-26T10:00:00')",
+        )
+        ..execute(
+          'INSERT INTO transactions (id, type, date, category_id, '
+          "created_at, updated_at) VALUES ('t1', 'expense', '2026-11-20', "
+          "'c1', '2026-11-26T10:00:00', '2026-11-26T10:00:00')",
+        )
+        ..execute(
+          'INSERT INTO entries (id, transaction_id, account_id, amount, '
+          "currency_code) VALUES ('e1', 't1', 'a1', -800000, 'COP')",
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 4);
+
+      final tx = await db.select(db.transactionTable).getSingle();
+      expect(tx.recurringRuleId, equals(null));
+      expect((await db.select(db.entryTable).getSingle()).amount, -800000);
+      final profile = await db.select(db.userProfileTable).getSingle();
+      expect(profile.displayName, 'David');
+      expect(profile.notificationsEnabled, isTrue);
+      expect(await db.select(db.budgetTable).get(), isEmpty);
+
+      await db.close();
+    },
+  );
 }

@@ -1,4 +1,5 @@
 import 'local_date.dart';
+import 'year_month.dart';
 
 /// Textos de fecha en español, sin depender de datos de localización.
 abstract final class DateLabels {
@@ -45,6 +46,25 @@ abstract final class DateLabels {
     final withDay = date.year == today.year ? '$weekday $label' : label;
     return withDay[0].toUpperCase() + withDay.substring(1);
   }
+
+  static const _monthNames = [
+    'Enero',
+    'Febrero',
+    'Marzo',
+    'Abril',
+    'Mayo',
+    'Junio',
+    'Julio',
+    'Agosto',
+    'Septiembre',
+    'Octubre',
+    'Noviembre',
+    'Diciembre',
+  ];
+
+  /// "Noviembre 2026".
+  static String monthYear(YearMonth month) =>
+      '${_monthNames[month.month - 1]} ${month.year}';
 
   /// Fecha para tablas y exportaciones: 26/11/2026.
   static String numeric(LocalDate date) =>

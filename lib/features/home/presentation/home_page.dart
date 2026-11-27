@@ -10,11 +10,15 @@ import '../../../app/theme/finance_colors.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
+import '../../../core/year_month.dart';
 import '../../../domain/accounts/account.dart';
+import '../../../domain/budgets/budget.dart';
 import '../../../domain/ledger/balance_calculator.dart';
 import '../../../shared/widgets/account_icon.dart';
 import '../../../shared/widgets/money_text.dart';
+import '../../budgets/presentation/budgets_page.dart';
 import '../../profile/presentation/avatar_view.dart';
+import '../../recurring/presentation/recurring_page.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 
@@ -44,6 +48,10 @@ class HomePage extends ConsumerWidget {
         .where((c) => !c.account.isArchived)
         .toList();
     final today = ref.today;
+    final pending = ref.watch(pendingOccurrencesProvider);
+    // Primero los presupuestos en alerta.
+    final budgets = ref.watch(budgetStatusesProvider(YearMonth.of(today)));
+    final alerts = budgets.where((b) => b.level != BudgetLevel.ok).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -68,6 +76,49 @@ class HomePage extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
           _SummaryCard(totals: totals, mainCurrency: mainCurrency),
+          if (pending.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            _SectionHeader(
+              title: 'Por confirmar (${pending.length})',
+              action: 'Recurrentes',
+              onAction: () => context.go(Routes.recurring),
+            ),
+            PendingOccurrencesCard(pending: pending, limit: 3),
+          ],
+          const SizedBox(height: 24),
+          _SectionHeader(
+            title: 'Presupuestos del mes',
+            action: budgets.isEmpty ? 'Crear' : 'Ver todos',
+            onAction: () => context.go(Routes.budgets),
+          ),
+          if (budgets.isEmpty)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.savings_outlined),
+                title: const Text('Ponle un límite a lo que gastas'),
+                subtitle: const Text(
+                  'Por ejemplo, Alimentación: te avisa al llegar al 80 %.',
+                ),
+                onTap: () => context.go(Routes.budgets),
+              ),
+            )
+          else
+            Card(
+              child: Column(
+                children: [
+                  for (final s in [
+                    ...alerts,
+                    ...budgets.where((b) => b.level == BudgetLevel.ok),
+                  ].take(3))
+                    BudgetCard(
+                      status: s,
+                      today: today,
+                      dense: true,
+                      onTap: () => context.go(Routes.budgets),
+                    ),
+                ],
+              ),
+            ),
           const SizedBox(height: 24),
           _SectionHeader(
             title: 'Cuentas',

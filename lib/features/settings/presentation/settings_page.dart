@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../app/daily_tasks.dart';
 import '../../../app/di.dart';
 import '../../../app/router.dart';
 import '../../../core/money/currency.dart';
@@ -53,6 +54,42 @@ class SettingsPage extends ConsumerWidget {
             subtitle: const Text('Crear, editar o desactivar'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go(Routes.categories),
+          ),
+          ListTile(
+            leading: const Icon(Icons.savings_outlined),
+            title: const Text('Presupuestos'),
+            subtitle: const Text('Límites mensuales por categoría'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go(Routes.budgets),
+          ),
+          ListTile(
+            leading: const Icon(Icons.event_repeat_outlined),
+            title: const Text('Recurrentes'),
+            subtitle: const Text('Arriendo, salario, suscripciones…'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go(Routes.recurring),
+          ),
+          const Divider(),
+          const _SectionTitle('Notificaciones'),
+          SwitchListTile(
+            secondary: const Icon(Icons.notifications_outlined),
+            title: const Text('Recordatorios y avisos'),
+            subtitle: const Text(
+              'Recurrentes por confirmar, pagos de tarjeta y presupuestos. '
+              'Se generan en el teléfono; nada sale de él.',
+            ),
+            isThreeLine: true,
+            value: profile.notificationsEnabled,
+            onChanged: (v) => unawaited(() async {
+              await repo.setNotificationsEnabled(enabled: v);
+              final tasks = ref.read(dailyTasksProvider);
+              if (v) {
+                await ref
+                    .read(notificationSchedulerProvider)
+                    .requestPermission();
+              }
+              await tasks.syncNotifications();
+            }()),
           ),
           const Divider(),
           const _SectionTitle('Datos'),

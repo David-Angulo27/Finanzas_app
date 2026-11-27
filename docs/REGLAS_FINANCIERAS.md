@@ -94,6 +94,46 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
   extracto del banco manda.
 - **Saldo a favor** (pagar de más): no es deuda negativa ni dinero disponible; cuenta como "te deben".
 
+## Presupuestos (Fase 4)
+
+- **Mensuales, por categoría de gasto y moneda** (uno por combinación). No se mezclan monedas.
+- **Lo gastado se deriva** de los movimientos del mes calendario: gastos y cargos de tarjeta de esa categoría
+  y moneda. Transferencias y pagos de tarjeta no son gasto.
+- **Compra a cuotas**: cuenta completa en el mes de la compra (ese día se hizo el gasto; las cuotas son la
+  forma de pagar la deuda).
+- **Niveles**: "aviso" desde el umbral (80 % por defecto, incluido); "excedido" solo al pasarse del límite.
+- **Gasto diario sugerido** = restante ÷ días que quedan del mes (hoy incluido), redondeado hacia abajo a
+  unidades visibles. Cero si ya no queda nada.
+- Un presupuesto es configuración, no historial: se puede eliminar sin perder movimientos.
+
+## Recurrentes (Fase 4)
+
+- Regla de gasto, ingreso o transferencia que se repite (semanal a anual).
+- **Por defecto cada ocurrencia queda pendiente** hasta que el usuario la confirma con el importe y la fecha
+  reales, o la omite. Omitir avanza la regla sin registrar dinero.
+- **Automáticas**: se registran solas al abrir la app, como la cuota de manejo (D22). Idempotente; un
+  automático inválido no bloquea a los demás.
+- **Nunca se duplica**: registrar la ocurrencia y avanzar `next_date` van en una sola transacción;
+  confirmar dos veces la misma ocurrencia falla.
+- **Calendario**: las mensuales conservan el día de inicio (31 → 30 en abril → 31 en mayo, sin arrastrar).
+  Se respeta la fecha final. Como máximo se calculan 400 ocurrencias de una vez.
+- **Pausar / reactivar / cambiar frecuencia**: al reactivar o cambiar la frecuencia, la próxima ocurrencia es
+  la primera desde hoy; no se crean pendientes del pasado.
+- **Borrar una regla conserva sus movimientos** (quedan sin regla vinculada).
+
+## Notificaciones (Fase 4)
+
+Son complementarias: un fallo nunca afecta el registro de datos.
+
+- **Recordatorios programados** (a las 9:00, hasta 35 días adelante): próximas ocurrencias de recurrentes no
+  automáticos, un solo aviso para todos los vencidos sin confirmar, y pago de tarjeta 3 días antes y el día
+  del pago, solo si hay pago sugerido. Nunca en el pasado.
+- **Avisos de presupuesto**: inmediatos, una vez por presupuesto, mes y nivel (`notification_log`). Si ya se
+  excedió, solo se avisa eso.
+- Se reprograman al abrir la app y tras cambios en movimientos, reglas, presupuestos o tarjetas (agrupando
+  cambios seguidos en 2 s). El permiso se pide solo cuando hay algo que avisar. Se pueden desactivar en
+  Ajustes.
+
 ## Estado de las pruebas
 
 | Regla | Prueba |
@@ -106,4 +146,8 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
 | Tarjeta: compra, pago, cuota de manejo, saldo a favor, calendario, reparto | `test/domain/card_rules_test.dart` |
 | Cuotas, pagos, "Deshacer", atomicidad, cuota de manejo sin duplicados | `test/data/card_repository_test.dart` |
 | Migración v2 → v3 conserva datos | `test/drift/app_database/migration_test.dart` |
+| Presupuestos, recurrentes (calendario, pendientes) y recordatorios | `test/domain/budget_recurring_rules_test.dart` |
+| Recurrentes sin duplicados, automáticos, borrar conserva movimientos; registro de avisos | `test/data/planning_repository_test.dart` |
+| Confirmar recurrente desde Inicio; aviso de presupuesto una sola vez | `test/app/planning_flow_test.dart` |
+| Migración v3 → v4 conserva datos y activa notificaciones | `test/drift/app_database/migration_test.dart` |
 | Devoluciones, ajustes | Fase 7 |
