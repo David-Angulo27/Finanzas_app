@@ -16,6 +16,7 @@ import '../../../domain/budgets/budget.dart';
 import '../../../domain/debts/debt.dart';
 import '../../../domain/ledger/balance_calculator.dart';
 import '../../../shared/widgets/account_icon.dart';
+import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../budgets/presentation/budgets_page.dart';
 import '../../debts/presentation/people_page.dart';
@@ -150,18 +151,27 @@ class HomePage extends ConsumerWidget {
             child: Column(
               children: [
                 for (final b in active)
-                  ListTile(
-                    leading: Icon(accountIcon(b.account.kind)),
-                    title: Text(b.account.name),
-                    subtitle: Text(b.account.kind.label),
-                    trailing: MoneyText(
-                      b.balance,
-                      tone: b.account.group == AccountGroup.debt
-                          ? MoneyTone.debt
-                          : MoneyTone.neutral,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    onTap: () => context.go(Routes.accounts),
+                  Builder(
+                    builder: (context) {
+                      final slots = amountSlots(
+                        context,
+                        subtitle: Text(b.account.kind.label),
+                        amount: MoneyText(
+                          b.balance,
+                          tone: b.account.group == AccountGroup.debt
+                              ? MoneyTone.debt
+                              : MoneyTone.neutral,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      );
+                      return ListTile(
+                        leading: Icon(accountIcon(b.account.kind)),
+                        title: Text(b.account.name),
+                        subtitle: slots.subtitle,
+                        trailing: slots.trailing,
+                        onTap: () => context.go(Routes.accounts),
+                      );
+                    },
                   ),
                 if (active.isEmpty)
                   const ListTile(title: Text('No hay cuentas activas')),
@@ -175,25 +185,34 @@ class HomePage extends ConsumerWidget {
               child: Column(
                 children: [
                   for (final c in cards)
-                    ListTile(
-                      leading: const Icon(Icons.credit_card),
-                      title: Text(c.account.name),
-                      subtitle: Text(
-                        c.debt.isZero
-                            ? 'Sin deuda'
-                            : c.suggestedPayment(today).isZero
-                            ? 'Nada que pagar en este corte'
-                            : 'Pagar ${MoneyFormatter.format(c.suggestedPayment(today))} '
-                                  'al ${DateLabels.short(c.nextDue(today), today: today)}',
-                      ),
-                      trailing: MoneyText(
-                        c.debt,
-                        tone: c.debt.isZero
-                            ? MoneyTone.neutral
-                            : MoneyTone.debt,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      onTap: () => context.go(Routes.card(c.account.id)),
+                    Builder(
+                      builder: (context) {
+                        final slots = amountSlots(
+                          context,
+                          subtitle: Text(
+                            c.debt.isZero
+                                ? 'Sin deuda'
+                                : c.suggestedPayment(today).isZero
+                                ? 'Nada que pagar en este corte'
+                                : 'Pagar ${MoneyFormatter.format(c.suggestedPayment(today))} '
+                                      'al ${DateLabels.short(c.nextDue(today), today: today)}',
+                          ),
+                          amount: MoneyText(
+                            c.debt,
+                            tone: c.debt.isZero
+                                ? MoneyTone.neutral
+                                : MoneyTone.debt,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        );
+                        return ListTile(
+                          leading: const Icon(Icons.credit_card),
+                          title: Text(c.account.name),
+                          subtitle: slots.subtitle,
+                          trailing: slots.trailing,
+                          onTap: () => context.go(Routes.card(c.account.id)),
+                        );
+                      },
                     ),
                 ],
               ),
@@ -296,7 +315,7 @@ class _SummaryCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            MoneyText(
+            AnimatedMoneyText(
               main.available,
               style: theme.textTheme.displaySmall?.copyWith(
                 color: theme.colorScheme.onPrimaryContainer,

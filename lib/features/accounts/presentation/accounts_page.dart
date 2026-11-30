@@ -9,6 +9,7 @@ import '../../../app/router.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/accounts/debit_card.dart';
 import '../../../shared/widgets/account_icon.dart';
+import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../cards/presentation/card_editor.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
@@ -112,20 +113,25 @@ class _AccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = balance.account;
-    return ListTile(
-      leading: Icon(accountIcon(a.kind)),
-      title: Text(a.name),
+    final slots = amountSlots(
+      context,
+      amount: MoneyText(
+        balance.balance,
+        tone: a.group == AccountGroup.debt ? MoneyTone.debt : MoneyTone.neutral,
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
       subtitle: Text(
         [
           [a.kind.label, ?a.institution, a.currencyCode].join(' · '),
           ?reconciled,
         ].join('\n'),
       ),
-      trailing: MoneyText(
-        balance.balance,
-        tone: a.group == AccountGroup.debt ? MoneyTone.debt : MoneyTone.neutral,
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
+    );
+    return ListTile(
+      leading: Icon(accountIcon(a.kind)),
+      title: Text(a.name),
+      subtitle: slots.subtitle,
+      trailing: slots.trailing,
       enabled: true,
       onTap: a.kind == AccountKind.creditCard
           ? () => context.go(Routes.card(a.id))

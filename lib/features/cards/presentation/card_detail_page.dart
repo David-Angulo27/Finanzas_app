@@ -11,6 +11,7 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/cards/card.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
 import '../../transactions/presentation/transaction_editor.dart';
@@ -302,14 +303,8 @@ class _PlanTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final next = plan.nextPending;
-    return ExpansionTile(
-      shape: const Border(),
-      leading: CircleAvatar(
-        backgroundColor: theme.colorScheme.secondaryContainer,
-        foregroundColor: theme.colorScheme.onSecondaryContainer,
-        child: Text(plan.categoryEmoji ?? '🛍️'),
-      ),
-      title: Text(plan.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+    final slots = amountSlots(
+      context,
       subtitle: Text(
         [
           '${plan.paidCount}/${plan.count} cuotas',
@@ -317,9 +312,12 @@ class _PlanTile extends ConsumerWidget {
             'próxima ${DateLabels.short(next.dueDate, today: today)}',
         ].join(' · '),
       ),
-      trailing: Column(
+      amount: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: context.largeText
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
         children: [
           MoneyText(plan.pendingPrincipal, style: theme.textTheme.titleSmall),
           Text(
@@ -330,6 +328,17 @@ class _PlanTile extends ConsumerWidget {
           ),
         ],
       ),
+    );
+    return ExpansionTile(
+      shape: const Border(),
+      leading: CircleAvatar(
+        backgroundColor: theme.colorScheme.secondaryContainer,
+        foregroundColor: theme.colorScheme.onSecondaryContainer,
+        child: Text(plan.categoryEmoji ?? '🛍️'),
+      ),
+      title: Text(plan.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: slots.subtitle,
+      trailing: slots.trailing,
       childrenPadding: const EdgeInsets.only(bottom: 8),
       children: [
         Padding(

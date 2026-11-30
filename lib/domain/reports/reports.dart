@@ -385,28 +385,33 @@ abstract final class ReportRules {
       for (final a in accounts)
         if (inSeries(a)) a.id: a,
     };
+    // Una sola pasada: partidas ordenadas por fecha y un acumulado que avanza
+    // mes a mes (con años de movimientos, sumar todo para cada mes era lento).
+    int key(LocalDate d) => d.year * 10000 + d.month * 100 + d.day;
     final lines = [
       for (final t in txs)
         for (final l in t.lines)
-          if (included.containsKey(l.accountId)) (t.date, l.amount),
-    ];
+          if (included.containsKey(l.accountId)) (key(t.date), l.amount),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
     LocalDate endOf(YearMonth m) => m.last.isAfter(today) ? today : m.last;
-    return [
-      for (final m in period.months)
-        if (included.values.any((a) => !a.openingDate.isAfter(endOf(m))))
-          () {
-            final end = endOf(m);
-            var sum = Money.zero(currencyCode);
-            for (final a in included.values) {
-              if (!a.openingDate.isAfter(end)) sum += a.openingBalance;
-            }
-            for (final (date, amount) in lines) {
-              if (!date.isAfter(end)) sum += amount;
-            }
-            // La deuda se muestra en positivo.
-            return MonthPoint(m, series == BalanceSeries.debt ? -sum : sum);
-          }(),
-    ];
+    var movements = Money.zero(currencyCode);
+    var next = 0;
+    final points = <MonthPoint>[];
+    for (final m in period.months) {
+      final end = endOf(m);
+      while (next < lines.length && lines[next].$1 <= key(end)) {
+        movements += lines[next].$2;
+        next++;
+      }
+      if (!included.values.any((a) => !a.openingDate.isAfter(end))) continue;
+      var sum = movements;
+      for (final a in included.values) {
+        if (!a.openingDate.isAfter(end)) sum += a.openingBalance;
+      }
+      // La deuda se muestra en positivo.
+      points.add(MonthPoint(m, series == BalanceSeries.debt ? -sum : sum));
+    }
+    return points;
   }
 
   /// Cuotas pendientes de las tarjetas por mes de vencimiento, desde el mes

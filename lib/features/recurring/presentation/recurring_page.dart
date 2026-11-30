@@ -14,6 +14,7 @@ import '../../../domain/categories/category.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/recurring/recurring.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/sheet_form.dart';
 
@@ -87,14 +88,18 @@ class _RuleTile extends StatelessWidget {
     final accounts = r.type == TransactionType.transfer
         ? '${r.accountName} → ${r.toAccountName}'
         : r.accountName;
-    return ListTile(
-      enabled: r.isActive,
-      leading: CircleAvatar(
-        child: r.type == TransactionType.transfer
-            ? const Icon(Icons.swap_horiz)
-            : Text(r.categoryEmoji ?? '•'),
+    final slots = amountSlots(
+      context,
+      amount: MoneyText(
+        switch (r.type) {
+          TransactionType.expense => -r.amount,
+          _ => r.amount,
+        },
+        tone: r.type == TransactionType.transfer
+            ? MoneyTone.neutral
+            : MoneyTone.signed,
+        showPlus: r.type == TransactionType.income,
       ),
-      title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         [
           r.frequency.label,
@@ -105,16 +110,17 @@ class _RuleTile extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: MoneyText(
-        switch (r.type) {
-          TransactionType.expense => -r.amount,
-          _ => r.amount,
-        },
-        tone: r.type == TransactionType.transfer
-            ? MoneyTone.neutral
-            : MoneyTone.signed,
-        showPlus: r.type == TransactionType.income,
+    );
+    return ListTile(
+      enabled: r.isActive,
+      leading: CircleAvatar(
+        child: r.type == TransactionType.transfer
+            ? const Icon(Icons.swap_horiz)
+            : Text(r.categoryEmoji ?? '•'),
       ),
+      title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: slots.subtitle,
+      trailing: slots.trailing,
       onTap: () => unawaited(showRecurringEditor(context, existing: r)),
     );
   }

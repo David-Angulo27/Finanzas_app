@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../domain/attachments/attachment.dart';
+import 'native_channel.dart';
 
 /// Obtiene un comprobante: una foto con la cámara o un archivo del teléfono.
 /// Las pruebas lo sustituyen por uno falso.
@@ -34,10 +35,7 @@ final class SystemAttachmentPicker implements AttachmentPicker {
   Future<AttachmentFile?> takePhoto() => _call('takePhoto');
 
   Future<AttachmentFile?> _call(String method, [Object? arguments]) async {
-    final result = await _channel.invokeMapMethod<String, Object?>(
-      method,
-      arguments,
-    );
+    final result = await callNativeMap(_channel, method, arguments);
     if (result == null) return null;
     return AttachmentFile(
       name: result['name']! as String,

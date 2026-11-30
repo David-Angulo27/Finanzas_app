@@ -28,7 +28,7 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
   final Color chartExpense;
 
   static const light = FinanceColors(
-    income: AppPalette.tealDeep,
+    income: AppPalette.forest,
     expense: AppPalette.errorLight,
     available: AppPalette.navy,
     debt: AppPalette.errorLight,
@@ -38,9 +38,9 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
   );
 
   static const dark = FinanceColors(
-    income: AppPalette.teal,
+    income: AppPalette.mintLight,
     expense: AppPalette.errorDark,
-    available: AppPalette.cream,
+    available: AppPalette.mist,
     debt: AppPalette.errorDark,
     warning: AppPalette.warningDark,
     chartIncome: AppPalette.chartIncomeDark,

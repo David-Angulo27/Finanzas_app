@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../io/native_channel.dart';
+
 /// Saca una copia del teléfono (hoja "Compartir": Drive, correo…) o trae
 /// una para restaurarla (selector de archivos). Las pruebas lo sustituyen.
 abstract interface class BackupExchange {
@@ -38,7 +40,7 @@ final class SystemBackupExchange implements BackupExchange {
   /// cargarlo en memoria (puede pesar decenas de MB por los comprobantes).
   @override
   Future<File?> pick() async {
-    final path = await _channel.invokeMethod<String>('pickBackup');
+    final path = await callNative<String>(_channel, 'pickBackup');
     return path == null ? null : File(path);
   }
 }

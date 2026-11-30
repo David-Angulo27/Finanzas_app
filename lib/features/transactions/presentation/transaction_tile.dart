@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/ledger/transaction.dart';
+import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/money_text.dart';
 
 /// Fila de un movimiento en listas.
@@ -59,6 +60,16 @@ class TransactionTile extends StatelessWidget {
       _ => null,
     };
 
+    final slots = amountSlots(
+      context,
+      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+      amount: MoneyText(
+        isMove ? tx.amount : tx.effect,
+        tone: isMove ? MoneyTone.neutral : MoneyTone.signed,
+        showPlus: !isMove,
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+    );
     return ListTile(
       onTap: onTap,
       onLongPress: onLongPress,
@@ -73,13 +84,8 @@ class TransactionTile extends StatelessWidget {
               ),
       ),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: MoneyText(
-        isMove ? tx.amount : tx.effect,
-        tone: isMove ? MoneyTone.neutral : MoneyTone.signed,
-        showPlus: !isMove,
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
+      subtitle: slots.subtitle,
+      trailing: slots.trailing,
     );
   }
 }

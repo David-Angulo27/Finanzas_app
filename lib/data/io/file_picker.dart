@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import 'native_channel.dart';
 import 'table_file.dart';
 
 /// Elige un archivo del teléfono (selector del sistema). Las pruebas lo
@@ -19,7 +20,7 @@ final class SystemFilePicker implements FilePicker {
 
   @override
   Future<PickedFile?> pickSpreadsheet() async {
-    final result = await _channel.invokeMapMethod<String, Object?>('pickFile', {
+    final result = await callNativeMap(_channel, 'pickFile', {
       'mimeTypes': [
         'text/csv',
         'text/comma-separated-values',

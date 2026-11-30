@@ -125,28 +125,52 @@ class BudgetCard extends StatelessWidget {
       _ => 'Quedan ${MoneyFormatter.format(s.remaining)}',
     };
 
+    // Gastado / límite (en dos líneas si ni siquiera solo cabe).
+    final amounts = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.end,
+      children: [
+        MoneyText(s.spent, style: theme.textTheme.titleSmall),
+        Text(
+          ' / ${MoneyFormatter.format(s.limit)}',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
     final content = Padding(
       padding: EdgeInsets.symmetric(horizontal: 16, vertical: dense ? 8 : 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(s.category.emoji, style: const TextStyle(fontSize: 20)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  s.category.name,
-                  style: theme.textTheme.titleSmall,
-                  overflow: TextOverflow.ellipsis,
+          // Nombre a la izquierda e importes a la derecha; si no caben en
+          // una línea (letra grande), los importes bajan a la siguiente.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      s.category.emoji,
+                      style: const TextStyle(fontSize: 20),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        s.category.name,
+                        style: theme.textTheme.titleSmall,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              MoneyText(s.spent, style: theme.textTheme.titleSmall),
-              Text(
-                ' / ${MoneyFormatter.format(s.limit)}',
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
+                amounts,
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           Semantics(

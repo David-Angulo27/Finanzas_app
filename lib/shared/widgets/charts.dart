@@ -131,7 +131,12 @@ abstract class _MonthChart extends StatelessWidget {
   /// tabla o el detalle bajo el gráfico).
   final String semanticsLabel;
 
-  CustomPainter painter(BuildContext context);
+  /// [grow] va de 0 a 1 mientras las marcas crecen desde cero.
+  CustomPainter painter(BuildContext context, double grow);
+
+  /// Identifica los datos: si cambian (otro período), el gráfico vuelve a
+  /// crecer; tocar un mes no lo anima.
+  Object get dataKey;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -151,9 +156,17 @@ abstract class _MonthChart extends StatelessWidget {
                     .clamp(0, months.length - 1);
                 onSelect!(i);
               },
-        child: CustomPaint(
-          size: Size(constraints.maxWidth, height),
-          painter: painter(context),
+        child: TweenAnimationBuilder<double>(
+          key: ValueKey(dataKey),
+          tween: Tween(begin: 0, end: 1),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 500),
+          curve: Curves.easeOutCubic,
+          builder: (context, grow, _) => CustomPaint(
+            size: Size(constraints.maxWidth, height),
+            painter: painter(context, grow),
+          ),
         ),
       ),
     ),
@@ -239,17 +252,24 @@ class MonthBarChart extends _MonthChart {
   final List<ChartSeries> series;
 
   @override
-  CustomPainter painter(BuildContext context) =>
-      _BarPainter(months, series, selected, _ChartStyle(context));
+  Object get dataKey => Object.hashAll([
+    ...months,
+    for (final s in series) ...s.values.map((v) => v.minor),
+  ]);
+
+  @override
+  CustomPainter painter(BuildContext context, double grow) =>
+      _BarPainter(months, series, selected, _ChartStyle(context), grow);
 }
 
 class _BarPainter extends CustomPainter {
-  _BarPainter(this.months, this.series, this.selected, this.style);
+  _BarPainter(this.months, this.series, this.selected, this.style, this.grow);
 
   final List<YearMonth> months;
   final List<ChartSeries> series;
   final int? selected;
   final _ChartStyle style;
+  final double grow;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -282,7 +302,8 @@ class _BarPainter extends CustomPainter {
     for (var i = 0; i < months.length; i++) {
       var x = plot.left + slot * i + (slot - groupWidth) / 2;
       for (final s in series) {
-        final y = scale.y(s.values[i].minor.toDouble(), plot);
+        final full = scale.y(s.values[i].minor.toDouble(), plot);
+        final y = zeroY + (full - zeroY) * grow;
         if ((y - zeroY).abs() >= 0.5) {
           final top = math.min(y, zeroY);
           final bottom = math.max(y, zeroY);
@@ -305,7 +326,10 @@ class _BarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BarPainter old) =>
-      old.months != months || old.series != series || old.selected != selected;
+      old.months != months ||
+      old.series != series ||
+      old.selected != selected ||
+      old.grow != grow;
 }
 
 /// Línea de una serie por mes (evolución de saldo o deuda).
@@ -325,18 +349,30 @@ class MonthLineChart extends _MonthChart {
   final Color color;
 
   @override
-  CustomPainter painter(BuildContext context) =>
-      _LinePainter(months, values, color, selected, _ChartStyle(context));
+  Object get dataKey =>
+      Object.hashAll([...months, ...values.map((v) => v.minor)]);
+
+  @override
+  CustomPainter painter(BuildContext context, double grow) =>
+      _LinePainter(months, values, color, selected, _ChartStyle(context), grow);
 }
 
 class _LinePainter extends CustomPainter {
-  _LinePainter(this.months, this.values, this.color, this.selected, this.style);
+  _LinePainter(
+    this.months,
+    this.values,
+    this.color,
+    this.selected,
+    this.style,
+    this.grow,
+  );
 
   final List<YearMonth> months;
   final List<Money> values;
   final Color color;
   final int? selected;
   final _ChartStyle style;
+  final double grow;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -349,9 +385,13 @@ class _LinePainter extends CustomPainter {
     final plot = _ChartGeometry.plot(size);
     _paintAxes(canvas, size, scale, months, style, values.first.currencyCode);
     final slot = plot.width / months.length;
+    final zeroY = scale.y(0, plot);
     final points = [
       for (var i = 0; i < raw.length; i++)
-        Offset(plot.left + slot * (i + 0.5), scale.y(raw[i], plot)),
+        Offset(
+          plot.left + slot * (i + 0.5),
+          zeroY + (scale.y(raw[i], plot) - zeroY) * grow,
+        ),
     ];
     if (selected case final i?) {
       canvas.drawLine(
@@ -386,7 +426,8 @@ class _LinePainter extends CustomPainter {
       old.months != months ||
       old.values != values ||
       old.color != color ||
-      old.selected != selected;
+      old.selected != selected ||
+      old.grow != grow;
 }
 
 /// Una fila de [ShareBars].

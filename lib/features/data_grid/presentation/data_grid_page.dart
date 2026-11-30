@@ -314,50 +314,54 @@ class _Table extends StatelessWidget {
         width: width,
         child: Column(
           children: [
-            Container(
-              height: 44,
-              decoration: BoxDecoration(
+            // DecoratedBox (no Container): el borde se pinta encima sin
+            // quitarle alto a las zonas táctiles, que deben medir 48.
+            DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(border: Border(bottom: border)),
+              child: Container(
+                height: _rowHeight,
                 color: scheme.surfaceContainerHighest,
-                border: Border(bottom: border),
-              ),
-              child: Row(
-                children: [
-                  for (final c in TableColumn.values)
-                    InkWell(
-                      key: Key('grid-header-${c.name}'),
-                      onTap: () => onSort(c),
-                      child: SizedBox(
-                        width: _width(c),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Row(
-                            mainAxisAlignment: c == TableColumn.amount
-                                ? MainAxisAlignment.end
-                                : MainAxisAlignment.start,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  c.label,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelLarge,
+                child: Row(
+                  children: [
+                    for (final c in TableColumn.values)
+                      InkWell(
+                        key: Key('grid-header-${c.name}'),
+                        onTap: () => onSort(c),
+                        child: SizedBox(
+                          width: _width(c),
+                          height: double.infinity,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Row(
+                              mainAxisAlignment: c == TableColumn.amount
+                                  ? MainAxisAlignment.end
+                                  : MainAxisAlignment.start,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    c.label,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelLarge,
+                                  ),
                                 ),
-                              ),
-                              if (sort.column == c)
-                                Icon(
-                                  sort.ascending
-                                      ? Icons.arrow_upward
-                                      : Icons.arrow_downward,
-                                  size: 16,
-                                  semanticLabel: sort.ascending
-                                      ? 'ascendente'
-                                      : 'descendente',
-                                ),
-                            ],
+                                if (sort.column == c)
+                                  Icon(
+                                    sort.ascending
+                                        ? Icons.arrow_upward
+                                        : Icons.arrow_downward,
+                                    size: 16,
+                                    semanticLabel: sort.ascending
+                                        ? 'ascendente'
+                                        : 'descendente',
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
             Expanded(
@@ -446,7 +450,8 @@ class _Row extends StatelessWidget {
 
     return Material(
       color: shaded ? scheme.surfaceContainerLow : scheme.surface,
-      child: Container(
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
         decoration: BoxDecoration(border: Border(bottom: border)),
         child: Row(
           children: [
