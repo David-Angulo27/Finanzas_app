@@ -10,8 +10,9 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.view.WindowManager
 import androidx.core.content.FileProvider
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
@@ -24,18 +25,27 @@ import kotlin.math.roundToInt
 /// - pickAttachment: igual, para comprobantes (fotos o PDF); las fotos se
 ///   devuelven comprimidas.
 /// - takePhoto: cámara del sistema; devuelve la foto comprimida.
+/// - pickBackup: copia de seguridad elegida; se copia a la caché de la app
+///   por partes (puede pesar decenas de MB) y se devuelve su ruta.
 /// No pide permisos de almacenamiento ni de cámara: el usuario concede
 /// acceso solo al archivo elegido, y la foto la toma la app de cámara.
-class MainActivity : FlutterActivity() {
+///
+/// Canal "finanzas/security" (D46):
+/// - setSecure: oculta la app en "recientes" y bloquea capturas
+///   (FLAG_SECURE).
+///
+/// Es una FlutterFragmentActivity porque la huella (local_auth) la necesita.
+class MainActivity : FlutterFragmentActivity() {
     private var pending: MethodChannel.Result? = null
     private var compress = false
+    private var copyToCache = false
     private var photoFile: File? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/files")
             .setMethodCallHandler { call, result ->
-                if (call.method !in setOf("pickFile", "pickAttachment", "takePhoto")) {
+                if (call.method !in setOf("pickFile", "pickAttachment", "takePhoto", "pickBackup")) {
                     result.notImplemented()
                     return@setMethodCallHandler
                 }
@@ -54,6 +64,7 @@ class MainActivity : FlutterActivity() {
                             putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
                         }
                         compress = call.method == "pickAttachment"
+                        copyToCache = call.method == "pickBackup"
                         pending = result
                         startActivityForResult(intent, PICK_FILE)
                     }
@@ -61,6 +72,19 @@ class MainActivity : FlutterActivity() {
                     pending = null
                     result.error("unavailable", "No hay una app para hacer esto", null)
                 }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/security")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "setSecure") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                if (call.argument<Boolean>("enabled") == true) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+                result.success(null)
             }
     }
 
@@ -91,7 +115,17 @@ class MainActivity : FlutterActivity() {
         }
         val uri = data?.data
         if (resultCode != Activity.RESULT_OK || uri == null) {
+            copyToCache = false
             result.success(null)
+            return
+        }
+        if (copyToCache) {
+            copyToCache = false
+            try {
+                result.success(copyBackup(uri))
+            } catch (e: Exception) {
+                result.error("read", e.message, null)
+            }
             return
         }
         try {
@@ -187,6 +221,20 @@ class MainActivity : FlutterActivity() {
             bitmap.recycle()
             out.toByteArray()
         }
+    }
+
+    /// Copia el archivo elegido a cache/respaldo-entrante (vaciada antes)
+    /// sin cargarlo entero en memoria y devuelve la ruta.
+    private fun copyBackup(uri: Uri): String {
+        val dir = File(cacheDir, "respaldo-entrante")
+        dir.deleteRecursively()
+        dir.mkdirs()
+        val safeName = displayName(uri).replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val target = File(dir, safeName.ifBlank { "copia" })
+        val input = contentResolver.openInputStream(uri)
+            ?: throw IllegalStateException("No se pudo leer el archivo")
+        input.use { source -> target.outputStream().use { source.copyTo(it) } }
+        return target.absolutePath
     }
 
     private fun jpgName(name: String): String {

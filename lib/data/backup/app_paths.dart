@@ -1,0 +1,44 @@
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import '../io/attachment_picker.dart';
+
+/// Dónde viven los datos de la app. Las pruebas usan carpetas temporales.
+final class AppPaths {
+  const AppPaths({
+    required this.databaseFile,
+    required this.attachmentsDirectory,
+    required this.workDirectory,
+    required this.exportDirectory,
+  });
+
+  /// Rutas reales del teléfono. La base de datos sigue en el mismo lugar que
+  /// usaba `drift_flutter` desde la Fase 1.
+  static const device = AppPaths(
+    databaseFile: _deviceDatabaseFile,
+    attachmentsDirectory: defaultAttachmentDirectory,
+    workDirectory: _deviceWorkDirectory,
+    exportDirectory: getTemporaryDirectory,
+  );
+
+  final Future<File> Function() databaseFile;
+  final Future<Directory> Function() attachmentsDirectory;
+
+  /// Carpeta privada para preparar, revisar y guardar copias (incluidas las
+  /// automáticas antes de restaurar). Excluida del respaldo de Android.
+  final Future<Directory> Function() workDirectory;
+
+  /// Carpeta temporal donde se deja la copia creada para compartirla (el
+  /// sistema la limpia; no queda una copia en un lugar público).
+  final Future<Directory> Function() exportDirectory;
+}
+
+Future<File> _deviceDatabaseFile() async => File(
+  p.join((await getApplicationDocumentsDirectory()).path, 'finanzas.sqlite'),
+);
+
+Future<Directory> _deviceWorkDirectory() async => Directory(
+  p.join((await getApplicationSupportDirectory()).path, 'respaldos'),
+);

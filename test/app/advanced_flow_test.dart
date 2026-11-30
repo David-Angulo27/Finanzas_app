@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_notifications.dart';
+import '../helpers/fake_security.dart';
 import '../helpers/settle.dart';
 import '../helpers/test_database.dart';
 
@@ -58,6 +59,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          ...securityOverrides(),
           notificationSchedulerProvider.overrideWithValue(
             FakeNotificationScheduler(),
           ),
@@ -245,6 +247,7 @@ void main() {
           if (!d.isEmpty) d.pending,
       ],
     );
-    expect(pending, [cop(66667), cop(66666)]);
+    // El orden entre dos personas creadas en el mismo instante no está definido.
+    expect(pending, unorderedEquals([cop(66667), cop(66666)]));
   });
 }

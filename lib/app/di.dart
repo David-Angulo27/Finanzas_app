@@ -1,13 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/clock.dart';
+import '../core/external_activity.dart';
 import '../core/local_date.dart';
 import '../core/year_month.dart';
+import '../data/backup/app_paths.dart';
+import '../data/backup/backup_exchange.dart';
+import '../data/backup/backup_restorer.dart';
 import '../data/backup/backup_service.dart';
 import '../data/database/app_database.dart';
 import '../data/io/attachment_picker.dart';
 import '../data/io/file_picker.dart';
 import '../data/io/file_sharer.dart';
+import '../data/io/guarded_io.dart';
 import '../data/notifications/drift_notification_log.dart';
 import '../data/notifications/local_notification_scheduler.dart';
 import '../data/repositories/drift_account_repository.dart';
@@ -22,6 +29,9 @@ import '../data/repositories/drift_ledger_repository.dart';
 import '../data/repositories/drift_profile_repository.dart';
 import '../data/repositories/drift_reconciliation_repository.dart';
 import '../data/repositories/drift_recurring_repository.dart';
+import '../data/security/device_security.dart';
+import '../data/security/secure_store.dart';
+import '../data/security/security_repository.dart';
 import '../domain/accounts/account.dart';
 import '../domain/accounts/debit_card.dart';
 import '../domain/attachments/attachment.dart';
@@ -40,13 +50,49 @@ import '../domain/reminders/reminder_planner.dart';
 /// Proveedores de infraestructura. Las pruebas los sustituyen con
 /// `ProviderScope(overrides: [...])` (por ejemplo, una base de datos en memoria).
 
+/// Rutas de la base de datos, los comprobantes y las copias. Las pruebas usan
+/// carpetas temporales.
+final appPathsProvider = Provider<AppPaths>((ref) => AppPaths.device);
+
+/// `true` mientras se reemplazan los datos (restaurar una copia): la base de
+/// datos no está disponible y la app muestra solo "Restaurando".
+final databaseSuspendedProvider = NotifierProvider<DatabaseSuspension, bool>(
+  DatabaseSuspension.new,
+);
+
+final class DatabaseSuspension extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set({required bool suspended}) => state = suspended;
+}
+
+/// La base de datos no se puede usar mientras se restaura una copia.
+final class DatabaseSuspendedException implements Exception {
+  const DatabaseSuspendedException();
+}
+
+/// Base de datos abierta. Al restaurar una copia, suspenderla descarta este
+/// provider y todo lo que depende de él (se cancelan las consultas en vivo y
+/// se cierra la base de datos) y evita que se vuelva a abrir el archivo
+/// mientras se reemplaza; al reanudar, todo se reconstruye con los datos
+/// nuevos.
 final databaseProvider = Provider<AppDatabase>((ref) {
-  final db = AppDatabase.open();
-  ref.onDispose(db.close);
+  if (ref.watch(databaseSuspendedProvider)) {
+    throw const DatabaseSuspendedException();
+  }
+  final db = AppDatabase.open(ref.watch(appPathsProvider).databaseFile);
+  ref.onDispose(() => unawaited(closeQuietly(db)));
   return db;
 });
 
 final clockProvider = Provider<Clock>((ref) => const SystemClock());
+
+/// Pantallas del sistema abiertas por la app (no cuentan como salir de ella
+/// para el bloqueo).
+final externalActivityProvider = Provider<ExternalActivity>(
+  (ref) => ExternalActivity(ref.watch(clockProvider)),
+);
 
 /// "Hoy" como fecha de calendario. Se calcula en cada uso (no se guarda en un
 /// provider) para que sea correcto aunque la app siga abierta tras medianoche.
@@ -129,17 +175,23 @@ final notificationSchedulerProvider = Provider<NotificationScheduler>(
 
 /// Selector de archivos del sistema. Las pruebas lo sustituyen.
 final filePickerProvider = Provider<FilePicker>(
-  (ref) => const SystemFilePicker(),
+  (ref) => GuardedFilePicker(
+    const SystemFilePicker(),
+    ref.watch(externalActivityProvider),
+  ),
 );
 
 /// Cámara y selector de comprobantes. Las pruebas lo sustituyen.
 final attachmentPickerProvider = Provider<AttachmentPicker>(
-  (ref) => const SystemAttachmentPicker(),
+  (ref) => GuardedAttachmentPicker(
+    const SystemAttachmentPicker(),
+    ref.watch(externalActivityProvider),
+  ),
 );
 
 /// Carpeta de los archivos de comprobantes. Las pruebas usan una temporal.
 final attachmentDirectoryProvider = Provider<AttachmentDirectory>(
-  (ref) => defaultAttachmentDirectory,
+  (ref) => ref.watch(appPathsProvider).attachmentsDirectory,
 );
 
 final attachmentRepositoryProvider = Provider<AttachmentRepository>(
@@ -157,11 +209,55 @@ final attachmentsProvider = StreamProvider.family<List<Attachment>, String>(
 
 /// Entrega de archivos exportados. Las pruebas lo sustituyen.
 final fileSharerProvider = Provider<FileSharer>(
-  (ref) => const SystemFileSharer(),
+  (ref) => GuardedFileSharer(
+    const SystemFileSharer(),
+    ref.watch(externalActivityProvider),
+  ),
 );
 
+// ------------------------------------------------------ Copias y seguridad
+
 final backupServiceProvider = Provider<BackupService>(
-  (ref) => BackupService(ref.watch(databaseProvider), ref.watch(clockProvider)),
+  (ref) => BackupService(
+    ref.watch(databaseProvider),
+    ref.watch(appPathsProvider),
+    ref.watch(clockProvider),
+  ),
+);
+
+final backupRestorerProvider = Provider<BackupRestorer>(
+  (ref) => BackupRestorer(
+    ref.watch(appPathsProvider),
+    currentSchemaVersion: AppDatabase.currentSchemaVersion,
+  ),
+);
+
+/// Compartir una copia o elegir una para restaurar. Las pruebas lo
+/// sustituyen.
+final backupExchangeProvider = Provider<BackupExchange>(
+  (ref) => GuardedBackupExchange(
+    const SystemBackupExchange(),
+    ref.watch(externalActivityProvider),
+  ),
+);
+
+/// Almacenamiento cifrado del teléfono. Las pruebas usan uno en memoria.
+final secureStoreProvider = Provider<SecureStore>(
+  (ref) => const FlutterSecureStore(),
+);
+
+final securityRepositoryProvider = Provider<SecurityRepository>(
+  (ref) => SecurityRepository(ref.watch(secureStoreProvider)),
+);
+
+/// Huella o rostro. Las pruebas lo sustituyen.
+final biometricAuthProvider = Provider<BiometricAuth>(
+  (ref) => LocalBiometricAuth(),
+);
+
+/// Ocultar en "recientes" y bloquear capturas. Las pruebas lo sustituyen.
+final windowPrivacyProvider = Provider<WindowPrivacy>(
+  (ref) => const SystemWindowPrivacy(),
 );
 
 // ------------------------------------------------------- Datos observados en vivo

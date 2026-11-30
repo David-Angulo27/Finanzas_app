@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/accounts/presentation/accounts_page.dart';
+import '../features/backup/presentation/backup_page.dart';
 import '../features/budgets/presentation/budgets_page.dart';
 import '../features/cards/presentation/card_detail_page.dart';
 import '../features/categories/presentation/categories_page.dart';
@@ -12,6 +13,7 @@ import '../features/home/presentation/home_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/recurring/presentation/recurring_page.dart';
 import '../features/reports/presentation/reports_page.dart';
+import '../features/security/presentation/security_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/transactions/presentation/transactions_page.dart';
 import 'di.dart';
@@ -31,6 +33,8 @@ abstract final class Routes {
   static const reports = '/informes';
   static const settings = '/ajustes';
   static const categories = '/ajustes/categorias';
+  static const security = '/ajustes/seguridad';
+  static const backups = '/ajustes/copias';
 }
 
 /// Router de la app. Si la configuración inicial no se ha completado, envía a
@@ -134,6 +138,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'categorias',
                     builder: (_, _) => const CategoriesPage(),
+                  ),
+                  GoRoute(
+                    path: 'seguridad',
+                    builder: (_, _) => const SecurityPage(),
+                  ),
+                  GoRoute(
+                    path: 'copias',
+                    builder: (_, _) => const BackupPage(),
                   ),
                 ],
               ),

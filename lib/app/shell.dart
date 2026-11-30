@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../shared/widgets/dialogs.dart';
 import 'daily_tasks.dart';
+import 'data_restore.dart';
 import 'di.dart';
 
 /// Estructura principal con navegación inferior. Cada pestaña conserva su
@@ -28,9 +29,10 @@ class _AppShellState extends ConsumerState<AppShell>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(_runDailyTasks()),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showPendingNotice();
+      unawaited(_runDailyTasks());
+    });
   }
 
   @override
@@ -43,6 +45,15 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) unawaited(_runDailyTasks());
+  }
+
+  /// Mensaje pendiente (por ejemplo, el resultado de restaurar una copia).
+  void _showPendingNotice() {
+    final notice = ref.read(appNoticeProvider.notifier).take();
+    if (notice == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(notice), duration: const Duration(seconds: 6)),
+    );
   }
 
   /// Registra cuotas de manejo y recurrentes automáticos vencidos, y

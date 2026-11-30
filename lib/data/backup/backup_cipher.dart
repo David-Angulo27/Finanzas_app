@@ -1,0 +1,125 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:cryptography/cryptography.dart';
+
+import '../../domain/errors.dart';
+
+/// La copia cifrada pide una contraseña.
+final class BackupPasswordRequired implements Exception {
+  const BackupPasswordRequired();
+}
+
+/// Cifrado de copias con contraseña (D45): AES-256-GCM con una clave
+/// derivada por PBKDF2-HMAC-SHA256. GCM autentica el contenido: una
+/// contraseña equivocada o un archivo alterado se detectan siempre.
+///
+/// Formato: `FINZCIF1` (8 bytes) · iteraciones (4 bytes, big-endian) ·
+/// sal (16) · nonce (12) · texto cifrado · MAC (16). La cabecera va como
+/// dato asociado (AAD), así que tampoco se puede alterar.
+final class BackupCipher {
+  const BackupCipher({this.iterations = defaultIterations});
+
+  static const defaultIterations = 300000;
+  static final magic = Uint8List.fromList('FINZCIF1'.codeUnits);
+  static const _headerLength = 8 + 4 + 16 + 12;
+  static const _macLength = 16;
+
+  final int iterations;
+
+  static final _aes = AesGcm.with256bits();
+
+  /// ¿El archivo empieza como una copia cifrada?
+  static bool looksEncrypted(List<int> head) =>
+      head.length >= magic.length &&
+      Iterable<int>.generate(magic.length).every((i) => head[i] == magic[i]);
+
+  Future<void> encryptFile(File plain, File target, String password) async {
+    final random = Random.secure();
+    final salt = Uint8List.fromList([
+      for (var i = 0; i < 16; i++) random.nextInt(256),
+    ]);
+    final nonce = _aes.newNonce();
+    final header = BytesBuilder()
+      ..add(magic)
+      ..add((ByteData(4)..setUint32(0, iterations)).buffer.asUint8List())
+      ..add(salt)
+      ..add(nonce);
+    final headerBytes = header.toBytes();
+    final key = await _key(password, salt, iterations);
+
+    final sink = target.openWrite()..add(headerBytes);
+    try {
+      Mac? mac;
+      await sink.addStream(
+        _aes.encryptStream(
+          plain.openRead(),
+          secretKey: key,
+          nonce: nonce,
+          aad: headerBytes,
+          onMac: (m) => mac = m,
+        ),
+      );
+      sink.add(mac!.bytes);
+    } finally {
+      await sink.close();
+    }
+  }
+
+  /// Descifra [source] en [target]. Lanza [DomainException] si la
+  /// contraseña no es correcta o el archivo está dañado; en ese caso
+  /// [target] no queda en disco.
+  Future<void> decryptFile(File source, File target, String password) async {
+    final length = await source.length();
+    if (length < _headerLength + _macLength) throw _damaged;
+    final raf = await source.open();
+    final Uint8List header;
+    final Uint8List macBytes;
+    try {
+      header = await raf.read(_headerLength);
+      await raf.setPosition(length - _macLength);
+      macBytes = await raf.read(_macLength);
+    } finally {
+      await raf.close();
+    }
+    if (!looksEncrypted(header)) throw _damaged;
+    final rounds = ByteData.sublistView(header, 8, 12).getUint32(0);
+    final salt = header.sublist(12, 28);
+    final nonce = header.sublist(28, 40);
+    final key = await _key(password, salt, rounds);
+
+    final out = await target.open(mode: FileMode.write);
+    var ok = false;
+    try {
+      await for (final chunk in _aes.decryptStream(
+        source.openRead(_headerLength, length - _macLength),
+        secretKey: key,
+        nonce: nonce,
+        aad: header,
+        mac: Mac(macBytes),
+      )) {
+        await out.writeFrom(chunk);
+      }
+      ok = true;
+    } on SecretBoxAuthenticationError {
+      throw const DomainException(
+        'La contraseña no es correcta, o el archivo de la copia está dañado.',
+      );
+    } finally {
+      await out.close();
+      // Nada descifrado queda en disco si la copia no se autenticó.
+      if (!ok && target.existsSync()) await target.delete();
+    }
+  }
+
+  static const _damaged = DomainException(
+    'El archivo de la copia cifrada está incompleto o dañado.',
+  );
+
+  static Future<SecretKey> _key(String password, List<int> salt, int rounds) =>
+      Pbkdf2.hmacSha256(
+        iterations: rounds,
+        bits: 256,
+      ).deriveKeyFromPassword(password: password, nonce: salt);
+}

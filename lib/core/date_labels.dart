@@ -78,4 +78,10 @@ abstract final class DateLabels {
   static String numeric(LocalDate date) =>
       '${date.day.toString().padLeft(2, '0')}/'
       '${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+  /// Fecha y hora: "30 nov 2026, 15:20".
+  static String dateTime(DateTime t) =>
+      '${t.day} ${_months[t.month - 1]} ${t.year}, '
+      '${t.hour.toString().padLeft(2, '0')}:'
+      '${t.minute.toString().padLeft(2, '0')}';
 }

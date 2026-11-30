@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
@@ -52,9 +55,14 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
-  /// Base de datos real del dispositivo (archivo `finanzas.sqlite` en el
-  /// directorio de documentos de la app).
-  factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'finanzas'));
+  /// Base de datos real del dispositivo, en [file] (`finanzas.sqlite` en el
+  /// directorio de documentos de la app, ver `AppPaths`).
+  factory AppDatabase.open(Future<File> Function() file) => AppDatabase(
+    driftDatabase(
+      name: 'finanzas',
+      native: DriftNativeOptions(databasePath: () async => (await file()).path),
+    ),
+  );
 
   /// Versión del esquema. Cada cambio de tablas incrementa este número y
   /// agrega un paso de migración; nunca se modifica un esquema publicado.
@@ -67,7 +75,11 @@ class AppDatabase extends _$AppDatabase {
   /// v5: tarjetas débito y medio de pago de cada operación.
   /// v6: lotes de importación (para deshacer una importación).
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => currentSchemaVersion;
+
+  /// Versión del esquema de esta app (para validar copias sin abrir una
+  /// base de datos).
+  static const currentSchemaVersion = 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -226,3 +238,23 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 }
+
+/// Cierra la base de datos una sola vez: las llamadas siguientes esperan al
+/// mismo cierre (al restaurar una copia, el provider la cierra al
+/// descartarse y la restauración espera a que termine). No falla si ya
+/// estaba cerrada.
+///
+/// Primero cierra la conexión, que es lo que libera el archivo. Cerrar las
+/// consultas en vivo puede quedarse esperando a suscripciones que Riverpod
+/// pausó porque ninguna pantalla las mira; eso se hace después, sin
+/// esperarlo.
+Future<void> closeQuietly(AppDatabase db) => _closing[db] ??= () async {
+  try {
+    await db.executor.close();
+  } on Object {
+    // Ya cerrada.
+  }
+  unawaited(db.close().then<void>((_) {}, onError: (Object _) {}));
+}();
+
+final _closing = Expando<Future<void>>();

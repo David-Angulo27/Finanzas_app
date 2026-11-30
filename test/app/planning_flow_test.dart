@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_notifications.dart';
+import '../helpers/fake_security.dart';
 import '../helpers/settle.dart';
 import '../helpers/test_database.dart';
 
@@ -68,6 +69,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          ...securityOverrides(),
           notificationSchedulerProvider.overrideWithValue(notifications),
           clockProvider.overrideWithValue(
             FixedClock(DateTime(2026, 11, 26, 10)),

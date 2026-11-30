@@ -1,70 +1,431 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive_io.dart';
 import 'package:drift/native.dart';
 import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
+import 'package:finanzas_app/data/backup/app_paths.dart';
+import 'package:finanzas_app/data/backup/backup_cipher.dart';
+import 'package:finanzas_app/data/backup/backup_restorer.dart';
 import 'package:finanzas_app/data/backup/backup_service.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_attachment_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
+import 'package:finanzas_app/domain/attachments/attachment.dart';
+import 'package:finanzas_app/domain/backup/backup.dart';
+import 'package:finanzas_app/domain/errors.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
-import '../helpers/test_database.dart';
+Money cop(int major) => Money.major(major, 'COP');
+
+/// Pocas iteraciones: en las pruebas importa el formato, no la lentitud.
+const testCipher = BackupCipher(iterations: 1000);
 
 void main() {
+  late Directory root;
+  late AppPaths paths;
   late AppDatabase db;
-  late Directory dir;
+  late File dbFile;
+  late Directory attachmentsDir;
 
-  setUp(() {
-    db = createTestDatabase();
-    dir = Directory.systemTemp.createTempSync('finanzas_backup_test');
+  AppDatabase openFile(File f) => AppDatabase(NativeDatabase(f));
+
+  BackupService service() => BackupService(
+    db,
+    paths,
+    FixedClock(DateTime(2026, 11, 30, 15, 20, 5)),
+    cipher: testCipher,
+  );
+
+  BackupRestorer restorer() => BackupRestorer(
+    paths,
+    currentSchemaVersion: AppDatabase.currentSchemaVersion,
+    cipher: testCipher,
+    openDatabase: openFile,
+  );
+
+  /// Un gasto "Café" con un comprobante.
+  Future<String> seed() async {
+    final account = (await DriftAccountRepository(
+      db,
+    ).watchBalances().first).single.account.id;
+    final food = (await DriftCategoryRepository(
+      db,
+    ).watchAll().first).firstWhere((c) => c.name == 'Alimentación').id;
+    final txId = await DriftLedgerRepository(db).record(
+      ExpenseDraft(
+        date: LocalDate(2026, 11, 26),
+        amount: cop(8000),
+        accountId: account,
+        categoryId: food,
+        description: 'Café',
+      ),
+    );
+    await DriftAttachmentRepository(db, () async => attachmentsDir).add(
+      txId,
+      AttachmentFile(
+        name: 'factura.jpg',
+        mimeType: AttachmentRules.jpeg,
+        bytes: List.generate(3000, (i) => i % 251),
+      ),
+    );
+    return txId;
+  }
+
+  Future<List<String>> descriptions(AppDatabase database) async => [
+    for (final t in await DriftLedgerRepository(
+      database,
+    ).watchTransactions().first)
+      t.description ?? '',
+  ];
+
+  setUp(() async {
+    root = Directory.systemTemp.createTempSync('finanzas_backup_test');
+    dbFile = File(p.join(root.path, 'docs', 'finanzas.sqlite'));
+    await dbFile.parent.create(recursive: true);
+    attachmentsDir = Directory(p.join(root.path, 'support', 'comprobantes'));
+    paths = AppPaths(
+      databaseFile: () async => dbFile,
+      attachmentsDirectory: () async => attachmentsDir,
+      workDirectory: () async =>
+          Directory(p.join(root.path, 'support', 'respaldos')),
+      exportDirectory: () async => Directory(p.join(root.path, 'cache')),
+    );
+    db = openFile(dbFile);
   });
 
   tearDown(() async {
-    await db.close();
-    dir.deleteSync(recursive: true);
+    await closeQuietly(db);
+    root.deleteSync(recursive: true);
+  });
+
+  test('la copia trae manifiesto, base de datos y comprobantes', () async {
+    await seed();
+    final out = Directory(p.join(root.path, 'out'));
+    final file = await service().createBackup(out);
+    expect(p.basename(file.path), 'finanzas-respaldo-20261130-152005.zip');
+
+    final archive = ZipDecoder().decodeBytes(file.readAsBytesSync());
+    final names = archive.files.map((f) => f.name).toList();
+    expect(names, contains('manifest.json'));
+    expect(names, contains('finanzas.sqlite'));
+    expect(names.where((n) => n.startsWith('comprobantes/')), hasLength(1));
+    final manifest = BackupManifest.fromJson(
+      (jsonDecode(
+        utf8.decode(archive.findFile('manifest.json')!.content as List<int>),
+      ) as Map).cast<String, Object?>(),
+    );
+    expect(manifest.schemaVersion, AppDatabase.currentSchemaVersion);
+    expect(manifest.counts[BackupCounts.transactions], 1);
+    expect(manifest.counts[BackupCounts.attachments], 1);
+    expect(manifest.attachments.single.size, 3000);
+    // No queda la carpeta de trabajo.
+    expect(
+      Directory(p.join(root.path, 'support', 'respaldos', 'crear'))
+          .existsSync(),
+      isFalse,
+    );
   });
 
   test(
-    'la copia contiene todos los datos y relaciones, y se puede abrir',
+    'crear, revisar y restaurar devuelve los datos y los comprobantes',
     () async {
-      final accounts = DriftAccountRepository(db);
-      final efectivo = (await accounts.watchBalances().first).single.account.id;
+      final txId = await seed();
+      final backup = await service().createBackup(
+        Directory(p.join(root.path, 'out')),
+      );
+
+      // Cambios después de la copia: se pierden al restaurar.
+      final account = (await DriftAccountRepository(
+        db,
+      ).watchBalances().first).single.account.id;
       final food = (await DriftCategoryRepository(
         db,
       ).watchAll().first).firstWhere((c) => c.name == 'Alimentación').id;
       await DriftLedgerRepository(db).record(
         ExpenseDraft(
-          date: LocalDate(2026, 11, 26),
-          amount: Money.major(8000, 'COP'),
-          accountId: efectivo,
+          date: LocalDate(2026, 11, 29),
+          amount: cop(50000),
+          accountId: account,
           categoryId: food,
-          description: 'Café',
+          description: 'Mercado',
         ),
       );
+      for (final f in attachmentsDir.listSync()) {
+        f.deleteSync();
+      }
 
-      final service = BackupService(
+      final inspection = await restorer().inspect(backup);
+      expect(inspection.source, BackupSource.full);
+      expect(inspection.encrypted, isFalse);
+      expect(inspection.problems, isEmpty);
+      expect(inspection.canRestore, isTrue);
+      expect(inspection.createdAt, DateTime(2026, 11, 30, 15, 20, 5));
+      expect(inspection.counts[BackupCounts.transactions], 1);
+
+      // La revisión no toca los datos actuales.
+      expect(await descriptions(db), containsAll(['Café', 'Mercado']));
+
+      await db.close();
+      await restorer().replaceData(inspection);
+      db = openFile(dbFile);
+
+      expect(await descriptions(db), ['Café']);
+      final attachment = (await DriftAttachmentRepository(
         db,
-        FixedClock(DateTime(2026, 11, 26, 9, 5, 7)),
-      );
-      final file = await service.createBackup(dir);
-      expect(file.path, endsWith('finanzas-respaldo-20261126-090507.sqlite'));
-      expect(file.existsSync(), isTrue);
-
-      final restored = AppDatabase(NativeDatabase(file));
-      addTearDown(restored.close);
-      final txs = await DriftLedgerRepository(restored)
-          .watchTransactions()
-          .first;
-      expect(txs.single.description, 'Café');
-      expect(txs.single.categoryName, 'Alimentación');
-      final balance = (await DriftAccountRepository(
-        restored,
-      ).watchBalances().first).single;
-      expect(balance.balance, Money.major(-8000, 'COP'));
+        () async => attachmentsDir,
+      ).watch(txId).first).single;
+      final restored = File(p.join(attachmentsDir.path, attachment.fileName));
+      expect(restored.readAsBytesSync(), List.generate(3000, (i) => i % 251));
+      expect(inspection.staging.existsSync(), isFalse);
+      expect(File('${dbFile.path}.anterior').existsSync(), isFalse);
     },
   );
+
+  test('copia cifrada: pide contraseña y rechaza la equivocada', () async {
+    await seed();
+    final backup = await service().createBackup(
+      Directory(p.join(root.path, 'out')),
+      password: 'mi clave segura',
+    );
+    expect(backup.path, endsWith('.cifrado'));
+    final raf = backup.openSync();
+    final head = raf.readSync(8);
+    raf.closeSync();
+    expect(BackupCipher.looksEncrypted(head), isTrue);
+    // No hay rastro del contenido en claro.
+    expect(
+      String.fromCharCodes(backup.readAsBytesSync()).contains('SQLite'),
+      isFalse,
+    );
+
+    await expectLater(
+      restorer().inspect(backup),
+      throwsA(isA<BackupPasswordRequired>()),
+    );
+    await expectLater(
+      restorer().inspect(backup, password: 'otra clave'),
+      throwsA(isA<DomainException>()),
+    );
+    final inspection = await restorer().inspect(
+      backup,
+      password: 'mi clave segura',
+    );
+    expect(inspection.encrypted, isTrue);
+    expect(inspection.canRestore, isTrue);
+    expect(inspection.counts[BackupCounts.attachments], 1);
+  });
+
+  test('una copia cifrada alterada no se acepta', () async {
+    await seed();
+    final backup = await service().createBackup(
+      Directory(p.join(root.path, 'out')),
+      password: 'mi clave segura',
+    );
+    final bytes = backup.readAsBytesSync();
+    bytes[bytes.length ~/ 2] ^= 0xFF;
+    backup.writeAsBytesSync(bytes);
+    await expectLater(
+      restorer().inspect(backup, password: 'mi clave segura'),
+      throwsA(isA<DomainException>()),
+    );
+  });
+
+  test(
+    'base de datos alterada dentro del zip: no se puede restaurar',
+    () async {
+      await seed();
+      final backup = await service().createBackup(
+        Directory(p.join(root.path, 'out')),
+      );
+      final archive = ZipDecoder().decodeBytes(backup.readAsBytesSync());
+      final tampered = Archive();
+      for (final f in archive.files) {
+        if (f.name == 'finanzas.sqlite') {
+          final data = List<int>.from(f.content as List<int>)..add(0);
+          tampered.addFile(ArchiveFile(f.name, data.length, data));
+        } else {
+          tampered.addFile(f);
+        }
+      }
+      backup.writeAsBytesSync(ZipEncoder().encode(tampered)!);
+
+      final inspection = await restorer().inspect(backup);
+      expect(inspection.canRestore, isFalse);
+      expect(
+        inspection.problems.map((p) => p.message),
+        contains('La base de datos de la copia está dañada o fue modificada.'),
+      );
+      await db.close();
+      await expectLater(
+        restorer().replaceData(inspection),
+        throwsA(isA<DomainException>()),
+      );
+    },
+  );
+
+  test('un comprobante alterado se omite con un aviso', () async {
+    await seed();
+    final backup = await service().createBackup(
+      Directory(p.join(root.path, 'out')),
+    );
+    final archive = ZipDecoder().decodeBytes(backup.readAsBytesSync());
+    final tampered = Archive();
+    for (final f in archive.files) {
+      if (f.name.startsWith('comprobantes/')) {
+        tampered.addFile(ArchiveFile(f.name, 3, [1, 2, 3]));
+      } else {
+        tampered.addFile(f);
+      }
+    }
+    backup.writeAsBytesSync(ZipEncoder().encode(tampered)!);
+
+    final inspection = await restorer().inspect(backup);
+    expect(inspection.canRestore, isTrue);
+    expect(inspection.problems.single.blocking, isFalse);
+    expect(
+      Directory(p.join(inspection.staging.path, 'comprobantes')).listSync(),
+      isEmpty,
+    );
+  });
+
+  test('rutas peligrosas dentro del zip se ignoran', () async {
+    await seed();
+    final backup = await service().createBackup(
+      Directory(p.join(root.path, 'out')),
+    );
+    final archive = ZipDecoder().decodeBytes(backup.readAsBytesSync())
+      ..addFile(ArchiveFile('../../fuera.txt', 4, [1, 2, 3, 4]))
+      ..addFile(ArchiveFile('comprobantes/../../fuera2.txt', 1, [1]));
+    backup.writeAsBytesSync(ZipEncoder().encode(archive)!);
+
+    final inspection = await restorer().inspect(backup);
+    expect(inspection.canRestore, isTrue);
+    final work = Directory(p.join(root.path, 'support', 'respaldos'));
+    expect(File(p.join(work.path, 'fuera.txt')).existsSync(), isFalse);
+    expect(
+      File(p.join(root.path, 'support', 'fuera.txt')).existsSync(),
+      isFalse,
+    );
+    expect(File(p.join(work.path, 'fuera2.txt')).existsSync(), isFalse);
+  });
+
+  test('la copia .sqlite de las fases anteriores se puede restaurar', () async {
+    await seed();
+    final legacy = File(p.join(root.path, 'finanzas-respaldo-viejo.sqlite'));
+    await db.customStatement('VACUUM INTO ?', [legacy.path]);
+
+    final inspection = await restorer().inspect(legacy);
+    expect(inspection.source, BackupSource.legacy);
+    expect(inspection.createdAt, isNull);
+    expect(inspection.counts[BackupCounts.transactions], 1);
+    // El archivo del comprobante no venía en las copias antiguas.
+    expect(inspection.problems.single.blocking, isFalse);
+    expect(inspection.canRestore, isTrue);
+  });
+
+  test('una base de datos de una versión más nueva se rechaza', () async {
+    final newer = File(p.join(root.path, 'nueva.sqlite'));
+    final other = openFile(newer);
+    await other.customSelect('SELECT 1').get();
+    await other.customStatement(
+      'PRAGMA user_version = ${AppDatabase.currentSchemaVersion + 1}',
+    );
+    await other.close();
+
+    final inspection = await restorer().inspect(newer);
+    expect(inspection.canRestore, isFalse);
+    expect(inspection.problems.single.message, contains('más nueva'));
+  });
+
+  test('un archivo cualquiera no es una copia', () async {
+    final junk = File(p.join(root.path, 'foto.jpg'))
+      ..writeAsBytesSync(List.filled(64, 9));
+    await expectLater(
+      restorer().inspect(junk),
+      throwsA(isA<DomainException>()),
+    );
+  });
+
+  test('copias automáticas: se guardan las 3 más nuevas', () async {
+    await seed();
+    final times = [for (var i = 0; i < 5; i++) DateTime(2026, 11, 30, 10, i)];
+    for (final t in times) {
+      await BackupService(
+        db,
+        paths,
+        FixedClock(t),
+        cipher: testCipher,
+      ).createSafetyCopy();
+    }
+    final copies = await service().safetyCopies();
+    expect(copies.map((f) => p.basename(f.path)), [
+      'finanzas-respaldo-20261130-100400.zip',
+      'finanzas-respaldo-20261130-100300.zip',
+      'finanzas-respaldo-20261130-100200.zip',
+    ]);
+  });
+
+  test('si falla el reemplazo, los datos quedan como estaban', () async {
+    await seed();
+    final backup = await service().createBackup(
+      Directory(p.join(root.path, 'out')),
+    );
+    final inspection = await restorer().inspect(backup);
+    await db.close();
+    // Falla al mover los comprobantes: la carpeta de la copia desaparece y
+    // en su lugar queda un archivo con el mismo nombre de destino.
+    final staged = Directory(p.join(inspection.staging.path, 'comprobantes'));
+    staged.deleteSync(recursive: true);
+    File(staged.path).writeAsStringSync('no es una carpeta');
+    final before = dbFile.readAsBytesSync();
+    final broken = BackupRestorer(
+      AppPaths(
+        databaseFile: () async => dbFile,
+        // Destino imposible: dentro de un archivo.
+        attachmentsDirectory: () async =>
+            Directory(p.join(dbFile.path, 'comprobantes')),
+        workDirectory: paths.workDirectory,
+        exportDirectory: paths.exportDirectory,
+      ),
+      currentSchemaVersion: AppDatabase.currentSchemaVersion,
+      openDatabase: openFile,
+    );
+    await expectLater(broken.replaceData(inspection), throwsA(anything));
+    expect(dbFile.readAsBytesSync(), before);
+    expect(File('${dbFile.path}.nueva').existsSync(), isFalse);
+    db = openFile(dbFile);
+    expect(await descriptions(db), ['Café']);
+  });
+
+  test('la base de datos copiada se abre con todas las relaciones', () async {
+    await seed();
+    final backup = await service().createBackup(
+      Directory(p.join(root.path, 'out')),
+    );
+    final inspection = await restorer().inspect(backup);
+    final copy = openFile(
+      File(p.join(inspection.staging.path, 'finanzas.sqlite')),
+    );
+    addTearDown(copy.close);
+    final balance = (await DriftAccountRepository(
+      copy,
+    ).watchBalances().first).single;
+    expect(balance.balance, cop(-8000));
+    final fk = await copy.customSelect('PRAGMA foreign_key_check').get();
+    expect(fk, isEmpty);
+    expect(
+      (await copy.customSelect('PRAGMA user_version').getSingle())
+          .data
+          .values
+          .single,
+      AppDatabase.currentSchemaVersion,
+    );
+  });
 }

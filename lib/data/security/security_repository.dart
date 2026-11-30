@@ -1,0 +1,88 @@
+import '../../domain/errors.dart';
+import '../../domain/security/security.dart';
+import 'pin_hasher.dart';
+import 'secure_store.dart';
+
+/// Ajustes de seguridad y estado del bloqueo, en el almacenamiento seguro del
+/// teléfono (no en la base de datos: no viajan en las copias de seguridad).
+final class SecurityRepository {
+  SecurityRepository(this._store, [this._hasher = const PinHasher()]);
+
+  final SecureStore _store;
+  final PinHasher _hasher;
+
+  static const _pinHash = 'pin_hash';
+  static const _pinLength = 'pin_length';
+  static const _biometrics = 'biometrics';
+  static const _autoLock = 'auto_lock';
+  static const _hideContent = 'hide_content';
+  static const _failures = 'lock_failures';
+  static const _lockedUntil = 'locked_until';
+  static const _lastBackup = 'last_backup_at';
+
+  Future<SecuritySettings> load() async {
+    final hash = await _store.read(_pinHash);
+    final length = int.tryParse(await _store.read(_pinLength) ?? '');
+    final hasPin = hash != null && length != null;
+    return SecuritySettings(
+      pinLength: hasPin ? length : null,
+      biometricsEnabled: hasPin && await _store.read(_biometrics) == 'true',
+      autoLock: AutoLock.byName(await _store.read(_autoLock)),
+      hideContent: await _store.read(_hideContent) == 'true',
+    );
+  }
+
+  /// Crea o cambia el PIN y reinicia los intentos fallidos.
+  Future<void> setPin(String pin) async {
+    final error = PinRules.validate(pin);
+    if (error != null) throw DomainException(error);
+    await _store.write(_pinHash, await _hasher.hash(pin));
+    await _store.write(_pinLength, '${pin.length}');
+    await saveLockout(LockoutState.none);
+  }
+
+  Future<bool> verifyPin(String pin) async {
+    final hash = await _store.read(_pinHash);
+    if (hash == null) return false;
+    return _hasher.verify(pin, hash);
+  }
+
+  /// Quita el bloqueo (y con él la huella).
+  Future<void> removePin() async {
+    await _store.delete(_pinHash);
+    await _store.delete(_pinLength);
+    await _store.delete(_biometrics);
+    await saveLockout(LockoutState.none);
+  }
+
+  Future<void> setBiometrics({required bool enabled}) =>
+      _store.write(_biometrics, '$enabled');
+
+  Future<void> setAutoLock(AutoLock value) =>
+      _store.write(_autoLock, value.name);
+
+  Future<void> setHideContent({required bool enabled}) =>
+      _store.write(_hideContent, '$enabled');
+
+  Future<LockoutState> loadLockout() async {
+    final failures = int.tryParse(await _store.read(_failures) ?? '') ?? 0;
+    final until = DateTime.tryParse(await _store.read(_lockedUntil) ?? '');
+    return LockoutState(failures: failures, lockedUntil: until);
+  }
+
+  Future<void> saveLockout(LockoutState state) async {
+    await _store.write(_failures, '${state.failures}');
+    final until = state.lockedUntil;
+    if (until == null) {
+      await _store.delete(_lockedUntil);
+    } else {
+      await _store.write(_lockedUntil, until.toUtc().toIso8601String());
+    }
+  }
+
+  Future<DateTime?> lastBackupAt() async =>
+      DateTime.tryParse(await _store.read(_lastBackup) ?? '')?.toLocal();
+
+  Future<void> setLastBackupAt(DateTime value) =>
+      _store.write(_lastBackup, value.toUtc().toIso8601String());
+}

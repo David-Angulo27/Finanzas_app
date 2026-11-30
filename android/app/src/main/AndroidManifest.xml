@@ -2,10 +2,15 @@
     <!-- Recordatorios locales: reprogramarlos tras reiniciar el teléfono. Sin
          alarmas exactas (no se piden SCHEDULE_EXACT_ALARM ni USE_EXACT_ALARM). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Respaldo automático de Android: incluye la base de datos, pero no el
+         almacenamiento seguro (PIN; su clave no se puede restaurar en otro
+         teléfono) ni la carpeta de trabajo de copias. Ver D46. -->
     <application
         android:label="Finanzas"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/profile/user_profile.dart';
+import '../features/security/presentation/lock_screen.dart';
 import 'di.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
@@ -13,6 +14,19 @@ class FinanzasApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Mientras se restaura una copia ninguna pantalla usa la base de datos.
+    if (ref.watch(databaseSuspendedProvider)) {
+      return const _StandaloneScreen(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 16),
+            Text('Restaurando tus datos…'),
+          ],
+        ),
+      );
+    }
     final profile = ref.watch(profileProvider);
 
     return switch (profile) {
@@ -26,6 +40,8 @@ class FinanzasApp extends ConsumerWidget {
         supportedLocales: const [_locale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         routerConfig: ref.watch(routerProvider),
+        // El bloqueo va por encima de todas las pantallas.
+        builder: (context, child) => LockGate(child: child!),
       ),
       AsyncError(:final error) => _StandaloneScreen(
         child: Padding(
