@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo la carpeta temporal donde la app de cámara deja la foto de un
+     comprobante; la app la comprime y la borra enseguida. -->
+<paths>
+    <cache-path name="camera" path="camera/" />
+</paths>

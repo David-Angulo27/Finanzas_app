@@ -84,11 +84,14 @@ final class BudgetStatus {
 }
 
 abstract final class BudgetRules {
-  /// Tipos de operación que consumen presupuesto: gastos y cargos de tarjeta.
-  /// Transferencias y pagos de tarjeta no son gasto.
+  /// Tipos de operación que cuentan en el presupuesto: gastos y cargos de
+  /// tarjeta (suman) y devoluciones (restan, en el mes en que se reciben).
+  /// Transferencias, pagos de tarjeta, préstamos y ajustes no son gasto.
   static const spendingTypes = {
     TransactionType.expense,
     TransactionType.cardFee,
+    TransactionType.refund,
+    TransactionType.sharedExpense,
   };
 
   static void validate(BudgetInput input, Category? category) {

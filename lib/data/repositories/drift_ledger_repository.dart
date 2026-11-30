@@ -40,14 +40,19 @@ final class DriftLedgerRepository implements LedgerRepository {
   Stream<List<TransactionView>> watchTransactions() => _db
       .customSelect(
         'SELECT t.id, t.type, t.date, t.description, t.category_id, '
-        '  t.recurring_rule_id, t.debit_card_id, '
+        '  t.recurring_rule_id, t.debit_card_id, t.refund_of_id, '
+        '  (SELECT SUM(re.amount) FROM transactions r '
+        '   JOIN entries re ON re.transaction_id = r.id '
+        '   WHERE r.refund_of_id = t.id AND r.deleted_at IS NULL) AS refunded, '
         '  d.name AS debit_card_name, d.last_digits AS debit_card_digits, '
         '  c.name AS category_name, c.emoji AS category_emoji, '
         '  e.account_id, a.name AS account_name, a.kind AS account_kind, '
         '  e.amount, e.currency_code, '
         '  (SELECT COUNT(*) FROM installment_plans p '
         '   JOIN installments i ON i.plan_id = p.id '
-        '   WHERE p.transaction_id = t.id) AS installment_count '
+        '   WHERE p.transaction_id = t.id) AS installment_count, '
+        '  (SELECT COUNT(*) FROM attachments f '
+        '   WHERE f.transaction_id = t.id) AS attachment_count '
         'FROM transactions t '
         'JOIN entries e ON e.transaction_id = t.id '
         'JOIN accounts a ON a.id = e.account_id '
@@ -63,13 +68,55 @@ final class DriftLedgerRepository implements LedgerRepository {
           _db.installmentPlanTable,
           _db.installmentTable,
           _db.debitCardTable,
+          _db.sharedExpensePartTable,
+          _db.personTable,
+          _db.attachmentTable,
         },
       )
       .watch()
-      .map(_group);
+      .asyncMap((rows) async => _group(rows, await _sharedParts()));
+
+  /// Partes de los gastos compartidos, por operación (o solo de [txId]).
+  Future<Map<String, List<SharedPart>>> _sharedParts([String? txId]) async {
+    final rows = await _db
+        .customSelect(
+          'SELECT sp.transaction_id, sp.person_id, p.name AS person_name, '
+          '  sp.share, sp.debt_account_id, sp.is_payer, '
+          '  (SELECT e.currency_code FROM entries e '
+          '   WHERE e.transaction_id = sp.transaction_id LIMIT 1) '
+          '  AS currency_code '
+          'FROM shared_expense_parts sp '
+          'LEFT JOIN people p ON p.id = sp.person_id '
+          '${txId == null ? '' : 'WHERE sp.transaction_id = ? '}'
+          'ORDER BY sp.sort_order',
+          variables: [if (txId != null) Variable.withString(txId)],
+        )
+        .get();
+    final result = <String, List<SharedPart>>{};
+    for (final r in rows) {
+      result
+          .putIfAbsent(r.read<String>('transaction_id'), () => [])
+          .add(
+            SharedPart(
+              personId: r.readNullable<String>('person_id'),
+              personName: r.readNullable<String>('person_name'),
+              share: Money(
+                r.read<int>('share'),
+                r.read<String>('currency_code'),
+              ),
+              debtId: r.readNullable<String>('debt_account_id'),
+              isPayer: r.read<bool>('is_payer'),
+            ),
+          );
+    }
+    return result;
+  }
 
   /// Agrupa las filas (una por partida) en operaciones, conservando el orden.
-  static List<TransactionView> _group(List<QueryRow> rows) {
+  static List<TransactionView> _group(
+    List<QueryRow> rows,
+    Map<String, List<SharedPart>> sharedParts,
+  ) {
     final result = <TransactionView>[];
     String? currentId;
     late List<TransactionLine> lines;
@@ -88,7 +135,14 @@ final class DriftLedgerRepository implements LedgerRepository {
             categoryName: r.readNullable<String>('category_name'),
             categoryEmoji: r.readNullable<String>('category_emoji'),
             installmentCount: _countOrNull(r.read<int>('installment_count')),
+            attachmentCount: r.read<int>('attachment_count'),
             recurringRuleId: r.readNullable<String>('recurring_rule_id'),
+            refundOfId: r.readNullable<String>('refund_of_id'),
+            sharedParts: sharedParts[id],
+            refunded: switch (r.readNullable<int>('refunded')) {
+              null => null,
+              final minor => Money(minor, r.read<String>('currency_code')),
+            },
             debitCardId: r.readNullable<String>('debit_card_id'),
             debitCardLabel: switch (r.readNullable<String>('debit_card_name')) {
               null => null,
@@ -108,6 +162,9 @@ final class DriftLedgerRepository implements LedgerRepository {
           amount: Money(r.read<int>('amount'), r.read<String>('currency_code')),
           isCreditCard:
               r.read<String>('account_kind') == AccountKind.creditCard.name,
+          isPersonDebt: AccountKind.values
+              .byName(r.read<String>('account_kind'))
+              .isPersonDebt,
         ),
       );
     }
@@ -137,11 +194,14 @@ final class DriftLedgerRepository implements LedgerRepository {
   });
 
   Future<String> _insert(
-    TransactionDraft draft, {
+    TransactionDraft input, {
     String? importBatchId,
     _RulesContext? context,
   }) async {
-    final entries = await _validate(draft, context: context);
+    final draft = input is SharedExpenseDraft
+        ? await _prepareShared(input)
+        : input;
+    final (:entries, :categoryId) = await _validate(draft, context: context);
     final id = newId();
     await _db
         .into(_db.transactionTable)
@@ -151,44 +211,252 @@ final class DriftLedgerRepository implements LedgerRepository {
             type: draft.type,
             date: draft.date,
             description: Value(cleanOptional(draft.description)),
-            categoryId: Value(LedgerRules.categoryOf(draft)),
+            categoryId: Value(categoryId),
             debitCardId: Value(draft.debitCardId),
             importBatchId: Value(importBatchId),
+            refundOfId: Value(_refundOf(draft)),
           ),
         );
     await _insertEntries(id, entries);
     if (draft case ExpenseDraft(installments: > 1)) {
       await _createPlan(id, draft);
     }
+    if (draft is SharedExpenseDraft) await _writeParts(id, draft);
+    await _checkDebtBalances(entries.map((e) => e.accountId));
     return id;
   }
 
-  @override
-  Future<void> update(String id, TransactionDraft draft) =>
-      _db.transaction(() async {
-        final previous = await _currentDraft(id);
-        final entries = await _validate(draft, previous: previous);
+  /// Crea (o actualiza) las deudas internas de un gasto compartido: "me
+  /// debe" por cada persona si pagué yo, o "le debo" a quien pagó. Su
+  /// descripción y fecha siguen a las del gasto.
+  Future<SharedExpenseDraft> _prepareShared(SharedExpenseDraft d) async {
+    final raw = (d.description ?? '').trim();
+    final name = raw.isEmpty
+        ? TransactionType.sharedExpense.label
+        : raw.length > 60
+        ? raw.substring(0, 60)
+        : raw;
+    final code = d.amount.currencyCode;
+
+    Future<String> ensure(String? id, String personId, AccountKind kind) async {
+      final existing = id == null
+          ? null
+          : await (_db.select(
+              _db.accountTable,
+            )..where((a) => a.id.equals(id))).getSingleOrNull();
+      if (existing != null &&
+          existing.kind == kind &&
+          existing.currencyCode == code) {
+        final now = DateTime.now();
         await (_db.update(
-          _db.transactionTable,
-        )..where((t) => t.id.equals(id))).write(
-          TransactionTableCompanion(
-            type: Value(draft.type),
-            date: Value(draft.date),
-            description: Value(cleanOptional(draft.description)),
-            categoryId: Value(LedgerRules.categoryOf(draft)),
-            debitCardId: Value(draft.debitCardId),
-            updatedAt: Value(DateTime.now()),
+          _db.accountTable,
+        )..where((a) => a.id.equals(existing.id))).write(
+          AccountTableCompanion(
+            name: Value(name),
+            openingDate: Value(d.date),
+            updatedAt: Value(now),
           ),
         );
-        // Las partidas se reemplazan completas: así un cambio de importe,
-        // cuenta o tipo nunca deja restos de la versión anterior.
-        await (_db.delete(
-          _db.entryTable,
-        )..where((e) => e.transactionId.equals(id))).go();
-        await _insertEntries(id, entries);
-        await _syncPlan(id, previous, draft);
-        await _syncPaymentLinks(id, previous, draft);
+        await (_db.update(
+          _db.debtDetailsTable,
+        )..where((x) => x.accountId.equals(existing.id))).write(
+          DebtDetailsTableCompanion(
+            personId: Value(personId),
+            updatedAt: Value(now),
+          ),
+        );
+        return existing.id;
+      }
+      final newDebt = newId();
+      await _db
+          .into(_db.accountTable)
+          .insert(
+            AccountTableCompanion.insert(
+              id: newDebt,
+              name: name,
+              kind: kind,
+              currencyCode: code,
+              openingDate: d.date,
+            ),
+          );
+      await _db
+          .into(_db.debtDetailsTable)
+          .insert(
+            DebtDetailsTableCompanion.insert(
+              accountId: newDebt,
+              personId: personId,
+            ),
+          );
+      return newDebt;
+    }
+
+    if (d.paidByMe) {
+      return d.copyWith(
+        parts: [
+          for (final p in d.parts)
+            p.isMine
+                ? p.copyWith(isPayer: true)
+                : SharedPart(
+                    personId: p.personId,
+                    personName: p.personName,
+                    share: p.share,
+                    debtId: await ensure(
+                      p.debtId,
+                      p.personId!,
+                      AccountKind.personReceivable,
+                    ),
+                  ),
+        ],
+      );
+    }
+    final payer = d.payerPersonId;
+    if (payer == null) return d;
+    return d.copyWith(
+      payerDebtId: await ensure(
+        d.payerDebtId,
+        payer,
+        AccountKind.personPayable,
+      ),
+      parts: [
+        for (final p in d.parts)
+          SharedPart(
+            personId: p.personId,
+            personName: p.personName,
+            share: p.share,
+            isPayer: p.personId == payer,
+          ),
+      ],
+    );
+  }
+
+  Future<void> _writeParts(String txId, SharedExpenseDraft d) async {
+    await (_db.delete(
+      _db.sharedExpensePartTable,
+    )..where((p) => p.transactionId.equals(txId))).go();
+    await _db.batch((b) {
+      b.insertAll(_db.sharedExpensePartTable, [
+        for (final (i, p) in d.parts.indexed)
+          SharedExpensePartTableCompanion.insert(
+            id: newId(),
+            transactionId: txId,
+            personId: Value(p.personId),
+            share: p.share.minor,
+            debtAccountId: Value(p.debtId),
+            isPayer: Value(p.isPayer),
+            sortOrder: Value(i),
+          ),
+      ]);
+    });
+  }
+
+  static String? _refundOf(TransactionDraft draft) => switch (draft) {
+    RefundDraft(:final originalId) => originalId,
+    _ => null,
+  };
+
+  @override
+  Future<void> update(String id, TransactionDraft input) => _db.transaction(
+    () async {
+      final previous = await _currentDraft(id);
+      if ((previous is SharedExpenseDraft) != (input is SharedExpenseDraft)) {
+        throw const DomainException(
+          'Un gasto compartido no puede cambiar de tipo. Elimínalo y '
+          'regístralo de nuevo.',
+        );
+      }
+      final draft = input is SharedExpenseDraft
+          ? await _prepareShared(input)
+          : input;
+      if (previous is RefundDraft &&
+          (draft is! RefundDraft || draft.originalId != previous.originalId)) {
+        throw const DomainException(
+          'Una devolución no puede cambiar de gasto ni de tipo. Elimínala y '
+          'registra la correcta.',
+        );
+      }
+      final (:entries, :categoryId) = await _validate(
+        draft,
+        previous: previous,
+        editingId: id,
+      );
+      await _checkRefundedOriginal(id, draft);
+      await (_db.update(
+        _db.transactionTable,
+      )..where((t) => t.id.equals(id))).write(
+        TransactionTableCompanion(
+          type: Value(draft.type),
+          date: Value(draft.date),
+          description: Value(cleanOptional(draft.description)),
+          categoryId: Value(categoryId),
+          debitCardId: Value(draft.debitCardId),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+      // Las partidas se reemplazan completas: así un cambio de importe,
+      // cuenta o tipo nunca deja restos de la versión anterior.
+      await (_db.delete(
+        _db.entryTable,
+      )..where((e) => e.transactionId.equals(id))).go();
+      await _insertEntries(id, entries);
+      await _syncPlan(id, previous, draft);
+      await _syncPaymentLinks(id, previous, draft);
+      if (draft is SharedExpenseDraft) await _writeParts(id, draft);
+      await _checkDebtBalances({
+        ...LedgerRules.accountsOf(previous),
+        ...entries.map((e) => e.accountId),
       });
+    },
+  );
+
+  /// Un gasto con devoluciones: el importe no baja de lo devuelto, no cambia
+  /// de tipo y no pasa a ser posterior a sus devoluciones.
+  Future<void> _checkRefundedOriginal(String id, TransactionDraft draft) async {
+    final row = await _db
+        .customSelect(
+          'SELECT SUM(re.amount) AS refunded, MIN(r.date) AS first_date '
+          'FROM transactions r JOIN entries re ON re.transaction_id = r.id '
+          'WHERE r.refund_of_id = ? AND r.deleted_at IS NULL',
+          variables: [Variable.withString(id)],
+        )
+        .getSingle();
+    final refunded = row.readNullable<int>('refunded');
+    if (refunded == null) return;
+    LedgerRules.checkRefundedOriginal(
+      draft,
+      refunded: Money(refunded, draft.amount.currencyCode),
+      firstRefundDate: LocalDate.parse(row.read<String>('first_date')),
+    );
+  }
+
+  /// Ninguna deuda con una persona puede cambiar de sentido: "me deben" no
+  /// baja de cero y "debo" tampoco (pagar de más se rechaza).
+  Future<void> _checkDebtBalances(Iterable<String> accountIds) async {
+    final ids = accountIds.toSet().toList();
+    if (ids.isEmpty) return;
+    final placeholders = List.filled(ids.length, '?').join(', ');
+    final rows = await _db
+        .customSelect(
+          'SELECT a.name, a.kind, a.currency_code, a.opening_balance + '
+          '  COALESCE((SELECT SUM(e.amount) FROM entries e '
+          '   JOIN transactions t ON t.id = e.transaction_id '
+          '   WHERE e.account_id = a.id AND t.deleted_at IS NULL), 0) '
+          '  AS balance '
+          'FROM accounts a WHERE a.id IN ($placeholders) AND a.kind IN (?, ?)',
+          variables: [
+            for (final id in ids) Variable.withString(id),
+            Variable.withString(AccountKind.personReceivable.name),
+            Variable.withString(AccountKind.personPayable.name),
+          ],
+        )
+        .get();
+    for (final r in rows) {
+      LedgerRules.checkDebtBalance(
+        name: r.read<String>('name'),
+        kind: AccountKind.values.byName(r.read<String>('kind')),
+        balance: Money(r.read<int>('balance'), r.read<String>('currency_code')),
+      );
+    }
+  }
 
   /// Mantiene el plan de cuotas coherente con la compra editada.
   Future<void> _syncPlan(
@@ -274,7 +542,7 @@ final class DriftLedgerRepository implements LedgerRepository {
         .insert(
           InstallmentPlanTableCompanion.insert(
             id: planId,
-            transactionId: transactionId,
+            transactionId: Value(transactionId),
             cardId: draft.accountId,
           ),
         );
@@ -293,10 +561,42 @@ final class DriftLedgerRepository implements LedgerRepository {
   }
 
   @override
-  Future<void> delete(String id) => _setDeleted(id, DateTime.now());
+  Future<void> delete(String id) => _db.transaction(() async {
+    final refunds = await _db
+        .customSelect(
+          'SELECT COUNT(*) AS n FROM transactions '
+          'WHERE refund_of_id = ? AND deleted_at IS NULL',
+          variables: [Variable.withString(id)],
+        )
+        .getSingle();
+    if (refunds.read<int>('n') > 0) {
+      throw const DomainException(
+        'Este gasto tiene devoluciones registradas. Elimínalas primero.',
+      );
+    }
+    await _setDeleted(id, DateTime.now());
+    await _checkDebtBalances(await _accountsOfTransaction(id));
+  });
 
+  /// Restaura un movimiento eliminado. Se vuelve a validar como si se
+  /// registrara de nuevo: p. ej., una devolución no puede superar lo que
+  /// queda por devolver ni volver sin su gasto.
   @override
-  Future<void> undoDelete(String id) => _setDeleted(id, null);
+  Future<void> undoDelete(String id) => _db.transaction(() async {
+    await _setDeleted(id, null);
+    final draft = await _currentDraft(id);
+    if (draft is RefundDraft || draft is DebtPaymentDraft) {
+      await _validate(draft, previous: draft, editingId: id);
+    }
+    await _checkDebtBalances(await _accountsOfTransaction(id));
+  });
+
+  Future<List<String>> _accountsOfTransaction(String id) async => [
+    for (final e in await (_db.select(
+      _db.entryTable,
+    )..where((e) => e.transactionId.equals(id))).get())
+      e.accountId,
+  ];
 
   Future<void> _setDeleted(String id, DateTime? when) async {
     final n =
@@ -322,10 +622,14 @@ final class DriftLedgerRepository implements LedgerRepository {
     },
   );
 
-  Future<List<Entry>> _validate(
+  /// Valida [draft] y devuelve sus partidas y la categoría a guardar (una
+  /// devolución hereda la del gasto). [editingId] es la operación que se
+  /// edita: no cuenta como "ya devuelto" ni como pago ya hecho.
+  Future<({List<Entry> entries, String? categoryId})> _validate(
     TransactionDraft draft, {
     TransactionDraft? previous,
     _RulesContext? context,
+    String? editingId,
   }) async {
     final (:accounts, :categories) = context ?? await _loadContext();
     final debitCards = <String, DebitCard>{
@@ -335,13 +639,95 @@ final class DriftLedgerRepository implements LedgerRepository {
         )..where((c) => c.id.equals(id))).get())
           r.id: r.toDomain(),
     };
-    return LedgerRules.buildEntries(
+    final refundTarget = switch (draft) {
+      RefundDraft(:final originalId) => await _refundTarget(
+        originalId,
+        exceptId: editingId,
+      ),
+      _ => null,
+    };
+    final debtPending = switch (draft) {
+      DebtPaymentDraft(:final debtId) => await _debtPending(
+        debtId,
+        exceptId: editingId,
+      ),
+      _ => null,
+    };
+    final entries = LedgerRules.buildEntries(
       draft,
       accounts: accounts,
       categories: categories,
       debitCards: debitCards,
       previous: previous,
+      refundTarget: refundTarget,
+      debtPending: debtPending,
     );
+    return (
+      entries: entries,
+      categoryId: refundTarget?.categoryId ?? LedgerRules.categoryOf(draft),
+    );
+  }
+
+  /// El gasto que se devuelve, con lo devuelto en otras devoluciones.
+  Future<RefundTarget?> _refundTarget(
+    String originalId, {
+    String? exceptId,
+  }) async {
+    final row = await _db
+        .customSelect(
+          'SELECT t.type, t.date, t.category_id, t.deleted_at, '
+          '  (SELECT SUM(e.amount) FROM entries e '
+          '   WHERE e.transaction_id = t.id) AS effect, '
+          '  (SELECT e.currency_code FROM entries e '
+          '   WHERE e.transaction_id = t.id LIMIT 1) AS currency_code, '
+          '  COALESCE((SELECT SUM(re.amount) FROM transactions r '
+          '   JOIN entries re ON re.transaction_id = r.id '
+          '   WHERE r.refund_of_id = t.id AND r.deleted_at IS NULL '
+          '   AND r.id <> ?2), 0) AS refunded '
+          'FROM transactions t WHERE t.id = ?1',
+          variables: [
+            Variable.withString(originalId),
+            Variable.withString(exceptId ?? ''),
+          ],
+        )
+        .getSingleOrNull();
+    if (row == null) return null;
+    final currency = row.read<String>('currency_code');
+    return RefundTarget(
+      id: originalId,
+      type: TransactionType.values.byName(row.read<String>('type')),
+      amount: Money(-row.read<int>('effect'), currency),
+      date: LocalDate.parse(row.read<String>('date')),
+      categoryId: row.readNullable<String>('category_id'),
+      alreadyRefunded: Money(row.read<int>('refunded'), currency),
+      isDeleted: row.readNullable<String>('deleted_at') != null,
+    );
+  }
+
+  /// Lo pendiente de una deuda con una persona, sin contar [exceptId].
+  Future<Money?> _debtPending(String debtId, {String? exceptId}) async {
+    final row = await _db
+        .customSelect(
+          'SELECT a.kind, a.currency_code, a.opening_balance + '
+          '  COALESCE((SELECT SUM(e.amount) FROM entries e '
+          '   JOIN transactions t ON t.id = e.transaction_id '
+          '   WHERE e.account_id = a.id AND t.deleted_at IS NULL '
+          '   AND t.id <> ?2), 0) AS balance '
+          'FROM accounts a WHERE a.id = ?1',
+          variables: [
+            Variable.withString(debtId),
+            Variable.withString(exceptId ?? ''),
+          ],
+        )
+        .getSingleOrNull();
+    if (row == null) return null;
+    final kind = AccountKind.values.byName(row.read<String>('kind'));
+    if (!kind.isPersonDebt) return null;
+    final balance = Money(
+      row.read<int>('balance'),
+      row.read<String>('currency_code'),
+    );
+    return kind == AccountKind.personReceivable ? balance : -balance;
   }
 
   Future<void> _insertEntries(String transactionId, List<Entry> entries) =>
@@ -363,9 +749,12 @@ final class DriftLedgerRepository implements LedgerRepository {
       _db.transactionTable,
     )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
     if (tx == null) throw const DomainException('El movimiento no existe.');
-    final entries = await (_db.select(
-      _db.entryTable,
-    )..where((e) => e.transactionId.equals(id))).get();
+    final entries = await (_db.select(_db.entryTable).join([
+      innerJoin(
+        _db.accountTable,
+        _db.accountTable.id.equalsExp(_db.entryTable.accountId),
+      ),
+    ])..where(_db.entryTable.transactionId.equals(id))).get();
     final count = await _db
         .customSelect(
           'SELECT COUNT(*) AS n FROM installment_plans p '
@@ -380,14 +769,22 @@ final class DriftLedgerRepository implements LedgerRepository {
       description: tx.description,
       categoryId: tx.categoryId,
       debitCardId: tx.debitCardId,
+      refundOfId: tx.refundOfId,
+      sharedParts: (await _sharedParts(id))[id],
       installmentCount: _countOrNull(count.read<int>('n')),
       lines: [
-        for (final e in entries)
-          TransactionLine(
-            accountId: e.accountId,
-            accountName: '',
-            amount: Money(e.amount, e.currencyCode),
-          ),
+        for (final row in entries)
+          () {
+            final e = row.readTable(_db.entryTable);
+            final kind = row.readTable(_db.accountTable).kind;
+            return TransactionLine(
+              accountId: e.accountId,
+              accountName: '',
+              amount: Money(e.amount, e.currencyCode),
+              isCreditCard: kind == AccountKind.creditCard,
+              isPersonDebt: kind.isPersonDebt,
+            );
+          }(),
       ],
     ).toDraft();
   }

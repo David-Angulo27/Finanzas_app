@@ -516,4 +516,103 @@ void main() {
       },
     );
   });
+
+  group('Planes anteriores a la app (D24)', () {
+    late String master;
+
+    setUp(() async {
+      master = await cards.create(
+        CardInput(
+          name: 'Master',
+          currencyCode: 'COP',
+          creditLimit: cop(5000000),
+          currentDebt: cop(1500000),
+          openingDate: today,
+          statementDay: 30,
+          dueDay: 15,
+        ),
+      );
+    });
+
+    LegacyPlanInput nevera({int pending = 800000}) => LegacyPlanInput(
+      cardId: master,
+      description: 'Nevera',
+      totalCount: 12,
+      paidCount: 4,
+      pending: cop(pending),
+      nextDue: d(2026, 12, 15),
+    );
+
+    test('solo agrega el calendario: la deuda no cambia', () async {
+      final before = await card(master);
+      final planId = await cards.createLegacyPlan(nevera());
+      final after = await card(master);
+      expect(after.debt, before.debt);
+      expect(after.debt, cop(1500000));
+      expect(after.pendingPrincipal, cop(800000));
+      // El pago sugerido deja por fuera las cuotas que vencen después.
+      expect(after.suggestedPayment(today), cop(800000));
+
+      final plan = await onlyPlan(master);
+      expect(plan.id, planId);
+      expect(plan.isLegacy, isTrue);
+      expect(plan.title, 'Nevera');
+      expect((plan.paidCount, plan.count), (4, 12));
+      expect(plan.installments.first.number, 5);
+      expect(await count('transactions'), 0);
+    });
+
+    test('un pago de tarjeta puede cubrir sus cuotas', () async {
+      await cards.createLegacyPlan(nevera());
+      final first = (await onlyPlan(master)).installments.first;
+      await cards.recordPayment(
+        CardPaymentDraft(
+          date: today,
+          amount: cop(100000),
+          fromAccountId: bank,
+          cardId: master,
+        ),
+        installmentIds: {first.id},
+      );
+      final plan = await onlyPlan(master);
+      expect(plan.paidCount, 5);
+      expect((await card(master)).debt, cop(1400000));
+    });
+
+    test(
+      'todos los planes anteriores juntos no superan la deuda inicial',
+      () async {
+        await cards.createLegacyPlan(nevera());
+        await expectLater(
+          cards.createLegacyPlan(nevera()),
+          throwsA(isA<DomainException>()),
+        );
+        await cards.createLegacyPlan(nevera(pending: 700000));
+        expect(await cards.watchPlans(master).first, hasLength(2));
+      },
+    );
+
+    test('se quita sin tocar saldos; una compra a cuotas no', () async {
+      final legacy = await cards.createLegacyPlan(nevera());
+      await cards.deleteLegacyPlan(legacy);
+      expect(await cards.watchPlans(master).first, isEmpty);
+      expect(await count('installments'), 0);
+
+      final purchase = await ledger.record(
+        ExpenseDraft(
+          date: today,
+          amount: cop(300000),
+          accountId: master,
+          categoryId: shopping,
+          installments: 3,
+        ),
+      );
+      final plan = await onlyPlan(master);
+      expect(plan.transactionId, purchase);
+      await expectLater(
+        cards.deleteLegacyPlan(plan.id),
+        throwsA(isA<DomainException>()),
+      );
+    });
+  });
 }

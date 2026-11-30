@@ -46,13 +46,24 @@ class InstallmentPlanTable extends Table with AuditColumns {
   String get tableName => 'installment_plans';
 
   TextColumn get id => text()();
-  TextColumn get transactionId => text().unique().references(
+
+  /// Compra que generó el plan; nulo en un plan anterior a la app (v7, D24).
+  TextColumn get transactionId => text().nullable().unique().references(
     TransactionTable,
     #id,
     onDelete: KeyAction.cascade,
   )();
   TextColumn get cardId =>
       text().references(AccountTable, #id, onDelete: KeyAction.restrict)();
+
+  /// Solo planes anteriores a la app (v7): lo que en los demás sale de la
+  /// compra.
+  TextColumn get description => text().nullable()();
+  TextColumn get purchaseDate =>
+      text().map(const LocalDateConverter()).nullable()();
+
+  /// Cuotas pagadas antes de usar la app (v7).
+  IntColumn get priorPaidCount => integer().withDefault(const Constant(0))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

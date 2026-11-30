@@ -12,6 +12,7 @@ import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../reconciliation/presentation/reconcile_sheet.dart';
 
 Future<void> showAccountEditor(
   BuildContext context, {
@@ -278,6 +279,17 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
               onPressed: _saving ? null : () => unawaited(_save()),
               child: Text(_isEditing ? 'Guardar cambios' : 'Crear cuenta'),
             ),
+            if (_isEditing && !_account!.isArchived) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('reconcile'),
+                onPressed: _saving
+                    ? null
+                    : () => unawaited(showReconcileSheet(context, _account)),
+                icon: const Icon(Icons.fact_check_outlined),
+                label: const Text('Conciliar con el saldo real'),
+              ),
+            ],
             if (_isEditing) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(

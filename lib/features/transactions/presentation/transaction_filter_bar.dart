@@ -90,7 +90,8 @@ class TransactionFilterBar extends ConsumerWidget {
       for (final b
           in ref.watch(accountBalancesProvider).value ??
               const <AccountBalance>[])
-        b.account,
+        // Las deudas con personas tienen su propia pantalla.
+        if (!b.account.kind.isPersonDebt) b.account,
     ];
     final categories =
         ref.watch(categoriesProvider).value ?? const <Category>[];

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/money/money_formatter.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/money_text.dart';
 
@@ -21,19 +22,42 @@ class TransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Transferencias y pagos de tarjeta mueven dinero entre cuentas propias:
-    // no son ingreso ni gasto, se muestran sin signo ni color.
-    final isMove =
-        tx.type == TransactionType.transfer ||
-        tx.type == TransactionType.cardPayment;
-    final title = tx.description ?? tx.categoryName ?? tx.type.label;
+    // Transferencias, pagos de tarjeta y préstamos mueven dinero entre
+    // cuentas propias o deudas: no son ingreso ni gasto, se muestran sin
+    // signo ni color.
+    final isMove = tx.type.isMove;
+    final title = switch (tx.type) {
+      TransactionType.refund || TransactionType.adjustment =>
+        tx.type.label + (tx.description == null ? '' : ': ${tx.description}'),
+      _ => tx.description ?? tx.categoryName ?? tx.type.label,
+    };
     // "Pagado con …" / "Recibido en …" / "Origen → destino".
     final subtitle = [
-      if (!isMove && tx.description != null && tx.categoryName != null)
+      if (!isMove &&
+          tx.type != TransactionType.refund &&
+          tx.description != null &&
+          tx.categoryName != null)
         tx.categoryName!,
       tx.moneyTrail,
       if (tx.installmentCount != null) '${tx.installmentCount} cuotas',
+      if (tx.sharedTotal case final total?)
+        'Tu parte de ${MoneyFormatter.format(total)} entre '
+            '${tx.sharedParts!.where((p) => !p.isMine || p.share.isPositive).length}',
+      if (tx.refunded != null)
+        'Devuelto ${MoneyFormatter.format(tx.refunded!)}',
+      if (tx.attachmentCount > 0)
+        tx.attachmentCount == 1
+            ? '1 comprobante'
+            : '${tx.attachmentCount} comprobantes',
     ].join(' · ');
+    final icon = switch (tx.type) {
+      TransactionType.cardPayment => Icons.credit_score_outlined,
+      TransactionType.adjustment => Icons.tune,
+      TransactionType.loan ||
+      TransactionType.debtPayment => Icons.handshake_outlined,
+      _ when isMove => Icons.swap_horiz,
+      _ => null,
+    };
 
     return ListTile(
       onTap: onTap,
@@ -41,12 +65,8 @@ class TransactionTile extends StatelessWidget {
       leading: CircleAvatar(
         backgroundColor: scheme.secondaryContainer,
         foregroundColor: scheme.onSecondaryContainer,
-        child: isMove
-            ? Icon(
-                tx.type == TransactionType.cardPayment
-                    ? Icons.credit_score_outlined
-                    : Icons.swap_horiz,
-              )
+        child: icon != null
+            ? Icon(icon)
             : Text(
                 tx.categoryEmoji ?? '•',
                 style: const TextStyle(fontSize: 20),

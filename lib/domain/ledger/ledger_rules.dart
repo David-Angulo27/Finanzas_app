@@ -1,9 +1,39 @@
+import '../../core/local_date.dart';
+import '../../core/money/money.dart';
+import '../../core/money/money_formatter.dart';
 import '../accounts/account.dart';
 import '../accounts/debit_card.dart';
 import '../cards/installment_schedule.dart';
 import '../categories/category.dart';
 import '../errors.dart';
 import 'transaction.dart';
+
+/// Gasto al que apunta una devolución, con lo que ya se devolvió en OTRAS
+/// devoluciones (sin contar la que se está editando).
+final class RefundTarget {
+  const RefundTarget({
+    required this.id,
+    required this.type,
+    required this.amount,
+    required this.date,
+    required this.alreadyRefunded,
+    this.categoryId,
+    this.isDeleted = false,
+  });
+
+  final String id;
+  final TransactionType type;
+
+  /// Importe del gasto (positivo).
+  final Money amount;
+  final LocalDate date;
+  final Money alreadyRefunded;
+  final String? categoryId;
+  final bool isDeleted;
+
+  /// Lo que todavía se puede devolver.
+  Money get refundable => amount - alreadyRefunded;
+}
 
 /// Reglas financieras: convierten un borrador en partidas válidas.
 ///
@@ -17,12 +47,17 @@ abstract final class LedgerRules {
   /// referenciadas. [previous] es el borrador original cuando se está
   /// editando: permite conservar una cuenta, categoría o tarjeta ya
   /// archivada que la operación usaba, pero no elegir una archivada nueva.
+  ///
+  /// [refundTarget] es obligatorio para devoluciones. [debtPending] es lo
+  /// pendiente de la deuda sin contar esta operación (pagos de deuda).
   static List<Entry> buildEntries(
     TransactionDraft draft, {
     required Map<String, Account> accounts,
     required Map<String, Category> categories,
     Map<String, DebitCard> debitCards = const {},
     TransactionDraft? previous,
+    RefundTarget? refundTarget,
+    Money? debtPending,
   }) {
     if (!draft.amount.isPositive) {
       throw const DomainException('El importe debe ser mayor que cero.');
@@ -134,7 +169,314 @@ abstract final class LedgerRules {
         _category(categories, categoryId, CategoryKind.expense, previous);
         _sameCurrency(draft, card);
         return [Entry(accountId: card.id, amount: -draft.amount)];
+
+      case RefundDraft(:final accountId):
+        final target = refundTarget;
+        if (target == null || target.isDeleted) {
+          throw const DomainException('El gasto que se devuelve no existe.');
+        }
+        if (!refundableTypes.contains(target.type)) {
+          throw const DomainException(
+            'Solo se pueden devolver gastos y cargos de tarjeta.',
+          );
+        }
+        final account = _account(accounts, accountId, previous, 'de destino');
+        if (account.group != AccountGroup.available &&
+            account.kind != AccountKind.creditCard) {
+          throw DomainException(
+            'La devolución debe llegar a una cuenta de dinero disponible o a '
+            'una tarjeta de crédito ("${account.name}" es '
+            '${account.kind.label.toLowerCase()}).',
+          );
+        }
+        if (account.currencyCode != target.amount.currencyCode) {
+          throw DomainException(
+            'La devolución debe llegar a una cuenta en '
+            '${target.amount.currencyCode}, la moneda del gasto.',
+          );
+        }
+        _sameCurrency(draft, account);
+        if (draft.date.isBefore(target.date)) {
+          throw const DomainException(
+            'La devolución no puede ser anterior al gasto.',
+          );
+        }
+        if (draft.amount > target.refundable) {
+          throw DomainException(
+            target.refundable.isPositive
+                ? 'Solo quedan ${MoneyFormatter.format(target.refundable)} '
+                      'por devolver de este gasto.'
+                : 'Este gasto ya se devolvió por completo.',
+          );
+        }
+        // Positiva: reduce el gasto (en la tarjeta, reduce la deuda).
+        return [Entry(accountId: account.id, amount: draft.amount)];
+
+      case AdjustmentDraft(:final accountId, :final increase):
+        final account = _account(accounts, accountId, previous, 'a ajustar');
+        if (account.group != AccountGroup.available &&
+            account.kind != AccountKind.creditCard) {
+          throw DomainException(
+            'Solo se ajustan cuentas de dinero disponible y tarjetas de '
+            'crédito ("${account.name}" es '
+            '${account.kind.label.toLowerCase()}).',
+          );
+        }
+        if ((draft.description ?? '').trim().isEmpty) {
+          throw const DomainException(
+            'Escribe el motivo del ajuste: queda en el historial.',
+          );
+        }
+        _sameCurrency(draft, account);
+        return [
+          Entry(
+            accountId: account.id,
+            amount: increase ? draft.amount : -draft.amount,
+          ),
+        ];
+
+      case LoanDraft(:final accountId, :final debtId):
+        final (account, debt) = _debtPair(
+          draft,
+          accounts,
+          accountId,
+          debtId,
+          previous,
+        );
+        // Suma cero: prestar no es gastar, y recibir un préstamo no es un
+        // ingreso.
+        final owedToMe = debt.kind == AccountKind.personReceivable;
+        return [
+          Entry(
+            accountId: account.id,
+            amount: owedToMe ? -draft.amount : draft.amount,
+          ),
+          Entry(
+            accountId: debt.id,
+            amount: owedToMe ? draft.amount : -draft.amount,
+          ),
+        ];
+
+      case final SharedExpenseDraft s:
+        return _sharedEntries(s, accounts, categories, previous);
+
+      case DebtPaymentDraft(:final accountId, :final debtId):
+        final (account, debt) = _debtPair(
+          draft,
+          accounts,
+          accountId,
+          debtId,
+          previous,
+        );
+        if (debtPending != null && draft.amount > debtPending) {
+          throw DomainException(
+            debtPending.isPositive
+                ? 'El pago supera lo pendiente de la deuda '
+                      '(${MoneyFormatter.format(debtPending)}).'
+                : 'Esta deuda ya está saldada.',
+          );
+        }
+        final owedToMe = debt.kind == AccountKind.personReceivable;
+        return [
+          Entry(
+            accountId: account.id,
+            amount: owedToMe ? draft.amount : -draft.amount,
+          ),
+          Entry(
+            accountId: debt.id,
+            amount: owedToMe ? -draft.amount : draft.amount,
+          ),
+        ];
     }
+  }
+
+  /// Gasto compartido: si pagué yo, mi cuenta paga el total y la parte de
+  /// cada persona queda como "me debe"; si pagó otra persona, solo mi parte
+  /// queda como "le debo". En ambos casos el efecto es −(mi parte).
+  static List<Entry> _sharedEntries(
+    SharedExpenseDraft draft,
+    Map<String, Account> accounts,
+    Map<String, Category> categories,
+    TransactionDraft? previous,
+  ) {
+    _category(categories, draft.categoryId, CategoryKind.expense, previous);
+    final code = draft.amount.currencyCode;
+    final mine = draft.parts.where((p) => p.isMine).toList();
+    final others = draft.parts.where((p) => !p.isMine).toList();
+    if (mine.length > 1) {
+      throw const DomainException('Tu parte aparece dos veces.');
+    }
+    if (others.isEmpty) {
+      throw const DomainException(
+        'Agrega al menos otra persona para dividir el gasto.',
+      );
+    }
+    final ids = others.map((p) => p.personId).toSet();
+    if (ids.length != others.length) {
+      throw const DomainException('Cada persona puede aparecer una sola vez.');
+    }
+    var sum = Money.zero(code);
+    for (final p in draft.parts) {
+      if (p.share.currencyCode != code) {
+        throw const DomainException(
+          'Todas las partes deben estar en la moneda del gasto.',
+        );
+      }
+      if (p.share.isNegative || (!p.isMine && !p.share.isPositive)) {
+        throw DomainException(
+          'La parte de ${p.personName ?? 'cada persona'} debe ser mayor que '
+          'cero.',
+        );
+      }
+      sum += p.share;
+    }
+    if (sum != draft.amount) {
+      throw DomainException(
+        'Las partes suman ${MoneyFormatter.format(sum)} y el total es '
+        '${MoneyFormatter.format(draft.amount)}.',
+      );
+    }
+
+    Account debt(String? id, AccountKind kind) {
+      final a = id == null ? null : accounts[id];
+      if (a == null || a.kind != kind || a.currencyCode != code) {
+        throw const DomainException('Falta la deuda de una de las partes.');
+      }
+      return a;
+    }
+
+    if (draft.paidByAccountId case final payerId?) {
+      if (draft.payerPersonId != null) {
+        throw const DomainException('Indica una sola persona que pagó.');
+      }
+      final payer = _account(accounts, payerId, previous, 'de pago');
+      if (payer.group != AccountGroup.available &&
+          payer.kind != AccountKind.creditCard) {
+        throw DomainException(
+          'No se puede pagar un gasto con "${payer.name}" '
+          '(${payer.kind.label.toLowerCase()}).',
+        );
+      }
+      _sameCurrency(draft, payer);
+      return [
+        Entry(accountId: payer.id, amount: -draft.amount),
+        for (final p in others)
+          Entry(
+            accountId: debt(p.debtId, AccountKind.personReceivable).id,
+            amount: p.share,
+          ),
+      ];
+    }
+
+    final payerPerson = draft.payerPersonId;
+    if (payerPerson == null || !ids.contains(payerPerson)) {
+      throw const DomainException(
+        'Indica quién pagó: tú o una de las personas del gasto.',
+      );
+    }
+    if (draft.debitCardId != null) {
+      throw const DomainException(
+        'Si pagó otra persona, no se usa tu tarjeta débito.',
+      );
+    }
+    if (!draft.myShare.isPositive) {
+      throw const DomainException(
+        'Si no pagaste ni participas en el gasto, no hay nada que registrar.',
+      );
+    }
+    return [
+      Entry(
+        accountId: debt(draft.payerDebtId, AccountKind.personPayable).id,
+        amount: -draft.myShare,
+      ),
+    ];
+  }
+
+  /// Tipos de operación que admiten devoluciones.
+  static const refundableTypes = {
+    TransactionType.expense,
+    TransactionType.cardFee,
+  };
+
+  /// Al editar un gasto que ya tiene devoluciones ([refunded] > 0): no puede
+  /// dejar de ser un gasto, bajar de lo devuelto ni quedar después de su
+  /// primera devolución.
+  static void checkRefundedOriginal(
+    TransactionDraft draft, {
+    required Money refunded,
+    required LocalDate firstRefundDate,
+  }) {
+    if (!refunded.isPositive) return;
+    if (!refundableTypes.contains(draft.type)) {
+      throw const DomainException(
+        'Este gasto tiene devoluciones: no puede cambiar de tipo. Elimina '
+        'primero las devoluciones.',
+      );
+    }
+    if (draft.amount < refunded) {
+      throw DomainException(
+        'Ya se devolvieron ${MoneyFormatter.format(refunded)} de este gasto: '
+        'el importe no puede ser menor.',
+      );
+    }
+    if (draft.date.isAfter(firstRefundDate)) {
+      throw const DomainException(
+        'El gasto no puede quedar con una fecha posterior a su devolución.',
+      );
+    }
+  }
+
+  /// Una deuda con una persona nunca cambia de sentido: lo que te deben no
+  /// baja de cero (eso sería que tú le debes) y viceversa. Protege contra
+  /// pagar de más o eliminar el préstamo de una deuda con pagos.
+  static void checkDebtBalance({
+    required String name,
+    required AccountKind kind,
+    required Money balance,
+  }) {
+    final flipped = switch (kind) {
+      AccountKind.personReceivable => balance.isNegative,
+      AccountKind.personPayable => balance.isPositive,
+      _ => false,
+    };
+    if (flipped) {
+      throw DomainException(
+        'Este cambio dejaría la deuda "$name" con pagos por encima de lo '
+        'prestado (${MoneyFormatter.format(balance.abs())} de más). Revisa '
+        'primero los pagos de esa deuda.',
+      );
+    }
+  }
+
+  /// Cuenta de dinero disponible y deuda con una persona, en la misma
+  /// moneda.
+  static (Account, Account) _debtPair(
+    TransactionDraft draft,
+    Map<String, Account> accounts,
+    String accountId,
+    String debtId,
+    TransactionDraft? previous,
+  ) {
+    final debt = accounts[debtId];
+    if (debt == null || !debt.kind.isPersonDebt) {
+      throw const DomainException('Selecciona una deuda válida.');
+    }
+    final account = _account(accounts, accountId, previous, '');
+    if (account.group != AccountGroup.available) {
+      throw DomainException(
+        'El dinero de una deuda sale o entra a una cuenta de dinero '
+        'disponible ("${account.name}" es '
+        '${account.kind.label.toLowerCase()}).',
+      );
+    }
+    if (account.currencyCode != debt.currencyCode) {
+      throw DomainException(
+        'La deuda está en ${debt.currencyCode}: elige una cuenta en esa '
+        'moneda.',
+      );
+    }
+    _sameCurrency(draft, account);
+    return (account, debt);
   }
 
   /// La tarjeta débito es solo el medio de pago: debe ser de la cuenta de
@@ -151,8 +493,16 @@ abstract final class LedgerRules {
       ExpenseDraft(:final accountId) => accountId,
       TransferDraft(:final fromAccountId) => fromAccountId,
       CardPaymentDraft(:final fromAccountId) => fromAccountId,
-      IncomeDraft() || CardFeeDraft() => throw DomainException(
-        'Un ${draft.type.label.toLowerCase()} no se paga con tarjeta débito.',
+      LoanDraft(:final accountId) => accountId,
+      DebtPaymentDraft(:final accountId) => accountId,
+      SharedExpenseDraft(:final paidByAccountId?) => paidByAccountId,
+      SharedExpenseDraft() ||
+      IncomeDraft() ||
+      CardFeeDraft() ||
+      RefundDraft() ||
+      AdjustmentDraft() => throw DomainException(
+        'Un movimiento de tipo "${draft.type.label.toLowerCase()}" no se '
+        'paga con tarjeta débito.',
       ),
     };
     final card = debitCards[id];
@@ -188,7 +538,11 @@ abstract final class LedgerRules {
   ) {
     final account = accounts[id];
     if (account == null) {
-      throw DomainException('Selecciona una cuenta $role válida.');
+      throw DomainException(
+        role.isEmpty
+            ? 'Selecciona una cuenta válida.'
+            : 'Selecciona una cuenta $role válida.',
+      );
     }
     if (account.isArchived && !_previousUsesAccount(previous, id)) {
       throw DomainException(
@@ -250,6 +604,16 @@ abstract final class LedgerRules {
       cardId,
     ],
     CardFeeDraft(:final cardId) => [cardId],
+    RefundDraft(:final accountId) => [accountId],
+    AdjustmentDraft(:final accountId) => [accountId],
+    LoanDraft(:final accountId, :final debtId) => [accountId, debtId],
+    DebtPaymentDraft(:final accountId, :final debtId) => [accountId, debtId],
+    SharedExpenseDraft(
+      :final paidByAccountId,
+      :final payerDebtId,
+      :final parts,
+    ) =>
+      [?paidByAccountId, ?payerDebtId, for (final p in parts) ?p.debtId],
   };
 
   /// Categoría que corresponde al borrador (o `null` si el tipo no la usa).
@@ -257,6 +621,13 @@ abstract final class LedgerRules {
     IncomeDraft(:final categoryId) => categoryId,
     ExpenseDraft(:final categoryId) => categoryId,
     CardFeeDraft(:final categoryId) => categoryId,
-    TransferDraft() || CardPaymentDraft() => null,
+    SharedExpenseDraft(:final categoryId) => categoryId,
+    // La devolución hereda la categoría del gasto (la fija el repositorio).
+    TransferDraft() ||
+    CardPaymentDraft() ||
+    RefundDraft() ||
+    AdjustmentDraft() ||
+    LoanDraft() ||
+    DebtPaymentDraft() => null,
   };
 }

@@ -78,6 +78,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Toca el movimiento en "Últimos movimientos" y corrige el importe.
+    await tester.ensureVisible(find.text('Alimentación').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Alimentación').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('amount')), '45000');

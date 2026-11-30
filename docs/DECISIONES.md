@@ -100,7 +100,7 @@ Las cuotas reflejan lo que el banco programó al momento de la compra. Los días
 futuras.
 
 ## D24 — Limitación conocida: compras a cuotas anteriores a la app
-Se incluyen en la "deuda al empezar" de la tarjeta, pero no tienen calendario. Registrarlas como compra
+Se incluyen en la "deuda al empezar" de la tarjeta, pero no tienen calendario. **Resuelta en la Fase 7: ver D41.** Registrarlas como compra
 duplicaría la deuda. Se evaluará en la Fase 6 (importación) una forma de cargar planes existentes sin
 afectar saldos.
 
@@ -169,9 +169,47 @@ período, una cuenta, una tarjeta, una categoría o un resultado de búsqueda" s
 cuentas por nombre, moneda e id para poder volver a importarla; las relaciones internas (cuotas, pagos)
 solo las conserva la copia de seguridad.
 
+## D37 — Deudas con personas como cuentas internas
+Cada deuda es una cuenta (`personReceivable` / `personPayable`) con `debt_details`, igual que una tarjeta
+con `card_details`. Así su saldo se deriva de partidas como todo lo demás, los totales "Te deben" y "Deuda"
+salen solos, y prestar o cobrar es un movimiento entre cuentas (no ingreso ni gasto). Alternativa
+descartada: una tabla de deudas con su propio saldo, que habría sido un segundo lugar donde guardar dinero.
+Invariante: una deuda nunca cambia de sentido (si "le debo" quedara positiva, sería un "me debe" mal
+registrado).
+
+## D38 — La devolución reduce el gasto, no es un ingreso
+Una devolución va ligada a su gasto y resta en su categoría: el presupuesto y los totales muestran lo que
+realmente se gastó. Contarla como ingreso inflaría ingresos y gastos a la vez. Por eso el gasto original no
+se puede eliminar ni rebajar por debajo de lo devuelto.
+
+## D39 — Ajustes con motivo y registro de conciliación
+El saldo nunca se edita: una diferencia con el banco se corrige con un ajuste (operación propia, no
+ingreso ni gasto) con motivo obligatorio, y cada conciliación queda guardada (saldo app, saldo real,
+ajuste). Si el ajuste se elimina después, la conciliación se ve descuadrada en lugar de desaparecer.
+
+## D40 — Gasto compartido: solo mi parte es gasto
+Las partes de los demás son deudas internas (D37), una por persona, cuyo estado (pendiente/pagada) se
+deriva de sus pagos. Si pagó otra persona, solo se registra lo que le debo. Así el presupuesto refleja mi
+consumo real y los cobros quedan en "Te deben". El sobrante del reparto igual lo pone quien pagó (es quien
+adelantó el dinero). Las partes se guardan en `shared_expense_parts` para poder editar el gasto completo.
+
+## D41 — Cuotas anteriores a la app: solo calendario (resuelve D24)
+Un plan sin compra (`transaction_id` nulo) guarda las cuotas que faltan y cuántas se pagaron antes. No
+genera partidas porque esa deuda ya está en la deuda inicial de la tarjeta; por eso todos esos planes juntos
+no pueden superarla. Sus cuotas se pagan y cuentan en el pago sugerido como las de una compra registrada.
+
+## D42 — Comprobantes comprimidos en el teléfono, sin librerías nuevas
+El canal propio `finanzas/files` (D34) agrega la cámara del sistema (con un `FileProvider` sobre una carpeta
+temporal) y el selector de fotos/PDF. Las fotos se reducen en Android a 1600 px, JPEG 80, con la
+orientación corregida; no se piden permisos de cámara ni de almacenamiento. Los archivos van en una carpeta
+privada de la app y la base de datos guarda solo su nombre. Pendiente: incluirlos en la copia de seguridad
+(Fase 9).
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.
 - Importar pagos de tarjeta y compras a cuotas desde archivos (hoy son error): requieren elegir tarjeta y
   cuotas por fila.
 - Fijar la primera columna (Fecha) de la tabla al desplazarse horizontalmente.
+- Recordatorios de vencimiento de deudas con personas (hoy se marcan como vencidas en la pantalla).
+- Conversión de moneda en operaciones (§25).

@@ -96,6 +96,7 @@ class CategoryTable extends Table with AuditColumns {
 /// Operación (cabecera). Sus efectos sobre cuentas están en [EntryTable].
 @DataClassName('TransactionRow')
 @TableIndex(name: 'idx_transactions_date', columns: {#date})
+@TableIndex(name: 'idx_transactions_refund_of', columns: {#refundOfId})
 class TransactionTable extends Table with AuditColumns, SoftDeleteColumn {
   @override
   String get tableName => 'transactions';
@@ -136,6 +137,41 @@ class TransactionTable extends Table with AuditColumns, SoftDeleteColumn {
     onDelete: KeyAction.setNull,
   )();
 
+  /// En una devolución (v7): el gasto original. RESTRICT: un gasto con
+  /// devoluciones no se borra físicamente.
+  TextColumn get refundOfId => text().nullable().references(
+    TransactionTable,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Conciliación (v7): saldo de la app frente al saldo real en una fecha. Si
+/// no coincidían, [adjustmentId] es el ajuste que registró la diferencia.
+@DataClassName('ReconciliationRow')
+@TableIndex(name: 'idx_reconciliations_account', columns: {#accountId})
+class ReconciliationTable extends Table with AuditColumns {
+  @override
+  String get tableName => 'reconciliations';
+
+  TextColumn get id => text()();
+  TextColumn get accountId =>
+      text().references(AccountTable, #id, onDelete: KeyAction.restrict)();
+  TextColumn get date => text().map(const LocalDateConverter())();
+
+  /// Saldos con el signo de la cuenta (en tarjetas, negativo = deuda).
+  IntColumn get appBalance => integer()();
+  IntColumn get realBalance => integer()();
+  TextColumn get currencyCode => text().references(CurrencyTable, #code)();
+  TextColumn get adjustmentId => text().nullable().references(
+    TransactionTable,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -165,4 +201,33 @@ class EntryTable extends Table {
 
   @override
   List<String> get customConstraints => ['CHECK (amount <> 0)'];
+}
+
+/// Comprobante adjunto a una operación (v7): foto, factura o recibo. El
+/// archivo (comprimido) vive en la carpeta privada de la app; aquí solo su
+/// nombre. Si la operación se elimina definitivamente, se borra con ella.
+@DataClassName('AttachmentRow')
+@TableIndex(name: 'idx_attachments_transaction', columns: {#transactionId})
+class AttachmentTable extends Table {
+  @override
+  String get tableName => 'attachments';
+
+  TextColumn get id => text()();
+  TextColumn get transactionId =>
+      text().references(TransactionTable, #id, onDelete: KeyAction.cascade)();
+
+  /// Nombre del archivo dentro de la carpeta de comprobantes.
+  TextColumn get fileName => text().unique()();
+
+  /// Nombre original (solo para mostrar).
+  TextColumn get originalName => text().withLength(min: 1, max: 200)();
+  TextColumn get mimeType => text()();
+  IntColumn get sizeBytes => integer()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => ['CHECK (size_bytes > 0)'];
 }

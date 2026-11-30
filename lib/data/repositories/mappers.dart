@@ -2,6 +2,7 @@ import '../../core/money/money.dart';
 import '../../domain/accounts/account.dart';
 import '../../domain/accounts/debit_card.dart';
 import '../../domain/categories/category.dart';
+import '../../domain/debts/debt.dart';
 import '../../domain/errors.dart';
 import '../database/app_database.dart';
 
@@ -28,6 +29,11 @@ extension DebitCardRowMapper on DebitCardRow {
     lastDigits: lastDigits,
     isArchived: archivedAt != null,
   );
+}
+
+extension PersonRowMapper on PersonRow {
+  Person toDomain() =>
+      Person(id: id, name: name, note: note, isArchived: archivedAt != null);
 }
 
 extension CategoryRowMapper on CategoryRow {

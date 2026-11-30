@@ -4,9 +4,8 @@ import '../errors.dart';
 
 /// Tipo de operación. Se guarda por nombre en la base de datos.
 ///
-/// compra ≠ cuota de manejo ≠ pago de tarjeta: cada uno es un tipo distinto
-/// con reglas propias en `LedgerRules`. Fases siguientes añadirán devolución,
-/// ajuste, etc.
+/// compra ≠ cuota de manejo ≠ pago de tarjeta ≠ devolución: cada uno es un
+/// tipo distinto con reglas propias en `LedgerRules`.
 enum TransactionType {
   income('Ingreso'),
   expense('Gasto'),
@@ -18,11 +17,44 @@ enum TransactionType {
 
   /// Cargo de la tarjeta que no es una compra: cuota de manejo, intereses,
   /// comisiones. Sí es un gasto y aumenta la deuda.
-  cardFee('Cargo de tarjeta');
+  cardFee('Cargo de tarjeta'),
+
+  /// Devolución de un gasto: vinculada a la compra original, REDUCE el gasto
+  /// (no es un ingreso). Hereda la categoría del gasto.
+  refund('Devolución'),
+
+  /// Ajuste de conciliación: la diferencia entre el saldo de la app y el
+  /// real, con su motivo. No es ingreso ni gasto.
+  adjustment('Ajuste'),
+
+  /// Dinero prestado a una persona (o recibido en préstamo): mueve dinero
+  /// entre una cuenta y una deuda. No es ingreso ni gasto.
+  loan('Préstamo'),
+
+  /// Pago (total o parcial) de una deuda con una persona, en cualquiera de
+  /// los dos sentidos. No es ingreso ni gasto.
+  debtPayment('Pago de deuda'),
+
+  /// Gasto dividido entre varias personas. Solo MI parte es gasto; las
+  /// partes de los demás son deudas (me deben, o le debo a quien pagó).
+  sharedExpense('Gasto compartido');
 
   const TransactionType(this.label);
 
   final String label;
+
+  /// Tipos que se registran y editan en el panel general de movimientos.
+  /// Los demás tienen su propio panel (devolución, ajuste, deudas).
+  bool get usesGeneralEditor => switch (this) {
+    income || expense || transfer || cardPayment || cardFee => true,
+    refund || adjustment || loan || debtPayment || sharedExpense => false,
+  };
+
+  /// Mueve dinero entre cuentas propias o deudas: no es ingreso ni gasto.
+  bool get isMove => switch (this) {
+    transfer || cardPayment || loan || debtPayment => true,
+    _ => false,
+  };
 }
 
 /// Partida: el efecto de una operación sobre una cuenta.
@@ -133,6 +165,172 @@ final class CardPaymentDraft extends TransactionDraft {
   TransactionType get type => TransactionType.cardPayment;
 }
 
+/// Devolución de [originalId] (un gasto o cargo de tarjeta). El dinero
+/// vuelve a [accountId]: normalmente la misma cuenta o tarjeta que pagó.
+final class RefundDraft extends TransactionDraft {
+  const RefundDraft({
+    required super.date,
+    required super.amount,
+    required this.originalId,
+    required this.accountId,
+    super.description,
+  });
+
+  final String originalId;
+  final String accountId;
+
+  @override
+  TransactionType get type => TransactionType.refund;
+}
+
+/// Ajuste de conciliación. [amount] es positivo; [increase] dice si sube o
+/// baja el saldo de la cuenta. El motivo ([description]) es obligatorio.
+final class AdjustmentDraft extends TransactionDraft {
+  const AdjustmentDraft({
+    required super.date,
+    required super.amount,
+    required this.accountId,
+    required this.increase,
+    required String reason,
+  }) : super(description: reason);
+
+  final String accountId;
+  final bool increase;
+
+  @override
+  TransactionType get type => TransactionType.adjustment;
+}
+
+/// Préstamo con una persona. Si [debtId] es "me deben", el dinero sale de
+/// [accountId] y la persona te debe más; si es "debo", el dinero entra a
+/// [accountId] y tú le debes más.
+final class LoanDraft extends TransactionDraft {
+  const LoanDraft({
+    required super.date,
+    required super.amount,
+    required this.accountId,
+    required this.debtId,
+    super.description,
+  });
+
+  final String accountId;
+  final String debtId;
+
+  @override
+  TransactionType get type => TransactionType.loan;
+}
+
+/// Pago de una deuda con una persona. Si [debtId] es "me deben", la persona
+/// te paga y el dinero entra a [accountId]; si es "debo", el dinero sale de
+/// [accountId]. Nunca supera lo pendiente.
+final class DebtPaymentDraft extends TransactionDraft {
+  const DebtPaymentDraft({
+    required super.date,
+    required super.amount,
+    required this.accountId,
+    required this.debtId,
+    super.description,
+  });
+
+  final String accountId;
+  final String debtId;
+
+  @override
+  TransactionType get type => TransactionType.debtPayment;
+}
+
+/// Parte de un gasto compartido. [personId] nulo = mi parte.
+final class SharedPart {
+  const SharedPart({
+    required this.share,
+    this.personId,
+    this.personName,
+    this.debtId,
+    this.isPayer = false,
+  });
+
+  final String? personId;
+
+  /// Solo para mostrar.
+  final String? personName;
+
+  /// Lo que le corresponde (positivo o cero).
+  final Money share;
+
+  /// Deuda interna que representa esta parte (la crea el repositorio): "me
+  /// debe" si pagué yo, "le debo" en mi parte si pagó otra persona.
+  final String? debtId;
+
+  /// ¿Esta persona pagó la cuenta?
+  final bool isPayer;
+
+  bool get isMine => personId == null;
+
+  SharedPart copyWith({Money? share, String? debtId, bool? isPayer}) =>
+      SharedPart(
+        share: share ?? this.share,
+        personId: personId,
+        personName: personName,
+        debtId: debtId ?? this.debtId,
+        isPayer: isPayer ?? this.isPayer,
+      );
+}
+
+/// Gasto compartido de [amount] (el total). Pagué yo desde
+/// [paidByAccountId], o pagó la persona [payerPersonId] (y entonces le debo
+/// mi parte). [parts] suma exactamente el total e incluye la mía.
+final class SharedExpenseDraft extends TransactionDraft {
+  const SharedExpenseDraft({
+    required super.date,
+    required super.amount,
+    required this.categoryId,
+    required this.parts,
+    this.paidByAccountId,
+    this.payerPersonId,
+    this.payerDebtId,
+    super.description,
+    super.debitCardId,
+  });
+
+  final String categoryId;
+  final List<SharedPart> parts;
+  final String? paidByAccountId;
+  final String? payerPersonId;
+
+  /// Deuda "le debo" con quien pagó (la crea el repositorio).
+  final String? payerDebtId;
+
+  @override
+  TransactionType get type => TransactionType.sharedExpense;
+
+  bool get paidByMe => paidByAccountId != null;
+
+  SharedPart? get myPart => parts.where((p) => p.isMine).firstOrNull;
+
+  /// Mi gasto real.
+  Money get myShare => myPart?.share ?? Money.zero(amount.currencyCode);
+
+  SharedExpenseDraft copyWith({
+    LocalDate? date,
+    Money? amount,
+    String? categoryId,
+    String? description,
+    List<SharedPart>? parts,
+    String? paidByAccountId,
+    String? payerDebtId,
+  }) => SharedExpenseDraft(
+    date: date ?? this.date,
+    amount: amount ?? this.amount,
+    categoryId: categoryId ?? this.categoryId,
+    parts: parts ?? this.parts,
+    paidByAccountId: paidByAccountId ?? this.paidByAccountId,
+    payerPersonId: payerPersonId,
+    payerDebtId: payerDebtId ?? this.payerDebtId,
+    description: description ?? this.description,
+    debitCardId: debitCardId,
+  );
+}
+
 final class CardFeeDraft extends TransactionDraft {
   const CardFeeDraft({
     required super.date,
@@ -161,9 +359,13 @@ final class TransactionView {
     this.categoryName,
     this.categoryEmoji,
     this.installmentCount,
+    this.attachmentCount = 0,
     this.debitCardId,
     this.debitCardLabel,
     this.recurringRuleId,
+    this.refundOfId,
+    this.refunded,
+    this.sharedParts,
   });
 
   final String id;
@@ -178,6 +380,9 @@ final class TransactionView {
   /// Número de cuotas si es una compra a cuotas.
   final int? installmentCount;
 
+  /// Comprobantes adjuntos (punto 24).
+  final int attachmentCount;
+
   /// Tarjeta débito con la que se pagó, si se indicó.
   final String? debitCardId;
   final String? debitCardLabel;
@@ -185,20 +390,54 @@ final class TransactionView {
   /// Regla recurrente que generó el movimiento, si la hay.
   final String? recurringRuleId;
 
+  /// En una devolución: el gasto original.
+  final String? refundOfId;
+
+  /// En un gasto: lo devuelto hasta ahora (devoluciones no eliminadas).
+  final Money? refunded;
+
+  /// En un gasto compartido: las partes (incluida la mía).
+  final List<SharedPart>? sharedParts;
+
+  /// En un gasto compartido: el total de la cuenta.
+  Money? get sharedTotal => sharedParts?.fold<Money>(
+    Money.zero(currencyCode),
+    (sum, p) => sum + p.share,
+  );
+
   String get currencyCode => lines.first.amount.currencyCode;
 
   /// Cuenta "principal" del movimiento: la que paga en gastos y cargos, la
   /// que recibe en ingresos, la de origen en transferencias y pagos.
   TransactionLine get mainLine => switch (type) {
-    TransactionType.income => destination ?? lines.first,
+    TransactionType.income ||
+    TransactionType.refund => destination ?? lines.first,
+    TransactionType.adjustment => lines.first,
+    TransactionType.loan || TransactionType.debtPayment =>
+      lines.where((l) => !l.isPersonDebt).firstOrNull ?? lines.first,
     _ => source ?? lines.first,
   };
+
+  /// En préstamos y pagos de deuda: la línea de la deuda con la persona.
+  TransactionLine? get debtLine =>
+      lines.where((l) => l.isPersonDebt).firstOrNull;
 
   /// "Pagado con …" / "Recibido en …": de dónde salió o a dónde llegó el
   /// dinero. Con tarjeta débito se nombra la tarjeta.
   String get moneyTrail => switch (type) {
     TransactionType.income => 'Recibido en ${mainLine.accountName}',
-    TransactionType.transfer || TransactionType.cardPayment =>
+    TransactionType.refund => 'Devuelto a ${mainLine.accountName}',
+    TransactionType.adjustment => 'Ajuste en ${mainLine.accountName}',
+    TransactionType.sharedExpense => switch (sharedParts
+        ?.where((p) => p.isPayer)
+        .firstOrNull) {
+      SharedPart(:final personName?) => 'Pagó $personName',
+      _ => 'Pagado con ${debitCardLabel ?? mainLine.accountName}',
+    },
+    TransactionType.transfer ||
+    TransactionType.cardPayment ||
+    TransactionType.loan ||
+    TransactionType.debtPayment =>
       '${debitCardLabel ?? source?.accountName ?? '?'} → '
           '${destination?.accountName ?? '?'}',
     _ => 'Pagado con ${debitCardLabel ?? mainLine.accountName}',
@@ -209,7 +448,12 @@ final class TransactionView {
 
   /// Importe positivo de la operación, tal como lo escribió el usuario.
   Money get amount => switch (type) {
-    TransactionType.transfer || TransactionType.cardPayment =>
+    // El total de la cuenta (mi gasto real es [effect]).
+    TransactionType.sharedExpense => sharedTotal ?? effect.abs(),
+    TransactionType.transfer ||
+    TransactionType.cardPayment ||
+    TransactionType.loan ||
+    TransactionType.debtPayment =>
       lines.firstWhere((l) => l.amount.isPositive).amount,
     _ => effect.abs(),
   };
@@ -260,6 +504,49 @@ final class TransactionView {
       categoryId: categoryId!,
       description: description,
     ),
+    TransactionType.refund => RefundDraft(
+      date: date,
+      amount: amount,
+      originalId: refundOfId!,
+      accountId: mainLine.accountId,
+      description: description,
+    ),
+    TransactionType.adjustment => AdjustmentDraft(
+      date: date,
+      amount: amount,
+      accountId: mainLine.accountId,
+      increase: effect.isPositive,
+      reason: description ?? '',
+    ),
+    TransactionType.loan => LoanDraft(
+      date: date,
+      amount: amount,
+      accountId: mainLine.accountId,
+      debtId: debtLine!.accountId,
+      description: description,
+    ),
+    TransactionType.debtPayment => DebtPaymentDraft(
+      date: date,
+      amount: amount,
+      accountId: mainLine.accountId,
+      debtId: debtLine!.accountId,
+      description: description,
+    ),
+    TransactionType.sharedExpense => () {
+      final parts = sharedParts ?? const <SharedPart>[];
+      final payer = parts.where((p) => p.isPayer && !p.isMine).firstOrNull;
+      return SharedExpenseDraft(
+        date: date,
+        amount: amount,
+        categoryId: categoryId!,
+        parts: parts,
+        paidByAccountId: payer == null ? source?.accountId : null,
+        payerPersonId: payer?.personId,
+        payerDebtId: payer == null ? null : source?.accountId,
+        description: description,
+        debitCardId: debitCardId,
+      );
+    }(),
   };
 }
 
@@ -269,6 +556,7 @@ final class TransactionLine {
     required this.accountName,
     required this.amount,
     this.isCreditCard = false,
+    this.isPersonDebt = false,
   });
 
   final String accountId;
@@ -277,6 +565,9 @@ final class TransactionLine {
 
   /// ¿La cuenta es una tarjeta de crédito?
   final bool isCreditCard;
+
+  /// ¿La cuenta es una deuda con una persona ("me deben" o "debo")?
+  final bool isPersonDebt;
 }
 
 abstract interface class LedgerRepository {
@@ -358,6 +649,45 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         categoryId: categoryId ?? c,
         description: text,
       ),
+      RefundDraft(:final originalId, :final accountId) => RefundDraft(
+        date: d,
+        amount: a,
+        originalId: originalId,
+        accountId: accountId,
+        description: text,
+      ),
+      AdjustmentDraft(:final accountId, :final increase) => AdjustmentDraft(
+        date: d,
+        amount: a,
+        accountId: accountId,
+        increase: increase,
+        reason: text ?? '',
+      ),
+      LoanDraft(:final accountId, :final debtId) => LoanDraft(
+        date: d,
+        amount: a,
+        accountId: accountId,
+        debtId: debtId,
+        description: text,
+      ),
+      DebtPaymentDraft(:final accountId, :final debtId) => DebtPaymentDraft(
+        date: d,
+        amount: a,
+        accountId: accountId,
+        debtId: debtId,
+        description: text,
+      ),
+      final SharedExpenseDraft s => () {
+        // El importe se reparte entre las partes: se cambia desde el gasto
+        // compartido, no con una edición rápida.
+        if (a != s.amount) {
+          throw const DomainException(
+            'El total de un gasto compartido se cambia desde el gasto (las '
+            'partes deben sumar el total).',
+          );
+        }
+        return s.copyWith(date: d, categoryId: categoryId, description: text);
+      }(),
     };
   }
 
@@ -407,6 +737,49 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       categoryId: categoryId,
       description: description,
     ),
+    RefundDraft(:final originalId) => RefundDraft(
+      date: date,
+      amount: amount,
+      originalId: originalId,
+      accountId: accountId,
+      description: description,
+    ),
+    AdjustmentDraft(:final increase) => AdjustmentDraft(
+      date: date,
+      amount: amount,
+      accountId: accountId,
+      increase: increase,
+      reason: description ?? '',
+    ),
+    LoanDraft(:final debtId) => LoanDraft(
+      date: date,
+      amount: amount,
+      accountId: accountId,
+      debtId: debtId,
+      description: description,
+    ),
+    DebtPaymentDraft(:final debtId) => DebtPaymentDraft(
+      date: date,
+      amount: amount,
+      accountId: accountId,
+      debtId: debtId,
+      description: description,
+    ),
+    final SharedExpenseDraft s =>
+      s.paidByMe
+          ? SharedExpenseDraft(
+              date: date,
+              amount: amount,
+              categoryId: s.categoryId,
+              parts: s.parts,
+              paidByAccountId: accountId,
+              description: description,
+              debitCardId: debitCardId,
+            )
+          : throw const DomainException(
+              'Este gasto lo pagó otra persona. Cámbialo desde el gasto '
+              'compartido.',
+            ),
   };
 
   /// Cambia gasto ↔ ingreso (con la categoría del tipo nuevo). Los demás

@@ -1,0 +1,166 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/date_labels.dart';
+import '../../core/local_date.dart';
+import '../../core/money/currency.dart';
+import '../../core/money/money_input_formatter.dart';
+import '../../domain/accounts/account.dart';
+
+/// Lista desplegable de cuentas.
+class AccountDropdown extends StatelessWidget {
+  const AccountDropdown({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String label;
+  final String? value;
+  final List<Account> options;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final valid = options.any((a) => a.id == value) ? value : null;
+    return DropdownButtonFormField<String>(
+      isExpanded: true,
+      // La clave fuerza a reconstruir el campo cuando cambia la selección
+      // desde fuera (p. ej. al cambiar el tipo de movimiento).
+      key: ValueKey('$label-$valid-${options.length}'),
+      initialValue: valid,
+      decoration: InputDecoration(labelText: label),
+      hint: options.isEmpty ? const Text('No hay cuentas disponibles') : null,
+      items: [
+        for (final a in options)
+          DropdownMenuItem(
+            value: a.id,
+            child: Text(
+              a.isArchived ? '${a.name} (archivada)' : a.name,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      onChanged: onChanged,
+    );
+  }
+}
+
+/// Campo de importe en una moneda (solo enteros en unidad mínima).
+class MoneyField extends StatelessWidget {
+  const MoneyField({
+    required this.controller,
+    required this.currency,
+    this.label = 'Importe',
+    this.helperText,
+    this.autofocus = false,
+    this.onChanged,
+    this.onSubmitted,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final Currency currency;
+  final String label;
+  final String? helperText;
+  final bool autofocus;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    autofocus: autofocus,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    inputFormatters: [MoneyInputFormatter(maxDecimals: currency.minorUnits)],
+    style: Theme.of(context).textTheme.headlineMedium,
+    decoration: InputDecoration(
+      prefixText: '${currency.symbol} ',
+      hintText: '0',
+      labelText: label,
+      helperText: helperText,
+      helperMaxLines: 3,
+    ),
+    onChanged: onChanged,
+    onSubmitted: onSubmitted,
+  );
+}
+
+/// Fecha seleccionable como chip.
+class DateChip extends StatelessWidget {
+  const DateChip({
+    required this.date,
+    required this.today,
+    required this.onChanged,
+    this.firstDate,
+    this.lastDate,
+    super.key,
+  });
+
+  final LocalDate date;
+  final LocalDate today;
+  final ValueChanged<LocalDate> onChanged;
+  final LocalDate? firstDate;
+
+  /// Por defecto, hasta un año después de hoy.
+  final LocalDate? lastDate;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: ActionChip(
+      avatar: const Icon(Icons.calendar_today_outlined, size: 18),
+      label: Text(DateLabels.short(date, today: today)),
+      onPressed: () => unawaited(() async {
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: date.toDateTime(),
+          firstDate: (firstDate ?? LocalDate(2000, 1, 1)).toDateTime(),
+          lastDate: (lastDate ?? today.addDays(366)).toDateTime(),
+        );
+        if (picked != null) onChanged(LocalDate.fromDateTime(picked));
+      }()),
+    ),
+  );
+}
+
+/// Pie de un panel (va en `SheetForm.footer`): eliminar (si se edita) y
+/// guardar.
+class SheetActions extends StatelessWidget {
+  const SheetActions({
+    required this.saveLabel,
+    required this.onSave,
+    this.onDelete,
+    this.busy = false,
+    super.key,
+  });
+
+  final String saveLabel;
+  final VoidCallback onSave;
+  final VoidCallback? onDelete;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      if (onDelete != null) ...[
+        IconButton.outlined(
+          tooltip: 'Eliminar',
+          onPressed: busy ? null : onDelete,
+          icon: const Icon(Icons.delete_outline),
+          color: Theme.of(context).colorScheme.error,
+        ),
+        const SizedBox(width: 12),
+      ],
+      Expanded(
+        child: FilledButton(
+          onPressed: busy ? null : onSave,
+          child: Text(saveLabel),
+        ),
+      ),
+    ],
+  );
+}

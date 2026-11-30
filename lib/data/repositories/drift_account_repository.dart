@@ -184,8 +184,15 @@ final class DriftAccountRepository implements AccountRepository {
   Future<void> _checkUniqueName(String name, {String? exceptId}) async {
     final rows = await _db
         .customSelect(
-          'SELECT id FROM accounts WHERE lower(name) = lower(?)',
-          variables: [Variable.withString(name)],
+          // Las deudas con personas son cuentas internas: su nombre es una
+          // descripción y puede repetirse.
+          'SELECT id FROM accounts WHERE lower(name) = lower(?) '
+          'AND kind NOT IN (?, ?)',
+          variables: [
+            Variable.withString(name),
+            Variable.withString(AccountKind.personReceivable.name),
+            Variable.withString(AccountKind.personPayable.name),
+          ],
         )
         .get();
     if (rows.any((r) => r.read<String>('id') != exceptId)) {

@@ -15,17 +15,28 @@ import '../../../domain/accounts/account.dart';
 import '../../../domain/accounts/debit_card.dart';
 import '../../../domain/cards/installment_schedule.dart';
 import '../../../domain/categories/category.dart';
+import '../../../domain/ledger/ledger_rules.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/form_fields.dart';
+import '../../attachments/presentation/attachments_section.dart';
+import '../../debts/presentation/debt_sheets.dart';
+import '../../debts/presentation/shared_expense_sheet.dart';
+import '../../reconciliation/presentation/adjustment_sheet.dart';
+import 'refund_sheet.dart';
 import 'transaction_actions.dart';
 
-/// Abre el registro rápido. Con [existing], edita ese movimiento.
+/// Abre el registro rápido. Con [existing], edita ese movimiento (las
+/// devoluciones, ajustes y movimientos de deudas tienen su propio panel).
 Future<void> showTransactionEditor(
   BuildContext context, {
   TransactionView? existing,
   TransactionType initialType = TransactionType.expense,
   String? initialAccountId,
 }) async {
+  if (existing != null && !existing.type.usesGeneralEditor) {
+    return showSpecialTransactionEditor(context, existing);
+  }
   // Un aviso anterior ("Gasto registrado…") taparía el botón Guardar.
   final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
   final result = await showModalBottomSheet<String>(
@@ -47,6 +58,22 @@ Future<void> showTransactionEditor(
       );
   }
 }
+
+/// Panel propio de los tipos que no usan el editor general.
+Future<void> showSpecialTransactionEditor(
+  BuildContext context,
+  TransactionView tx,
+) => switch (tx.type) {
+  TransactionType.refund => showRefundSheet(context, existing: tx),
+  TransactionType.adjustment => showAdjustmentSheet(context, tx),
+  TransactionType.loan ||
+  TransactionType.debtPayment => showDebtMovementSheet(context, existing: tx),
+  TransactionType.sharedExpense => showSharedExpenseSheet(
+    context,
+    existing: tx,
+  ),
+  _ => Future<void>.value(),
+};
 
 class TransactionEditor extends ConsumerStatefulWidget {
   const TransactionEditor({
@@ -122,6 +149,13 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
       case CardFeeDraft(:final cardId, :final categoryId):
         _accountId = cardId;
         _categoryId = categoryId;
+      // Tienen su propio panel (ver showTransactionEditor).
+      case RefundDraft() ||
+          AdjustmentDraft() ||
+          LoanDraft() ||
+          DebtPaymentDraft() ||
+          SharedExpenseDraft():
+        break;
     }
   }
 
@@ -161,8 +195,8 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
           last?.destination?.accountId,
           destinations.where((a) => a.id != _accountId).toList(),
         );
-      case TransactionType.cardPayment || TransactionType.cardFee:
-        // Solo se editan (se crean desde la pantalla de la tarjeta).
+      case _:
+        // Solo se editan (se crean desde su propia pantalla).
         break;
     }
     _debitCardId = _defaultCardFor(_accountId);
@@ -183,6 +217,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         TransactionType.income || TransactionType.transfer => isAvailable,
         TransactionType.cardPayment => forDestination ? isCard : isAvailable,
         TransactionType.cardFee => isCard,
+        _ => false,
       };
       final keep = a.id == _accountId || a.id == _toAccountId;
       return ok && (!a.isArchived || (_isEditing && keep));
@@ -199,7 +234,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     TransactionType.expense ||
     TransactionType.transfer ||
     TransactionType.cardPayment => true,
-    TransactionType.income || TransactionType.cardFee => false,
+    _ => false,
   };
 
   /// Tarjetas débito de la cuenta que paga. Incluye la original aunque esté
@@ -304,6 +339,18 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     }
   }
 
+  /// Pasa lo escrito al panel de gasto compartido.
+  void _split() {
+    final seed = (
+      amount: MoneyFormatter.tryParse(_amount.text, _currency),
+      description: _description.text,
+      categoryId: _categoryId,
+      accountId: _accountId,
+    );
+    Navigator.of(context).pop();
+    unawaited(showSharedExpenseSheet(context, seed: seed));
+  }
+
   Future<void> _save() async {
     final amount = MoneyFormatter.tryParse(_amount.text, _currency);
     if (amount == null || !amount.isPositive) {
@@ -346,7 +393,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
       TransactionType.income ||
       TransactionType.expense ||
       TransactionType.cardFee => true,
-      TransactionType.transfer || TransactionType.cardPayment => false,
+      _ => false,
     };
     if (_accountId == null) missing = 'Selecciona una cuenta.';
     if (needsCategory && _categoryId == null) {
@@ -409,6 +456,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         categoryId: _categoryId!,
         description: description,
       ),
+      _ => throw StateError('${_type.label} tiene su propio panel.'),
     };
   }
 
@@ -454,7 +502,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
       TransactionType.income ||
       TransactionType.expense ||
       TransactionType.transfer => true,
-      TransactionType.cardPayment || TransactionType.cardFee => false,
+      _ => false,
     };
     final showCategory =
         _type != TransactionType.transfer &&
@@ -558,13 +606,14 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  _AccountDropdown(
+                  AccountDropdown(
                     label: switch (_type) {
                       TransactionType.expense => 'Pagado con',
                       TransactionType.income => 'Recibido en',
                       TransactionType.transfer => 'Desde',
                       TransactionType.cardPayment => 'Pagado desde',
                       TransactionType.cardFee => 'Tarjeta',
+                      _ => 'Cuenta',
                     },
                     value: _accountId,
                     options: _type == TransactionType.income
@@ -628,7 +677,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                   ],
                   if (showSecondAccount) ...[
                     const SizedBox(height: 12),
-                    _AccountDropdown(
+                    AccountDropdown(
                       label: _type == TransactionType.cardPayment
                           ? 'Tarjeta'
                           : 'Hacia',
@@ -651,6 +700,10 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       onPressed: () => unawaited(_pickDate()),
                     ),
                   ),
+                  if (widget.existing case final tx?) ...[
+                    const SizedBox(height: 12),
+                    AttachmentsSection(transactionId: tx.id),
+                  ],
                 ],
               ),
             ),
@@ -680,6 +733,35 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       ),
                       const SizedBox(width: 12),
                     ],
+                    if (_isEditing &&
+                        LedgerRules.refundableTypes.contains(
+                          widget.existing!.type,
+                        )) ...[
+                      IconButton.outlined(
+                        key: const Key('refund-button'),
+                        tooltip: 'Registrar devolución',
+                        onPressed: _saving
+                            ? null
+                            : () {
+                                final original = widget.existing!;
+                                Navigator.of(context).pop();
+                                unawaited(
+                                  showRefundSheet(context, original: original),
+                                );
+                              },
+                        icon: const Icon(Icons.assignment_return_outlined),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    if (!_isEditing && _type == TransactionType.expense) ...[
+                      IconButton.outlined(
+                        key: const Key('split-button'),
+                        tooltip: 'Dividir con otras personas',
+                        onPressed: _saving ? null : _split,
+                        icon: const Icon(Icons.call_split),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
                     Expanded(
                       child: FilledButton(
                         onPressed: _saving ? null : () => unawaited(_save()),
@@ -693,45 +775,6 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _AccountDropdown extends StatelessWidget {
-  const _AccountDropdown({
-    required this.label,
-    required this.value,
-    required this.options,
-    required this.onChanged,
-  });
-
-  final String label;
-  final String? value;
-  final List<Account> options;
-  final ValueChanged<String?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final valid = options.any((a) => a.id == value) ? value : null;
-    return DropdownButtonFormField<String>(
-      isExpanded: true,
-      // La clave fuerza a reconstruir el campo cuando cambia la selección
-      // desde fuera (p. ej. al cambiar el tipo de movimiento).
-      key: ValueKey('$label-$valid-${options.length}'),
-      initialValue: valid,
-      decoration: InputDecoration(labelText: label),
-      hint: options.isEmpty ? const Text('No hay cuentas disponibles') : null,
-      items: [
-        for (final a in options)
-          DropdownMenuItem(
-            value: a.id,
-            child: Text(
-              a.isArchived ? '${a.name} (archivada)' : a.name,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-      ],
-      onChanged: onChanged,
     );
   }
 }

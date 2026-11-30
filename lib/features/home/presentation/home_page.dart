@@ -13,10 +13,12 @@ import '../../../core/money/money_formatter.dart';
 import '../../../core/year_month.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/budgets/budget.dart';
+import '../../../domain/debts/debt.dart';
 import '../../../domain/ledger/balance_calculator.dart';
 import '../../../shared/widgets/account_icon.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../budgets/presentation/budgets_page.dart';
+import '../../debts/presentation/people_page.dart';
 import '../../profile/presentation/avatar_view.dart';
 import '../../recurring/presentation/recurring_page.dart';
 import '../../transactions/presentation/transaction_actions.dart';
@@ -38,11 +40,14 @@ class HomePage extends ConsumerWidget {
     final recent = (ref.watch(transactionsProvider).value ?? const [])
         .take(5)
         .toList();
-    // Las tarjetas van en su propia sección: no son dinero disponible.
+    // Las tarjetas van en su propia sección: no son dinero disponible. Las
+    // deudas con personas, en "Personas y deudas".
     final active = balances
         .where(
           (b) =>
-              !b.account.isArchived && b.account.kind != AccountKind.creditCard,
+              !b.account.isArchived &&
+              b.account.kind != AccountKind.creditCard &&
+              !b.account.kind.isPersonDebt,
         )
         .toList();
     final cards = (ref.watch(cardsProvider).value ?? const [])
@@ -58,6 +63,8 @@ class HomePage extends ConsumerWidget {
           b.account.kind.bucket!,
     };
     final today = ref.today;
+    final debts = ref.watch(debtsProvider).value ?? const <Debt>[];
+    final overdueDebts = debts.where((d) => d.isOverdue(today)).length;
     final pending = ref.watch(pendingOccurrencesProvider);
     // Primero los presupuestos en alerta.
     final budgets = ref.watch(budgetStatusesProvider(YearMonth.of(today)));
@@ -192,6 +199,34 @@ class HomePage extends ConsumerWidget {
               ),
             ),
           ],
+          const SizedBox(height: 24),
+          _SectionHeader(
+            title: 'Personas',
+            action: 'Ver todas',
+            onAction: () => context.go(Routes.people),
+          ),
+          Card(
+            child: ListTile(
+              key: const Key('home-people'),
+              leading: const Icon(Icons.handshake_outlined),
+              title: Text(
+                totalsLine(DebtRules.totals(debts)) ??
+                    'Préstamos y deudas con personas',
+              ),
+              subtitle: overdueDebts == 0
+                  ? null
+                  : Text(
+                      overdueDebts == 1
+                          ? '1 deuda vencida'
+                          : '$overdueDebts deudas vencidas',
+                      style: TextStyle(
+                        color: FinanceColors.of(context).warning,
+                      ),
+                    ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go(Routes.people),
+            ),
+          ),
           const SizedBox(height: 24),
           _SectionHeader(
             title: 'Últimos movimientos',

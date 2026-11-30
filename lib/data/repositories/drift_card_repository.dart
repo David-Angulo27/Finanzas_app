@@ -5,6 +5,7 @@ import '../../core/local_date.dart';
 import '../../core/money/money.dart';
 import '../../domain/accounts/account.dart';
 import '../../domain/cards/card.dart';
+import '../../domain/cards/card_cycle.dart';
 import '../../domain/cards/card_rules.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/errors.dart';
@@ -91,9 +92,9 @@ final class DriftCardRepository implements CardRepository {
           'SELECT p.card_id, i.due_date, i.principal, a.currency_code '
           'FROM installments i '
           'JOIN installment_plans p ON p.id = i.plan_id '
-          'JOIN transactions t ON t.id = p.transaction_id '
+          'LEFT JOIN transactions t ON t.id = p.transaction_id '
           'JOIN accounts a ON a.id = p.card_id '
-          'WHERE t.deleted_at IS NULL AND NOT $installmentPaidSql '
+          'WHERE $_activePlanSql AND NOT $installmentPaidSql '
           'ORDER BY i.due_date',
         )
         .get();
@@ -114,21 +115,29 @@ final class DriftCardRepository implements CardRepository {
     return result;
   }
 
+  /// Plan vigente: su compra no está eliminada, o es anterior a la app.
+  static const _activePlanSql =
+      '(p.transaction_id IS NULL OR t.deleted_at IS NULL)';
+
   @override
   Stream<List<InstallmentPlanView>> watchPlans(String cardId) => _db
       .customSelect(
-        'SELECT p.id AS plan_id, p.transaction_id, t.date, t.description, '
+        'SELECT p.id AS plan_id, p.transaction_id, p.prior_paid_count, '
+        '  COALESCE(t.date, p.purchase_date, '
+        '    (SELECT MIN(due_date) FROM installments WHERE plan_id = p.id)) '
+        '    AS date, '
+        '  COALESCE(t.description, p.description) AS description, '
         '  c.name AS category_name, c.emoji AS category_emoji, '
         '  a.currency_code, i.id, i.number, i.due_date, i.principal, '
         '  i.paid_by_transaction_id, i.paid_manually_on, '
         '  $installmentPaidSql AS is_paid '
         'FROM installment_plans p '
-        'JOIN transactions t ON t.id = p.transaction_id '
+        'LEFT JOIN transactions t ON t.id = p.transaction_id '
         'JOIN accounts a ON a.id = p.card_id '
         'JOIN installments i ON i.plan_id = p.id '
         'LEFT JOIN categories c ON c.id = t.category_id '
-        'WHERE p.card_id = ? AND t.deleted_at IS NULL '
-        'ORDER BY t.date DESC, t.created_at DESC, p.id, i.number',
+        'WHERE p.card_id = ? AND $_activePlanSql '
+        'ORDER BY date DESC, t.created_at DESC, p.id, i.number',
         variables: [Variable.withString(cardId)],
         readsFrom: {..._allTables, _db.categoryTable},
       )
@@ -147,7 +156,8 @@ final class DriftCardRepository implements CardRepository {
       plans.add(
         InstallmentPlanView(
           id: currentId,
-          transactionId: head.read<String>('transaction_id'),
+          transactionId: head.readNullable<String>('transaction_id'),
+          priorPaidCount: head.read<int>('prior_paid_count'),
           purchaseDate: LocalDate.parse(head.read<String>('date')),
           total: installments.fold(
             Money.zero(currency),
@@ -299,8 +309,8 @@ final class DriftCardRepository implements CardRepository {
         .customSelect(
           'SELECT i.id, p.card_id, $installmentPaidSql AS is_paid '
           'FROM installments i JOIN installment_plans p ON p.id = i.plan_id '
-          'JOIN transactions t ON t.id = p.transaction_id '
-          'WHERE t.deleted_at IS NULL AND i.id IN ($placeholders)',
+          'LEFT JOIN transactions t ON t.id = p.transaction_id '
+          'WHERE $_activePlanSql AND i.id IN ($placeholders)',
           variables: [for (final id in ids) Variable.withString(id)],
         )
         .get();
@@ -320,6 +330,80 @@ final class DriftCardRepository implements CardRepository {
     );
     return paymentId;
   });
+
+  @override
+  Future<String> createLegacyPlan(LegacyPlanInput input) =>
+      _db.transaction(() async {
+        final card = await _db
+            .customSelect(
+              'SELECT a.opening_balance, a.currency_code, a.archived_at, '
+              '  d.statement_day, d.due_day '
+              'FROM accounts a JOIN card_details d ON d.account_id = a.id '
+              'WHERE a.id = ?',
+              variables: [Variable.withString(input.cardId)],
+            )
+            .getSingleOrNull();
+        if (card == null || card.data['archived_at'] != null) {
+          throw const DomainException('La tarjeta no existe o está archivada.');
+        }
+        final code = card.read<String>('currency_code');
+        final other = await _db
+            .customSelect(
+              'SELECT COALESCE(SUM(i.principal), 0) AS s FROM installments i '
+              'JOIN installment_plans p ON p.id = i.plan_id '
+              'WHERE p.card_id = ? AND p.transaction_id IS NULL',
+              variables: [Variable.withString(input.cardId)],
+            )
+            .getSingle();
+        final schedule = CardRules.legacySchedule(
+          input,
+          // La deuda inicial es el saldo inicial con el signo cambiado.
+          openingDebt: -Money(card.read<int>('opening_balance'), code),
+          otherLegacyPending: Money(other.read<int>('s'), code),
+          cycle: CardCycle(
+            statementDay: card.read<int>('statement_day'),
+            dueDay: card.read<int>('due_day'),
+          ),
+        );
+        final planId = newId();
+        await _db
+            .into(_db.installmentPlanTable)
+            .insert(
+              InstallmentPlanTableCompanion.insert(
+                id: planId,
+                cardId: input.cardId,
+                description: Value(input.description.trim()),
+                purchaseDate: Value(input.purchaseDate),
+                priorPaidCount: Value(input.paidCount),
+              ),
+            );
+        await _db.batch((b) {
+          b.insertAll(_db.installmentTable, [
+            for (final s in schedule)
+              InstallmentTableCompanion.insert(
+                id: newId(),
+                planId: planId,
+                number: s.number,
+                dueDate: s.dueDate,
+                principal: s.principal.minor,
+              ),
+          ]);
+        });
+        return planId;
+      });
+
+  @override
+  Future<void> deleteLegacyPlan(String planId) async {
+    final n = await (_db.delete(
+      _db.installmentPlanTable,
+    )..where((p) => p.id.equals(planId) & p.transactionId.isNull())).go();
+    if (n != 1) {
+      throw const DomainException(
+        'Solo se eliminan así los planes anteriores a la app. Una compra a '
+        'cuotas se elimina desde el historial.',
+      );
+    }
+  }
 
   @override
   Future<void> setInstallmentPaidManually(
@@ -423,8 +507,13 @@ final class DriftCardRepository implements CardRepository {
   Future<void> _checkUniqueName(String name, {String? exceptId}) async {
     final rows = await _db
         .customSelect(
-          'SELECT id FROM accounts WHERE lower(name) = lower(?)',
-          variables: [Variable.withString(name)],
+          'SELECT id FROM accounts WHERE lower(name) = lower(?) '
+          'AND kind NOT IN (?, ?)',
+          variables: [
+            Variable.withString(name),
+            Variable.withString(AccountKind.personReceivable.name),
+            Variable.withString(AccountKind.personPayable.name),
+          ],
         )
         .get();
     if (rows.any((r) => r.read<String>('id') != exceptId)) {

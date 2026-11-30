@@ -27,7 +27,7 @@ lib/
     database/          AppDatabase, tablas, migraciones
     repositories/      implementaciones Drift de los contratos del dominio
     io/                Excel (.xlsx), exportación, selector de archivos y "Compartir"
-  features/            un módulo por funcionalidad (onboarding, home, transactions, data_grid, settings…)
+  features/            un módulo por funcionalidad (onboarding, home, transactions, data_grid, debts, reconciliation, attachments, settings…)
   shared/widgets/      widgets reutilizables
 test/                  espejo de lib/ + helpers (base de datos en memoria)
 drift_schemas/         foto de cada versión del esquema (para probar migraciones)

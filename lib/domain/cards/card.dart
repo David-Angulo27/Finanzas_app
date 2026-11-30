@@ -168,26 +168,40 @@ final class InstallmentView {
 final class InstallmentPlanView {
   const InstallmentPlanView({
     required this.id,
-    required this.transactionId,
     required this.purchaseDate,
     required this.total,
     required this.installments,
+    this.transactionId,
+    this.priorPaidCount = 0,
     this.description,
     this.categoryName,
     this.categoryEmoji,
   });
 
   final String id;
-  final String transactionId;
+
+  /// Compra que generó el plan; `null` en un plan anterior a la app (D24).
+  final String? transactionId;
   final LocalDate purchaseDate;
+
+  /// Capital de las cuotas registradas (en un plan anterior, lo que faltaba
+  /// por pagar al empezar).
   final Money total;
+
+  /// Cuotas pagadas antes de usar la app (solo planes anteriores).
+  final int priorPaidCount;
   final String? description;
   final String? categoryName;
   final String? categoryEmoji;
   final List<InstallmentView> installments;
 
-  int get count => installments.length;
-  int get paidCount => installments.where((i) => i.isPaid).length;
+  /// Plan anterior a la app: su deuda ya está en la deuda inicial de la
+  /// tarjeta y no tiene compra en el historial.
+  bool get isLegacy => transactionId == null;
+
+  int get count => priorPaidCount + installments.length;
+  int get paidCount =>
+      priorPaidCount + installments.where((i) => i.isPaid).length;
   bool get isCompleted => paidCount == count;
 
   Money get pendingPrincipal => installments
@@ -218,6 +232,13 @@ abstract interface class CardRepository {
     Set<String> installmentIds = const {},
   });
 
+  /// Registra el calendario de una compra a cuotas anterior a la app (D24).
+  /// No mueve dinero: esa deuda ya está en la deuda inicial de la tarjeta.
+  Future<String> createLegacyPlan(LegacyPlanInput input);
+
+  /// Elimina un plan anterior a la app (no afecta saldos).
+  Future<void> deleteLegacyPlan(String planId);
+
   /// Para cuotas pagadas antes de usar la app o fuera de un pago registrado.
   Future<void> setInstallmentPaidManually(
     String installmentId, {
@@ -227,6 +248,36 @@ abstract interface class CardRepository {
   /// Genera los cargos de cuota de manejo vencidos hasta [today]. Devuelve
   /// cuántos generó. Es idempotente: ejecutarlo dos veces no duplica cargos.
   Future<int> generateDueFees(LocalDate today);
+}
+
+/// Compra a cuotas hecha antes de usar la app (D24): "iba en la cuota 4 de
+/// 12 y me faltan $800.000".
+final class LegacyPlanInput {
+  const LegacyPlanInput({
+    required this.cardId,
+    required this.description,
+    required this.totalCount,
+    required this.paidCount,
+    required this.pending,
+    required this.nextDue,
+    this.purchaseDate,
+  });
+
+  final String cardId;
+  final String description;
+
+  /// Número de cuotas de la compra.
+  final int totalCount;
+
+  /// Cuotas ya pagadas al empezar a usar la app.
+  final int paidCount;
+
+  /// Capital que faltaba por pagar.
+  final Money pending;
+
+  /// Vencimiento de la próxima cuota.
+  final LocalDate nextDue;
+  final LocalDate? purchaseDate;
 }
 
 /// Atajo: ¿es esta cuenta una tarjeta?

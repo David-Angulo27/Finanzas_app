@@ -15,6 +15,7 @@ import 'converters.dart';
 import 'tables/card_tables.dart';
 import 'tables/currencies_table.dart';
 import 'tables/ledger_tables.dart';
+import 'tables/people_tables.dart';
 import 'tables/planning_tables.dart';
 import 'tables/user_profile_table.dart';
 
@@ -41,6 +42,11 @@ part 'app_database.g.dart';
     NotificationLogTable,
     DebitCardTable,
     ImportBatchTable,
+    ReconciliationTable,
+    PersonTable,
+    DebtDetailsTable,
+    SharedExpensePartTable,
+    AttachmentTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -61,7 +67,7 @@ class AppDatabase extends _$AppDatabase {
   /// v5: tarjetas débito y medio de pago de cada operación.
   /// v6: lotes de importación (para deshacer una importación).
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -110,6 +116,34 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(
           schema.transactions,
           schema.transactions.importBatchId,
+        );
+      },
+      // Fase 7: devoluciones, conciliación, deudas con personas, gastos
+      // compartidos, comprobantes y planes de cuotas anteriores a la app.
+      from6To7: (m, schema) async {
+        await m.addColumn(schema.transactions, schema.transactions.refundOfId);
+        await m.createIndex(schema.idxTransactionsRefundOf);
+        await m.createTable(schema.reconciliations);
+        await m.createIndex(schema.idxReconciliationsAccount);
+        await m.createTable(schema.people);
+        await m.createTable(schema.debtDetails);
+        await m.createIndex(schema.idxDebtDetailsPerson);
+        await m.createTable(schema.sharedExpenseParts);
+        await m.createIndex(schema.idxSharedPartsTransaction);
+        await m.createTable(schema.attachments);
+        await m.createIndex(schema.idxAttachmentsTransaction);
+        // D24: transaction_id deja de ser obligatorio. SQLite no cambia la
+        // nulabilidad de una columna: se reconstruye la tabla conservando
+        // sus filas (las cuotas siguen apuntando al mismo id de plan).
+        await m.alterTable(
+          TableMigration(
+            schema.installmentPlans,
+            newColumns: [
+              schema.installmentPlans.description,
+              schema.installmentPlans.purchaseDate,
+              schema.installmentPlans.priorPaidCount,
+            ],
+          ),
         );
       },
     ),

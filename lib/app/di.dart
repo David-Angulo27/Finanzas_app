@@ -5,28 +5,35 @@ import '../core/local_date.dart';
 import '../core/year_month.dart';
 import '../data/backup/backup_service.dart';
 import '../data/database/app_database.dart';
+import '../data/io/attachment_picker.dart';
 import '../data/io/file_picker.dart';
 import '../data/io/file_sharer.dart';
 import '../data/notifications/drift_notification_log.dart';
 import '../data/notifications/local_notification_scheduler.dart';
 import '../data/repositories/drift_account_repository.dart';
+import '../data/repositories/drift_attachment_repository.dart';
 import '../data/repositories/drift_budget_repository.dart';
 import '../data/repositories/drift_card_repository.dart';
 import '../data/repositories/drift_category_repository.dart';
 import '../data/repositories/drift_debit_card_repository.dart';
+import '../data/repositories/drift_debt_repository.dart';
 import '../data/repositories/drift_import_repository.dart';
 import '../data/repositories/drift_ledger_repository.dart';
 import '../data/repositories/drift_profile_repository.dart';
+import '../data/repositories/drift_reconciliation_repository.dart';
 import '../data/repositories/drift_recurring_repository.dart';
 import '../domain/accounts/account.dart';
 import '../domain/accounts/debit_card.dart';
+import '../domain/attachments/attachment.dart';
 import '../domain/budgets/budget.dart';
 import '../domain/cards/card.dart';
 import '../domain/categories/category.dart';
+import '../domain/debts/debt.dart';
 import '../domain/import/import_batch.dart';
 import '../domain/ledger/balance_calculator.dart';
 import '../domain/ledger/transaction.dart';
 import '../domain/profile/user_profile.dart';
+import '../domain/reconciliation/reconciliation.dart';
 import '../domain/recurring/recurring.dart';
 import '../domain/reminders/reminder_planner.dart';
 
@@ -86,6 +93,20 @@ final cardRepositoryProvider = Provider<CardRepository>(
   ),
 );
 
+final reconciliationRepositoryProvider = Provider<ReconciliationRepository>(
+  (ref) => DriftReconciliationRepository(
+    ref.watch(databaseProvider),
+    ref.watch(ledgerRepositoryProvider),
+  ),
+);
+
+final debtRepositoryProvider = Provider<DebtRepository>(
+  (ref) => DriftDebtRepository(
+    ref.watch(databaseProvider),
+    ref.watch(ledgerRepositoryProvider),
+  ),
+);
+
 final budgetRepositoryProvider = Provider<BudgetRepository>(
   (ref) => DriftBudgetRepository(ref.watch(databaseProvider)),
 );
@@ -109,6 +130,29 @@ final notificationSchedulerProvider = Provider<NotificationScheduler>(
 /// Selector de archivos del sistema. Las pruebas lo sustituyen.
 final filePickerProvider = Provider<FilePicker>(
   (ref) => const SystemFilePicker(),
+);
+
+/// Cámara y selector de comprobantes. Las pruebas lo sustituyen.
+final attachmentPickerProvider = Provider<AttachmentPicker>(
+  (ref) => const SystemAttachmentPicker(),
+);
+
+/// Carpeta de los archivos de comprobantes. Las pruebas usan una temporal.
+final attachmentDirectoryProvider = Provider<AttachmentDirectory>(
+  (ref) => defaultAttachmentDirectory,
+);
+
+final attachmentRepositoryProvider = Provider<AttachmentRepository>(
+  (ref) => DriftAttachmentRepository(
+    ref.watch(databaseProvider),
+    ref.watch(attachmentDirectoryProvider),
+  ),
+);
+
+/// Comprobantes de una operación.
+final attachmentsProvider = StreamProvider.family<List<Attachment>, String>(
+  (ref, transactionId) =>
+      ref.watch(attachmentRepositoryProvider).watch(transactionId),
 );
 
 /// Entrega de archivos exportados. Las pruebas lo sustituyen.
@@ -158,6 +202,29 @@ final installmentPlansProvider =
     StreamProvider.family<List<InstallmentPlanView>, String>(
       (ref, cardId) => ref.watch(cardRepositoryProvider).watchPlans(cardId),
     );
+
+/// Personas (activas primero).
+final peopleProvider = StreamProvider<List<Person>>(
+  (ref) => ref.watch(debtRepositoryProvider).watchPeople(),
+);
+
+/// Deudas con personas que tienen algo registrado (pendientes y saldadas).
+final debtsProvider = StreamProvider<List<Debt>>(
+  (ref) => ref
+      .watch(debtRepositoryProvider)
+      .watchDebts()
+      .map(
+        (all) => [
+          for (final d in all)
+            if (!d.isEmpty) d,
+        ],
+      ),
+);
+
+/// Conciliaciones, de la más reciente a la más antigua.
+final reconciliationsProvider = StreamProvider<List<Reconciliation>>(
+  (ref) => ref.watch(reconciliationRepositoryProvider).watchAll(),
+);
 
 final budgetsProvider = StreamProvider<List<Budget>>(
   (ref) => ref.watch(budgetRepositoryProvider).watchAll(),

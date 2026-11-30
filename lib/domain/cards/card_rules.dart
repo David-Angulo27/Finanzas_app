@@ -1,10 +1,73 @@
 import '../../core/local_date.dart';
+import '../../core/money/money.dart';
+import '../../core/money/money_formatter.dart';
 import '../errors.dart';
 import 'card.dart';
 import 'card_cycle.dart';
+import 'installment_schedule.dart';
 
 /// Reglas de tarjetas que no dependen de la base de datos.
 abstract final class CardRules {
+  /// Valida un plan anterior a la app y arma sus cuotas pendientes.
+  ///
+  /// [openingDebt] es la deuda inicial de la tarjeta y [otherLegacyPending]
+  /// lo que suman los demás planes anteriores: todos juntos no pueden
+  /// superarla, porque esas cuotas son parte de esa deuda (no deuda nueva).
+  static List<ScheduledInstallment> legacySchedule(
+    LegacyPlanInput input, {
+    required Money openingDebt,
+    required Money otherLegacyPending,
+    required CardCycle cycle,
+  }) {
+    final description = input.description.trim();
+    if (description.isEmpty || description.length > 60) {
+      throw const DomainException(
+        'Escribe qué compraste (máximo 60 caracteres).',
+      );
+    }
+    if (input.totalCount < 2 ||
+        input.totalCount > InstallmentSchedule.maxInstallments) {
+      throw const DomainException(
+        'Una compra a cuotas tiene entre 2 y '
+        '${InstallmentSchedule.maxInstallments} cuotas.',
+      );
+    }
+    if (input.paidCount < 0 || input.paidCount >= input.totalCount) {
+      throw const DomainException(
+        'Las cuotas pagadas deben ser menos que el total de cuotas.',
+      );
+    }
+    if (input.pending.currencyCode != openingDebt.currencyCode) {
+      throw const DomainException(
+        'El valor pendiente debe estar en la moneda de la tarjeta.',
+      );
+    }
+    if (input.purchaseDate case final d? when d.isAfter(input.nextDue)) {
+      throw const DomainException(
+        'La próxima cuota no puede vencer antes de la compra.',
+      );
+    }
+    final available = openingDebt - otherLegacyPending;
+    if (input.pending > available) {
+      throw DomainException(
+        available.isPositive
+            ? 'Las cuotas pendientes superan la deuda con la que empezó la '
+                  'tarjeta: como máximo ${MoneyFormatter.format(available)}. '
+                  'Si la compra es posterior, regístrala como compra a cuotas.'
+            : 'La tarjeta empezó sin deuda (o ya está repartida en otros '
+                  'planes): las compras a cuotas posteriores se registran '
+                  'como compra.',
+      );
+    }
+    return InstallmentSchedule.build(
+      total: input.pending,
+      count: input.totalCount - input.paidCount,
+      firstDue: input.nextDue,
+      cycle: cycle,
+      firstNumber: input.paidCount + 1,
+    );
+  }
+
   /// Valida los datos de una tarjeta antes de guardarla.
   static void validate(CardInput input) {
     if (input.statementDay < 1 || input.statementDay > 31) {

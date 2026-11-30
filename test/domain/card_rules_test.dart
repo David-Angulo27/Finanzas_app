@@ -545,4 +545,109 @@ void main() {
       expect(r.next, d(2026, 11, 30));
     });
   });
+
+  group('Planes anteriores a la app (D24)', () {
+    final cycle = CardCycle(statementDay: 30, dueDay: 15);
+    LegacyPlanInput input({
+      int total = 12,
+      int paid = 4,
+      int pending = 800000,
+      String description = 'Nevera',
+    }) => LegacyPlanInput(
+      cardId: 'visa',
+      description: description,
+      totalCount: total,
+      paidCount: paid,
+      pending: cop(pending),
+      nextDue: d(2026, 12, 15),
+    );
+
+    test(r'cuota 4 de 12, faltan $800.000: 8 cuotas de $100.000', () {
+      final s = CardRules.legacySchedule(
+        input(),
+        openingDebt: cop(1500000),
+        otherLegacyPending: cop(0),
+        cycle: cycle,
+      );
+      expect(s, hasLength(8));
+      expect(s.first.number, 5);
+      expect(s.last.number, 12);
+      expect(s.first.dueDate, d(2026, 12, 15));
+      expect(s.last.dueDate, d(2027, 7, 15));
+      expect(s.every((i) => i.principal == cop(100000)), isTrue);
+    });
+
+    test('no puede superar la deuda inicial de la tarjeta', () {
+      expect(
+        () => CardRules.legacySchedule(
+          input(),
+          openingDebt: cop(1000000),
+          otherLegacyPending: cop(300000),
+          cycle: cycle,
+        ),
+        throwsA(
+          isA<DomainException>().having(
+            (e) => e.message,
+            'message',
+            contains(r'$700.000'),
+          ),
+        ),
+      );
+      // Una tarjeta que empezó sin deuda no admite planes anteriores.
+      expect(
+        () => CardRules.legacySchedule(
+          input(),
+          openingDebt: cop(0),
+          otherLegacyPending: cop(0),
+          cycle: cycle,
+        ),
+        throwsA(isA<DomainException>()),
+      );
+    });
+
+    test('validaciones de cuotas y descripción', () {
+      for (final bad in [
+        input(paid: 12),
+        input(paid: -1),
+        input(total: 1, paid: 0),
+        input(description: '  '),
+        input(pending: 0),
+      ]) {
+        expect(
+          () => CardRules.legacySchedule(
+            bad,
+            openingDebt: cop(5000000),
+            otherLegacyPending: cop(0),
+            cycle: cycle,
+          ),
+          throwsA(isA<DomainException>()),
+        );
+      }
+    });
+
+    test('la vista del plan cuenta las cuotas pagadas antes', () {
+      final plan = InstallmentPlanView(
+        id: 'p',
+        purchaseDate: d(2026, 8, 1),
+        total: cop(200000),
+        priorPaidCount: 4,
+        description: 'Nevera',
+        installments: [
+          for (var n = 5; n <= 6; n++)
+            InstallmentView(
+              id: '$n',
+              number: n,
+              dueDate: d(2026, 12, 15),
+              principal: cop(100000),
+              isPaid: n == 5,
+            ),
+        ],
+      );
+      expect(plan.isLegacy, isTrue);
+      expect(plan.count, 6);
+      expect(plan.paidCount, 5);
+      expect(plan.pendingPrincipal, cop(100000));
+      expect(plan.isCompleted, isFalse);
+    });
+  });
 }

@@ -11,6 +11,7 @@ import '../../../domain/accounts/debit_card.dart';
 import '../../../shared/widgets/account_icon.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../cards/presentation/card_editor.dart';
+import '../../reconciliation/presentation/reconcile_sheet.dart';
 import 'account_editor.dart';
 import 'debit_card_editor.dart';
 
@@ -19,7 +20,14 @@ class AccountsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final balances = ref.watch(accountBalancesProvider).value ?? const [];
+    // Las deudas con personas tienen su propia pantalla.
+    final balances = (ref.watch(accountBalancesProvider).value ?? const [])
+        .where((b) => !b.account.kind.isPersonDebt)
+        .toList();
+    final reconciliations =
+        ref.watch(reconciliationsProvider).value ?? const [];
+    String? reconciledLabel(Account a) =>
+        lastReconciliationLabel(reconciliations, a.id, ref.today);
     final debitCards = ref.watch(debitCardsProvider).value ?? const [];
     List<DebitCard> cardsOf(Account a) =>
         debitCards.where((c) => c.accountId == a.id).toList();
@@ -44,7 +52,7 @@ class AccountsPage extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 96),
         children: [
           for (final b in active) ...[
-            _AccountTile(b),
+            _AccountTile(b, reconciled: reconciledLabel(b.account)),
             for (final c in cardsOf(b.account)) _DebitCardTile(c),
           ],
           if (canAddDebit)
@@ -63,7 +71,8 @@ class AccountsPage extends ConsumerWidget {
               style: Theme.of(context).textTheme.labelLarge,
             ),
           ),
-          for (final b in cards) _AccountTile(b),
+          for (final b in cards)
+            _AccountTile(b, reconciled: reconciledLabel(b.account)),
           ListTile(
             leading: const Icon(Icons.add_card_outlined),
             title: const Text('Agregar tarjeta de crédito'),
@@ -93,9 +102,12 @@ class AccountsPage extends ConsumerWidget {
 
 class _AccountTile extends StatelessWidget {
   // Las tarjetas abren su propia pantalla (cupo, cuotas, pagos).
-  const _AccountTile(this.balance);
+  const _AccountTile(this.balance, {this.reconciled});
 
   final AccountBalance balance;
+
+  /// "Conciliada: 30 nov", si alguna vez se concilió.
+  final String? reconciled;
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +116,10 @@ class _AccountTile extends StatelessWidget {
       leading: Icon(accountIcon(a.kind)),
       title: Text(a.name),
       subtitle: Text(
-        [a.kind.label, ?a.institution, a.currencyCode].join(' · '),
+        [
+          [a.kind.label, ?a.institution, a.currencyCode].join(' · '),
+          ?reconciled,
+        ].join('\n'),
       ),
       trailing: MoneyText(
         balance.balance,

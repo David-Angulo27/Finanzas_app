@@ -26,9 +26,8 @@ enum MoneyBucket {
 
 /// Tipo de cuenta. Se guarda por nombre en la base de datos.
 ///
-/// Las tarjetas (Fase 3) y las deudas con personas (Fase 7) ya existen en el
-/// modelo para que las reglas del resumen sean correctas desde el inicio,
-/// aunque todavía no se puedan crear desde la interfaz.
+/// Las tarjetas (Fase 3) y las deudas con personas (Fase 7) se crean desde
+/// sus propias pantallas, no desde la de cuentas.
 enum AccountKind {
   cash('Efectivo', AccountGroup.available),
   bank('Cuenta bancaria', AccountGroup.available),
@@ -57,6 +56,10 @@ enum AccountKind {
 
   /// Cuentas que pueden tener tarjetas débito.
   bool get supportsDebitCards => bucket == MoneyBucket.banks || this == wallet;
+
+  /// Deuda con una persona (Fase 7): cada deuda es una cuenta interna que no
+  /// aparece en la lista de cuentas, sino en "Personas y deudas".
+  bool get isPersonDebt => this == personPayable || this == personReceivable;
 }
 
 final class Account {

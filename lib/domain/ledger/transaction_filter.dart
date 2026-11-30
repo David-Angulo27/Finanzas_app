@@ -219,7 +219,17 @@ final class TransactionSummary {
           income[code] = income[code]! + tx.amount;
         case TransactionType.expense || TransactionType.cardFee:
           expense[code] = expense[code]! + tx.amount;
-        case TransactionType.transfer || TransactionType.cardPayment:
+        // Una devolución reduce el gasto; no es un ingreso.
+        case TransactionType.refund:
+          expense[code] = expense[code]! - tx.amount;
+        // Solo mi parte es gasto (el resto es lo que me deben o debo).
+        case TransactionType.sharedExpense:
+          expense[code] = expense[code]! - tx.effect;
+        case TransactionType.transfer ||
+            TransactionType.cardPayment ||
+            TransactionType.adjustment ||
+            TransactionType.loan ||
+            TransactionType.debtPayment:
           break;
       }
     }

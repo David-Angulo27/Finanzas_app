@@ -13,6 +13,8 @@ import '../../../domain/categories/category.dart';
 import '../../../domain/ledger/ledger_rules.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../attachments/presentation/attachments_section.dart';
+import 'refund_sheet.dart';
 import 'transaction_editor.dart';
 
 /// Qué pasará al eliminar [tx]: se le explica al usuario antes de confirmar.
@@ -23,6 +25,17 @@ String deleteConsequences(TransactionView tx) {
     TransactionType.cardPayment =>
       'La cuenta y la deuda de la tarjeta volverán a como estaban, y las '
           'cuotas que cubría este pago quedarán pendientes.',
+    TransactionType.refund =>
+      'El gasto original volverá a contar completo y el saldo de '
+          '"${tx.mainLine.accountName}" se recalculará.',
+    TransactionType.adjustment =>
+      '"${tx.mainLine.accountName}" volverá al saldo que tenía sin este '
+          'ajuste, y su conciliación quedará marcada como descuadrada.',
+    TransactionType.loan || TransactionType.debtPayment =>
+      'La cuenta y la deuda con la persona volverán a como estaban.',
+    TransactionType.sharedExpense =>
+      'Se quitarán también las deudas que creó con cada persona (si alguien '
+          'ya pagó su parte, primero elimina ese pago).',
     _ when tx.installmentCount != null =>
       'La compra y sus ${tx.installmentCount} cuotas dejarán de contar en la '
           'deuda de la tarjeta.',
@@ -70,7 +83,7 @@ Future<bool> confirmAndDeleteTransaction(
   return true;
 }
 
-enum _QuickAction { amount, category, date, edit, delete }
+enum _QuickAction { amount, category, date, refund, attachments, edit, delete }
 
 /// Edición rápida (mantener presionado): cambiar importe, categoría o fecha
 /// en un paso, con "Deshacer". Las reglas validan igual que en la edición
@@ -85,7 +98,10 @@ Future<void> showQuickEdit(
   final action = await showModalBottomSheet<_QuickAction>(
     context: context,
     showDragHandle: true,
-    builder: (context) => SafeArea(
+    // Puede ocupar más de media pantalla y desplazarse si no cabe.
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (context) => SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -115,6 +131,23 @@ Future<void> showQuickEdit(
             leading: const Icon(Icons.calendar_today_outlined),
             title: const Text('Cambiar fecha'),
             onTap: () => Navigator.of(context).pop(_QuickAction.date),
+          ),
+          if (LedgerRules.refundableTypes.contains(tx.type))
+            ListTile(
+              leading: const Icon(Icons.assignment_return_outlined),
+              title: const Text('Registrar devolución'),
+              subtitle: tx.refunded == null
+                  ? null
+                  : Text('Devuelto: ${MoneyFormatter.format(tx.refunded!)}'),
+              onTap: () => Navigator.of(context).pop(_QuickAction.refund),
+            ),
+          ListTile(
+            leading: const Icon(Icons.attach_file),
+            title: const Text('Comprobantes'),
+            subtitle: tx.attachmentCount == 0
+                ? null
+                : Text('${tx.attachmentCount} adjunto(s)'),
+            onTap: () => Navigator.of(context).pop(_QuickAction.attachments),
           ),
           ListTile(
             leading: const Icon(Icons.edit_outlined),
@@ -189,6 +222,10 @@ Future<void> showQuickEdit(
         original.withChanges(date: date),
         'Fecha: ${DateLabels.short(date, today: today)}',
       );
+    case _QuickAction.refund:
+      await showRefundSheet(context, original: tx);
+    case _QuickAction.attachments:
+      await showAttachmentsSheet(context, tx);
     case _QuickAction.edit:
       await showTransactionEditor(context, existing: tx);
     case _QuickAction.delete:

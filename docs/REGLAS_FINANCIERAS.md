@@ -198,6 +198,64 @@ Las tarjetas de crédito y las deudas no entran en ningún grupo del disponible.
   fechas reales en Excel. El archivo se vuelve a importar sin perder datos.
 - La exportación es para el usuario; la **copia de seguridad** (Ajustes) es la que guarda todo.
 
+## Funciones avanzadas (Fase 7)
+
+### Devoluciones (§21)
+- Una devolución apunta a su gasto original (`refund_of_id`); solo se devuelven **gastos y cargos de
+  tarjeta** no eliminados. Partida: +importe en la cuenta o tarjeta de destino (disponible o tarjeta de
+  crédito, en la moneda del original).
+- Total o parcial, varias veces, pero **nunca más que lo que falta por devolver**; no antes de la fecha del
+  gasto.
+- **Reduce el gasto** de la categoría original (presupuesto y totales); no es un ingreso.
+- El gasto no se puede eliminar mientras tenga devoluciones activas, ni bajar su importe por debajo de lo
+  devuelto. Una devolución no cambia de gasto ni de tipo.
+
+### Conciliación y ajustes (§26)
+- Se compara el saldo de la app **a una fecha** (partidas hasta ese día) con el saldo real. En una tarjeta
+  se escribe la deuda del extracto (positiva) y se convierte al signo interno.
+- Si cuadra, se guarda la conciliación sin ajuste. Si no, la diferencia se registra como **ajuste**
+  (+ o −) con **motivo obligatorio**; nunca se edita el saldo. El ajuste no es ingreso ni gasto.
+- Si el ajuste se elimina después, la conciliación queda marcada como descuadrada.
+
+### Deudas con personas (§22)
+- Cada deuda es una cuenta interna: "me debe" (`personReceivable`, en "Te deben") o "le debo"
+  (`personPayable`, en Deuda). Su saldo se **deriva** como el de cualquier cuenta.
+- Prestar / recibir prestado (`loan`): mueve dinero entre una cuenta disponible y la deuda. Le presto
+  $100.000 → banco −100.000, "me debe" +100.000. No es gasto ni ingreso.
+- Deuda que ya existía al empezar: es el saldo inicial de la deuda; no mueve dinero.
+- Pagos parciales (`debtPayment`): nunca más que lo pendiente. Una deuda **nunca cambia de sentido**: "me
+  debe" no queda negativa ni "le debo" positiva (se revisa al registrar, editar, eliminar y deshacer).
+- Saldada = pendiente cero; vencida = pendiente y pasó su vencimiento. Totales por persona y moneda (neto).
+- Las cuentas internas de deudas no aparecen en listas de cuentas, filtros ni importación.
+
+### Gastos compartidos (§23)
+- Un gasto (`sharedExpense`) con un total, una categoría y partes por persona (incluida la mía, que puede
+  ser cero si pagué por otros). Las partes suman **exactamente** el total; cada persona una sola vez y con
+  parte mayor que cero.
+- **Pagué yo**: mi cuenta −total; cada persona +su parte en su deuda "me debe". **Pagó otra persona**: solo
+  mi parte, en la deuda "le debo" con quien pagó. En ambos casos **mi gasto real es mi parte**: es lo único
+  que cuenta en presupuestos y totales.
+- Reparto en partes iguales en unidades visibles de la moneda (pesos enteros); lo que sobra lo pone quien
+  pagó: $200.000 / 3 = 66.667 + 66.667 + 66.666.
+- El estado de cada parte (pendiente/pagada) es el de su deuda: los pagos se registran como pago de deuda.
+  Si alguien ya pagó su parte, el gasto no se puede eliminar sin quitar antes ese pago.
+- Editar total, partes o personas conserva las mismas deudas; quitar a alguien deja su deuda en cero (deja
+  de mostrarse). No cambia de tipo; la edición rápida no cambia el total.
+
+### Comprobantes (§24)
+- Fotos (cámara o galería), facturas y PDF por movimiento: máximo 10, de hasta 8 MB ya comprimidos. Las
+  fotos se reducen a 1600 px y JPEG calidad 80, con la orientación corregida; la foto original no se
+  conserva.
+- Se guardan en una carpeta privada de la app; adjuntar o quitar no cambia ningún saldo. Se conservan al
+  eliminar y deshacer el movimiento.
+
+### Compras a cuotas anteriores a la app (D24)
+- "Iba en la cuota 4 de 12 y faltan $800.000": se crea solo el **calendario** de las cuotas que faltan (5 a
+  12), sin compra ni partidas: esa deuda ya está en la deuda inicial de la tarjeta.
+- Todos los planes anteriores de una tarjeta juntos no pueden superar su deuda inicial.
+- Sus cuotas se pagan igual que las demás (marcándolas en un pago de tarjeta) y cuentan en el pago
+  sugerido. Se pueden quitar sin tocar saldos.
+
 ## Estado de las pruebas
 
 | Regla | Prueba |
@@ -222,4 +280,10 @@ Las tarjetas de crédito y las deudas no entran en ningún grupo del disponible.
 | CSV y Excel de ida y vuelta, importación atómica, deshacer, exportar → importar | `test/data/import_export_test.dart` |
 | Tabla: ordenar, editar celdas, exportar lo filtrado, importar con errores y duplicados | `test/app/data_grid_flow_test.dart` |
 | Migración v5 → v6 conserva datos | `test/drift/app_database/migration_test.dart` |
-| Devoluciones, ajustes | Fase 7 |
+| Devoluciones (límite, fecha, gasto eliminado), ajustes, conciliación | `test/domain/refund_reconciliation_rules_test.dart`, `test/data/refund_reconciliation_repository_test.dart` |
+| Deudas: préstamo, pagos parciales, sentido de la deuda, totales por persona | `test/domain/debt_rules_test.dart`, `test/data/debt_repository_test.dart` |
+| Gastos compartidos: reparto, partes = total, mi parte en presupuesto, quién pagó, edición | `test/domain/shared_expense_rules_test.dart`, `test/data/shared_expense_repository_test.dart` |
+| Comprobantes: tipos, tamaño, carpeta, sin archivos huérfanos | `test/data/attachment_repository_test.dart` |
+| Cuotas anteriores a la app: calendario, tope de deuda inicial, pagos | `test/domain/card_rules_test.dart`, `test/data/card_repository_test.dart` |
+| Devolución, conciliación, deuda y gasto compartido desde la interfaz | `test/app/advanced_flow_test.dart` |
+| Migración v6 → v7 conserva datos y reconstruye `installment_plans` | `test/drift/app_database/migration_test.dart` |

@@ -20,6 +20,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 4 | 4 | `budgets`, `recurring_rules`, `notification_log`; `transactions.recurring_rule_id`, `user_profile.notifications_enabled` |
 | 5 | 5 | `debit_cards`; `transactions.debit_card_id` |
 | 6 | 6 | `import_batches`; `transactions.import_batch_id` |
+| 7 | 7 | `reconciliations`, `people`, `debt_details`, `shared_expense_parts`, `attachments`; `transactions.refund_of_id`; `installment_plans.transaction_id` opcional + `description`, `purchase_date`, `prior_paid_count` |
 
 ## Tablas de la versión 1
 
@@ -187,16 +188,73 @@ tarjeta debe ser de la cuenta de origen de la operación; no cambia ninguna part
 Columna nueva: `transactions.import_batch_id` (FK SET NULL). Deshacer una importación hace borrado lógico
 de todos los movimientos del lote en una transacción.
 
-## Modelo planificado (Fases 7+)
+## Tablas de la versión 7 (Fase 7)
 
-Se agregará mediante migraciones, en la fase correspondiente.
+Columna nueva: `transactions.refund_of_id` (FK a `transactions`, RESTRICT, índice): una devolución apunta
+a su gasto original. Tipos de operación nuevos (texto en `transactions.type`): `refund`, `adjustment`,
+`loan`, `debtPayment`, `sharedExpense`.
 
-```
-transactions (+)   devolución_de?, conversión (importe, moneda, tasa)?
-people             personas para deudas y gastos compartidos
-attachments        transacción, ruta, tamaño, hash
-reconciliations    cuenta, fecha, saldo app, saldo real, ajuste generado
-```
+### `reconciliations` (conciliación de una cuenta o tarjeta)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| account_id | TEXT FK RESTRICT | cuenta o tarjeta conciliada (índice) |
+| date | TEXT | fecha del saldo real |
+| app_balance, real_balance | INTEGER | saldo de la app y saldo real a esa fecha (unidad mínima) |
+| currency_code | TEXT | |
+| adjustment_id | TEXT? FK SET NULL | ajuste registrado; nulo si cuadraba |
+
+### `people` (personas de deudas y gastos compartidos)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| name | TEXT | 1–60, único sin distinguir mayúsculas |
+| note | TEXT? | máx. 200 |
+| archived_at | DATETIME? | se archivan si tienen deudas; se borran solo si no |
+
+### `debt_details` (una deuda con una persona)
+Cada deuda es una **cuenta interna** (`accounts.kind` = `personReceivable` "me debe" o `personPayable`
+"le debo"); su saldo se deriva de las partidas como cualquier cuenta.
+| Columna | Tipo | Notas |
+|---|---|---|
+| account_id | TEXT PK FK CASCADE | la cuenta interna |
+| person_id | TEXT FK RESTRICT | (índice) |
+| due_date | TEXT? | vencimiento |
+
+### `shared_expense_parts` (partes de un gasto compartido)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| transaction_id | TEXT FK CASCADE | el gasto compartido (índice) |
+| person_id | TEXT? FK RESTRICT | nulo = mi parte |
+| share | INTEGER | `CHECK (share >= 0)`; las partes suman el total |
+| debt_account_id | TEXT? FK RESTRICT | deuda interna de esa parte; su estado (pendiente/pagada) se deriva de ella |
+| is_payer | BOOL | quién pagó la cuenta |
+| sort_order | INTEGER | |
+
+### `attachments` (comprobantes)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| transaction_id | TEXT FK CASCADE | (índice) |
+| file_name | TEXT único | archivo en la carpeta privada `comprobantes/` de la app |
+| original_name | TEXT | 1–200, solo para mostrar |
+| mime_type | TEXT | JPEG, PNG, WebP o PDF |
+| size_bytes | INTEGER | `CHECK (size_bytes > 0)` |
+| created_at | DATETIME | |
+
+El archivo **no** está en la base de datos: la copia de seguridad actual (solo el SQLite) no lo incluye
+(pendiente de la Fase 9).
+
+### `installment_plans` (cambios)
+`transaction_id` pasa a ser opcional: un plan sin compra es una compra a cuotas **anterior a la app** (D24,
+D41). Columnas nuevas, solo para esos planes: `description`, `purchase_date`, `prior_paid_count` (cuotas
+pagadas antes de empezar). Como SQLite no cambia la nulabilidad de una columna, la migración reconstruye la
+tabla (`TableMigration`) conservando sus filas e ids.
+
+## Modelo planificado (Fases 8+)
+
+Conversión de moneda en `transactions` (importe original, moneda, tasa; §25) solo si se implementa.
 
 Ver [Reglas financieras](REGLAS_FINANCIERAS.md) para cómo las partidas (`entries`) representan cada operación.
 

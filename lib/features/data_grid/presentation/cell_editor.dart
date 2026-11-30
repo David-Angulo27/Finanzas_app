@@ -75,11 +75,14 @@ Future<void> editCell(
       );
 
     case TableColumn.category:
+      if (tx.type == TransactionType.refund) {
+        _explain(context, 'La devolución usa la categoría de su gasto.');
+        return;
+      }
       if (LedgerRules.categoryOf(original) == null) {
         _explain(
           context,
-          'Las transferencias y los pagos de tarjeta no '
-          'tienen categoría.',
+          'Las transferencias, los pagos y los ajustes no tienen categoría.',
         );
         return;
       }
@@ -134,6 +137,7 @@ Future<void> editCell(
       // El cargo de una tarjeta y la tarjeta destino de un pago se cambian
       // en la edición completa.
       if (tx.type == TransactionType.cardFee ||
+          !tx.type.usesGeneralEditor ||
           (column == TableColumn.card &&
               tx.type == TransactionType.cardPayment)) {
         await fullEditor();
@@ -179,7 +183,9 @@ Future<_PaymentChoice?> _pickPaymentMethod(
   final accounts = [
     for (final b
         in ref.read(accountBalancesProvider).value ?? const <AccountBalance>[])
-      if (!b.account.isArchived && b.account.currencyCode == tx.currencyCode)
+      if (!b.account.isArchived &&
+          !b.account.kind.isPersonDebt &&
+          b.account.currencyCode == tx.currencyCode)
         b.account,
   ];
   final cards = ref.read(debitCardsProvider).value ?? const <DebitCard>[];

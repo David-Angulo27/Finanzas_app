@@ -7,6 +7,7 @@ import '../features/budgets/presentation/budgets_page.dart';
 import '../features/cards/presentation/card_detail_page.dart';
 import '../features/categories/presentation/categories_page.dart';
 import '../features/data_grid/presentation/data_grid_page.dart';
+import '../features/debts/presentation/people_page.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/recurring/presentation/recurring_page.dart';
@@ -22,6 +23,8 @@ abstract final class Routes {
   static String card(String id) => '/inicio/tarjetas/$id';
   static const budgets = '/inicio/presupuestos';
   static const recurring = '/inicio/recurrentes';
+  static const people = '/inicio/personas';
+  static String person(String id) => '/inicio/personas/$id';
   static const transactions = '/movimientos';
   static const data = '/datos';
   static const settings = '/ajustes';
@@ -75,6 +78,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'recurrentes',
                     builder: (_, _) => const RecurringPage(),
+                  ),
+                  GoRoute(
+                    path: 'personas',
+                    builder: (_, _) => const PeoplePage(),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder: (_, state) =>
+                            PersonPage(personId: state.pathParameters['id']!),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'tarjetas/:id',

@@ -178,7 +178,12 @@ abstract final class RecurrenceRules {
         description: description,
       ),
       TransactionType.cardPayment ||
-      TransactionType.cardFee => throw DomainException(
+      TransactionType.cardFee ||
+      TransactionType.refund ||
+      TransactionType.adjustment ||
+      TransactionType.loan ||
+      TransactionType.sharedExpense ||
+      TransactionType.debtPayment => throw DomainException(
         '${type.label} no se puede programar como recurrente.',
       ),
     };

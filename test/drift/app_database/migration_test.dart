@@ -278,4 +278,79 @@ void main() {
       await db.close();
     },
   );
+
+  test('v6 → v7 conserva movimientos y compras a cuotas, y admite planes '
+      'anteriores a la app', () async {
+    final schema = await verifier.schemaAt(6);
+    const now = "'2026-11-26T10:00:00'";
+    schema.rawDatabase
+      ..execute(
+        "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+      )
+      ..execute(
+        'INSERT INTO accounts (id, name, kind, currency_code, '
+        'opening_balance, opening_date, sort_order, created_at, updated_at) '
+        "VALUES ('visa', 'Visa', 'creditCard', 'COP', -50000000, "
+        "'2026-11-01', 0, $now, $now)",
+      )
+      ..execute(
+        'INSERT INTO card_details (account_id, credit_limit, statement_day, '
+        "due_day, created_at, updated_at) VALUES ('visa', 300000000, 30, 15, "
+        '$now, $now)',
+      )
+      ..execute(
+        'INSERT INTO transactions (id, type, date, created_at, updated_at) '
+        "VALUES ('t1', 'expense', '2026-11-20', $now, $now)",
+      )
+      ..execute(
+        'INSERT INTO entries (id, transaction_id, account_id, amount, '
+        "currency_code) VALUES ('e1', 't1', 'visa', -30000000, 'COP')",
+      )
+      ..execute(
+        'INSERT INTO installment_plans (id, transaction_id, card_id, '
+        "created_at, updated_at) VALUES ('p1', 't1', 'visa', $now, $now)",
+      )
+      ..execute(
+        'INSERT INTO installments (id, plan_id, number, due_date, principal) '
+        "VALUES ('i1', 'p1', 1, '2026-12-15', 15000000), "
+        "('i2', 'p1', 2, '2027-01-15', 15000000)",
+      );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 7);
+
+    final tx = await db.select(db.transactionTable).getSingle();
+    expect(tx.refundOfId, equals(null));
+    expect((await db.select(db.entryTable).getSingle()).amount, -30000000);
+    final plan = await db.select(db.installmentPlanTable).getSingle();
+    expect(plan.transactionId, 't1');
+    expect(plan.priorPaidCount, 0);
+    expect(await db.select(db.installmentTable).get(), hasLength(2));
+    // Un plan anterior a la app no tiene compra.
+    await db
+        .into(db.installmentPlanTable)
+        .insert(
+          InstallmentPlanTableCompanion.insert(
+            id: 'p2',
+            cardId: 'visa',
+            description: const Value('Nevera'),
+            priorPaidCount: const Value(4),
+          ),
+        );
+    expect(await db.select(db.installmentPlanTable).get(), hasLength(2));
+    for (final table in [
+      'reconciliations',
+      'people',
+      'debt_details',
+      'shared_expense_parts',
+      'attachments',
+    ]) {
+      final n = await db
+          .customSelect('SELECT COUNT(*) AS n FROM $table')
+          .getSingle();
+      expect(n.read<int>('n'), 0, reason: table);
+    }
+
+    await db.close();
+  });
 }

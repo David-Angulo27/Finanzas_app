@@ -12,10 +12,12 @@ import '../../../core/money/money_formatter.dart';
 import '../../../domain/cards/card.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/money_text.dart';
+import '../../reconciliation/presentation/reconcile_sheet.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import 'card_editor.dart';
 import 'card_payment_sheet.dart';
+import 'legacy_plan_sheet.dart';
 
 /// Detalle de una tarjeta: deuda, cupo, próximo pago, compras a cuotas y
 /// movimientos.
@@ -53,6 +55,13 @@ class CardDetailPage extends ConsumerWidget {
       appBar: AppBar(
         title: Text(card.account.name),
         actions: [
+          if (!archived)
+            IconButton(
+              tooltip: 'Conciliar con el extracto',
+              icon: const Icon(Icons.fact_check_outlined),
+              onPressed: () =>
+                  unawaited(showReconcileSheet(context, card.account)),
+            ),
           IconButton(
             tooltip: 'Editar tarjeta',
             icon: const Icon(Icons.edit_outlined),
@@ -99,7 +108,19 @@ class CardDetailPage extends ConsumerWidget {
               ),
             ),
           const SizedBox(height: 24),
-          const _Header('Compras a cuotas'),
+          Row(
+            children: [
+              const Expanded(child: _Header('Compras a cuotas')),
+              if (!card.account.isArchived)
+                TextButton.icon(
+                  key: const Key('add-legacy-plan'),
+                  onPressed: () =>
+                      unawaited(showLegacyPlanSheet(context, card)),
+                  icon: const Icon(Icons.history),
+                  label: const Text('Anterior a la app'),
+                ),
+            ],
+          ),
           if (active.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
@@ -302,7 +323,9 @@ class _PlanTile extends ConsumerWidget {
         children: [
           MoneyText(plan.pendingPrincipal, style: theme.textTheme.titleSmall),
           Text(
-            'de ${MoneyFormatter.format(plan.total)}',
+            plan.isLegacy
+                ? 'de ${MoneyFormatter.format(plan.total)} al empezar'
+                : 'de ${MoneyFormatter.format(plan.total)}',
             style: theme.textTheme.bodySmall,
           ),
         ],
@@ -319,11 +342,46 @@ class _PlanTile extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Text(
-            'Compra del ${DateLabels.numeric(plan.purchaseDate)}. Las cuotas '
-            'son solo capital; los intereses se registran aparte como cargo.',
+            plan.isLegacy
+                ? 'Compra anterior a la app: su deuda ya está en la deuda '
+                      'inicial de la tarjeta. ${plan.priorPaidCount} cuotas '
+                      'pagadas antes de empezar.'
+                : 'Compra del ${DateLabels.numeric(plan.purchaseDate)}. Las '
+                      'cuotas son solo capital; los intereses se registran '
+                      'aparte como cargo.',
             style: theme.textTheme.bodySmall,
           ),
         ),
+        if (plan.isLegacy)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: TextButton.icon(
+                onPressed: () => unawaited(() async {
+                  final ok = await confirmAction(
+                    context,
+                    title: 'Quitar estas cuotas',
+                    message:
+                        'Se quita el calendario de "${plan.title}". La deuda '
+                        'de la tarjeta no cambia.',
+                    confirmLabel: 'Quitar',
+                    destructive: true,
+                  );
+                  if (!ok) return;
+                  try {
+                    await ref
+                        .read(cardRepositoryProvider)
+                        .deleteLegacyPlan(plan.id);
+                  } on Object catch (e) {
+                    if (context.mounted) showErrorSnack(context, e);
+                  }
+                }()),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Quitar estas cuotas'),
+              ),
+            ),
+          ),
         for (final i in plan.installments)
           _InstallmentRow(installment: i, count: plan.count, today: today),
       ],
