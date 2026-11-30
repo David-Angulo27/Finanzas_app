@@ -11,7 +11,7 @@
 | Próximo paso | Lo que el usuario decida: pendientes de abajo, mejoras o build *release* |
 | Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
 | Pruebas | 405, todas pasan; `flutter analyze` sin avisos |
-| Último commit de fase | `32b7dad` (Fase 10), subido a GitHub e instalado en el teléfono |
+| Último commit | `3e55ead` (identidad Hoymoni), subido a GitHub e instalado en el teléfono |
 
 ## Fases
 
@@ -36,7 +36,7 @@ Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), 
 Nombre **Hoymoni**, ícono generado desde el logo del usuario (Android adaptable + monocromo, iOS), logo en el
 encabezado, el bloqueo y la bienvenida; paleta de la imagen de referencia en claro y oscuro; Inicio con tarjeta
 de saldo en degradado (con ojo para ocultar cifras), accesos rápidos y dona de gastos del mes. Se mantienen
-las 5 pestañas. Pendiente: revisarlo en el teléfono (pantallas secundarias con la paleta nueva).
+las 5 pestañas. Instalado y revisado el Inicio y el ícono en el teléfono; pendiente revisar las pantallas secundarias y el modo oscuro con la paleta nueva.
 
 ## Rendimiento medido (Fase 10)
 
