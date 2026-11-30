@@ -283,6 +283,27 @@ que el resto de la app. Cada informe es de **una moneda** (se elige si hay varia
 - **Cuotas pendientes**: capital por mes de vencimiento en los próximos 12 meses; las vencidas sin pagar se
   suman al mes actual. Incluye los planes anteriores a la app (D41).
 
+## Copias de seguridad y seguridad (Fase 9)
+
+Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security/`); decisiones D45 y D46.
+
+- **Una copia incluye todo**: base de datos completa (cuentas, movimientos con sus partidas, tarjetas,
+  cuotas, presupuestos, recurrentes, personas, lotes de importación…) y los comprobantes. Las relaciones se
+  conservan porque se copia la base de datos entera, no tablas sueltas.
+- **Bloquean la restauración**: archivo que no es una copia, manifiesto ilegible o de otro formato, versión
+  de formato o de esquema más nueva que la app, base de datos ausente, de otro tamaño, con otro SHA-256, con
+  `integrity_check` distinto de `ok` o con claves foráneas rotas, ruta insegura en el zip, contraseña
+  incorrecta o archivo cifrado alterado.
+- **Solo avisan**: comprobantes ausentes o dañados (se descartan) y comprobantes registrados sin archivo.
+- **Confirmación**: escribir RESTAURAR (sin importar mayúsculas). Antes de reemplazar se crea una copia
+  automática; se conservan las 3 más recientes.
+- **Contraseña de la copia**: mínimo 8 caracteres, escrita dos veces.
+- **PIN**: 4 a 6 dígitos, no todos iguales ni consecutivos (1234, 9876). Esperas tras 5 fallos: 30 s,
+  1 min, 5 min, 15 min, 1 h (y 1 h en adelante). Un PIN correcto o la huella reinician el contador.
+- **Pedir el PIN al volver**: si no se sabe cuándo salió la app, o el reloj retrocedió, se pide.
+- Nunca se guardan números completos de tarjeta o cuenta, contraseñas ni credenciales bancarias; el PIN y
+  la contraseña de la copia solo existen como huella o como clave derivada, nunca en texto.
+
 ## Estado de las pruebas
 
 | Regla | Prueba |
@@ -316,3 +337,8 @@ que el resto de la app. Cada informe es de **una moneda** (se elige si hay varia
 | Migración v6 → v7 conserva datos y reconstruye `installment_plans` | `test/drift/app_database/migration_test.dart` |
 | Informes: períodos, ingresos/gastos, categorías, cuentas, tarjetas, comparación, evolución, cuotas, formato compacto | `test/domain/report_rules_test.dart` |
 | Pantalla de informes: totales, tocar un mes, tabla, cambiar período, secciones | `test/app/reports_flow_test.dart` |
+| Manifiesto, rutas seguras, esquema, problemas que bloquean o avisan, copias automáticas, PIN, esperas, bloqueo al volver | `test/domain/backup_security_rules_test.dart` |
+| Copia ida y vuelta con comprobantes, cifrado (contraseña, alteración), base dañada, zip-slip, copia antigua, esquema nuevo, reversión si falla, relaciones intactas | `test/data/backup_service_test.dart` |
+| PIN guardado solo como huella, esperas persistentes, ajustes | `test/data/security_repository_test.dart` |
+| Crear copia, cambiar datos, revisar y restaurar con confirmación desde la interfaz | `test/app/backup_flow_test.dart` |
+| Activar PIN, bloqueo al volver, PIN incorrecto, esperas, huella, ocultar contenido | `test/app/security_flow_test.dart` |

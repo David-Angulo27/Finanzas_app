@@ -27,7 +27,9 @@ lib/
     database/          AppDatabase, tablas, migraciones
     repositories/      implementaciones Drift de los contratos del dominio
     io/                Excel (.xlsx), exportación, selector de archivos y "Compartir"
-  features/            un módulo por funcionalidad (onboarding, home, transactions, data_grid, debts, reconciliation, attachments, reports, settings…)
+    backup/            rutas de la app, crear/revisar/restaurar copias, cifrado de copias
+    security/          almacenamiento seguro, huella del PIN, biometría, ocultar la ventana
+  features/            un módulo por funcionalidad (onboarding, home, transactions, data_grid, debts, reconciliation, attachments, reports, backup, security, settings…)
   shared/widgets/      widgets reutilizables
 test/                  espejo de lib/ + helpers (base de datos en memoria)
 drift_schemas/         foto de cada versión del esquema (para probar migraciones)
@@ -57,6 +59,20 @@ recurrentes automáticos vencidos, y luego sincroniza las notificaciones. Todo e
 `flutter_local_notifications`) solo programa lo que el planificador devuelve. Las pruebas usan un
 programador falso.
 
+## Copias y bloqueo (Fase 9)
+
+- `databaseProvider` se puede **suspender** (`databaseSuspendedProvider`): al restaurar una copia, todo lo
+  que depende de la base de datos se descarta, la conexión se cierra, se reemplazan los archivos y al
+  reanudar la app se reconstruye sola (`lib/app/data_restore.dart`, D45).
+- `LockGate` (en el `builder` de `MaterialApp.router`) pinta la pantalla de bloqueo encima de la app sin
+  desmontarla, con su propio `Navigator`. `AppLockController` (`lib/app/app_lock.dart`) decide cuándo
+  bloquear con `PinRules`; el PIN y los ajustes viven en `flutter_secure_storage`, no en la base de datos
+  (D46).
+- Las pantallas del sistema que abre la app (cámara, selector, "Compartir", huella) pasan por
+  `ExternalActivity` (`lib/data/io/guarded_io.dart`) para que volver de ellas no bloquee.
+- Android: `MainActivity` es `FlutterFragmentActivity` (lo exige `local_auth`); el canal
+  `finanzas/security` activa `FLAG_SECURE` y `finanzas/files` también elige el archivo de una copia.
+
 ## Navegación
 
 `go_router` con `StatefulShellRoute`: 4 pestañas (Inicio, Movimientos, Datos, Ajustes), cada una con su
@@ -67,4 +83,7 @@ pila. Si la configuración inicial no se completó (ni se omitió), el router re
 - **Sincronización / nube**: ids UUID v7, `createdAt`/`updatedAt` en cada entidad y borrado lógico.
   Los repositorios son interfaces: se puede añadir una implementación remota sin tocar la UI.
 - **iOS**: el proyecto ya incluye la plataforma; no se usan APIs exclusivas de Android.
-- **Cifrado**: `sqlite3` 3.x permite usar SQLCipher/SQLite3MultipleCiphers mediante opciones de hook (Fase 9).
+- **Copia en la nube**: el archivo de copia es autocontenido y se cifra en el teléfono; basta otra
+  implementación de `BackupExchange` (D45).
+- **Cifrado de la base de datos**: `sqlite3` 3.x permite usar SQLCipher/SQLite3MultipleCiphers mediante
+  opciones de hook; aplazado (D46).

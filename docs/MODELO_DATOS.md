@@ -264,3 +264,12 @@ Ver [Reglas financieras](REGLAS_FINANCIERAS.md) para cómo las partidas (`entrie
 2. `dart run drift_dev make-migrations` → guarda `drift_schemas/app_database/drift_schema_vN.json`
    y genera pruebas de migración en `test/drift/`.
 3. Escribir el paso de migración y completar la prueba (datos de vN-1 sobreviven en vN).
+
+## Fuera de la base de datos (Fase 9)
+
+- **Ajustes de seguridad** (huella del PIN, longitud, huella activada, cuándo bloquear, ocultar en recientes,
+  intentos fallidos, espera hasta, fecha de la última copia): en `flutter_secure_storage`. No viajan en las
+  copias (D46).
+- **Copias automáticas** antes de restaurar: carpeta privada `respaldos/previas` (últimas 3), excluida de
+  Android Auto Backup.
+- **Archivo de copia**: ver D45 (zip con manifiesto, base de datos y comprobantes; cifrado opcional).

@@ -1,17 +1,17 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 30-nov-2026, al cerrar la Fase 8.
+> Última actualización: 30-nov-2026, al cerrar la Fase 9.
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
-| Fases terminadas | 1 a 8 de 10 |
-| Próxima fase | **9 — Backup y seguridad** (no empezar sin que el usuario lo pida) |
-| Esquema de base de datos | v7 |
-| Pruebas | 355, todas pasan; `flutter analyze` sin avisos |
-| Último commit de fase | `0b7af2f` (Fase 8), subido a GitHub e instalado en el teléfono |
+| Fases terminadas | 1 a 9 de 10 |
+| Próxima fase | **10 — Pulido** (no empezar sin que el usuario lo pida) |
+| Esquema de base de datos | v7 (la Fase 9 no cambió tablas) |
+| Pruebas | 389, todas pasan; `flutter analyze` sin avisos |
+| Último commit de fase | `b78ca14` (Fase 9), subido a GitHub e instalado en el teléfono |
 
 ## Fases
 
@@ -25,24 +25,31 @@
 | 6 — Vista tipo Excel | Tabla con edición por celda, orden, filtros, importar CSV/.xlsx con vista previa y lotes reversibles, exportar | ✅ | `561cb3e` |
 | 7 — Funciones avanzadas | Devoluciones, conciliación y ajustes, deudas con personas, gastos compartidos, comprobantes (cámara/archivo), cuotas anteriores a la app (D24) | ✅ | `6033e3c` |
 | 8 — Informes | Pestaña Informes: ingresos y gastos por mes, categorías, cuentas y tarjetas, comparación de meses, evolución de saldo y deuda, presupuestos, cuotas pendientes | ✅ | `0b7af2f` |
-| 9 — Backup y seguridad | Copias, restauración, PIN, biometría, protección | ⏳ siguiente (ya existe la copia completa con `VACUUM INTO` en Ajustes) | |
-| 10 — Pulido | Diseño visual, modo oscuro, animaciones, accesibilidad, rendimiento, iOS | ⏳ | |
+| 9 — Backup y seguridad | Copia completa (.zip con comprobantes, cifrado opcional), revisar y restaurar con confirmación y copia automática; PIN, huella, bloqueo al volver, ocultar en recientes | ✅ | `b78ca14` |
+| 10 — Pulido | Diseño visual, modo oscuro, animaciones, accesibilidad, rendimiento, iOS | ⏳ siguiente | |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D44 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D46 en [DECISIONES.md](DECISIONES.md).
 
-## Fase 9 — qué pide el documento de requisitos
+## Fase 10 — qué pide el documento de requisitos (§47)
 
-- **Copias de seguridad** (§36): crear, restaurar y validar copias; evitar restauraciones accidentales;
-  conservar las relaciones entre movimientos; pensado para una futura copia en la nube. Hoy existe solo la
-  copia del SQLite (`VACUUM INTO`, Ajustes); falta restaurar y validar, e incluir los comprobantes (D42).
-- **Seguridad** (§40): PIN, biometría, almacenamiento seguro y protección de la información. Nunca guardar
-  números completos de tarjeta, contraseñas ni credenciales bancarias, ni conectarse a los bancos.
+Diseño visual, modo oscuro, animaciones, accesibilidad, rendimiento y preparación para iOS. Antes de
+empezar, resolver con el usuario la ambigüedad de la paleta (ver abajo) y revisar los colores de gráfico
+(D43). Para iOS faltan los canales propios (`finanzas/files`, `finanzas/security`) y la configuración de
+Face ID (`NSFaceIDUsageDescription`).
 
 ## Pendientes y limitaciones abiertas
 
-- Los comprobantes (archivos) no entran en la copia de seguridad actual, que copia solo el SQLite
-  (Fase 9).
+- Fase 9, probar en el teléfono: activar PIN y huella, bloqueo al volver, crear una copia con y sin
+  contraseña, compartirla, y restaurarla eligiendo el archivo (selector `pickBackup`).
+- Copias cifradas: el cifrado y descifrado corren en Dart (`cryptography`); con muchos comprobantes una
+  copia grande puede tardar. `cryptography_flutter` acelera PBKDF2/AES en Android, pero usa el plugin
+  Kotlin de Gradle que futuras versiones de Flutter rechazarán: vigilar su actualización.
+- El bloqueo depende del reloj del teléfono: cambiar la hora puede acortar una espera tras fallos.
+- Si el almacenamiento seguro (Keystore) falla, la app abre sin bloqueo (decisión D46).
+- La base de datos no está cifrada en reposo (depende del cifrado de Android; SQLCipher aplazado, D46).
+- Android Auto Backup incluye los comprobantes; con muchos podría superar su cuota de 25 MB (entonces
+  Android no hace esa copia automática; la copia propia de la app no se ve afectada).
 - La cámara y el selector de comprobantes (canal `finanzas/files`) solo existen en Android. Probarlos en el
   teléfono: en las pruebas automáticas se sustituyen.
 - Deudas con personas: sin recordatorio de vencimiento (se marcan como vencidas en la pantalla).
@@ -51,7 +58,8 @@ Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), 
 - La tarjeta débito no se puede elegir en las reglas recurrentes ni en el panel de pago de tarjeta (solo
   al editar el movimiento).
 - La tabla no fija la primera columna al desplazarse horizontalmente.
-- El selector de archivos (canal `finanzas/files`) solo existe en Android; iOS lo necesitará (Fase 10).
+- El selector de archivos y la protección de ventana (canales `finanzas/files` y `finanzas/security`) solo
+  existen en Android; iOS los necesitará (Fase 10).
 - Antes del primer build *release*: Flutter 3.50 avisa en logcat "Intent verification failed … will be
   IGNORED in release builds" (apareció al abrir la app con `adb shell monkey`). Revisar la guía
   "stricter Android entrypoint intent verification".

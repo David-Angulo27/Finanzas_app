@@ -202,8 +202,8 @@ no pueden superarla. Sus cuotas se pagan y cuentan en el pago sugerido como las 
 El canal propio `finanzas/files` (D34) agrega la cámara del sistema (con un `FileProvider` sobre una carpeta
 temporal) y el selector de fotos/PDF. Las fotos se reducen en Android a 1600 px, JPEG 80, con la
 orientación corregida; no se piden permisos de cámara ni de almacenamiento. Los archivos van en una carpeta
-privada de la app y la base de datos guarda solo su nombre. Pendiente: incluirlos en la copia de seguridad
-(Fase 9).
+privada de la app y la base de datos guarda solo su nombre. Desde la Fase 9 entran en la copia de
+seguridad (D45).
 
 ## D43 — Gráficos propios y colores de gráfico validados
 Como la tabla (D33) y Excel (D34), los gráficos se dibujan con `CustomPainter` (barras por mes, línea y barras
@@ -219,6 +219,56 @@ la paleta definitiva en la Fase 10.
 Los informes se derivan de los movimientos en memoria (como el historial, D30), con las reglas de
 presupuestos y totales: no hay cifras guardadas que puedan quedar desactualizadas ni migración. Si con muchos
 años de datos se vuelve lento, se pasará a consultas SQL agregadas manteniendo las mismas pruebas.
+
+## D45 — Copia de seguridad: un archivo completo, verificable y restaurable sin riesgo
+**Formato** (versión 1): un `.zip` con `manifest.json`, `finanzas.sqlite` (hecho con `VACUUM INTO`, una foto
+coherente aunque la app esté abierta) y `comprobantes/<archivo>`. El manifiesto guarda formato, versión del
+formato, versión del esquema, fecha (UTC), tamaño y SHA-256 de cada archivo, y cuántos registros hay de cada
+tipo. Se puede proteger con contraseña: el zip entero se cifra en un `.cifrado` con AES-256-GCM y clave
+PBKDF2-HMAC-SHA256 (300 000 iteraciones, sal y nonce aleatorios, cabecera `FINZCIF1` autenticada). Sin la
+contraseña no hay forma de recuperarla. Las copias de las Fases 1–8 (`.sqlite` suelto) se siguen pudiendo
+restaurar. El tipo se reconoce por los primeros bytes, no por la extensión.
+
+**Restaurar** nunca toca los datos hasta el final:
+1. se revisa en una carpeta aparte: descifrar, extraer solo rutas seguras (sin `..` ni rutas absolutas),
+   comprobar SHA-256, `integrity_check` y `foreign_key_check`, versión del esquema (una más nueva que la app
+   se rechaza; una más vieja se migra) y comprobantes sin archivo;
+2. el usuario ve qué trae la copia frente a lo que hay ahora y confirma escribiendo **RESTAURAR**;
+3. se guarda una copia automática de los datos actuales (se conservan las últimas 3, para deshacer);
+4. la base de datos se suspende (la app muestra "Restaurando", se descartan las consultas en vivo y se
+   cierra la conexión), se reemplazan base de datos y comprobantes por renombrado, y si algo falla se
+   vuelve a lo anterior;
+5. la base de datos se reanuda y toda la app se reconstruye con los datos nuevos.
+
+Un comprobante dañado o ausente no bloquea la restauración (se avisa); una base de datos dañada sí.
+
+**Nube (futuro)**: el archivo es autocontenido y el cifrado es del lado del teléfono, así que subirlo a
+Drive u otro servicio no exige cambiar el formato: bastaría otra implementación de `BackupExchange`.
+
+**Android Auto Backup** queda activo pero sin las claves del almacenamiento seguro ni la carpeta de copias
+automáticas (`backup_rules.xml`, `data_extraction_rules.xml`).
+
+## D46 — Bloqueo con PIN y huella, fuera de la base de datos
+El PIN (4 a 6 dígitos; se rechazan los repetidos y consecutivos) se guarda solo como huella
+PBKDF2-HMAC-SHA256 (120 000 iteraciones, sal aleatoria) en `flutter_secure_storage` (Android Keystore),
+junto con los ajustes de seguridad y el contador de intentos. **No va en la base de datos ni en las copias**:
+restaurar una copia en otro teléfono no trae el PIN, y un PIN olvidado no se recupera (la salida es borrar
+los datos de la app y restaurar una copia).
+
+- Intentos: 5 libres; luego esperas de 30 s, 1 min, 5 min, 15 min y 1 h. El contador se guarda, así que
+  cerrar la app no lo reinicia.
+- Pedir el PIN al volver: inmediatamente, tras 1 minuto o tras 5 minutos. Abrir la cámara, el selector de
+  archivos, "Compartir" o la huella no cuenta como salir de la app (`ExternalActivity`).
+- Huella o rostro con `local_auth` (solo biometría fuerte del sistema); si falla o se cancela, queda el PIN.
+- "Ocultar en apps recientes" activa `FLAG_SECURE` (también impide capturas de pantalla).
+- La pantalla de bloqueo se pinta encima de la app sin desmontarla: lo que estaba a medio escribir se
+  conserva.
+- Si el almacenamiento seguro no se puede leer, la app abre sin bloqueo (es preferible a dejar al usuario
+  fuera de sus datos).
+
+**Cifrado de la base de datos en reposo**: no se hace todavía. Los datos viven en la carpeta privada de la
+app, que Android cifra con el cifrado por archivo del teléfono. Cifrar también el SQLite (SQLCipher /
+SQLite3MultipleCiphers) queda como mejora posible; complicaría las copias y las migraciones.
 
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
