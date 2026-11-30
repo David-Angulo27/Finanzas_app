@@ -24,7 +24,7 @@ final class DriftCategoryRepository implements CategoryRepository {
   @override
   Future<String> create(CategoryInput input) => _db.transaction(() async {
     final name = cleanName(input.name, what: 'categoría');
-    final emoji = _cleanEmoji(input.emoji);
+    final emoji = CategoryRules.cleanEmoji(input.emoji);
     await _checkUniqueName(name, input.kind);
     final id = newId();
     final maxOrder = await _db
@@ -50,7 +50,9 @@ final class DriftCategoryRepository implements CategoryRepository {
   Future<void> update(String id, CategoryInput input) =>
       _db.transaction(() async {
         final current = await _get(id);
+        CategoryRules.checkEdit(current.toDomain(), input);
         final name = cleanName(input.name, what: 'categoría');
+        final emoji = CategoryRules.cleanEmoji(input.emoji);
         await _checkUniqueName(name, input.kind, exceptId: id);
         if (input.kind != current.kind && await _isUsed(id)) {
           throw const DomainException(
@@ -64,7 +66,7 @@ final class DriftCategoryRepository implements CategoryRepository {
           CategoryTableCompanion(
             name: Value(name),
             kind: Value(input.kind),
-            emoji: Value(_cleanEmoji(input.emoji)),
+            emoji: Value(emoji),
             updatedAt: Value(DateTime.now()),
           ),
         );
@@ -146,11 +148,5 @@ final class DriftCategoryRepository implements CategoryRepository {
         '"$name".',
       );
     }
-  }
-
-  static String _cleanEmoji(String raw) {
-    final e = raw.trim();
-    if (e.isEmpty) throw const DomainException('Elige un emoji.');
-    return e;
   }
 }

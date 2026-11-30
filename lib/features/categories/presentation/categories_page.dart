@@ -75,23 +75,41 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
     BuildContext context, {
     Category? existing,
     CategoryKind? kind,
-  }) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    builder: (_) => _CategoryEditor(
-      existing: existing,
-      kind: existing?.kind ?? kind ?? CategoryKind.expense,
-    ),
+  }) => showCategoryEditor(
+    context,
+    existing: existing,
+    kind: existing?.kind ?? kind ?? CategoryKind.expense,
   );
 }
 
+/// Crea (o edita) una categoría en un panel. Devuelve el id de la
+/// categoría guardada, o `null` si se canceló. Con [lockKind] no se puede
+/// cambiar entre gasto e ingreso (desde el registro de un movimiento, la
+/// categoría nueva debe ser del tipo del movimiento).
+Future<String?> showCategoryEditor(
+  BuildContext context, {
+  required CategoryKind kind,
+  Category? existing,
+  bool lockKind = false,
+}) => showModalBottomSheet<String>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  builder: (_) =>
+      _CategoryEditor(existing: existing, kind: kind, lockKind: lockKind),
+);
+
 class _CategoryEditor extends ConsumerStatefulWidget {
-  const _CategoryEditor({required this.kind, this.existing});
+  const _CategoryEditor({
+    required this.kind,
+    required this.lockKind,
+    this.existing,
+  });
 
   final Category? existing;
   final CategoryKind kind;
+  final bool lockKind;
 
   @override
   ConsumerState<_CategoryEditor> createState() => _CategoryEditorState();
@@ -133,6 +151,11 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
 
   late final _name = TextEditingController(text: widget.existing?.name);
   late String _emoji = widget.existing?.emoji ?? '📦';
+
+  /// Emoji escrito con el teclado (si no está entre las sugerencias).
+  late final _customEmoji = TextEditingController(
+    text: _suggestions.contains(_emoji) ? '' : _emoji,
+  );
   late CategoryKind _kind = widget.kind;
   String? _error;
   bool _saving = false;
@@ -140,17 +163,18 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
   @override
   void dispose() {
     _name.dispose();
+    _customEmoji.dispose();
     super.dispose();
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _run(Future<String?> Function() action) async {
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
-      await action();
-      if (mounted) Navigator.of(context).pop();
+      final id = await action();
+      if (mounted) Navigator.of(context).pop(id);
     } on Object catch (e) {
       if (mounted) {
         setState(() {
@@ -165,8 +189,8 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final existing = widget.existing;
+    final protected = existing?.isProtected ?? false;
     final repo = ref.read(categoryRepositoryProvider);
-    final input = CategoryInput(name: _name.text, kind: _kind, emoji: _emoji);
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -182,30 +206,40 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: TextField(
+                    key: const Key('category-name'),
                     controller: _name,
                     autofocus: existing == null,
+                    enabled: !protected,
                     maxLength: 40,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(labelText: 'Nombre'),
+                    decoration: InputDecoration(
+                      labelText: 'Nombre',
+                      helperText: protected
+                          ? 'La usan los cobros automáticos de las '
+                                'tarjetas: solo se puede cambiar el ícono.'
+                          : null,
+                      helperMaxLines: 3,
+                    ),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
               ],
             ),
-            SegmentedButton<CategoryKind>(
-              segments: const [
-                ButtonSegment(
-                  value: CategoryKind.expense,
-                  label: Text('Gasto'),
-                ),
-                ButtonSegment(
-                  value: CategoryKind.income,
-                  label: Text('Ingreso'),
-                ),
-              ],
-              selected: {_kind},
-              onSelectionChanged: (s) => setState(() => _kind = s.first),
-            ),
+            if (!protected && !widget.lockKind)
+              SegmentedButton<CategoryKind>(
+                segments: const [
+                  ButtonSegment(
+                    value: CategoryKind.expense,
+                    label: Text('Gasto'),
+                  ),
+                  ButtonSegment(
+                    value: CategoryKind.income,
+                    label: Text('Ingreso'),
+                  ),
+                ],
+                selected: {_kind},
+                onSelectionChanged: (s) => setState(() => _kind = s.first),
+              ),
             const SizedBox(height: 16),
             Text('Ícono', style: theme.textTheme.labelLarge),
             const SizedBox(height: 8),
@@ -218,9 +252,26 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
                     label: Text(e, style: const TextStyle(fontSize: 20)),
                     selected: e == _emoji,
                     showCheckmark: false,
-                    onSelected: (_) => setState(() => _emoji = e),
+                    onSelected: (_) => setState(() {
+                      _emoji = e;
+                      _customEmoji.clear();
+                    }),
                   ),
               ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('category-emoji'),
+              controller: _customEmoji,
+              maxLength: 16,
+              decoration: const InputDecoration(
+                labelText: 'U otro emoji',
+                helperText: 'Escríbelo con el teclado de emojis.',
+                counterText: '',
+              ),
+              onChanged: (text) => setState(() {
+                if (text.trim().isNotEmpty) _emoji = text.trim();
+              }),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -231,11 +282,20 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
               onPressed: _saving
                   ? null
                   : () => unawaited(
-                      _run(
-                        () => existing == null
+                      _run(() async {
+                        // Se lee al tocar, no al dibujar: así se guarda
+                        // lo último escrito aunque no se haya redibujado.
+                        final input = CategoryInput(
+                          name: _name.text,
+                          kind: _kind,
+                          emoji: _emoji,
+                        );
+                        return existing == null
                             ? repo.create(input)
-                            : repo.update(existing.id, input),
-                      ),
+                            : repo
+                                  .update(existing.id, input)
+                                  .then((_) => existing.id);
+                      }),
                     ),
               child: Text(existing == null ? 'Crear' : 'Guardar cambios'),
             ),
@@ -246,10 +306,12 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
                     ? null
                     : () => unawaited(
                         _run(
-                          () => repo.setArchived(
-                            existing.id,
-                            archived: !existing.isArchived,
-                          ),
+                          () => repo
+                              .setArchived(
+                                existing.id,
+                                archived: !existing.isArchived,
+                              )
+                              .then((_) => null),
                         ),
                       ),
                 child: Text(existing.isArchived ? 'Reactivar' : 'Desactivar'),
@@ -268,7 +330,11 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
                           destructive: true,
                         );
                         if (ok) {
-                          await _run(() => repo.deleteIfUnused(existing.id));
+                          await _run(
+                            () => repo
+                                .deleteIfUnused(existing.id)
+                                .then((_) => null),
+                          );
                         }
                       },
                 style: TextButton.styleFrom(

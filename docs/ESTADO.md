@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Lo que el usuario decida: pendientes de abajo, mejoras o build *release* |
 | Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
-| Pruebas | 405, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 414, todas pasan; `flutter analyze` sin avisos |
 | Último commit | `3e55ead` (identidad Hoymoni), subido a GitHub e instalado en el teléfono |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D50 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D51 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -37,6 +37,10 @@ Nombre **Hoymoni**, ícono generado desde el logo del usuario (Android adaptable
 encabezado, el bloqueo y la bienvenida; paleta de la imagen de referencia en claro y oscuro; Inicio con tarjeta
 de saldo en degradado (con ojo para ocultar cifras), accesos rápidos y dona de gastos del mes. Se mantienen
 las 5 pestañas. Instalado y revisado el Inicio y el ícono en el teléfono; pendiente revisar las pantallas secundarias y el modo oscuro con la paleta nueva.
+
+## Categorías propias (D51)
+
+"+ Nueva" categoría desde el registro, emoji libre como ícono y "Cuota de manejo" protegida (solo ícono).
 
 ## Rendimiento medido (Fase 10)
 

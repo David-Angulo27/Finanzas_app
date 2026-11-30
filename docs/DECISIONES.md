@@ -321,6 +321,14 @@ referencia de la interfaz en claro y oscuro. Reemplaza la paleta de D47.
 - **Gráficos**: ingresos/gastos siguen en verde azulado y rojo (D43), porque verde contra rojo no se distingue
   con daltonismo (ΔE 3,5). La dona usa un solo verde de oscuro a claro (escala ordinal validada).
 
+## D51 — Categorías propias más a mano
+Crear y editar categorías existía desde la Fase 2 (Ajustes → Categorías), pero estaba lejos del momento en
+que se necesita. Se agregó: "+ Nueva" en el registro de un movimiento (crea y deja elegida la categoría, del
+tipo del movimiento), un campo para escribir cualquier emoji como ícono (validado: uno solo) y la protección
+de "Cuota de manejo" (solo cambia el ícono), porque los cobros automáticos la buscan por nombre. Se prefirió
+proteger el nombre a migrar el esquema para buscarla por un id fijo: el resultado para el usuario es el
+mismo y no toca la base de datos. Las predeterminadas se conservan y se pueden renombrar.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

@@ -20,6 +20,7 @@ import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../attachments/presentation/attachments_section.dart';
+import '../../categories/presentation/categories_page.dart';
 import '../../debts/presentation/debt_sheets.dart';
 import '../../debts/presentation/shared_expense_sheet.dart';
 import '../../reconciliation/presentation/adjustment_sheet.dart';
@@ -272,6 +273,18 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   /// Tarjeta a guardar: solo si sigue siendo de la cuenta elegida.
   String? get _validDebitCardId =>
       _cardOptions().any((c) => c.id == _debitCardId) ? _debitCardId : null;
+
+  /// Crea una categoría del tipo del movimiento y la deja elegida.
+  Future<void> _newCategory() async {
+    final id = await showCategoryEditor(
+      context,
+      kind: _type == TransactionType.income
+          ? CategoryKind.income
+          : CategoryKind.expense,
+      lockKind: true,
+    );
+    if (id != null && mounted) setState(() => _categoryId = id);
+  }
 
   List<Category> _categoryOptions() {
     final kind = switch (_type) {
@@ -602,6 +615,14 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                             onSelected: (_) =>
                                 setState(() => _categoryId = c.id),
                           ),
+                        // Si no está la que busca, la crea aquí mismo y
+                        // queda elegida, sin salir del registro.
+                        ActionChip(
+                          key: const Key('new-category'),
+                          avatar: const Icon(Icons.add, size: 18),
+                          label: const Text('Nueva'),
+                          onPressed: () => unawaited(_newCategory()),
+                        ),
                       ],
                     ),
                   ],

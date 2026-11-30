@@ -68,6 +68,16 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
 - La moneda del importe debe ser la de la cuenta (nunca se convierte en silencio).
 - Cuentas archivadas y categorías desactivadas no se usan en movimientos nuevos (al editar se conserva la original).
 - La categoría debe ser del tipo correcto (ingreso/gasto).
+
+## Categorías propias (`CategoryRules`, D51)
+
+- El usuario crea, renombra y cambia el ícono de cualquier categoría, también de las predeterminadas (que
+  siguen existiendo). Con movimientos no se puede cambiar el tipo ni eliminar: se desactiva.
+- Se puede crear desde el registro de un movimiento ("+ Nueva"): sale del tipo del movimiento y queda elegida.
+- El ícono es **un solo emoji** (de la lista o escrito con el teclado). Cuentan como uno los compuestos
+  (👨‍👩‍👧), con tono de piel (👍🏽) y las banderas (🇨🇴); se rechazan letras, números y varios emojis.
+- **"Cuota de manejo" está protegida**: los cobros automáticos la buscan por nombre y como gasto, así que solo
+  se le puede cambiar el ícono. Si se renombrara, el siguiente cobro crearía otra y quedarían dos.
 - Toda escritura ocurre en una transacción de base de datos: si una validación falla, no queda nada a medias.
 
 ## Tarjetas de crédito (Fase 3)
@@ -340,6 +350,8 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Migración v6 → v7 conserva datos y reconstruye `installment_plans` | `test/drift/app_database/migration_test.dart` |
 | Informes: períodos, ingresos/gastos, categorías, cuentas, tarjetas, comparación, evolución, cuotas, formato compacto | `test/domain/report_rules_test.dart` |
 | Pantalla de informes: totales, tocar un mes, tabla, cambiar período, secciones | `test/app/reports_flow_test.dart` |
+| Categorías propias: un solo emoji, "Cuota de manejo" protegida | `test/domain/category_rules_test.dart` |
+| Crear categoría desde el registro con emoji escrito, emoji inválido, nombre protegido | `test/app/categories_flow_test.dart` |
 | Manifiesto, rutas seguras, esquema, problemas que bloquean o avisan, copias automáticas, PIN, esperas, bloqueo al volver | `test/domain/backup_security_rules_test.dart` |
 | Copia ida y vuelta con comprobantes, cifrado (contraseña, alteración), base dañada, zip-slip, copia antigua, esquema nuevo, reversión si falla, relaciones intactas | `test/data/backup_service_test.dart` |
 | PIN guardado solo como huella, esperas persistentes, ajustes | `test/data/security_repository_test.dart` |
