@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 30-nov-2026, al cerrar la Fase 8 (pendiente de commit).
+> Última actualización: 30-nov-2026, al cerrar la Fase 8.
 
 ## Resumen
 
@@ -11,7 +11,7 @@
 | Próxima fase | **9 — Backup y seguridad** (no empezar sin que el usuario lo pida) |
 | Esquema de base de datos | v7 |
 | Pruebas | 355, todas pasan; `flutter analyze` sin avisos |
-| Último commit de fase | `6033e3c` (Fase 7), subido a GitHub e instalado en el teléfono; la Fase 8 aún no tiene commit |
+| Último commit de fase | `0b7af2f` (Fase 8), subido a GitHub e instalado en el teléfono |
 
 ## Fases
 
@@ -24,7 +24,7 @@
 | 5 — Historial y edición | Historial, búsqueda, filtros, edición rápida con Deshacer; tarjetas débito; saldos Bancos/Billeteras/Efectivo | ✅ | `d769308` |
 | 6 — Vista tipo Excel | Tabla con edición por celda, orden, filtros, importar CSV/.xlsx con vista previa y lotes reversibles, exportar | ✅ | `561cb3e` |
 | 7 — Funciones avanzadas | Devoluciones, conciliación y ajustes, deudas con personas, gastos compartidos, comprobantes (cámara/archivo), cuotas anteriores a la app (D24) | ✅ | `6033e3c` |
-| 8 — Informes | Pestaña Informes: ingresos y gastos por mes, categorías, cuentas y tarjetas, comparación de meses, evolución de saldo y deuda, presupuestos, cuotas pendientes | ✅ | (pendiente) |
+| 8 — Informes | Pestaña Informes: ingresos y gastos por mes, categorías, cuentas y tarjetas, comparación de meses, evolución de saldo y deuda, presupuestos, cuotas pendientes | ✅ | `0b7af2f` |
 | 9 — Backup y seguridad | Copias, restauración, PIN, biometría, protección | ⏳ siguiente (ya existe la copia completa con `VACUUM INTO` en Ajustes) | |
 | 10 — Pulido | Diseño visual, modo oscuro, animaciones, accesibilidad, rendimiento, iOS | ⏳ | |
 
