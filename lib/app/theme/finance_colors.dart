@@ -13,6 +13,8 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
     required this.available,
     required this.debt,
     required this.warning,
+    required this.chartIncome,
+    required this.chartExpense,
   });
 
   final Color income;
@@ -21,12 +23,18 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
   final Color debt;
   final Color warning;
 
+  /// Series de gráficos: ingresos (y saldo) y gastos (y deuda).
+  final Color chartIncome;
+  final Color chartExpense;
+
   static const light = FinanceColors(
     income: AppPalette.tealDeep,
     expense: AppPalette.errorLight,
     available: AppPalette.navy,
     debt: AppPalette.errorLight,
     warning: AppPalette.warningLight,
+    chartIncome: AppPalette.chartIncomeLight,
+    chartExpense: AppPalette.chartExpenseLight,
   );
 
   static const dark = FinanceColors(
@@ -35,6 +43,8 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
     available: AppPalette.cream,
     debt: AppPalette.errorDark,
     warning: AppPalette.warningDark,
+    chartIncome: AppPalette.chartIncomeDark,
+    chartExpense: AppPalette.chartExpenseDark,
   );
 
   static FinanceColors of(BuildContext context) =>
@@ -47,12 +57,16 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
     Color? available,
     Color? debt,
     Color? warning,
+    Color? chartIncome,
+    Color? chartExpense,
   }) => FinanceColors(
     income: income ?? this.income,
     expense: expense ?? this.expense,
     available: available ?? this.available,
     debt: debt ?? this.debt,
     warning: warning ?? this.warning,
+    chartIncome: chartIncome ?? this.chartIncome,
+    chartExpense: chartExpense ?? this.chartExpense,
   );
 
   @override
@@ -64,6 +78,8 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
       available: Color.lerp(available, other.available, t)!,
       debt: Color.lerp(debt, other.debt, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
+      chartIncome: Color.lerp(chartIncome, other.chartIncome, t)!,
+      chartExpense: Color.lerp(chartExpense, other.chartExpense, t)!,
     );
   }
 }

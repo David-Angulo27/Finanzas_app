@@ -1,17 +1,17 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 30-nov-2026, al cerrar la Fase 7.
+> Última actualización: 30-nov-2026, al cerrar la Fase 8 (pendiente de commit).
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
-| Fases terminadas | 1 a 7 de 10 |
-| Próxima fase | **8 — Informes** (no empezar sin que el usuario lo pida) |
+| Fases terminadas | 1 a 8 de 10 |
+| Próxima fase | **9 — Backup y seguridad** (no empezar sin que el usuario lo pida) |
 | Esquema de base de datos | v7 |
-| Pruebas | 340, todas pasan; `flutter analyze` sin avisos |
-| Último commit de fase | `6033e3c` (Fase 7), subido a GitHub e instalado en el teléfono |
+| Pruebas | 355, todas pasan; `flutter analyze` sin avisos |
+| Último commit de fase | `6033e3c` (Fase 7), subido a GitHub e instalado en el teléfono; la Fase 8 aún no tiene commit |
 
 ## Fases
 
@@ -24,19 +24,20 @@
 | 5 — Historial y edición | Historial, búsqueda, filtros, edición rápida con Deshacer; tarjetas débito; saldos Bancos/Billeteras/Efectivo | ✅ | `d769308` |
 | 6 — Vista tipo Excel | Tabla con edición por celda, orden, filtros, importar CSV/.xlsx con vista previa y lotes reversibles, exportar | ✅ | `561cb3e` |
 | 7 — Funciones avanzadas | Devoluciones, conciliación y ajustes, deudas con personas, gastos compartidos, comprobantes (cámara/archivo), cuotas anteriores a la app (D24) | ✅ | `6033e3c` |
-| 8 — Informes | Estadísticas, gráficos, análisis | ⏳ siguiente | |
-| 9 — Backup y seguridad | Copias, restauración, PIN, biometría, protección | ⏳ (ya existe la copia completa con `VACUUM INTO` en Ajustes) | |
+| 8 — Informes | Pestaña Informes: ingresos y gastos por mes, categorías, cuentas y tarjetas, comparación de meses, evolución de saldo y deuda, presupuestos, cuotas pendientes | ✅ | (pendiente) |
+| 9 — Backup y seguridad | Copias, restauración, PIN, biometría, protección | ⏳ siguiente (ya existe la copia completa con `VACUUM INTO` en Ajustes) | |
 | 10 — Pulido | Diseño visual, modo oscuro, animaciones, accesibilidad, rendimiento, iOS | ⏳ | |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D42 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D44 en [DECISIONES.md](DECISIONES.md).
 
-## Fase 8 — qué pide el documento de requisitos
+## Fase 9 — qué pide el documento de requisitos
 
-Informes (§27): ingresos y gastos por período, gastos e ingresos por categoría, evolución del saldo,
-comparación de meses, gastos por cuenta y por tarjeta, evolución de la deuda, utilización de presupuestos y
-cuotas pendientes. Estadísticas, gráficos y análisis. Recordar: una devolución resta del gasto (D38), en un
-gasto compartido solo cuenta mi parte (D40) y préstamos, pagos de deuda y ajustes no son ingreso ni gasto.
+- **Copias de seguridad** (§36): crear, restaurar y validar copias; evitar restauraciones accidentales;
+  conservar las relaciones entre movimientos; pensado para una futura copia en la nube. Hoy existe solo la
+  copia del SQLite (`VACUUM INTO`, Ajustes); falta restaurar y validar, e incluir los comprobantes (D42).
+- **Seguridad** (§40): PIN, biometría, almacenamiento seguro y protección de la información. Nunca guardar
+  números completos de tarjeta, contraseñas ni credenciales bancarias, ni conectarse a los bancos.
 
 ## Pendientes y limitaciones abiertas
 

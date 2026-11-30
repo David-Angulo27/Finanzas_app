@@ -62,6 +62,14 @@ abstract final class DateLabels {
     'Diciembre',
   ];
 
+  /// "nov" (o "nov 26" si [withYear]), para ejes de gráficos.
+  static String monthShort(YearMonth month, {bool withYear = false}) {
+    final name = _months[month.month - 1];
+    return withYear
+        ? '$name ${(month.year % 100).toString().padLeft(2, '0')}'
+        : name;
+  }
+
   /// "Noviembre 2026".
   static String monthYear(YearMonth month) =>
       '${_monthNames[month.month - 1]} ${month.year}';

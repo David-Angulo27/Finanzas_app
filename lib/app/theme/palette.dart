@@ -43,4 +43,13 @@ abstract final class AppPalette {
   static const errorDark = Color(0xFFF0A39B);
   static const warningLight = Color(0xFF8A5A12);
   static const warningDark = Color(0xFFE8C07A);
+
+  // Gráficos (Fase 8, derivados del teal y del rojo de estado). El teal de
+  // marca es demasiado apagado para distinguir series: estos tonos pasan las
+  // comprobaciones de luminosidad, croma, separación para daltonismo
+  // (ΔE ≥ 10) y contraste ≥ 3:1 contra la superficie de cada modo (D43).
+  static const chartIncomeLight = Color(0xFF008C7A); // derivado
+  static const chartExpenseLight = Color(0xFFC9442E); // derivado
+  static const chartIncomeDark = Color(0xFF1FB39E); // derivado
+  static const chartExpenseDark = Color(0xFFF26F5E); // derivado
 }

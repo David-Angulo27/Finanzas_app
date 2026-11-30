@@ -205,6 +205,21 @@ orientación corregida; no se piden permisos de cámara ni de almacenamiento. Lo
 privada de la app y la base de datos guarda solo su nombre. Pendiente: incluirlos en la copia de seguridad
 (Fase 9).
 
+## D43 — Gráficos propios y colores de gráfico validados
+Como la tabla (D33) y Excel (D34), los gráficos se dibujan con `CustomPainter` (barras por mes, línea y barras
+horizontales): pocos tipos, control total del aspecto y sin depender de pub sin internet. Cada gráfico se
+puede tocar (detalle exacto del mes), tiene leyenda si hay dos series, descripción para lectores de pantalla
+y, en los de meses, vista de tabla. Los textos usan siempre el importe exacto; los ejes, el formato compacto
+(`$1,2 M`). El teal de marca es demasiado apagado para distinguir series, así que se derivaron
+`chartIncome`/`chartExpense` (claro `#008C7A`/`#C9442E`, oscuro `#1FB39E`/`#F26F5E`), validados con
+comprobaciones de luminosidad, croma, separación para daltonismo (ΔE ≥ 10) y contraste ≥ 3:1. Se revisarán con
+la paleta definitiva en la Fase 10.
+
+## D44 — Informes calculados al vuelo, sin tablas nuevas
+Los informes se derivan de los movimientos en memoria (como el historial, D30), con las reglas de
+presupuestos y totales: no hay cifras guardadas que puedan quedar desactualizadas ni migración. Si con muchos
+años de datos se vuelve lento, se pasará a consultas SQL agregadas manteniendo las mismas pruebas.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

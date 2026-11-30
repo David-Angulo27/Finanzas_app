@@ -11,6 +11,7 @@ import '../features/debts/presentation/people_page.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/recurring/presentation/recurring_page.dart';
+import '../features/reports/presentation/reports_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/transactions/presentation/transactions_page.dart';
 import 'di.dart';
@@ -27,6 +28,7 @@ abstract final class Routes {
   static String person(String id) => '/inicio/personas/$id';
   static const transactions = '/movimientos';
   static const data = '/datos';
+  static const reports = '/informes';
   static const settings = '/ajustes';
   static const categories = '/ajustes/categorias';
 }
@@ -112,6 +114,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Routes.data,
                 builder: (_, _) => const DataGridPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.reports,
+                builder: (_, _) => const ReportsPage(),
               ),
             ],
           ),

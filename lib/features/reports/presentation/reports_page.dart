@@ -1,0 +1,792 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/di.dart';
+import '../../../app/theme/finance_colors.dart';
+import '../../../core/date_labels.dart';
+import '../../../core/local_date.dart';
+import '../../../core/money/money.dart';
+import '../../../core/money/money_formatter.dart';
+import '../../../core/year_month.dart';
+import '../../../domain/accounts/account.dart';
+import '../../../domain/cards/card.dart';
+import '../../../domain/ledger/transaction.dart';
+import '../../../domain/reports/reports.dart';
+import '../../../shared/widgets/charts.dart';
+import '../../../shared/widgets/money_text.dart';
+import '../../budgets/presentation/budgets_page.dart';
+
+/// Informes (punto 27): ingresos y gastos, categorías, comparación de meses,
+/// cuentas y tarjetas, evolución de saldo y deuda, presupuestos y cuotas.
+/// Todo se calcula en `ReportRules` a partir de los movimientos en vivo.
+class ReportsPage extends ConsumerStatefulWidget {
+  const ReportsPage({super.key});
+
+  @override
+  ConsumerState<ReportsPage> createState() => _ReportsPageState();
+}
+
+class _ReportsPageState extends ConsumerState<ReportsPage> {
+  ReportRange _range = ReportRange.last6;
+  String? _currency;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = ref.today;
+    final txs =
+        ref.watch(transactionsProvider).value ?? const <TransactionView>[];
+    final accounts = [
+      for (final b
+          in ref.watch(accountBalancesProvider).value ??
+              const <AccountBalance>[])
+        b.account,
+    ];
+    final cards = ref.watch(cardsProvider).value ?? const <CardSummary>[];
+    final main = ref.watch(profileProvider).value?.mainCurrencyCode;
+    final currencies = {
+      ?main,
+      for (final a in accounts) a.currencyCode,
+    }.toList();
+    final currency = currencies.contains(_currency)
+        ? _currency!
+        : (currencies.firstOrNull ?? 'COP');
+    final period = _range.periodAt(today);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Informes')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final r in ReportRange.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(r.label),
+                      selected: r == _range,
+                      onSelected: (_) => setState(() => _range = r),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (currencies.length > 1) ...[
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final c in currencies)
+                  ChoiceChip(
+                    label: Text(c),
+                    selected: c == currency,
+                    onSelected: (_) => setState(() => _currency = c),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          if (txs.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 48),
+              child: Text(
+                'Aún no hay movimientos. Los informes aparecen cuando '
+                'registres ingresos y gastos.',
+                textAlign: TextAlign.center,
+              ),
+            )
+          else ...[
+            _FlowsCard(txs: txs, period: period, currency: currency),
+            _CategoriesCard(txs: txs, period: period, currency: currency),
+            _ComparisonCard(txs: txs, month: period.to, currency: currency),
+            _PaymentCard(txs: txs, period: period, currency: currency),
+            _EvolutionCard(
+              accounts: accounts,
+              txs: txs,
+              period: period.atLeast(6),
+              currency: currency,
+              series: BalanceSeries.available,
+              today: today,
+            ),
+            _EvolutionCard(
+              accounts: accounts,
+              txs: txs,
+              period: period.atLeast(6),
+              currency: currency,
+              series: BalanceSeries.debt,
+              today: today,
+            ),
+            _BudgetsCard(month: period.to, currency: currency),
+            _InstallmentsCard(cards: cards, currency: currency),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Tarjeta de una sección con título.
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.title,
+    required this.children,
+    this.trailing,
+    this.sectionKey,
+  });
+
+  final String title;
+  final Widget? trailing;
+  final List<Widget> children;
+  final Key? sectionKey;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    key: sectionKey,
+    margin: const EdgeInsets.only(bottom: 12),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
+
+class _Figure extends StatelessWidget {
+  const _Figure(this.label, this.money, {this.tone = MoneyTone.neutral});
+
+  final String label;
+  final Money money;
+  final MoneyTone tone;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: Theme.of(context).textTheme.labelMedium),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: MoneyText(
+          money,
+          tone: tone,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+      ),
+    ],
+  );
+}
+
+/// Tabla de meses: la vista accesible de los gráficos.
+class _MonthTable extends StatelessWidget {
+  const _MonthTable({required this.columns, required this.rows});
+
+  final List<String> columns;
+  final List<(YearMonth, List<Money>)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget cell(String text, {bool header = false, bool first = false}) =>
+        Expanded(
+          flex: first ? 3 : 4,
+          child: Text(
+            text,
+            textAlign: first ? TextAlign.start : TextAlign.end,
+            style: header ? theme.textTheme.labelMedium : null,
+          ),
+        );
+    return Column(
+      children: [
+        Row(
+          children: [
+            cell('Mes', header: true, first: true),
+            for (final c in columns) cell(c, header: true),
+          ],
+        ),
+        const Divider(),
+        for (final (month, values) in rows.reversed)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(
+              children: [
+                cell(DateLabels.monthShort(month, withYear: true), first: true),
+                for (final v in values) cell(MoneyFormatter.format(v)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Botón "Ver tabla" / "Ver gráfico".
+class _TableToggle extends StatelessWidget {
+  const _TableToggle({required this.showTable, required this.onChanged});
+
+  final bool showTable;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: showTable ? 'Ver gráfico' : 'Ver tabla',
+    onPressed: () => onChanged(!showTable),
+    icon: Icon(showTable ? Icons.bar_chart : Icons.table_rows_outlined),
+  );
+}
+
+class _FlowsCard extends StatefulWidget {
+  const _FlowsCard({
+    required this.txs,
+    required this.period,
+    required this.currency,
+  });
+
+  final List<TransactionView> txs;
+  final ReportPeriod period;
+  final String currency;
+
+  @override
+  State<_FlowsCard> createState() => _FlowsCardState();
+}
+
+class _FlowsCardState extends State<_FlowsCard> {
+  int? _selected;
+  bool _table = false;
+
+  @override
+  void didUpdateWidget(_FlowsCard old) {
+    super.didUpdateWidget(old);
+    if (old.period != widget.period) _selected = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = FinanceColors.of(context);
+    final flows = ReportRules.monthlyFlows(
+      widget.txs,
+      period: widget.period,
+      currencyCode: widget.currency,
+    );
+    final total = ReportRules.total(flows, widget.currency);
+    final selected = _selected ?? flows.length - 1;
+    final pick = flows[selected];
+    final series = [
+      ChartSeries(
+        label: 'Ingresos',
+        color: colors.chartIncome,
+        values: [for (final f in flows) f.income],
+      ),
+      ChartSeries(
+        label: 'Gastos',
+        color: colors.chartExpense,
+        values: [for (final f in flows) f.expense],
+      ),
+    ];
+    return _Section(
+      sectionKey: const Key('report-flows'),
+      title: 'Ingresos y gastos',
+      trailing: flows.length > 1
+          ? _TableToggle(
+              showTable: _table,
+              onChanged: (v) => setState(() => _table = v),
+            )
+          : null,
+      children: [
+        Row(
+          children: [
+            Expanded(child: _Figure('Ingresos', total.income)),
+            Expanded(child: _Figure('Gastos', total.expense)),
+            Expanded(
+              child: _Figure(
+                total.net.isNegative ? 'Faltó' : 'Ahorro',
+                total.net,
+                tone: MoneyTone.signed,
+              ),
+            ),
+          ],
+        ),
+        if (flows.length > 1) ...[
+          const SizedBox(height: 16),
+          if (_table)
+            _MonthTable(
+              columns: const ['Ingresos', 'Gastos', 'Neto'],
+              rows: [
+                for (final f in flows) (f.month, [f.income, f.expense, f.net]),
+              ],
+            )
+          else ...[
+            ChartLegend(series: series),
+            const SizedBox(height: 8),
+            MonthBarChart(
+              months: [for (final f in flows) f.month],
+              series: series,
+              selected: selected,
+              onSelect: (i) => setState(() => _selected = i),
+              semanticsLabel:
+                  'Ingresos y gastos por mes. '
+                  '${[for (final f in flows) '${DateLabels.monthYear(f.month)}: ingresos ${MoneyFormatter.format(f.income)}, gastos ${MoneyFormatter.format(f.expense)}'].join('. ')}',
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${DateLabels.monthYear(pick.month)}: ingresos '
+              '${MoneyFormatter.format(pick.income)} · gastos '
+              '${MoneyFormatter.format(pick.expense)} · neto '
+              '${MoneyFormatter.format(pick.net)}',
+              key: const Key('flows-readout'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _CategoriesCard extends StatefulWidget {
+  const _CategoriesCard({
+    required this.txs,
+    required this.period,
+    required this.currency,
+  });
+
+  final List<TransactionView> txs;
+  final ReportPeriod period;
+  final String currency;
+
+  @override
+  State<_CategoriesCard> createState() => _CategoriesCardState();
+}
+
+class _CategoriesCardState extends State<_CategoriesCard> {
+  bool _income = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = FinanceColors.of(context);
+    final slices = ReportRules.byCategory(
+      widget.txs,
+      period: widget.period,
+      currencyCode: widget.currency,
+      income: _income,
+    );
+    return _Section(
+      sectionKey: const Key('report-categories'),
+      title: 'Por categoría',
+      children: [
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('Gastos')),
+            ButtonSegment(value: true, label: Text('Ingresos')),
+          ],
+          selected: {_income},
+          showSelectedIcon: false,
+          onSelectionChanged: (s) => setState(() => _income = s.first),
+        ),
+        const SizedBox(height: 8),
+        if (slices.isEmpty)
+          Text(
+            _income
+                ? 'Sin ingresos en el período.'
+                : 'Sin gastos en el '
+                      'período.',
+          )
+        else
+          ShareBars(
+            color: _income ? colors.chartIncome : colors.chartExpense,
+            rows: [
+              for (final s in slices)
+                (
+                  label: [?s.emoji, s.label].join(' '),
+                  amount: s.amount,
+                  percent: s.percent,
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _ComparisonCard extends StatelessWidget {
+  const _ComparisonCard({
+    required this.txs,
+    required this.month,
+    required this.currency,
+  });
+
+  final List<TransactionView> txs;
+  final YearMonth month;
+  final String currency;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = ReportRules.compareMonths(
+      txs,
+      month: month,
+      currencyCode: currency,
+    );
+    final before = DateLabels.monthYear(month.previous).split(' ').first;
+
+    Widget row(String label, Money now, Money prev, {bool spending = true}) {
+      final diff = now - prev;
+      final pct = prev.isZero ? null : (diff.minor * 100 / prev.minor).round();
+      // Más gasto es "malo"; más ingreso es "bueno". Se dice en texto y con
+      // flecha, no solo con color.
+      final worse = spending ? diff.isPositive : diff.isNegative;
+      final icon = diff.isZero
+          ? Icons.remove
+          : diff.isPositive
+          ? Icons.arrow_upward
+          : Icons.arrow_downward;
+      final color = diff.isZero
+          ? theme.colorScheme.onSurfaceVariant
+          : worse
+          ? theme.colorScheme.error
+          : FinanceColors.of(context).income;
+      final change = diff.isZero
+          ? 'igual'
+          : '${diff.isPositive ? '+' : ''}${MoneyFormatter.compact(diff)}'
+                '${pct == null ? '' : ' (${pct > 0 ? '+' : ''}$pct %)'}';
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  MoneyFormatter.format(now),
+                  style: theme.textTheme.titleSmall,
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 14, color: color),
+                    const SizedBox(width: 2),
+                    Text(change, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    final top = c.changes.where((x) => !x.difference.isZero).take(5);
+    return _Section(
+      sectionKey: const Key('report-comparison'),
+      title: '${DateLabels.monthYear(month)} frente a $before',
+      children: [
+        row('Ingresos', c.current.income, c.previous.income, spending: false),
+        row('Gastos', c.current.expense, c.previous.expense),
+        if (top.isNotEmpty) ...[
+          const Divider(),
+          Text('Mayores cambios en gastos', style: theme.textTheme.labelLarge),
+          for (final x in top)
+            row([?x.emoji, x.label].join(' '), x.current, x.previous),
+        ],
+      ],
+    );
+  }
+}
+
+class _PaymentCard extends StatefulWidget {
+  const _PaymentCard({
+    required this.txs,
+    required this.period,
+    required this.currency,
+  });
+
+  final List<TransactionView> txs;
+  final ReportPeriod period;
+  final String currency;
+
+  @override
+  State<_PaymentCard> createState() => _PaymentCardState();
+}
+
+class _PaymentCardState extends State<_PaymentCard> {
+  bool _cards = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final slices = (_cards ? ReportRules.byCard : ReportRules.byAccount)(
+      widget.txs,
+      period: widget.period,
+      currencyCode: widget.currency,
+    );
+    return _Section(
+      sectionKey: const Key('report-payment'),
+      title: 'Gastos por medio de pago',
+      children: [
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('Cuentas')),
+            ButtonSegment(value: true, label: Text('Tarjetas')),
+          ],
+          selected: {_cards},
+          showSelectedIcon: false,
+          onSelectionChanged: (s) => setState(() => _cards = s.first),
+        ),
+        const SizedBox(height: 8),
+        if (slices.isEmpty)
+          Text(
+            _cards
+                ? 'Sin compras con tarjeta en el período.'
+                : 'Sin gastos desde cuentas en el período.',
+          )
+        else
+          ShareBars(
+            color: FinanceColors.of(context).chartExpense,
+            rows: [
+              for (final s in slices)
+                (label: s.label, amount: s.amount, percent: s.percent),
+            ],
+          ),
+        if (!_cards)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Las compras con tarjeta débito cuentan en su banco; las de '
+              'tarjeta de crédito, en "Tarjetas".',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _EvolutionCard extends StatefulWidget {
+  const _EvolutionCard({
+    required this.accounts,
+    required this.txs,
+    required this.period,
+    required this.currency,
+    required this.series,
+    required this.today,
+  });
+
+  final LocalDate today;
+  final List<Account> accounts;
+  final List<TransactionView> txs;
+  final ReportPeriod period;
+  final String currency;
+  final BalanceSeries series;
+
+  @override
+  State<_EvolutionCard> createState() => _EvolutionCardState();
+}
+
+class _EvolutionCardState extends State<_EvolutionCard> {
+  int? _selected;
+  bool _table = false;
+
+  @override
+  void didUpdateWidget(_EvolutionCard old) {
+    super.didUpdateWidget(old);
+    if (old.period != widget.period) _selected = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = FinanceColors.of(context);
+    final debt = widget.series == BalanceSeries.debt;
+    final points = ReportRules.balanceEvolution(
+      widget.accounts,
+      widget.txs,
+      period: widget.period,
+      currencyCode: widget.currency,
+      series: widget.series,
+      today: widget.today,
+    );
+    final title = debt ? 'Evolución de la deuda' : 'Evolución del saldo';
+    if (points.isEmpty) {
+      return _Section(
+        sectionKey: Key(debt ? 'report-debt' : 'report-balance'),
+        title: title,
+        children: [
+          Text(
+            debt
+                ? 'No hay tarjetas ni deudas en esta moneda.'
+                : 'No hay cuentas en esta moneda.',
+          ),
+        ],
+      );
+    }
+    final selected = (_selected ?? points.length - 1).clamp(
+      0,
+      points.length - 1,
+    );
+    final pick = points[selected];
+    final what = debt ? 'Deuda' : 'Disponible';
+    return _Section(
+      sectionKey: Key(debt ? 'report-debt' : 'report-balance'),
+      title: title,
+      trailing: _TableToggle(
+        showTable: _table,
+        onChanged: (v) => setState(() => _table = v),
+      ),
+      children: [
+        if (_table)
+          _MonthTable(
+            columns: [what],
+            rows: [
+              for (final p in points) (p.month, [p.value]),
+            ],
+          )
+        else ...[
+          MonthLineChart(
+            months: [for (final p in points) p.month],
+            values: [for (final p in points) p.value],
+            color: debt ? colors.chartExpense : colors.chartIncome,
+            selected: selected,
+            onSelect: (i) => setState(() => _selected = i),
+            semanticsLabel:
+                '$title. '
+                '${[for (final p in points) '${DateLabels.monthYear(p.month)}: ${MoneyFormatter.format(p.value)}'].join('. ')}',
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '$what al cierre de ${DateLabels.monthYear(pick.month)}: '
+            '${MoneyFormatter.format(pick.value)}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            debt
+                ? 'Tarjetas de crédito y lo que debes a personas.'
+                : 'Efectivo, bancos y billeteras (sin tarjetas ni lo que te '
+                      'deben).',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BudgetsCard extends ConsumerWidget {
+  const _BudgetsCard({required this.month, required this.currency});
+
+  final YearMonth month;
+  final String currency;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final statuses = [
+      for (final s in ref.watch(budgetStatusesProvider(month)))
+        if (s.limit.currencyCode == currency) s,
+    ];
+    final current = month == YearMonth.of(ref.today);
+    return _Section(
+      sectionKey: const Key('report-budgets'),
+      title: 'Presupuestos de ${DateLabels.monthYear(month)}',
+      children: [
+        if (statuses.isEmpty)
+          const Text('No hay presupuestos en esta moneda.')
+        else
+          for (final s in statuses)
+            BudgetCard(
+              status: s,
+              today: current ? ref.today : null,
+              dense: true,
+            ),
+      ],
+    );
+  }
+}
+
+class _InstallmentsCard extends ConsumerStatefulWidget {
+  const _InstallmentsCard({required this.cards, required this.currency});
+
+  final List<CardSummary> cards;
+  final String currency;
+
+  @override
+  ConsumerState<_InstallmentsCard> createState() => _InstallmentsCardState();
+}
+
+class _InstallmentsCardState extends ConsumerState<_InstallmentsCard> {
+  int? _selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = ref.today;
+    final points = ReportRules.pendingInstallments(
+      widget.cards,
+      currencyCode: widget.currency,
+      today: today,
+    );
+    final total = [
+      for (final c in widget.cards)
+        if (c.account.currencyCode == widget.currency) c.pendingPrincipal,
+    ].fold(Money.zero(widget.currency), (a, b) => a + b);
+    // Por defecto, el primer mes con cuotas.
+    final firstWithValue = points.indexWhere((p) => !p.value.isZero);
+    final selected = _selected ?? (firstWithValue < 0 ? 0 : firstWithValue);
+    return _Section(
+      sectionKey: const Key('report-installments'),
+      title: 'Cuotas pendientes',
+      children: [
+        if (total.isZero)
+          const Text('No hay compras a cuotas pendientes.')
+        else ...[
+          _Figure('Capital pendiente en cuotas', total),
+          const SizedBox(height: 12),
+          MonthBarChart(
+            months: [for (final p in points) p.month],
+            series: [
+              ChartSeries(
+                label: 'Cuotas',
+                color: FinanceColors.of(context).chartExpense,
+                values: [for (final p in points) p.value],
+              ),
+            ],
+            selected: selected,
+            onSelect: (i) => setState(() => _selected = i),
+            semanticsLabel:
+                'Cuotas por mes. '
+                '${[for (final p in points)
+                  if (!p.value.isZero) '${DateLabels.monthYear(p.month)}: ${MoneyFormatter.format(p.value)}'].join('. ')}',
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${DateLabels.monthYear(points[selected].month)}: '
+            '${MoneyFormatter.format(points[selected].value)}',
+            key: const Key('installments-readout'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          Text(
+            'Solo capital. Las cuotas vencidas sin pagar se suman al mes '
+            'actual.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ],
+    );
+  }
+}

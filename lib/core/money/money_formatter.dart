@@ -43,6 +43,32 @@ abstract final class MoneyFormatter {
     return buffer.toString();
   }
 
+  /// Importe abreviado para ejes y etiquetas de gráficos (solo para mostrar;
+  /// el valor exacto va en el detalle): `$950`, `$85 mil`, `$1,2 M`,
+  /// `-$3 M`. Se trunca, no se redondea hacia arriba.
+  static String compact(Money money) {
+    final currency = money.currency;
+    final major = money.minor.abs() ~/ currency.minorFactor;
+    final sign = money.isNegative ? '-' : '';
+    String oneDecimal(int value, int unit) {
+      final whole = value ~/ unit;
+      final tenth = value % unit * 10 ~/ unit;
+      return whole >= 10 || tenth == 0
+          ? _groupDigits(whole.toString())
+          : '$whole$_decimal$tenth';
+    }
+
+    final String text;
+    if (major >= 1000000) {
+      text = '${oneDecimal(major, 1000000)} M';
+    } else if (major >= 1000) {
+      text = '${oneDecimal(major, 1000)} mil';
+    } else {
+      text = major.toString();
+    }
+    return '$sign${currency.symbol}$text';
+  }
+
   /// Lee lo que escribe el usuario y devuelve el importe, o `null` si el texto
   /// no es un importe válido. Acepta: `25000`, `25.000`, `$25.000`,
   /// `25.000,50`, `-8.000`.

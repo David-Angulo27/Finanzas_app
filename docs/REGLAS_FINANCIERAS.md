@@ -256,6 +256,33 @@ Las tarjetas de crédito y las deudas no entran en ningún grupo del disponible.
 - Sus cuotas se pagan igual que las demás (marcándolas en un pago de tarjeta) y cuentan en el pago
   sugerido. Se pueden quitar sin tocar saldos.
 
+## Informes (Fase 8)
+
+Todo se calcula en `ReportRules` (`lib/domain/reports/`) a partir de los movimientos, con las mismas reglas
+que el resto de la app. Cada informe es de **una moneda** (se elige si hay varias); nunca se suman monedas.
+
+- **Qué es ingreso y qué es gasto**: ingreso = operaciones de ingreso. Gasto = gastos y cargos de tarjeta,
+  menos devoluciones (D38), más solo **mi parte** de los gastos compartidos (D40). Transferencias, pagos de
+  tarjeta, préstamos, pagos de deuda y ajustes no son ninguno de los dos. Mismo criterio que presupuestos y
+  totales del historial.
+- **Períodos**: este mes, 3, 6 o 12 meses, o el año actual; siempre meses completos que terminan en el mes
+  actual. Los meses sin movimientos salen en cero.
+- **Por categoría**: gastos o ingresos, de mayor a menor, con porcentaje del total. Una categoría devuelta por
+  completo no aparece. Una compra a cuotas cuenta completa en el mes de la compra (D26).
+- **Por medio de pago**: cuentas (efectivo, bancos, billeteras; una compra con débito cuenta en su banco; lo
+  que pagó otra persona en un gasto compartido va en "Pagado por otras personas") y tarjetas (de crédito por
+  tarjeta, con sus devoluciones y cargos; y cada tarjeta débito).
+- **Comparación de meses**: el último mes del período frente al anterior: ingresos, gastos y las categorías
+  que más cambiaron (importe y porcentaje; sin porcentaje si el mes anterior fue cero).
+- **Evolución del saldo y de la deuda**: al cierre de cada mes (el actual, hasta hoy) = saldo inicial de las
+  cuentas que ya existían + partidas hasta ese día; es la misma derivación de siempre, no un saldo guardado.
+  Saldo = efectivo, bancos y billeteras. Deuda = tarjetas de crédito + lo que debo a personas, en positivo.
+  Los meses en que no existía ninguna cuenta del grupo no se muestran (no es lo mismo que cero). Mínimo 6
+  meses aunque el período sea más corto.
+- **Presupuestos**: estado del último mes del período (`BudgetRules`).
+- **Cuotas pendientes**: capital por mes de vencimiento en los próximos 12 meses; las vencidas sin pagar se
+  suman al mes actual. Incluye los planes anteriores a la app (D41).
+
 ## Estado de las pruebas
 
 | Regla | Prueba |
@@ -287,3 +314,5 @@ Las tarjetas de crédito y las deudas no entran en ningún grupo del disponible.
 | Cuotas anteriores a la app: calendario, tope de deuda inicial, pagos | `test/domain/card_rules_test.dart`, `test/data/card_repository_test.dart` |
 | Devolución, conciliación, deuda y gasto compartido desde la interfaz | `test/app/advanced_flow_test.dart` |
 | Migración v6 → v7 conserva datos y reconstruye `installment_plans` | `test/drift/app_database/migration_test.dart` |
+| Informes: períodos, ingresos/gastos, categorías, cuentas, tarjetas, comparación, evolución, cuotas, formato compacto | `test/domain/report_rules_test.dart` |
+| Pantalla de informes: totales, tocar un mes, tabla, cambiar período, secciones | `test/app/reports_flow_test.dart` |
