@@ -342,3 +342,5 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | PIN guardado solo como huella, esperas persistentes, ajustes | `test/data/security_repository_test.dart` |
 | Crear copia, cambiar datos, revisar y restaurar con confirmación desde la interfaz | `test/app/backup_flow_test.dart` |
 | Activar PIN, bloqueo al volver, PIN incorrecto, esperas, huella, ocultar contenido | `test/app/security_flow_test.dart` |
+| Zonas táctiles, nombres para lector de pantalla y contraste (claro y oscuro); letra a 1,3× y 2× sin desbordes | `test/app/accessibility_test.dart` |
+| Canal nativo ausente → mensaje claro | `test/data/native_channel_test.dart` |

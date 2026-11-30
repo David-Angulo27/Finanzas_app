@@ -1,17 +1,17 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 30-nov-2026, al cerrar la Fase 9.
+> Última actualización: 30-nov-2026, al cerrar la Fase 10.
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
-| Fases terminadas | 1 a 9 de 10 |
-| Próxima fase | **10 — Pulido** (no empezar sin que el usuario lo pida) |
-| Esquema de base de datos | v7 (la Fase 9 no cambió tablas) |
-| Pruebas | 389, todas pasan; `flutter analyze` sin avisos |
-| Último commit de fase | `b78ca14` (Fase 9), subido a GitHub e instalado en el teléfono |
+| Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
+| Próximo paso | Lo que el usuario decida: pendientes de abajo, mejoras o build *release* |
+| Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
+| Pruebas | 403, todas pasan; `flutter analyze` sin avisos |
+| Último commit de fase | `32b7dad` (Fase 10), subido a GitHub e instalado en el teléfono |
 
 ## Fases
 
@@ -26,17 +26,17 @@
 | 7 — Funciones avanzadas | Devoluciones, conciliación y ajustes, deudas con personas, gastos compartidos, comprobantes (cámara/archivo), cuotas anteriores a la app (D24) | ✅ | `6033e3c` |
 | 8 — Informes | Pestaña Informes: ingresos y gastos por mes, categorías, cuentas y tarjetas, comparación de meses, evolución de saldo y deuda, presupuestos, cuotas pendientes | ✅ | `0b7af2f` |
 | 9 — Backup y seguridad | Copia completa (.zip con comprobantes, cifrado opcional), revisar y restaurar con confirmación y copia automática; PIN, huella, bloqueo al volver, ocultar en recientes | ✅ | `b78ca14` |
-| 10 — Pulido | Diseño visual, modo oscuro, animaciones, accesibilidad, rendimiento, iOS | ⏳ siguiente | |
+| 10 — Pulido | Paleta definitiva (verdes + azul marino) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D46 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D49 en [DECISIONES.md](DECISIONES.md).
 
-## Fase 10 — qué pide el documento de requisitos (§47)
+## Rendimiento medido (Fase 10)
 
-Diseño visual, modo oscuro, animaciones, accesibilidad, rendimiento y preparación para iOS. Antes de
-empezar, resolver con el usuario la ambigüedad de la paleta (ver abajo) y revisar los colores de gráfico
-(D43). Para iOS faltan los canales propios (`finanzas/files`, `finanzas/security`) y la configuración de
-Face ID (`NSFaceIDUsageDescription`).
+Con ~9.000 movimientos (5 años de uso intenso), en el PC: cargar todos los movimientos 39 ms, saldos 7 ms,
+ingresos/gastos de 5 años 14 ms, categorías 10 ms, evolución del saldo 2 ms (era 96 ms; se optimizó a una
+sola pasada). En el teléfono se espera unas veces más, sin bloquear la interfaz. Las listas se construyen
+bajo demanda.
 
 ## Pendientes y limitaciones abiertas
 
@@ -50,27 +50,28 @@ Face ID (`NSFaceIDUsageDescription`).
 - La base de datos no está cifrada en reposo (depende del cifrado de Android; SQLCipher aplazado, D46).
 - Android Auto Backup incluye los comprobantes; con muchos podría superar su cuota de 25 MB (entonces
   Android no hace esa copia automática; la copia propia de la app no se ve afectada).
-- La cámara y el selector de comprobantes (canal `finanzas/files`) solo existen en Android. Probarlos en el
-  teléfono: en las pruebas automáticas se sustituyen.
+- Fase 10, revisar en el teléfono: pantallas secundarias (editores, hojas, diálogos) con la paleta nueva,
+  en claro y oscuro, y con la letra del sistema grande.
+- La cámara y el selector de comprobantes (canal `finanzas/files`): probarlos en el teléfono; en las
+  pruebas automáticas se sustituyen.
 - Deudas con personas: sin recordatorio de vencimiento (se marcan como vencidas en la pantalla).
 - Conversión de moneda en operaciones (§25) sin implementar.
 - La importación no admite pagos de tarjeta ni compras a cuotas: esas filas salen como error.
 - La tarjeta débito no se puede elegir en las reglas recurrentes ni en el panel de pago de tarjeta (solo
   al editar el movimiento).
 - La tabla no fija la primera columna al desplazarse horizontalmente.
-- El selector de archivos y la protección de ventana (canales `finanzas/files` y `finanzas/security`) solo
-  existen en Android; iOS los necesitará (Fase 10).
+- iOS: canales en Swift y permisos escritos pero **nunca compilados** (no hay Mac). Antes de usar en un
+  iPhone: compilar, probar selector, cámara, copia, Face ID, tapar en el selector de apps y notificaciones
+  (D49).
 - Antes del primer build *release*: Flutter 3.50 avisa en logcat "Intent verification failed … will be
   IGNORED in release builds" (apareció al abrir la app con `adb shell monkey`). Revisar la guía
   "stricter Android entrypoint intent verification".
-- Paleta: la imagen de referencia (verdes) no coincide con los colores hex dados (crema + azul marino).
-  Se deja como está hasta la Fase 10.
 
 ## Cómo retomar
 
 1. Leer este archivo y `CLAUDE.md`.
 2. `git status` y `git log --oneline -3`: confirmar que no hay trabajo sin guardar.
 3. `flutter analyze` y `flutter test --concurrency=2`: confirmar que todo pasa.
-4. Explicar al usuario el plan breve de la fase y esperar su visto bueno.
+4. Explicar al usuario el plan breve del trabajo y esperar su visto bueno.
 5. Al cerrar la fase: pruebas, docs (incluido este archivo), commit; instalar en el teléfono y hacer push
    solo con su permiso.

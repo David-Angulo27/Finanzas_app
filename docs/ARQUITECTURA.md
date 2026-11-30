@@ -30,7 +30,7 @@ lib/
     backup/            rutas de la app, crear/revisar/restaurar copias, cifrado de copias
     security/          almacenamiento seguro, huella del PIN, biometría, ocultar la ventana
   features/            un módulo por funcionalidad (onboarding, home, transactions, data_grid, debts, reconciliation, attachments, reports, backup, security, settings…)
-  shared/widgets/      widgets reutilizables
+  shared/widgets/      widgets reutilizables (importes, gráficos, filas que se reacomodan con letra grande)
 test/                  espejo de lib/ + helpers (base de datos en memoria)
 drift_schemas/         foto de cada versión del esquema (para probar migraciones)
 docs/
@@ -73,6 +73,13 @@ programador falso.
 - Android: `MainActivity` es `FlutterFragmentActivity` (lo exige `local_auth`); el canal
   `finanzas/security` activa `FLAG_SECURE` y `finanzas/files` también elige el archivo de una copia.
 
+## Diseño y accesibilidad (Fase 10)
+
+- Colores solo desde `lib/app/theme/` (`AppPalette` → `ColorScheme` claro/oscuro + `FinanceColors`), D47.
+- Las filas con importe usan `amountSlots` para que, con letra grande, el importe pase debajo (D48).
+- Las llamadas a los canales nativos pasan por `callNative` (`lib/data/io/native_channel.dart`): si la
+  plataforma no los tiene, el usuario ve un mensaje claro (D49).
+
 ## Navegación
 
 `go_router` con `StatefulShellRoute`: 4 pestañas (Inicio, Movimientos, Datos, Ajustes), cada una con su
@@ -82,7 +89,8 @@ pila. Si la configuración inicial no se completó (ni se omitió), el router re
 
 - **Sincronización / nube**: ids UUID v7, `createdAt`/`updatedAt` en cada entidad y borrado lógico.
   Los repositorios son interfaces: se puede añadir una implementación remota sin tocar la UI.
-- **iOS**: el proyecto ya incluye la plataforma; no se usan APIs exclusivas de Android.
+- **iOS**: los canales propios tienen versión en Swift y los permisos están declarados, pero falta
+  compilar y probar en una Mac (D49).
 - **Copia en la nube**: el archivo de copia es autocontenido y se cifra en el teléfono; basta otra
   implementación de `BackupExchange` (D45).
 - **Cifrado de la base de datos**: `sqlite3` 3.x permite usar SQLCipher/SQLite3MultipleCiphers mediante

@@ -270,6 +270,35 @@ los datos de la app y restaurar una copia).
 app, que Android cifra con el cifrado por archivo del teléfono. Cifrar también el SQLite (SQLCipher /
 SQLite3MultipleCiphers) queda como mejora posible; complicaría las copias y las migraciones.
 
+## D47 — Paleta definitiva: verdes de la imagen + azul marino
+La imagen de referencia del usuario es toda verde (salvia, menta, oliva), pero los códigos escritos en ella
+(#F6F6C9, #BAD1C2, #4FA095, #153462) no coinciden con sus recuadros. Decisión del usuario (Fase 10): la base
+son los verdes de la imagen, medidos píxel a píxel, para fondos, tarjetas y acentos; el azul marino #153462
+queda para el texto y lo importante, porque los verdes solos no dan contraste para leer. Modo oscuro: verde
+oliva muy oscuro (derivado, no invertido), con el azul marino en lo seleccionado para que la identidad siga
+reconocible. Contraste WCAG medido: texto 11,3:1, texto secundario 7,8:1, ingresos 5,8:1, bordes 4,0:1 (modo
+claro); texto 15,9:1 y secundario 10,1:1 (oscuro). Los colores de gráfico de D43 se volvieron a validar contra
+las superficies nuevas y siguen pasando. Todo vive en `lib/app/theme/` (`AppPalette`).
+
+## D48 — Accesibilidad y animaciones medidas, no a ojo
+- Pruebas automáticas (`test/app/accessibility_test.dart`): en las 5 pestañas, en modo claro y oscuro, se
+  comprueban las pautas de Flutter para Android y WCAG (zonas táctiles de 48 dp, botones con nombre para el
+  lector de pantalla, contraste del texto); y con la letra del sistema a 1,3× y 2× nada se desborda.
+- Con la letra al 150 % o más, el importe que va a la derecha de una fila pasa debajo del texto
+  (`amountSlots`, `lib/shared/widgets/large_text.dart`): se reacomoda en vez de achicar la letra.
+- Animaciones discretas: el saldo principal pasa de la cifra anterior a la nueva (solo visual, con
+  aritmética entera; el lector de pantalla lee solo el valor final) y las barras y líneas de los gráficos
+  crecen al abrir o cambiar de período, no al tocar un mes. Si el sistema pide quitar animaciones, no hay.
+
+## D49 — iOS preparado pero sin probar
+En Windows no se puede compilar para iPhone. Se escribió en `ios/Runner/AppDelegate.swift` el equivalente
+de los canales propios (`finanzas/files`: selector de documentos, cámara, comprobantes comprimidos, copia de
+seguridad a la caché; `finanzas/security`: tapar la app en el selector de apps, porque iOS no permite
+bloquear capturas) y en `Info.plist` los textos de permiso de cámara y Face ID. Si el lado nativo falta o
+falla al registrarse, la app muestra "Esta función todavía no está disponible en este teléfono" en vez de un
+error técnico (`callNative`). Antes de usarla en un iPhone: compilar en una Mac, probar cada canal y revisar
+las notificaciones locales (permiso y presentación en primer plano).
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.
