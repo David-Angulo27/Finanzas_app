@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 30-nov-2026, al cerrar la Fase 7 (pendiente de commit).
+> Última actualización: 30-nov-2026, al cerrar la Fase 7.
 
 ## Resumen
 
@@ -11,7 +11,7 @@
 | Próxima fase | **8 — Informes** (no empezar sin que el usuario lo pida) |
 | Esquema de base de datos | v7 |
 | Pruebas | 340, todas pasan; `flutter analyze` sin avisos |
-| Último commit de fase | `561cb3e` (Fase 6), subido a GitHub; la Fase 7 aún no tiene commit |
+| Último commit de fase | `6033e3c` (Fase 7), subido a GitHub e instalado en el teléfono |
 
 ## Fases
 
@@ -23,7 +23,7 @@
 | 4 — Planificación | Presupuestos, recurrentes, notificaciones locales | ✅ | `f4a77d9`, `a55b15d` |
 | 5 — Historial y edición | Historial, búsqueda, filtros, edición rápida con Deshacer; tarjetas débito; saldos Bancos/Billeteras/Efectivo | ✅ | `d769308` |
 | 6 — Vista tipo Excel | Tabla con edición por celda, orden, filtros, importar CSV/.xlsx con vista previa y lotes reversibles, exportar | ✅ | `561cb3e` |
-| 7 — Funciones avanzadas | Devoluciones, conciliación y ajustes, deudas con personas, gastos compartidos, comprobantes (cámara/archivo), cuotas anteriores a la app (D24) | ✅ | (pendiente) |
+| 7 — Funciones avanzadas | Devoluciones, conciliación y ajustes, deudas con personas, gastos compartidos, comprobantes (cámara/archivo), cuotas anteriores a la app (D24) | ✅ | `6033e3c` |
 | 8 — Informes | Estadísticas, gráficos, análisis | ⏳ siguiente | |
 | 9 — Backup y seguridad | Copias, restauración, PIN, biometría, protección | ⏳ (ya existe la copia completa con `VACUUM INTO` en Ajustes) | |
 | 10 — Pulido | Diseño visual, modo oscuro, animaciones, accesibilidad, rendimiento, iOS | ⏳ | |
