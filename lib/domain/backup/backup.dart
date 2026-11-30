@@ -46,7 +46,7 @@ final class BackupManifest {
   /// incompleto.
   factory BackupManifest.fromJson(Map<String, Object?> json) {
     if (json['format'] != format) {
-      throw const FormatException('No es una copia de Finanzas');
+      throw const FormatException('No es una copia de Hoymoni');
     }
     try {
       return BackupManifest(
@@ -170,7 +170,7 @@ abstract final class BackupRules {
   /// hacia atrás); una más antigua se actualiza al restaurarla.
   static List<BackupProblem> checkSchema(int schemaVersion, int current) => [
     if (schemaVersion < 1)
-      const BackupProblem.blocking('El archivo no contiene datos de Finanzas.')
+      const BackupProblem.blocking('El archivo no contiene datos de Hoymoni.')
     else if (schemaVersion > current)
       _newerApp,
   ];

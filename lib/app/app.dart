@@ -31,7 +31,7 @@ class FinanzasApp extends ConsumerWidget {
 
     return switch (profile) {
       AsyncData(:final value) => MaterialApp.router(
-        title: 'Finanzas',
+        title: 'Hoymoni',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),

@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 30-nov-2026, al cerrar la Fase 10.
+> Última actualización: 30-nov-2026, identidad Hoymoni (después de la Fase 10).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Lo que el usuario decida: pendientes de abajo, mejoras o build *release* |
 | Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
-| Pruebas | 403, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 405, todas pasan; `flutter analyze` sin avisos |
 | Último commit de fase | `32b7dad` (Fase 10), subido a GitHub e instalado en el teléfono |
 
 ## Fases
@@ -26,10 +26,17 @@
 | 7 — Funciones avanzadas | Devoluciones, conciliación y ajustes, deudas con personas, gastos compartidos, comprobantes (cámara/archivo), cuotas anteriores a la app (D24) | ✅ | `6033e3c` |
 | 8 — Informes | Pestaña Informes: ingresos y gastos por mes, categorías, cuentas y tarjetas, comparación de meses, evolución de saldo y deuda, presupuestos, cuotas pendientes | ✅ | `0b7af2f` |
 | 9 — Backup y seguridad | Copia completa (.zip con comprobantes, cifrado opcional), revisar y restaurar con confirmación y copia automática; PIN, huella, bloqueo al volver, ocultar en recientes | ✅ | `b78ca14` |
-| 10 — Pulido | Paleta definitiva (verdes + azul marino) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
+| 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D49 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D50 en [DECISIONES.md](DECISIONES.md).
+
+## Después de la Fase 10: identidad Hoymoni (D50)
+
+Nombre **Hoymoni**, ícono generado desde el logo del usuario (Android adaptable + monocromo, iOS), logo en el
+encabezado, el bloqueo y la bienvenida; paleta de la imagen de referencia en claro y oscuro; Inicio con tarjeta
+de saldo en degradado (con ojo para ocultar cifras), accesos rápidos y dona de gastos del mes. Se mantienen
+las 5 pestañas. Pendiente: revisarlo en el teléfono (pantallas secundarias con la paleta nueva).
 
 ## Rendimiento medido (Fase 10)
 

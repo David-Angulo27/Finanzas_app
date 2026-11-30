@@ -57,7 +57,17 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Text('Bienvenido', style: theme.textTheme.headlineMedium),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Image.asset(
+                'assets/brand/logo.png',
+                width: 56,
+                height: 56,
+                excludeFromSemantics: true,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('Bienvenido a Hoymoni', style: theme.textTheme.headlineMedium),
             const SizedBox(height: 8),
             Text(
               'Configura lo básico. Todo es opcional y puedes cambiarlo '

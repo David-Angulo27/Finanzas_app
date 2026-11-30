@@ -180,13 +180,14 @@ class _LockScreenState extends ConsumerState<LockScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.lock_outline,
-                  size: 40,
-                  color: theme.colorScheme.primary,
+                Image.asset(
+                  'assets/brand/logo.png',
+                  width: 64,
+                  height: 64,
+                  excludeFromSemantics: true,
                 ),
                 const SizedBox(height: 12),
-                Text('Finanzas', style: theme.textTheme.headlineSmall),
+                Text('Hoymoni', style: theme.textTheme.headlineSmall),
                 const SizedBox(height: 4),
                 Text('Ingresa tu PIN', style: theme.textTheme.bodyLarge),
                 const SizedBox(height: 24),

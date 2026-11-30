@@ -6,7 +6,7 @@
          almacenamiento seguro (PIN; su clave no se puede restaurar en otro
          teléfono) ni la carpeta de trabajo de copias. Ver D46. -->
     <application
-        android:label="Finanzas"
+        android:label="Hoymoni"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:fullBackupContent="@xml/backup_rules"

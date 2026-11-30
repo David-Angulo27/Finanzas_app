@@ -16,6 +16,10 @@ void main() {
   tearDown(() => db.close());
 
   Future<void> pumpApp(WidgetTester tester) async {
+    // Pantalla de teléfono, como el resto de pruebas de la app.
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -33,7 +37,7 @@ void main() {
 
   testWidgets('primer inicio muestra la bienvenida', (tester) async {
     await pumpApp(tester);
-    expect(find.text('Bienvenido'), findsOneWidget);
+    expect(find.text('Bienvenido a Hoymoni'), findsOneWidget);
     expect(find.text('Omitir por ahora'), findsOneWidget);
   });
 

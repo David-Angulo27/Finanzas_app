@@ -195,6 +195,26 @@ void main() {
       );
     });
 
+    test('dona del inicio: las 3 mayores y el resto en "Otros"', () {
+      final slices = ReportRules.byCategory(
+        txs,
+        period: month(nov),
+        currencyCode: 'COP',
+      );
+      // Con 4 porciones sobra una sola: se muestra tal cual.
+      expect(ReportRules.topWithOthers(slices), same(slices));
+      final grouped = ReportRules.topWithOthers(slices, keep: 2);
+      expect(grouped.map((s) => (s.label, s.amount)), [
+        ('Ropa', cop(300000)),
+        ('Mercado', cop(250000)),
+        ('Otros', cop(95000)), // 65 000 + 30 000
+      ]);
+      // 95 / 645 = 14,7 %: sale del monto, no de 10 % + 5 % redondeados.
+      expect(grouped.last.percent, 15);
+      expect(grouped.last.key, ReportRules.othersKey);
+      expect(ReportRules.topWithOthers(const []), isEmpty);
+    });
+
     test('una categoría devuelta por completo no aparece', () {
       final slices = ReportRules.byCategory(
         [

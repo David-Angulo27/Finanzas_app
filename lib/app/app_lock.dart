@@ -185,7 +185,7 @@ final class AppLockController extends Notifier<AppLockState> {
         .run(
           () => ref
               .read(biometricAuthProvider)
-              .authenticate('Desbloquea Finanzas para ver tus datos'),
+              .authenticate('Desbloquea Hoymoni para ver tus datos'),
         );
     if (ok && ref.mounted) {
       await ref.read(securityRepositoryProvider).saveLockout(LockoutState.none);

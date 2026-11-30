@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
+import '../helpers/home_scroll.dart';
 import '../helpers/settle.dart';
 import '../helpers/test_database.dart';
 
@@ -125,6 +126,7 @@ void main() {
     }
 
     await spend('85000');
+    await showOnHome(tester, find.textContaining('85 %'));
     expect(find.textContaining('85 %'), findsOneWidget);
     expect(notifications.shown.map((a) => a.key), [
       'budget:$budgetId:2026-11:warning',

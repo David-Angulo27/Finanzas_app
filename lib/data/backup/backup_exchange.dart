@@ -31,7 +31,7 @@ final class SystemBackupExchange implements BackupExchange {
                 : 'application/octet-stream',
           ),
         ],
-        subject: 'Copia de seguridad — Finanzas',
+        subject: 'Copia de seguridad — Hoymoni',
       ),
     );
   }

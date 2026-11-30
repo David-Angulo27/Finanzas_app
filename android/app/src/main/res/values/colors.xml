@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fondo del ícono (el del logo de Hoymoni). -->
+    <color name="ic_launcher_background">#07070A</color>
+    <!-- Fondo mientras arranca la app: el mismo de la app (modo claro). -->
+    <color name="splash_background">#FEF7F2</color>
+</resources>

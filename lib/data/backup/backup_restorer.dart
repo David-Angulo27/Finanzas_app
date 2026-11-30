@@ -65,7 +65,7 @@ final class BackupRestorer {
   final DatabaseOpener _open;
 
   static const _notABackup = DomainException(
-    'El archivo no es una copia de seguridad de Finanzas.',
+    'El archivo no es una copia de seguridad de Hoymoni.',
   );
 
   /// Valida [source] sin tocar los datos actuales: descifra (si hace falta),

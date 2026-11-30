@@ -243,6 +243,34 @@ abstract final class ReportRules {
     return _slices(sums, (k) => labels[k]!, currencyCode);
   }
 
+  /// Las [keep] porciones mayores y el resto sumado en una sola, "Otros"
+  /// (para la dona del inicio). Si solo sobra una porción, se muestra tal
+  /// cual: agruparla no ahorra nada. Los montos se suman en enteros y el
+  /// porcentaje de "Otros" sale de su monto, no de sumar porcentajes ya
+  /// redondeados.
+  static List<ReportSlice> topWithOthers(
+    List<ReportSlice> slices, {
+    int keep = 3,
+  }) {
+    if (slices.length <= keep + 1) return slices;
+    final rest = slices.skip(keep);
+    final currency = slices.first.amount.currencyCode;
+    final total = slices.fold(Money.zero(currency), (s, e) => s + e.amount);
+    final others = rest.fold(Money.zero(currency), (s, e) => s + e.amount);
+    return [
+      ...slices.take(keep),
+      ReportSlice(
+        key: othersKey,
+        label: 'Otros',
+        amount: others,
+        percent: (others.minor * 100 / total.minor).round(),
+      ),
+    ];
+  }
+
+  /// Clave de la porción "Otros" de [topWithOthers].
+  static const othersKey = '__otros__';
+
   /// Gastos por cuenta que pagó: bancos, efectivo, billeteras (una compra
   /// con tarjeta débito cuenta en su banco). Lo que pagaron otras personas
   /// en un gasto compartido va en "Pagado por otras personas". Las tarjetas

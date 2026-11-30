@@ -269,6 +269,9 @@ que el resto de la app. Cada informe es de **una moneda** (se elige si hay varia
   actual. Los meses sin movimientos salen en cero.
 - **Por categoría**: gastos o ingresos, de mayor a menor, con porcentaje del total. Una categoría devuelta por
   completo no aparece. Una compra a cuotas cuenta completa en el mes de la compra (D26).
+- **Dona del inicio** (D50): gastos del mes actual por categoría, las 3 mayores y el resto sumado en "Otros"
+  (si sobra una sola categoría, se muestra tal cual). El porcentaje de "Otros" sale de su monto, no de sumar
+  porcentajes ya redondeados (`ReportRules.topWithOthers`).
 - **Por medio de pago**: cuentas (efectivo, bancos, billeteras; una compra con débito cuenta en su banco; lo
   que pagó otra persona en un gasto compartido va en "Pagado por otras personas") y tarjetas (de crédito por
   tarjeta, con sus devoluciones y cargos; y cada tarjeta débito).

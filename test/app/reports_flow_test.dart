@@ -105,7 +105,13 @@ void main() {
     await tester.tap(find.text('Omitir por ahora'));
     await tester.pumpAndSettle();
     await settleBackgroundTasks(tester);
-    await tester.tap(find.text('Informes'));
+    // La pestaña (el acceso rápido del inicio también dice "Informes").
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Informes'),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 

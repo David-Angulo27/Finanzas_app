@@ -32,7 +32,7 @@ final class SystemFileSharer implements FileSharer {
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: mimeType)],
-        subject: 'Movimientos — Finanzas',
+        subject: 'Movimientos — Hoymoni',
       ),
     );
   }

@@ -75,7 +75,7 @@ programador falso.
 
 ## Diseño y accesibilidad (Fase 10)
 
-- Colores solo desde `lib/app/theme/` (`AppPalette` → `ColorScheme` claro/oscuro + `FinanceColors`), D47.
+- Colores solo desde `lib/app/theme/` (`AppPalette` → `ColorScheme` claro/oscuro + `FinanceColors`), D50 (identidad Hoymoni).
 - Las filas con importe usan `amountSlots` para que, con letra grande, el importe pase debajo (D48).
 - Las llamadas a los canales nativos pasan por `callNative` (`lib/data/io/native_channel.dart`): si la
   plataforma no los tiene, el usuario ve un mensaje claro (D49).

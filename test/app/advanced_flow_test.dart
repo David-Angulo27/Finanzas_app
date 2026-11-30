@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
+import '../helpers/home_scroll.dart';
 import '../helpers/settle.dart';
 import '../helpers/test_database.dart';
 
@@ -120,6 +121,7 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
+    await showOnHome(tester, find.text('Administrar'));
     await tester.tap(find.text('Administrar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bancolombia'));
@@ -152,7 +154,7 @@ void main() {
 
   testWidgets('deuda: le presto a Juan y me paga una parte', (tester) async {
     await pumpHome(tester);
-    await tester.ensureVisible(find.byKey(const Key('home-people')));
+    await showOnHome(tester, find.byKey(const Key('home-people')));
     await tester.tap(find.byKey(const Key('home-people')));
     await tester.pumpAndSettle();
 

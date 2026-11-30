@@ -270,7 +270,7 @@ los datos de la app y restaurar una copia).
 app, que Android cifra con el cifrado por archivo del teléfono. Cifrar también el SQLite (SQLCipher /
 SQLite3MultipleCiphers) queda como mejora posible; complicaría las copias y las migraciones.
 
-## D47 — Paleta definitiva: verdes de la imagen + azul marino
+## D47 — Paleta definitiva: verdes de la imagen + azul marino (reemplazada por D50)
 La imagen de referencia del usuario es toda verde (salvia, menta, oliva), pero los códigos escritos en ella
 (#F6F6C9, #BAD1C2, #4FA095, #153462) no coinciden con sus recuadros. Decisión del usuario (Fase 10): la base
 son los verdes de la imagen, medidos píxel a píxel, para fondos, tarjetas y acentos; el azul marino #153462
@@ -298,6 +298,28 @@ bloquear capturas) y en `Info.plist` los textos de permiso de cámara y Face ID.
 falla al registrarse, la app muestra "Esta función todavía no está disponible en este teléfono" en vez de un
 error técnico (`callNative`). Antes de usarla en un iPhone: compilar en una Mac, probar cada canal y revisar
 las notificaciones locales (permiso y presentación en primer plano).
+
+## D50 — Identidad Hoymoni: nombre, logo y paleta de la referencia
+El usuario dio el nombre (**Hoymoni**), el logo (lupa/moneda verde neón sobre fondo casi negro) y una imagen de
+referencia de la interfaz en claro y oscuro. Reemplaza la paleta de D47.
+- **Nombre**: visible en el lanzador, iOS, bloqueo, huella, bienvenida y copias de seguridad. El paquete,
+  el `applicationId` y las clases internas (`FinanzasApp`) no cambian: renombrarlos no aporta y rompería
+  la instalación existente.
+- **Ícono**: generado desde el PNG del usuario (`logo app.png`, fuera del repo). Android usa ícono adaptable
+  (dibujo recortado sobre `#07070A`, con versión monocroma para Android 13+) y PNG redondeado para versiones
+  antiguas; iOS, el dibujo sobre fondo opaco. El logo recortado y transparente queda en `assets/brand/logo.png`
+  para el encabezado, el bloqueo y la bienvenida. El logo es del usuario, por eso puede ir en el repo público.
+- **Paleta** (medida píxel a píxel en la referencia): claro = crema `#FEF7F2`, tarjetas beige `#F7ECDE`, verde
+  hoja `#24631B`, pestaña activa pistacho; oscuro = `#131413`, tarjetas grafito `#242320`, verde neón `#95F347`.
+  Los tonos de la imagen que no alcanzan contraste WCAG para texto se oscurecieron o aclararon (el gris del
+  texto secundario daba 2,3:1 → 5,3:1). Tarjetas sin borde, radio 20.
+- **Inicio**: logo + nombre arriba; el saldo en una tarjeta con degradado verde (el texto queda sobre el
+  tramo oscuro, blanco ≥ 5,3:1) con un ojo para ocultar cifras mientras se muestra el teléfono; accesos
+  rápidos Gasto, Ingreso, Transferir, Informes (la app no envía ni recibe dinero, así que no se copiaron
+  "Enviar/Recibir"); "Mis finanzas" con una dona de gastos del mes (3 categorías mayores + "Otros",
+  `ReportRules.topWithOthers`, porcentajes en texto). Se mantienen las 5 pestañas (decisión del usuario).
+- **Gráficos**: ingresos/gastos siguen en verde azulado y rojo (D43), porque verde contra rojo no se distingue
+  con daltonismo (ΔE 3,5). La dona usa un solo verde de oscuro a claro (escala ordinal validada).
 
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el

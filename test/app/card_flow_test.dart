@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
+import '../helpers/home_scroll.dart';
 import '../helpers/test_database.dart';
 
 Money cop(int major) => Money.major(major, 'COP');
@@ -77,6 +78,7 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
+    await showOnHome(tester, find.text('Visa'));
     expect(find.text('Tarjetas de crédito'), findsOneWidget);
 
     // Inicio → tarjeta.

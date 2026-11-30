@@ -37,7 +37,7 @@ final class LocalBiometricAuth implements BiometricAuth {
         persistAcrossBackgrounding: true,
         authMessages: const [
           AndroidAuthMessages(
-            signInTitle: 'Desbloquear Finanzas',
+            signInTitle: 'Desbloquear Hoymoni',
             signInHint: 'Usa tu huella o tu rostro',
             cancelButton: 'Usar PIN',
           ),
