@@ -27,7 +27,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Recorrido inicial de 10 pasos | 1-dic-2026 | v7 | `87de7d6`, `032d239` |
 | Auditoría de rendimiento | 1-dic-2026 | v7 | `968ee89` |
 | Base a medias reparada | 1-dic-2026 | v7 | `874a18d` |
-| Arranque sin carga infinita y recordatorio de copia | 1-dic-2026 | v7 | este cambio |
+| Arranque sin carga infinita y recordatorio de copia | 1-dic-2026 | v7 | `5be4a81` |
 
 ---
 
