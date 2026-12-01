@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D54).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D55).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -191,6 +191,14 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **Accesos rápidos en dos filas:** Gasto, Ingreso, Transferir / Recurrentes, Categorías, Informes.
 - **Mismas pantallas que en Ajustes:** no hay datos duplicados; lo creado en un lado se ve en el otro.
 - **Editor de recurrentes:** botón "Nueva" para crear una categoría sin salir y dejarla elegida.
+
+### Presentación de marca al entrar (D55)
+- **Qué se ve:** verde que se expande desde el centro, el ícono y las letras de Hoymoni cayendo una a una con
+  un rebote corto.
+- **Cuándo:** siempre al abrir la app (con o sin PIN) y después del PIN, la huella o el rostro; termina
+  cuando la app está lista, sin espera fija. Un toque la salta.
+- **iOS:** la pantalla de arranque nativa pasa de blanco al fondo de la app, como en Android.
+- **Ligera:** animaciones nativas de Flutter, sin video ni dependencias.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

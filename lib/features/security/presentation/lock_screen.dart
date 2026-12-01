@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
 import '../../../shared/widgets/dialogs.dart';
+import 'brand_intro.dart';
 import 'pin_pad.dart';
 
 /// Muestra la app (o la pantalla de bloqueo encima, sin desmontarla: lo que
@@ -22,6 +23,9 @@ class LockGate extends ConsumerStatefulWidget {
 
 class _LockGateState extends ConsumerState<LockGate>
     with WidgetsBindingObserver {
+  /// Presentación de marca al entrar (D55).
+  bool _intro = false;
+
   @override
   void initState() {
     super.initState();
@@ -47,8 +51,28 @@ class _LockGateState extends ConsumerState<LockGate>
     }
   }
 
+  /// Lo que el inicio necesita para pintarse ya cargó (o falló: el inicio
+  /// muestra su propio estado). Solo se vigila mientras dura la
+  /// presentación.
+  bool _contentReady() => [
+    ref.watch(accountBalancesProvider),
+    ref.watch(transactionsProvider),
+    ref.watch(totalsProvider),
+  ].every((v) => v.hasValue || v.hasError);
+
   @override
   Widget build(BuildContext context) {
+    // Al entrar: al abrir la app (con o sin PIN) y tras cada PIN, huella o
+    // rostro correctos. Volver a la app sin bloqueo no la repite. Con
+    // "quitar animaciones" del sistema se entra directo.
+    ref.listen(appLockProvider.select((s) => s.status), (_, next) {
+      if (next == LockStatus.unlocked &&
+          !MediaQuery.disableAnimationsOf(context)) {
+        setState(() => _intro = true);
+      } else if (next == LockStatus.locked && _intro) {
+        setState(() => _intro = false);
+      }
+    });
     final status = ref.watch(appLockProvider.select((s) => s.status));
     final hidden = status != LockStatus.unlocked;
     return Stack(
@@ -62,6 +86,11 @@ class _LockGateState extends ConsumerState<LockGate>
             child: ExcludeSemantics(excluding: hidden, child: widget.child),
           ),
         ),
+        if (_intro && status == LockStatus.unlocked)
+          BrandIntro(
+            ready: _contentReady(),
+            onFinished: () => setState(() => _intro = false),
+          ),
         if (status == LockStatus.loading)
           ColoredBox(
             color: Theme.of(context).colorScheme.surface,

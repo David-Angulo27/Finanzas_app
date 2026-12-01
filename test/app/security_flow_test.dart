@@ -4,6 +4,7 @@ import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
 import 'package:finanzas_app/data/security/security_repository.dart';
+import 'package:finanzas_app/features/security/presentation/brand_intro.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,6 +75,8 @@ void main() {
     );
     await tester.pump();
     await settle(tester);
+    // Sin PIN, deja terminar la presentación de marca de la entrada.
+    await tester.pumpAndSettle();
   }
 
   Future<void> typePin(WidgetTester tester, String pin) async {
@@ -106,6 +109,39 @@ void main() {
   }
 
   final lockScreen = find.byKey(const Key('lock-screen'));
+
+  testWidgets('sin PIN, al abrir se ve la presentación de marca y luego la '
+      'app; volver a la app no la repite', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          ...securityOverrides(
+            store: store,
+            biometrics: biometrics,
+            privacy: privacy,
+          ),
+          clockProvider.overrideWithValue(clock),
+          notificationSchedulerProvider.overrideWithValue(
+            FakeNotificationScheduler(),
+          ),
+        ],
+        child: const FinanzasApp(),
+      ),
+    );
+    await tester.pump();
+    await settle(tester);
+    expect(find.byType(BrandIntro), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(BrandIntro), findsNothing);
+    expect(find.text('Omitir por ahora'), findsOneWidget);
+
+    await leaveAndReturn(tester);
+    expect(find.byType(BrandIntro), findsNothing);
+  });
 
   testWidgets('activar el PIN en Ajustes y pedirlo al volver a la app', (
     tester,
@@ -202,7 +238,11 @@ void main() {
     clock.current = clock.current.add(const Duration(seconds: 31));
     await tester.pump(const Duration(seconds: 1));
     await typePin(tester, '2580');
+    // Tras el PIN correcto, la presentación de marca y luego la app.
+    await tester.pump();
+    expect(find.byType(BrandIntro), findsOneWidget);
     await tester.pumpAndSettle();
+    expect(find.byType(BrandIntro), findsNothing);
     expect(lockScreen, findsNothing);
     expect(find.text('Omitir por ahora'), findsOneWidget);
     expect(store.values['lock_failures'], '0');

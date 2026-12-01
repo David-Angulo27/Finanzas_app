@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 1-dic-2026, Recurrentes y Categorías desde Inicio (D54).
+> Última actualización: 1-dic-2026, presentación de marca al entrar (D55).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
 | Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
-| Pruebas | 424, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 429, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -57,6 +57,12 @@ a 208 MB de la de depuración); comando en [DESARROLLO.md](DESARROLLO.md).
 Accesos rápidos en dos filas (se suman Recurrentes y Categorías, que siguen también en Ajustes, con las
 mismas pantallas y datos); el editor de recurrentes permite crear una categoría ("Nueva") y dejarla elegida.
 
+## Presentación de marca al entrar (D55)
+
+Al abrir la app (con o sin PIN) y tras el PIN, la huella o el rostro: verde que se expande, ícono y letras de
+Hoymoni con rebote; termina cuando el inicio tiene sus datos (sin espera fija) y se salta con un toque. En iOS
+la pantalla de arranque nativa ya usa el fondo de la app (sin compilar).
+
 ## Rendimiento medido (Fase 10)
 
 Con ~9.000 movimientos (5 años de uso intenso), en el PC: cargar todos los movimientos 39 ms, saldos 7 ms,
@@ -87,8 +93,8 @@ bajo demanda.
   al editar el movimiento).
 - La tabla no fija la primera columna al desplazarse horizontalmente.
 - iOS: canales en Swift y permisos escritos pero **nunca compilados** (no hay Mac). Antes de usar en un
-  iPhone: compilar, probar selector, cámara, copia, Face ID, tapar en el selector de apps y notificaciones
-  (D49).
+  iPhone: compilar, probar selector, cámara, copia, Face ID, tapar en el selector de apps, notificaciones
+  (D49) y la pantalla de arranque con el color `LaunchBackground` seguida de la presentación de marca (D55).
 - Flutter avisa al compilar que algunos plugins (p. ej. `cryptography_flutter`) aún usan el plugin Kotlin de
   Gradle; funcionan, pero habrá que actualizarlos cuando Flutter deje de aceptarlo.
 

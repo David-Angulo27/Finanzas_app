@@ -411,6 +411,29 @@ pasan a dos filas de tres: Gasto, Ingreso, Transferir / Recurrentes, Categorías
 - **Categoría nueva desde el editor de recurrentes:** el chip "Nueva" usa el mismo `showCategoryEditor` que
   el registro de movimientos (tipo fijo según el recurrente) y deja la categoría elegida.
 
+## D55 — Presentación de marca al entrar
+Al abrir la app (con o sin PIN) y tras cada autenticación correcta (PIN, huella o rostro) un círculo verde se expande desde el centro (degradado
+`neon → olive → sprout → leaf` de `AppPalette`), aparece el ícono sobre su cuadro oscuro (como el ícono de la
+app) y las letras de **Hoymoni** caen una a una, de izquierda a derecha, con un rebote corto
+(`Curves.easeOutBack`, ~3 px).
+
+- **Ligera:** widget propio (`BrandIntro`) con dos `AnimationController`, un `CustomPainter` para el círculo
+  (el degradado se calcula una vez por tamaño) y `FadeTransition`/`SlideTransition` para las letras, que solo
+  repintan, sin reconstruir widgets en cada cuadro. Sin video, 3D, imágenes nuevas ni dependencias. La app
+  sigue montada y cargando debajo.
+- **Sin espera fija:** termina cuando acaba su propio movimiento (~1,1 s) **y** el inicio tiene sus datos
+  (saldos, movimientos y totales cargados o con error); si la app tarda más, el logo se queda quieto hasta que
+  esté lista. Luego se desvanece en 240 ms. Un toque la salta.
+- **Cuándo:** cada vez que `LockGate` pasa a desbloqueado: al abrir la app (sin PIN, de "cargando" a
+  desbloqueado; con PIN, tras autenticarse) y al desbloquear después de volver. Volver a la app sin bloqueo no
+  la repite. Con "quitar animaciones" del sistema no se muestra. Con la letra del sistema grande el logo se
+  reduce para caber (`FittedBox`), en vez de desbordarse.
+- **iOS:** la animación es solo Flutter (igual en ambos sistemas; Face ID pasa por el mismo `LockGate`). La
+  pantalla de arranque nativa de iOS era blanca: ahora usa el color `LaunchBackground` (crema / noche, como
+  `splash_background` en Android) para que no haya salto de color antes del verde. Sin compilar (no hay Mac).
+- **Nombre:** las letras se escriben en código como "Hoymoni" (la imagen de referencia del usuario dice
+  "Hoymony"; manda el nombre que él indicó). El ícono es `assets/brand/logo.png`, sin cambios.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

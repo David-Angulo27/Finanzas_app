@@ -15,6 +15,7 @@ import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
+import 'package:finanzas_app/features/security/presentation/brand_intro.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -147,6 +148,14 @@ void main() {
       ),
     );
     await work(tester);
+    // Deja terminar la presentación de marca de la entrada.
+    for (
+      var i = 0;
+      i < 500 && find.byType(BrandIntro).evaluate().isNotEmpty;
+      i++
+    ) {
+      await work(tester, rounds: 1);
+    }
     await tester.tap(find.text('Omitir por ahora'));
     await work(tester);
     await tester.tap(find.text('Ajustes'));

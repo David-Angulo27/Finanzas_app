@@ -68,6 +68,9 @@ programador falso.
   desmontarla, con su propio `Navigator`. `AppLockController` (`lib/app/app_lock.dart`) decide cuándo
   bloquear con `PinRules`; el PIN y los ajustes viven en `flutter_secure_storage`, no en la base de datos
   (D46).
+- Al entrar (al abrir la app, con o sin PIN, y tras cada desbloqueo), `LockGate` pone encima `BrandIntro`
+  (`lib/features/security/presentation/brand_intro.dart`), la presentación de marca; termina cuando acaba
+  su movimiento y el inicio tiene sus datos (D55).
 - Las pantallas del sistema que abre la app (cámara, selector, "Compartir", huella) pasan por
   `ExternalActivity` (`lib/data/io/guarded_io.dart`) para que volver de ellas no bloquee.
 - Android: `MainActivity` es `FlutterFragmentActivity` (lo exige `local_auth`); el canal
