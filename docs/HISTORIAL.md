@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D59).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D60).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -28,6 +28,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Auditoría de rendimiento | 1-dic-2026 | v7 | `968ee89` |
 | Base a medias reparada | 1-dic-2026 | v7 | `874a18d` |
 | Arranque sin carga infinita y recordatorio de copia | 1-dic-2026 | v7 | `5be4a81` |
+| Eliminar la cuenta y borrar todos los datos | 1-dic-2026 | v7 | este cambio |
 
 ---
 
@@ -240,6 +241,11 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **Si la base falla, se ve de inmediato** (antes ~40 s de reintentos silenciosos) con un botón Reintentar.
 - **Inicio recuerda hacer copia**: desde 10 movimientos sin ninguna copia, o si la última tiene 30 días;
   "Más tarde" lo oculta 7 días.
+
+### Eliminar la cuenta y borrar todos los datos (D60)
+- **Ajustes › Borrar**: "Borrar todos mis datos" deja la app como recién instalada; "Eliminar mi cuenta"
+  (con Google) elimina además la cuenta en Firebase. Hay que escribir BORRAR; si eliminar la cuenta falla,
+  no se borra nada.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

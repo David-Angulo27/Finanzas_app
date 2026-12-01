@@ -19,6 +19,11 @@ abstract interface class AuthService {
 
   /// Cierra la sesión en Firebase y en el selector de cuentas de Google.
   Future<void> signOut();
+
+  /// Elimina la cuenta de Firebase de la persona (D60) y cierra la sesión.
+  /// Si Firebase pide confirmar quién es, abre la ventana de Google. Lanza
+  /// [AuthException]; si falla, la cuenta sigue igual.
+  Future<void> deleteAccount();
 }
 
 /// Firebase Authentication con la cuenta de Google del teléfono (Credential
@@ -100,6 +105,66 @@ final class FirebaseAuthService implements AuthService {
             : AuthErrorKind.unknown,
       );
     }
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final auth = await _firebase();
+    if (auth == null) throw const AuthException(AuthErrorKind.notConfigured);
+    try {
+      var user = auth.currentUser;
+      if (user == null) {
+        // La sesión caducó: se entra de nuevo para saber qué cuenta borrar.
+        await signInWithGoogle();
+        user = auth.currentUser;
+        if (user == null) throw const AuthException(AuthErrorKind.unknown);
+      }
+      try {
+        await user.delete();
+      } on FirebaseAuthException catch (e) {
+        if (e.code != 'requires-recent-login') rethrow;
+        // Firebase solo borra cuentas con una entrada reciente.
+        await user.reauthenticateWithCredential(
+          GoogleAuthProvider.credential(idToken: await _googleIdToken()),
+        );
+        await user.delete();
+      }
+    } on GoogleSignInException catch (e) {
+      throw AuthException(
+        e.code == GoogleSignInExceptionCode.canceled ||
+                e.code == GoogleSignInExceptionCode.interrupted
+            ? AuthErrorKind.cancelled
+            : AuthErrorKind.unknown,
+      );
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(switch (e.code) {
+        'network-request-failed' => AuthErrorKind.network,
+        'user-mismatch' => AuthErrorKind.wrongAccount,
+        _ => AuthErrorKind.unknown,
+      });
+    } on FirebaseException catch (e) {
+      throw AuthException(
+        e.code == 'network-request-failed'
+            ? AuthErrorKind.network
+            : AuthErrorKind.unknown,
+      );
+    }
+    try {
+      // Quita el permiso que se dio a Hoymoni en la cuenta de Google.
+      await GoogleSignIn.instance.disconnect();
+    } on Object {
+      // La cuenta de Hoymoni ya no existe; esto solo limpia el selector.
+    }
+    await signOut();
+  }
+
+  /// Pide a Google confirmar la cuenta y devuelve su token de identidad.
+  Future<String> _googleIdToken() async {
+    await _google();
+    final account = await GoogleSignIn.instance.authenticate();
+    final idToken = account.authentication.idToken;
+    if (idToken == null) throw const AuthException(AuthErrorKind.unknown);
+    return idToken;
   }
 
   @override

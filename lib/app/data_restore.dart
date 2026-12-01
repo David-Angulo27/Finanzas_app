@@ -42,7 +42,7 @@ Future<void> restoreBackup(
   final db = container.read(databaseProvider);
   final restorer = container.read(backupRestorerProvider);
   final suspension = container.read(databaseSuspendedProvider.notifier)
-    ..set(suspended: true);
+    ..set(suspended: true, message: 'Restaurando tus datos…');
   await WidgetsBinding.instance.endOfFrame;
   try {
     await closeQuietly(db);

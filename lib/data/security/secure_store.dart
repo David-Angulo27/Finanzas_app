@@ -6,6 +6,9 @@ abstract interface class SecureStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
   Future<void> delete(String key);
+
+  /// Borra todo lo guardado (borrar todos los datos, D60).
+  Future<void> deleteAll();
 }
 
 /// En Android cifra con una clave del Keystore (AES-GCM). Si Android pierde
@@ -26,6 +29,9 @@ final class FlutterSecureStore implements SecureStore {
 
   @override
   Future<void> delete(String key) => _storage.delete(key: key);
+
+  @override
+  Future<void> deleteAll() => _storage.deleteAll();
 }
 
 /// Almacén en memoria (pruebas).
@@ -42,4 +48,7 @@ final class MemorySecureStore implements SecureStore {
 
   @override
   Future<void> delete(String key) async => values.remove(key);
+
+  @override
+  Future<void> deleteAll() async => values.clear();
 }

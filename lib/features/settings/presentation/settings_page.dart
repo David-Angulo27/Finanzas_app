@@ -10,6 +10,7 @@ import '../../../app/router.dart';
 import '../../../core/money/currency.dart';
 import '../../../domain/profile/user_profile.dart';
 import '../../account/presentation/account_section.dart';
+import '../../account/presentation/erase_data.dart';
 import '../../profile/presentation/avatar_view.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -159,6 +160,10 @@ class SettingsPage extends ConsumerWidget {
               },
             ),
           ),
+          const Divider(),
+          const _SectionTitle('Borrar'),
+          const EraseDataSection(),
+          const SizedBox(height: 24),
         ],
       ),
     );

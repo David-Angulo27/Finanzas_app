@@ -14,15 +14,15 @@ class FinanzasApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Mientras se restaura una copia ninguna pantalla usa la base de datos.
+    // Mientras se restauran o borran los datos ninguna pantalla usa la base.
     if (ref.watch(databaseSuspendedProvider)) {
-      return const _StandaloneScreen(
+      return _StandaloneScreen(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Restaurando tus datos…'),
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text(ref.read(databaseSuspendedProvider.notifier).message),
           ],
         ),
       );

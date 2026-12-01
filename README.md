@@ -45,6 +45,7 @@ Qué se hizo en cada etapa: **[Historial por fases](docs/HISTORIAL.md)**.
 | Recorrido inicial de 10 pasos | D57 | ✅ |
 | Auditoría de rendimiento en el teléfono | D58 | ✅ |
 | Arranque sin carga infinita y recordatorio de copia | D59 | ✅ |
+| Eliminar la cuenta y borrar todos los datos | D60 | ✅ |
 
 ## Requisitos
 

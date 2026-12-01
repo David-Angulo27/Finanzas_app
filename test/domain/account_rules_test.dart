@@ -50,5 +50,24 @@ void main() {
         expect(AccountRules.message(kind), isNotEmpty);
       }
     });
+
+    test('al fallar eliminar la cuenta, el mensaje aclara que no se borró '
+        'nada; cancelar no muestra nada', () {
+      expect(AccountRules.deleteMessage(AuthErrorKind.cancelled), isNull);
+      expect(
+        AccountRules.deleteMessage(AuthErrorKind.network),
+        contains('internet'),
+      );
+      expect(
+        AccountRules.deleteMessage(AuthErrorKind.wrongAccount),
+        contains('misma'),
+      );
+      for (final kind in AuthErrorKind.values.skip(1)) {
+        expect(
+          AccountRules.deleteMessage(kind)!.toLowerCase(),
+          contains('no se borró nada'),
+        );
+      }
+    });
   });
 }

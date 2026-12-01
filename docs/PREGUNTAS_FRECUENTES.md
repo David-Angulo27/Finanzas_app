@@ -49,6 +49,13 @@ todo**.
 
 No (decisión del usuario en D56): si cerrar sesión borrara datos, alguien sin copia podría perderlo todo.
 
+## ¿Cómo se borran los datos o se elimina la cuenta?
+
+En Ajustes › Borrar (D60). "Borrar todos mis datos" deja la app como recién instalada y no toca la cuenta de
+Google. "Eliminar mi cuenta" (solo si entró con Google) elimina la cuenta de Hoymoni en Firebase y luego
+borra los datos; si no puede eliminar la cuenta (por ejemplo, sin internet), no borra nada. En ambos casos
+hay que escribir BORRAR, y las copias guardadas en Drive u otra carpeta no se tocan.
+
 ## ¿Por qué la app no confirma que la copia quedó en Drive?
 
 "Guardar en Google Drive" abre la app de Drive del sistema en vez de usar la API de Drive: no pide permisos
@@ -74,6 +81,7 @@ de Firebase antes de publicar.
   publicada.
 - Cuenta de desarrollador de Google Play, ficha de la tienda, política de privacidad y formulario de
   seguridad de datos.
+- Una página web para pedir eliminar la cuenta sin tener la app (en la app ya se puede, D60).
 
 ## ¿Por qué no se importan archivos `.xls`?
 

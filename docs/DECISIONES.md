@@ -565,6 +565,27 @@ Preparación para publicar: dos riesgos de perder o no poder ver los datos.
   aplazamiento van en el almacenamiento seguro (no en la base: no viajan en las copias ni se restauran).
   Restaurar no cuenta como copia.
 
+## D60 — Eliminar la cuenta y borrar todos los datos
+Lo exige Google Play a las apps que crean cuentas (Hoymoni crea una en Firebase al entrar con Google), y es
+lo justo: la persona decide cuándo sus datos dejan de existir. Ajustes › Borrar.
+
+- **Borrar todos mis datos** (siempre visible): deja la app como recién instalada. Borra la base de datos (y
+  sus `-wal`, `-shm`, `-journal` y restos de una restauración), los comprobantes, las copias automáticas y la
+  copia dejada para guardar fuera (`LocalDataEraser`, solo las rutas de `AppPaths`); el almacenamiento seguro
+  completo (PIN, huella, forma de entrar, fechas de copia); cancela los recordatorios y cierra la sesión de
+  Google. **No** elimina la cuenta de Google ni las copias que la persona guardó en Drive u otra carpeta.
+- **Eliminar mi cuenta** (solo si entró con Google): primero elimina la cuenta en Firebase (necesita
+  internet; si Firebase pide una entrada reciente, abre la ventana de Google para confirmar) y quita el
+  permiso dado a Hoymoni en Google; luego borra todo lo anterior. **Si eliminar la cuenta falla, no se
+  borra nada** y se dice por qué (sin conexión, eligió otra cuenta…).
+- **Confirmación fuerte**: hay que escribir BORRAR; el diálogo ofrece "Hacer copia primero" y recuerda que
+  las copias guardadas fuera permiten recuperar los datos.
+- **Mismo mecanismo que restaurar** (D45): se suspende y cierra la base, se borran los archivos y se
+  reanuda; se crea una base nueva y la app vuelve al recorrido inicial (que incluye elegir la cuenta).
+- **Pendiente para Play**: la página web para pedir la eliminación sin la app instalada (necesita un correo
+  de contacto del desarrollador). La copia automática de Android en la nube se actualiza sola en su próximo
+  ciclo; hasta entonces podría tener datos anteriores.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

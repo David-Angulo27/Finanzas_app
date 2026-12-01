@@ -62,6 +62,9 @@ enum AuthErrorKind {
   /// La cuenta está deshabilitada en Firebase.
   accountDisabled,
 
+  /// Al confirmar para eliminar la cuenta, eligió otra cuenta de Google.
+  wrongAccount,
+
   /// Cualquier otro problema.
   unknown,
 }
@@ -101,7 +104,25 @@ abstract final class AccountRules {
           'Puedes continuar sin cuenta.',
     AuthErrorKind.accountDisabled =>
       'Esta cuenta de Google no puede entrar a Hoymoni.',
+    AuthErrorKind.wrongAccount =>
+      'Elige la misma cuenta de Google con la que entraste.',
     AuthErrorKind.unknown =>
       'No se pudo iniciar sesión con Google. Inténtalo de nuevo.',
+  };
+
+  /// Mensaje cuando no se pudo eliminar la cuenta (nada se borró); `null` si
+  /// la persona canceló.
+  static String? deleteMessage(AuthErrorKind kind) => switch (kind) {
+    AuthErrorKind.cancelled => null,
+    AuthErrorKind.network =>
+      'No hay conexión: eliminar la cuenta necesita internet. No se borró '
+          'nada.',
+    AuthErrorKind.wrongAccount =>
+      'Elegiste otra cuenta de Google. Para eliminar tu cuenta de Hoymoni, '
+          'elige la misma con la que entraste. No se borró nada.',
+    AuthErrorKind.notConfigured ||
+    AuthErrorKind.accountDisabled ||
+    AuthErrorKind.unknown =>
+      'No se pudo eliminar la cuenta. Inténtalo de nuevo; no se borró nada.',
   };
 }

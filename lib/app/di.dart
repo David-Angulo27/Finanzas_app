@@ -55,8 +55,9 @@ import '../domain/reminders/reminder_planner.dart';
 /// carpetas temporales.
 final appPathsProvider = Provider<AppPaths>((ref) => AppPaths.device);
 
-/// `true` mientras se reemplazan los datos (restaurar una copia): la base de
-/// datos no está disponible y la app muestra solo "Restaurando".
+/// `true` mientras se reemplazan o borran los datos (restaurar una copia,
+/// borrar todo): la base de datos no está disponible y la app muestra solo
+/// [DatabaseSuspension.message].
 final databaseSuspendedProvider = NotifierProvider<DatabaseSuspension, bool>(
   DatabaseSuspension.new,
 );
@@ -65,7 +66,13 @@ final class DatabaseSuspension extends Notifier<bool> {
   @override
   bool build() => false;
 
-  void set({required bool suspended}) => state = suspended;
+  /// Qué se está haciendo, para la pantalla de espera.
+  String message = 'Restaurando tus datos…';
+
+  void set({required bool suspended, String? message}) {
+    if (message != null) this.message = message;
+    state = suspended;
+  }
 }
 
 /// La base de datos no se puede usar mientras se restaura una copia.

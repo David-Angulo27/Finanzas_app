@@ -22,6 +22,9 @@ final class FakeAuthService implements AuthService {
   int signIns = 0;
   int signOuts = 0;
 
+  /// Cuentas eliminadas (uid).
+  final deleted = <String>[];
+
   final _changes = StreamController<AccountUser?>.broadcast();
 
   @override
@@ -45,6 +48,15 @@ final class FakeAuthService implements AuthService {
     signOuts++;
     session = null;
     _changes.add(null);
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final error = failWith;
+    if (error != null) throw AuthException(error);
+    final user = session ?? nextUser;
+    deleted.add(user.uid);
+    await signOut();
   }
 
   /// Google revocó la sesión (p. ej. desde otro dispositivo).
