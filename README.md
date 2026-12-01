@@ -76,6 +76,8 @@ flutter test
 - [Historial por fases](docs/HISTORIAL.md)
 - [Estado y pendientes](docs/ESTADO.md)
 - [Preguntas frecuentes](docs/PREGUNTAS_FRECUENTES.md): cuenta de Google, PIN, contraseña de la copia
+- [Guía del desarrollador (Word)](docs/Hoymoni_Guia_del_desarrollador.docx): todo el funcionamiento en un solo
+  documento, con el camino a Google Play
 - [Arquitectura](docs/ARQUITECTURA.md)
 - [Modelo de datos](docs/MODELO_DATOS.md)
 - [Reglas financieras](docs/REGLAS_FINANCIERAS.md)
