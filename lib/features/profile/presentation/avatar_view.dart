@@ -202,7 +202,15 @@ class _StyleOption extends StatelessWidget {
                     color: selected ? scheme.primary : Colors.transparent,
                   ),
                 ),
-                child: VoxelAvatar(config: config, framing: AvatarFraming.face),
+                // Recortado al recuadro: si no, el busto se sale y tapa el
+                // nombre del peinado.
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: VoxelAvatar(
+                    config: config,
+                    framing: AvatarFraming.face,
+                  ),
+                ),
               ),
               const SizedBox(height: 4),
               Text(
