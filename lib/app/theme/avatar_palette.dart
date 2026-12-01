@@ -60,10 +60,6 @@ abstract final class AvatarPalette {
   static Color mouthFor(Color skin) =>
       skin.computeLuminance() > 0.12 ? _mouthDark : _mouthLight;
   static const lash = Color(0xFF231A16);
-  static const _blushTint = Color(0xFFE8735F);
-
-  /// Rubor: la piel teñida de rosa, para que combine con cada tono.
-  static Color blush(Color skin) => Color.lerp(skin, _blushTint, 0.35)!;
 
   /// Un tono más oscuro (mechones, cejas).
   static Color darker(Color c, double amount) =>

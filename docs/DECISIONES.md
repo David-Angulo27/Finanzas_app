@@ -373,8 +373,10 @@ accesorios personalizables.
   esquema de la base de datos.
 - Los avatares emoji ya guardados se siguen mostrando.
 
-**Estilo (ajustado a la referencia del usuario).** Cabeza grande y casi de frente, ojos grandes (blanco + pupila
-del color elegido), sonrisa pequeña, solo asoman los hombros del buzo con la capucha recogida. Peinados: liso
+**Estilo (ajustado a la referencia del usuario).** Cabeza grande en forma de cubo, casi de frente; solo asoman los
+hombros del buzo con la capucha recogida. El rostro es plano y pixelado, al estilo de los juegos de bloques: cuadros de
+color liso sin relieve ni degradados (ojos con blanco y pupila del color elegido, cejas del color del pelo y
+sonrisa con las esquinas un cuadro más arriba, separada de los ojos por una fila de piel; sin nariz). Peinados: liso
 desordenado, crespo con volumen, largo con raya al medio y moño (el código guardado sigue siendo `female_short`).
 
 **Sin animaciones por ahora.** Una respiración o un saludo cuestan poco, pero obligan a redibujar en cada

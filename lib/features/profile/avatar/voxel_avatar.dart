@@ -194,7 +194,6 @@ final class VoxelMesh {
         : AvatarPalette.darker(hair, 0.12);
     return {
       VoxelPart.skin: skin,
-      VoxelPart.blush: AvatarPalette.blush(skin),
       VoxelPart.mouth: AvatarPalette.mouthFor(skin),
       VoxelPart.eyeWhite: AvatarPalette.eyeWhite,
       VoxelPart.iris: AvatarPalette.eyes[config.eyeColor],
