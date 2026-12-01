@@ -17,6 +17,7 @@ import '../features/reports/presentation/reports_page.dart';
 import '../features/security/presentation/security_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/transactions/presentation/transactions_page.dart';
+import '../shared/widgets/enter_fade.dart';
 import 'account.dart';
 import 'di.dart';
 import 'shell.dart';
@@ -81,7 +82,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const OnboardingPage(),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (_, _, shell) => AppShell(navigationShell: shell),
+        // Al llegar desde fuera de las pestañas (recorrido inicial, cuenta):
+        // sin transición de ruta, porque el primer cuadro de Inicio es pesado
+        // y trabaría la animación; aparece con un fundido cuando ya está armado.
+        pageBuilder: (_, state, shell) => NoTransitionPage(
+          key: state.pageKey,
+          child: EnterFade(child: AppShell(navigationShell: shell)),
+        ),
         branches: [
           StatefulShellBranch(
             routes: [

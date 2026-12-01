@@ -10,7 +10,19 @@ import 'palette.dart';
 /// Material y la identidad cromática del usuario se perdería.
 abstract final class AppTheme {
   /// Modo claro de Hoymoni: fondo crema, tarjetas beige y verde hoja.
-  static ThemeData light() => _build(
+  ///
+  /// Cada tema se construye una sola vez: dos `ThemeData` armados por separado
+  /// no son iguales (`==`), y `MaterialApp` animaría un cambio de tema
+  /// —reconstruyendo toda la app en cada cuadro— cada vez que cambia el perfil.
+  static ThemeData light() => _light;
+
+  /// Modo oscuro de Hoymoni: casi negro, tarjetas grafito y verde neón
+  /// (definido aparte, no invertido). Las tarjetas ([surfaceContainerLow])
+  /// van un poco más claras que la barra de navegación, como en la
+  /// referencia.
+  static ThemeData dark() => _dark;
+
+  static final _light = _build(
     const ColorScheme(
       brightness: Brightness.light,
       primary: AppPalette.leaf,
@@ -39,11 +51,7 @@ abstract final class AppTheme {
     FinanceColors.light,
   );
 
-  /// Modo oscuro de Hoymoni: casi negro, tarjetas grafito y verde neón
-  /// (definido aparte, no invertido). Las tarjetas ([surfaceContainerLow])
-  /// van un poco más claras que la barra de navegación, como en la
-  /// referencia.
-  static ThemeData dark() => _build(
+  static final _dark = _build(
     const ColorScheme(
       brightness: Brightness.dark,
       primary: AppPalette.neon,

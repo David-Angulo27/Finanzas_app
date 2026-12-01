@@ -95,6 +95,19 @@ final class VoxelMesh {
     return mesh;
   }
 
+  /// Calcula de antemano las figuras de [configs] (cada una toma unos 13 ms
+  /// en un teléfono de gama media). Se llama cuando nada se mueve en
+  /// pantalla, para que la que las muestre no tenga que armarlas todas en el
+  /// primer cuadro de una animación.
+  static void prewarm(
+    Iterable<AvatarConfig> configs, {
+    double yaw = VoxelAvatar.defaultYaw,
+  }) {
+    for (final config in configs) {
+      VoxelMesh.of(config, yaw: yaw);
+    }
+  }
+
   // Un mapa de Dart conserva el orden de inserción: el primero es el más
   // antiguo.
   static final _cache = <(AvatarConfig, int), VoxelMesh>{};

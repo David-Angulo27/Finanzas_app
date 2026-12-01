@@ -43,6 +43,7 @@ Qué se hizo en cada etapa: **[Historial por fases](docs/HISTORIAL.md)**.
 | Presentación de marca al entrar | D55 | ✅ |
 | Cuenta de Google opcional (Firebase Authentication) y copias cifradas a Drive | D56 | ✅ |
 | Recorrido inicial de 10 pasos | D57 | ✅ |
+| Auditoría de rendimiento en el teléfono | D58 | ✅ |
 
 ## Requisitos
 

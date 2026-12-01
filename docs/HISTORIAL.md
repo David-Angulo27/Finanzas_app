@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D57).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D58).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -25,6 +25,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Presentación de marca al entrar | 1-dic-2026 | v7 | `f0d0ab7` |
 | Cuenta de Google y copias cifradas | 1-dic-2026 | v7 | `807deb8` |
 | Recorrido inicial de 10 pasos | 1-dic-2026 | v7 | `87de7d6`, `032d239` |
+| Auditoría de rendimiento | 1-dic-2026 | v7 | (ver git log) |
 
 ---
 
@@ -221,6 +222,13 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **Movimiento ligero:** deslizamiento entre pasos y aparición suave de cada elemento; personajes quietos.
 - **PIN:** "Crear un PIN" usa el de Ajustes › Seguridad; "Continuar sin PIN" entra directo.
 - **Excel:** muestra XLSX y CSV, los formatos que la app lee de verdad.
+
+### Auditoría de rendimiento (D58)
+- **Medido en el teléfono** con 9.000 movimientos: todo abre en menos de 0,3 s y se desliza fluido a 120 Hz.
+- **Entrar a Inicio sin salto**: el tema ya no se reanima en cada cambio del perfil, e Inicio aparece con un
+  fundido después de armarse.
+- **Paso del avatar sin trabarse**: sus figuras se preparan en el paso anterior.
+- **Dependencias** menores al día; prueba de rendimiento repetible en `integration_test/`.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

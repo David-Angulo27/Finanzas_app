@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 1-dic-2026, recorrido inicial de 10 pasos (D57).
+> Última actualización: 1-dic-2026, auditoría de rendimiento en el teléfono (D58).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
 | Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
-| Pruebas | 450, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 453, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D57 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D58 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -78,6 +78,12 @@ Diez pasos según la imagen de referencia, después de la presentación de marca
 avatar, seis pasos que muestran la app y el PIN. Personajes = avatares voxel existentes; movimiento ligero
 (deslizar y aparecer); se adapta al alto del teléfono. Revisión visual con
 `flutter test tool/onboarding_preview_test.dart --dart-define=OUT=<carpeta>` (opcional `W`, `H`, `DARK`).
+
+## Rendimiento medido en el teléfono (D58)
+
+Redmi Note 13 Pro (120 Hz), 9.000 movimientos: inicio listo en ~230 ms, pestañas en 40-90 ms, menos del 1 %
+de cuadros lentos al deslizar; apertura en frío ~0,7 s; memoria ~150 MB; APK 23,8 MB. Cómo medir:
+[DESARROLLO.md](DESARROLLO.md#medir-el-rendimiento-en-el-teléfono).
 
 ## Rendimiento medido (Fase 10)
 

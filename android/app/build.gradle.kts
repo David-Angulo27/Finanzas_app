@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Medición de rendimiento en el teléfono: con HOYMONI_PERF=1 la app se compila
+// aparte (com.hoymoni.app.perf), sin Firebase. Seguir docs/DESARROLLO.md al pie de
+// la letra: `flutter drive` sin --use-application-binary desinstaló la app real.
+val perfBuild = System.getenv("HOYMONI_PERF") == "1"
+
 android {
     namespace = "com.hoymoni.app"
     // flutter_local_notifications y androidx.core 1.19 exigen compilar contra
@@ -22,6 +27,7 @@ android {
         // Identificador definitivo (D56): Firebase y Play Store dependen de él;
         // no cambiarlo más.
         applicationId = "com.hoymoni.app"
+        if (perfBuild) applicationIdSuffix = ".perf"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -56,7 +62,7 @@ flutter {
 // Firebase (inicio de sesión con Google, D56). `google-services.json` no va al
 // repositorio (es público): sin él la app compila igual y solo ofrece
 // "Continuar sin cuenta". Ver docs/DESARROLLO.md.
-if (file("google-services.json").exists()) {
+if (file("google-services.json").exists() && !perfBuild) {
     apply(plugin = "com.google.gms.google-services")
 }
 

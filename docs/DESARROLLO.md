@@ -56,6 +56,29 @@ adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 - Desde D56 el identificador es `com.hoymoni.app`: la primera vez se instala como otra app, junto a la
   anterior (`dev.finanzas.finanzas_app`). Pasar los datos con una copia y luego desinstalar la vieja.
 
+## Medir el rendimiento en el teléfono
+
+Con datos de prueba en memoria (9.000 movimientos), en una app aparte (`com.hoymoni.app.perf`) que no toca la
+app ni los datos del uso diario. Resultados en `build/perf/` (cuadros por escenario y `tiempos.json`).
+
+```sh
+HOYMONI_PERF=1 flutter build apk --profile --target=integration_test/perf_test.dart \
+  --target-platform android-arm64
+aapt dump badging build/app/outputs/flutter-apk/app-profile.apk | grep "package:"   # debe decir com.hoymoni.app.perf
+flutter drive --profile --no-dds \
+  --use-application-binary=build/app/outputs/flutter-apk/app-profile.apk \
+  --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart -d <teléfono>
+adb shell pm list packages hoymoni   # la app real sigue instalada
+```
+
+- **Nunca** correr `flutter drive` sin `--use-application-binary`: calcula mal el identificador y desinstaló
+  una vez la app real con sus datos (D58). Al terminar, desinstala la app de prueba (es normal).
+- `--no-dds` es necesario para que la prueba se conecte.
+- El teléfono Xiaomi pide aceptar en pantalla cada instalación por USB.
+- `--dart-define=PERF_BUILDS=true` marca cada widget reconstruido (más lento; solo para buscar causas).
+- Si tras actualizar un plugin falla con `cannot find symbol ...Plugin`, borrar `build/<plugin>` y
+  compilar de nuevo (caché de Gradle desactualizada).
+
 ## Firebase (cuenta de Google)
 
 Solo se usa Firebase Authentication (D56). Los archivos de configuración **no se suben** (están en

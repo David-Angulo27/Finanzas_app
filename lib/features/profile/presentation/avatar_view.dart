@@ -80,6 +80,15 @@ class AvatarEditor extends StatefulWidget {
   /// son las mismas.
   final bool showcase;
 
+  /// Calcula en momentos libres las figuras que el editor muestra al abrirse
+  /// (la vista previa y los cuatro peinados), para que aparezca sin trabarse.
+  static void prewarm(String? selected) {
+    final config = AvatarConfig.tryParse(selected) ?? AvatarConfig.defaults;
+    VoxelMesh.prewarm([
+      for (final style in AvatarStyle.values) config.copyWith(style: style),
+    ]);
+  }
+
   @override
   State<AvatarEditor> createState() => _AvatarEditorState();
 }

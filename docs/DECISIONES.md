@@ -512,6 +512,37 @@ internet → PIN. La presentación de marca (D55) sigue antes, sin cambios.
   configuración oficial para Android, ya probada en el teléfono. `firebase_options.dart` solo haría falta para
   web/escritorio y llevaría las claves al repositorio.
 
+## D58 — Auditoría de rendimiento en el teléfono
+Primera medición en un teléfono real (Redmi Note 13 Pro, Android 16, 120 Hz: 8,3 ms por cuadro), en modo
+*profile*, con 9.000 movimientos (5 años de uso intenso) y sin el árbol de accesibilidad (como sin TalkBack).
+
+- **Resultado**: inicio listo en ~230 ms; pestañas Movimientos ~40 ms, Datos ~90 ms, Informes ~90 ms; al
+  deslizar, menos del 1 % de los cuadros pasan de 8,3 ms. Registrar 9.000 movimientos de una vez: 1,2 s.
+  Apertura en frío de la release: ~0,7 s; memoria ~150 MB. APK 23,8 MB (motor 11 MB, código 10,5 MB; el de
+  Hoymoni 1,4 MB; recursos 0,2 MB): nada que recortar.
+- **Tema construido una sola vez**: `AppTheme.light()`/`dark()` creaban un `ThemeData` nuevo en cada cambio
+  del perfil, y dos temas iguales no son `==`. `MaterialApp` animaba entonces un cambio de tema de 200 ms
+  reconstruyendo toda la app en cada cuadro (al terminar el recorrido, guardar el avatar o el nombre).
+- **Figuras del avatar preparadas antes**: el paso del avatar del recorrido armaba 4 figuras voxel en el
+  primer cuadro de su deslizamiento (58 ms). Se calculan en el paso de la cuenta, cuando terminó de aparecer
+  (`AvatarEditor.prewarm`). Peor cuadro del paso: 7-9 ms. No se usó la cola `scheduleTask(Priority.idle)` de
+  Flutter: con animaciones en curso nunca se vacía y colgaba las pruebas.
+- **Inicio aparece con un fundido después de armarse** (`EnterFade`, ruta de las pestañas sin transición):
+  su primer cuadro cuesta 30-45 ms y caía en plena transición. Ahora ocurre con Inicio invisible; los
+  cuadros del fundido toman menos de 2 ms. Solo aplica al llegar desde fuera de las pestañas (recorrido,
+  cuenta); cambiar de pestaña o abrir subpantallas no cambia.
+- **Sin cambiar**: la primera vez que se dibuja cada tamaño de letra el motor arma su atlas de glifos
+  (10-20 ms en la GPU); es del motor de Flutter.
+- **Dependencias**: actualizaciones menores aplicadas (go_router, local_auth_android, material_ui…).
+  `archive` 4 cambia su API y es la librería de las copias: queda para una etapa propia. El aviso de
+  "Built-in Kotlin" viene solo de `cryptography_flutter`, ya en su última versión; no se quita porque hace
+  rápido el cifrado de las copias (600 000 iteraciones nativas).
+- **Medición segura**: `integration_test/perf_test.dart` + `test_driver/perf_driver.dart`, y con
+  `HOYMONI_PERF=1` Gradle compila la app como `com.hoymoni.app.perf` sin Firebase. La primera vez se corrió
+  `flutter drive` sin el APK ya compilado y desinstaló la app real con sus datos (la herramienta calculó el
+  identificador sin el sufijo). Por eso el procedimiento de DESARROLLO.md compila antes, verifica el
+  identificador y pasa `--use-application-binary`.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.
