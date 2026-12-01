@@ -367,7 +367,7 @@ class WelcomeArt extends StatelessWidget {
           constraints.maxWidth / 3.2,
         );
         return SizedBox(
-          height: size * 1.25,
+          height: size * 1.3,
           child: Stack(
             alignment: Alignment.bottomCenter,
             children: [
@@ -379,6 +379,7 @@ class WelcomeArt extends StatelessWidget {
                   for (final config in Cast.all)
                     Align(
                       widthFactor: 0.74,
+                      heightFactor: 1,
                       child: Character(config, size: size),
                     ),
                 ],
