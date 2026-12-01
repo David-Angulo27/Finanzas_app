@@ -3,6 +3,7 @@ import '../../../domain/profile/avatar_config.dart';
 /// Pieza de un voxel: decide su color (con la paleta del avatar).
 enum VoxelPart {
   skin,
+  blush,
   mouth,
   eyeWhite,
   iris,
@@ -85,29 +86,33 @@ final class VoxelModel {
     // Cuello.
     box(5, 8, 4, 5, 3, 6, VoxelPart.skin);
 
-    // --- Cabeza: un cubo, sin esquinas redondeadas ni orejas ---
+    // --- Cabeza ---
     box(_x0, _x1, _y0, _y1, _z0, _z1, VoxelPart.skin);
+    for (var y = _y0; y <= _y1; y++) {
+      for (final (x, z) in [(_x0, _z0), (_x1, _z0), (_x0, _z1), (_x1, _z1)]) {
+        m.remove((x, y, z));
+      }
+    }
+    // Orejas.
+    for (final x in [_x0 - 1, _x1 + 1]) {
+      box(x, x, 9, 10, 4, 5, VoxelPart.skin);
+    }
 
-    // --- Rostro plano y pixelado, al estilo de los juegos de bloques: cada
-    // rasgo es un cuadro de color liso en el frente del cubo, sin relieve ni
-    // degradados. Ojos (blanco afuera, pupila del color elegido adentro),
-    // cejas del color del pelo y sonrisa ---
-    for (final (white, pupil) in [(3, 4), (10, 9)]) {
-      for (final y in [10, 11]) {
+    // --- Rostro: ojos grandes (blanco + pupila del color elegido, mirando
+    // un poco a un lado), cejas y boca recta, sin gesto ---
+    for (final (white, pupil) in [(4, 5), (8, 9)]) {
+      for (final y in [9, 10]) {
         set(white, y, _face, VoxelPart.eyeWhite);
         set(pupil, y, _face, VoxelPart.iris);
       }
-      set(white, 12, _face, VoxelPart.brow);
-      set(pupil, 12, _face, VoxelPart.brow);
     }
-    // Sonrisa pixelada: la línea de la boca con las esquinas un cuadro más
-    // arriba, con una fila de piel entre ella y los ojos para que no se
-    // confundan.
-    for (var x = 5; x <= 8; x++) {
-      set(x, 7, _face, VoxelPart.mouth);
+    for (final x in [4, 5, 8, 9]) {
+      set(x, 12, _face, VoxelPart.brow);
     }
-    set(4, 8, _face, VoxelPart.mouth);
-    set(9, 8, _face, VoxelPart.mouth);
+    set(6, 7, _face, VoxelPart.mouth);
+    set(7, 7, _face, VoxelPart.mouth);
+    set(3, 8, _face, VoxelPart.blush);
+    set(10, 8, _face, VoxelPart.blush);
 
     _hair(style, m, set, box);
     return m;
@@ -205,8 +210,8 @@ final class VoxelModel {
 
     // Pestañas: un toque en la esquina de afuera de cada ojo.
     if (style == AvatarStyle.femaleLong || style == AvatarStyle.femaleShort) {
-      set(2, 11, _face, VoxelPart.lash);
-      set(11, 11, _face, VoxelPart.lash);
+      set(3, 10, _face, VoxelPart.lash);
+      set(10, 10, _face, VoxelPart.lash);
     }
 
     // Textura sin texturas: algunos voxels del cabello un tono más oscuro.
