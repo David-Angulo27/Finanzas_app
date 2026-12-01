@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D58).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D59).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -26,6 +26,8 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Cuenta de Google y copias cifradas | 1-dic-2026 | v7 | `807deb8` |
 | Recorrido inicial de 10 pasos | 1-dic-2026 | v7 | `87de7d6`, `032d239` |
 | Auditoría de rendimiento | 1-dic-2026 | v7 | `968ee89` |
+| Base a medias reparada | 1-dic-2026 | v7 | `874a18d` |
+| Arranque sin carga infinita y recordatorio de copia | 1-dic-2026 | v7 | este cambio |
 
 ---
 
@@ -229,6 +231,15 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   fundido después de armarse.
 - **Paso del avatar sin trabarse**: sus figuras se preparan en el paso anterior.
 - **Dependencias** menores al día; prueba de rendimiento repetible en `integration_test/`.
+
+### Base a medias reparada
+- Si la app se cerraba en su primer arranque, la base quedaba a medias y no volvía a abrir. Ahora crearla es
+  todo o nada y, si quedó a medias, se rehace al abrir.
+
+### Arranque sin carga infinita y recordatorio de copia (D59)
+- **Si la base falla, se ve de inmediato** (antes ~40 s de reintentos silenciosos) con un botón Reintentar.
+- **Inicio recuerda hacer copia**: desde 10 movimientos sin ninguna copia, o si la última tiene 30 días;
+  "Más tarde" lo oculta 7 días.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

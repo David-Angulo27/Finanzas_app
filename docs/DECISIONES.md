@@ -549,6 +549,22 @@ Primera medición en un teléfono real (Redmi Note 13 Pro, Android 16, 120 Hz: 8
   (seguro: con versión 0 la base nunca se abrió ni tuvo datos). Prueba en
   `test/data/database_creation_test.dart`, que reproduce el estado exacto del teléfono.
 
+## D59 — Arranque que no se queda cargando y recordatorio de copia
+Preparación para publicar: dos riesgos de perder o no poder ver los datos.
+
+- **Error de la base visible de inmediato**: Riverpod 3 reintenta en silencio un provider que falla (cada vez
+  más espaciado); con la base dañada, la pantalla de error tardaba ~40 s y la app parecía cargar para siempre.
+  `profileProvider` (del que depende el arranque) va sin reintentos (`retry: noRetry`): un error de la base
+  local no se arregla esperando. La pantalla explica que los datos siguen en el teléfono, advierte no borrar
+  los datos de la app sin copia, ofrece **Reintentar** (vuelve a abrir la base) y deja el detalle técnico
+  plegado. Restaurar una copia desde esa pantalla queda pendiente: el flujo actual guarda antes una copia
+  de los datos actuales, y con la base sin abrir no se puede.
+- **Recordatorio de copia en Inicio** (`BackupReminder`, en `lib/domain/backup/`): los datos viven solo en el
+  teléfono. Sin movimientos, nunca; sin ninguna copia, desde 10 movimientos (antes estorbaría al empezar);
+  con copia, cuando tiene 30 días o más. "Más tarde" lo oculta 7 días. La fecha de la última copia y la del
+  aplazamiento van en el almacenamiento seguro (no en la base: no viajan en las copias ni se restauran).
+  Restaurar no cuenta como copia.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

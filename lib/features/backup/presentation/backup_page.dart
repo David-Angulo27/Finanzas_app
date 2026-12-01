@@ -75,6 +75,8 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       await ref
           .read(securityRepositoryProvider)
           .setLastBackupAt(ref.read(clockProvider).now());
+      // Quita el recordatorio de Inicio.
+      ref.invalidate(backupReminderDatesProvider);
       await _refresh();
     });
     final file = created;

@@ -258,6 +258,19 @@ final securityRepositoryProvider = Provider<SecurityRepository>(
   (ref) => SecurityRepository(ref.watch(secureStoreProvider)),
 );
 
+/// Fecha de la última copia creada y hasta cuándo se pospuso el
+/// recordatorio. Se invalida al crear una copia o al tocar "Más tarde".
+final backupReminderDatesProvider =
+    FutureProvider<({DateTime? lastBackup, DateTime? snoozedUntil})>((
+      ref,
+    ) async {
+      final security = ref.watch(securityRepositoryProvider);
+      return (
+        lastBackup: await security.lastBackupAt(),
+        snoozedUntil: await security.backupReminderSnoozedUntil(),
+      );
+    });
+
 /// Huella o rostro. Las pruebas lo sustituyen.
 final biometricAuthProvider = Provider<BiometricAuth>(
   (ref) => LocalBiometricAuth(),
@@ -272,9 +285,18 @@ final windowPrivacyProvider = Provider<WindowPrivacy>(
 // Todas las pantallas (modo aplicación y modo tabla) leen de estos streams:
 // cualquier escritura en la base de datos se refleja en todas a la vez.
 
+///
+/// Sin reintentos: de él depende que la app arranque, y un error de la base
+/// local no se arregla esperando. Con los reintentos de Riverpod (cada vez más
+/// espaciados) la pantalla de error tardaba ~40 s y la app parecía cargar para
+/// siempre.
 final profileProvider = StreamProvider<UserProfile>(
   (ref) => ref.watch(profileRepositoryProvider).watch(),
+  retry: noRetry,
 );
+
+/// Para providers cuyo error debe verse de inmediato.
+Duration? noRetry(int retryCount, Object error) => null;
 
 final accountBalancesProvider = StreamProvider<List<AccountBalance>>(
   (ref) => ref.watch(accountRepositoryProvider).watchBalances(),

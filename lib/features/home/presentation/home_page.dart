@@ -12,6 +12,7 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/year_month.dart';
 import '../../../domain/accounts/account.dart';
+import '../../../domain/backup/backup_reminder.dart';
 import '../../../domain/budgets/budget.dart';
 import '../../../domain/debts/debt.dart';
 import '../../../domain/ledger/balance_calculator.dart';
@@ -73,6 +74,15 @@ class HomePage extends ConsumerWidget {
     // Primero los presupuestos en alerta.
     final budgets = ref.watch(budgetStatusesProvider(YearMonth.of(today)));
     final alerts = budgets.where((b) => b.level != BudgetLevel.ok).toList();
+    final backupDates = ref.watch(backupReminderDatesProvider).value;
+    final backupReason = backupDates == null
+        ? null
+        : BackupReminder.due(
+            movementCount: allTxs.length,
+            lastBackup: backupDates.lastBackup,
+            snoozedUntil: backupDates.snoozedUntil,
+            now: ref.watch(clockProvider).now(),
+          );
 
     return Scaffold(
       appBar: AppBar(
@@ -106,6 +116,13 @@ class HomePage extends ConsumerWidget {
               ),
             ),
           ),
+          if (backupReason != null) ...[
+            _BackupReminderCard(
+              reason: backupReason,
+              lastBackup: backupDates?.lastBackup,
+            ),
+            const SizedBox(height: 16),
+          ],
           _SummaryCard(
             totals: totals,
             mainCurrency: mainCurrency,
@@ -308,6 +325,88 @@ class HomePage extends ConsumerWidget {
 /// Tarjeta del saldo: degradado verde de la marca. El ojo oculta las
 /// cifras (solo en pantalla y mientras la app está abierta), por si alguien
 /// mira el teléfono.
+/// Aviso de copia de seguridad: los datos viven solo en el teléfono.
+class _BackupReminderCard extends ConsumerWidget {
+  const _BackupReminderCard({required this.reason, required this.lastBackup});
+
+  final BackupReminderReason reason;
+  final DateTime? lastBackup;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final last = lastBackup;
+    final text = switch (reason) {
+      BackupReminderReason.neverBackedUp =>
+        'Tus datos solo están en este teléfono. Si lo pierdes o borras la '
+            'app, sin una copia no se pueden recuperar.',
+      BackupReminderReason.outdated =>
+        'Tu última copia es del '
+            '${last == null ? '' : DateLabels.dateTime(last)}. Haz una nueva '
+            'para no perder lo que registraste desde entonces.',
+    };
+    return Card(
+      key: const Key('home-backup-reminder'),
+      color: theme.colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.backup_outlined,
+                  color: theme.colorScheme.onSecondaryContainer,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Haz una copia de seguridad',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSecondaryContainer,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              children: [
+                TextButton(
+                  key: const Key('home-backup-later'),
+                  onPressed: () => unawaited(_snooze(ref)),
+                  child: const Text('Más tarde'),
+                ),
+                FilledButton.tonal(
+                  key: const Key('home-backup-now'),
+                  onPressed: () => context.go(Routes.backups),
+                  child: const Text('Hacer copia'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _snooze(WidgetRef ref) async {
+    final until = ref.read(clockProvider).now().add(BackupReminder.snooze);
+    await ref.read(securityRepositoryProvider).snoozeBackupReminderUntil(until);
+    ref.invalidate(backupReminderDatesProvider);
+  }
+}
+
 class _SummaryCard extends StatefulWidget {
   const _SummaryCard({
     required this.totals,

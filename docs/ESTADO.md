@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 1-dic-2026, auditoría de rendimiento en el teléfono (D58).
+> Última actualización: 1-dic-2026, arranque sin carga infinita y recordatorio de copia (D59).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
 | Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
-| Pruebas | 455, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 464, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D58 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D59 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -106,6 +106,10 @@ bajo demanda.
   Kotlin de Gradle que futuras versiones de Flutter rechazarán: vigilar su actualización.
 - El bloqueo depende del reloj del teléfono: cambiar la hora puede acortar una espera tras fallos.
 - Si el almacenamiento seguro (Keystore) falla, la app abre sin bloqueo (decisión D46).
+- Si la base no abre, la pantalla de error ofrece Reintentar, pero aún no restaurar una copia desde ahí
+  (D59).
+- Antes de publicar en Play Store: eliminar la cuenta (y sus datos) desde la app y desde una página web,
+  política de privacidad publicada, formulario de seguridad de datos y prueba cerrada.
 - La base de datos no está cifrada en reposo (depende del cifrado de Android; SQLCipher aplazado, D46).
 - Android Auto Backup incluye los comprobantes; con muchos podría superar su cuota de 25 MB (entonces
   Android no hace esa copia automática; la copia propia de la app no se ve afectada).

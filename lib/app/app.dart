@@ -44,12 +44,10 @@ class FinanzasApp extends ConsumerWidget {
         builder: (context, child) => LockGate(child: child!),
       ),
       AsyncError(:final error) => _StandaloneScreen(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            'No se pudo abrir la base de datos.\n\n$error',
-            textAlign: TextAlign.center,
-          ),
+        child: _DatabaseError(
+          error: error,
+          // Cierra la base y la vuelve a abrir desde cero.
+          onRetry: () => ref.invalidate(databaseProvider),
         ),
       ),
       _ => const _StandaloneScreen(child: CircularProgressIndicator()),
@@ -61,6 +59,55 @@ class FinanzasApp extends ConsumerWidget {
     ThemePreference.light => ThemeMode.light,
     ThemePreference.dark => ThemeMode.dark,
   };
+}
+
+/// La base de datos no abrió: qué pasó, qué hacer y cómo reintentar.
+class _DatabaseError extends StatelessWidget {
+  const _DatabaseError({required this.error, required this.onRetry});
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
+          const SizedBox(height: 16),
+          Text(
+            'No se pudieron abrir tus datos',
+            style: theme.textTheme.titleLarge,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Tus datos siguen en el teléfono; la app no borró nada. '
+            'Reintenta y, si sigue fallando, reinicia el teléfono. '
+            'No borres los datos de la app sin tener una copia de seguridad.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            key: const Key('db-error-retry'),
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Reintentar'),
+          ),
+          const SizedBox(height: 16),
+          ExpansionTile(
+            title: const Text('Detalle técnico'),
+            children: [
+              SelectableText('$error', style: theme.textTheme.bodySmall),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Pantalla mínima mientras la base de datos abre (o si falla al abrir).

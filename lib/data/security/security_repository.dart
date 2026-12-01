@@ -19,6 +19,7 @@ final class SecurityRepository {
   static const _failures = 'lock_failures';
   static const _lockedUntil = 'locked_until';
   static const _lastBackup = 'last_backup_at';
+  static const _backupReminderSnooze = 'backup_reminder_snoozed_until';
 
   Future<SecuritySettings> load() async {
     final hash = await _store.read(_pinHash);
@@ -85,4 +86,12 @@ final class SecurityRepository {
 
   Future<void> setLastBackupAt(DateTime value) =>
       _store.write(_lastBackup, value.toUtc().toIso8601String());
+
+  /// Hasta cuándo el usuario pospuso el recordatorio de copia ("Más tarde").
+  Future<DateTime?> backupReminderSnoozedUntil() async =>
+      DateTime.tryParse(await _store.read(_backupReminderSnooze) ?? '')
+          ?.toLocal();
+
+  Future<void> snoozeBackupReminderUntil(DateTime value) =>
+      _store.write(_backupReminderSnooze, value.toUtc().toIso8601String());
 }
