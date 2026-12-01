@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
+import '../helpers/onboarding.dart';
 import '../helpers/test_database.dart';
 
 /// Reloj que la prueba puede adelantar.
@@ -137,7 +138,7 @@ void main() {
     expect(find.byType(BrandIntro), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.byType(BrandIntro), findsNothing);
-    expect(find.text('Omitir por ahora'), findsOneWidget);
+    expect(onboardingSkip, findsOneWidget);
 
     await leaveAndReturn(tester);
     expect(find.byType(BrandIntro), findsNothing);
@@ -148,8 +149,7 @@ void main() {
   ) async {
     await pumpApp(tester);
     expect(lockScreen, findsNothing);
-    await tester.tap(find.text('Omitir por ahora'));
-    await tester.pumpAndSettle();
+    await skipOnboarding(tester);
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Seguridad'), 200);
@@ -218,7 +218,7 @@ void main() {
     await presetPin(tester);
     await pumpApp(tester);
     expect(lockScreen, findsOneWidget);
-    expect(find.text('Omitir por ahora'), findsNothing);
+    expect(onboardingSkip, findsNothing);
 
     for (var i = 0; i < 4; i++) {
       await typePin(tester, '1111');
@@ -247,7 +247,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BrandIntro), findsNothing);
     expect(lockScreen, findsNothing);
-    expect(find.text('Omitir por ahora'), findsOneWidget);
+    expect(onboardingSkip, findsOneWidget);
     expect(store.values['lock_failures'], '0');
   });
 
@@ -259,7 +259,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(biometrics.prompts, 1);
     expect(lockScreen, findsNothing);
-    expect(find.text('Omitir por ahora'), findsOneWidget);
+    expect(onboardingSkip, findsOneWidget);
   });
 
   testWidgets('si la huella falla, queda el PIN', (tester) async {
@@ -278,8 +278,7 @@ void main() {
 
   testWidgets('ocultar el contenido en apps recientes', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Omitir por ahora'));
-    await tester.pumpAndSettle();
+    await skipOnboarding(tester);
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Seguridad'), 200);

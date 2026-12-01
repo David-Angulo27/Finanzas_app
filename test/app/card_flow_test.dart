@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/home_scroll.dart';
+import '../helpers/onboarding.dart';
 import '../helpers/test_database.dart';
 
 Money cop(int major) => Money.major(major, 'COP');
@@ -70,8 +71,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Omitir por ahora'));
-    await tester.pumpAndSettle();
+    await skipOnboarding(tester);
   }
 
   testWidgets('comprar a 12 cuotas y pagar la primera desde la tarjeta', (

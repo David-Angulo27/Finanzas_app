@@ -18,20 +18,14 @@ final class DriftProfileRepository implements ProfileRepository {
   Future<UserProfile> get() async => _toDomain(await _query.getSingle());
 
   @override
-  Future<void> completeOnboarding({
-    String? displayName,
-    String? avatarKey,
-    String? mainCurrencyCode,
-  }) => _update(
-    UserProfileTableCompanion(
-      displayName: Value(_cleanName(displayName)),
-      avatarKey: Value(avatarKey),
-      mainCurrencyCode: mainCurrencyCode == null
-          ? const Value.absent()
-          : Value(mainCurrencyCode),
-      onboardingCompleted: const Value(true),
-    ),
-  );
+  Future<void> completeOnboarding({String? displayName, String? avatarKey}) =>
+      _update(
+        UserProfileTableCompanion(
+          displayName: Value(_cleanName(displayName)),
+          avatarKey: Value(avatarKey),
+          onboardingCompleted: const Value(true),
+        ),
+      );
 
   @override
   Future<void> updateProfile({String? displayName, String? avatarKey}) =>

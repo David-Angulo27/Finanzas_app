@@ -108,8 +108,11 @@ tool/avatar_preview_test.dart         genera una hoja PNG con los avatares para 
 
 ## Navegación
 
-`go_router` con `StatefulShellRoute`: 4 pestañas (Inicio, Movimientos, Datos, Ajustes), cada una con su
-pila. Si la configuración inicial no se completó (ni se omitió), el router redirige a `/bienvenida`.
+`go_router` con `StatefulShellRoute`: 5 pestañas (Inicio, Movimientos, Datos, Informes, Ajustes), cada
+una con su pila. Si el recorrido inicial no se completó, el router lleva a `/bienvenida` (D57: 10 pasos en un
+`PageView`, que incluye elegir la cuenta); después, si cerró sesión o Google revocó la sesión, a `/cuenta`.
+Las piezas del recorrido (encabezado, puntos, botones, aparición escalonada, escala de ilustraciones) están en
+`features/onboarding/presentation/onboarding_widgets.dart`; las ilustraciones, en `onboarding_art.dart`.
 
 ## Preparación para el futuro
 

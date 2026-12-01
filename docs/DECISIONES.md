@@ -477,6 +477,41 @@ de pedir la contraseña (archivo cortado, que no es una copia o incompatible).
 **Limitación**: con AES-GCM la integridad del contenido solo se puede comprobar al descifrar, es decir,
 después de la contraseña; un archivo alterado se detecta entonces y no toca nada.
 
+## D57 — Recorrido inicial de 10 pasos según la referencia del usuario
+Reemplaza la configuración inicial (nombre, avatar y moneda en un formulario) y la bienvenida de D56 por el
+recorrido de la imagen de referencia (`icono_app/Pantallas de bienvenida y seguridad de hoymoni.png`):
+bienvenida → cuenta de Google → avatar → cuentas → movimientos → pagos → gastos → Excel → copias y sin
+internet → PIN. La presentación de marca (D55) sigue antes, sin cambios.
+
+- **Personajes**: los avatares voxel de D52, dibujados en código, con combinaciones que ya existen (nada de
+  peinados ni colores nuevos). Se agregó solo un encuadre más cerrado (`AvatarFraming.figure`) para las
+  ilustraciones. No se usaron los PNG de la carpeta: `personajes .png` es una miniatura (≈ 320 × 95 px) y
+  los avatares ya son esos personajes. Resultado: el APK sube 0,1 MB.
+- **Ilustraciones** con íconos del sistema y tarjetas (sin logos de bancos ni el de Excel; la "G" de Google
+  sí, en su botón). Se escalan con el alto disponible (`ArtScale`) y se desplazan si no caben.
+- **Movimiento**: cambio de paso deslizando 360 ms; título, ilustración y textos aparecen con un fundido y
+  subida de 12 px escalonados 60 ms (máximo 240 ms, curva de desaceleración exponencial); el punto activo se
+  alarga. Sin temporizadores (un controlador por elemento). Personajes estáticos. Con "quitar animaciones"
+  del sistema todo aparece sin movimiento.
+- **Navegación**: con botones, no deslizando, para que el paso de la cuenta no se salte sin elegir.
+  "Omitir" lleva al siguiente paso que pide decisión (la cuenta si falta; si no, el PIN); en el paso de la
+  cuenta equivale a "Continuar sin cuenta". El gesto de volver retrocede un paso.
+- **Cuenta**: el mismo componente (`GoogleAccountStep`) sirve en el recorrido y en `/cuenta`, que ahora solo
+  aparece si se cerró sesión o Google revocó la sesión después del recorrido. Con Google se toma su primer
+  nombre. El texto aclara que Google solo identifica: los datos siguen en el teléfono.
+- **PIN**: "Crear un PIN" usa el mismo flujo y almacenamiento de Ajustes › Seguridad (D46); no hay un
+  segundo sistema. La huella se activa después en Ajustes.
+- **Se quitaron** del primer uso el nombre y la moneda (siguen en Ajustes; la moneda por defecto es COP), y
+  el parámetro de moneda de `completeOnboarding`, que ya no se usaba.
+- **Diferencias con la referencia, a propósito**: el paso de Excel muestra **XLSX y CSV**, no XLS, porque la
+  app no lee `.xls` (lo rechaza con un mensaje; `TableFile.formats`). La nota de Google no dice "protegida
+  con los estándares de Google" (los datos no están en Google). El nombre se escribe **Hoymoni**. El tono de
+  piel tiene 5 opciones, las que existen. Se mantiene "Continuar sin cuenta" (decisión del usuario en D56).
+- **Firebase**: sin `firebase_options.dart` ni FlutterFire CLI. En Android, Firebase se configura con
+  `google-services.json` (fuera del repositorio, que es público); ese archivo y el plugin de Gradle son la
+  configuración oficial para Android, ya probada en el teléfono. `firebase_options.dart` solo haría falta para
+  web/escritorio y llevaría las claves al repositorio.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

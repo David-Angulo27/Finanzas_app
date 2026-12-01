@@ -22,7 +22,7 @@ import 'di.dart';
 import 'shell.dart';
 
 abstract final class Routes {
-  /// Entrar con Google o sin cuenta (D56).
+  /// Entrar de nuevo con Google o sin cuenta tras cerrar sesión (D56).
   static const welcome = '/cuenta';
   static const onboarding = '/bienvenida';
   static const home = '/inicio';
@@ -44,9 +44,9 @@ abstract final class Routes {
   static const backups = '/ajustes/copias';
 }
 
-/// Router de la app. Primero la cuenta: si aún no eligió cómo entrar (o
-/// cerró sesión), la bienvenida. Luego, si la configuración inicial no se ha
-/// completado, la configuración; al completarla (o al omitirla), el inicio.
+/// Router de la app. Si el recorrido inicial no se ha completado, el
+/// recorrido (que incluye elegir la cuenta). Después, si cerró sesión o
+/// Google la revocó, la pantalla de la cuenta; si no, la app (D56, D57).
 final routerProvider = Provider<GoRouter>((ref) {
   // Avisa al router cuando cambia el perfil para que reevalúe la redirección.
   final refresh = ValueNotifier<int>(0);
@@ -65,16 +65,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       final profile = ref.read(profileProvider).value;
       final account = ref.read(accountProvider);
       if (profile == null || !account.loaded) return null;
-      final atWelcome = state.matchedLocation == Routes.welcome;
-      if (account.needsWelcome) return atWelcome ? null : Routes.welcome;
-      if (atWelcome) {
-        return profile.onboardingCompleted ? Routes.home : Routes.onboarding;
+      final location = state.matchedLocation;
+      String? only(String route) => location == route ? null : route;
+      if (!profile.onboardingCompleted) return only(Routes.onboarding);
+      if (account.needsWelcome) return only(Routes.welcome);
+      if (location == Routes.welcome || location == Routes.onboarding) {
+        return Routes.home;
       }
-      final atOnboarding = state.matchedLocation == Routes.onboarding;
-      if (!profile.onboardingCompleted && !atOnboarding) {
-        return Routes.onboarding;
-      }
-      if (profile.onboardingCompleted && atOnboarding) return Routes.home;
       return null;
     },
     routes: [

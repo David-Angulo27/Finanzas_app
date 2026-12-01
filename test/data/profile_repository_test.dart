@@ -35,13 +35,12 @@ void main() {
     await repo.completeOnboarding(
       displayName: '  David  ',
       avatarKey: 'emoji:🍄',
-      mainCurrencyCode: 'USD',
     );
     final p = await repo.get();
     expect(p.onboardingCompleted, isTrue);
     expect(p.displayName, 'David', reason: 'se eliminan espacios');
     expect(p.avatarKey, 'emoji:🍄');
-    expect(p.mainCurrencyCode, 'USD');
+    expect(p.mainCurrencyCode, 'COP', reason: 'se cambia en Ajustes');
   });
 
   test('omitir la configuración conserva los valores por defecto', () async {

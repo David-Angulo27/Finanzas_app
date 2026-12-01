@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 1-dic-2026, cuenta de Google y copias cifradas (D56).
+> Última actualización: 1-dic-2026, recorrido inicial de 10 pasos (D57).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
 | Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
-| Pruebas | 448, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 450, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D56 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D57 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -72,6 +72,13 @@ en otro lugar"; restaurar con diálogo de confirmación. Proyecto de Firebase cr
 teléfono con la versión release (pasos en [DESARROLLO.md](DESARROLLO.md#firebase-cuenta-de-google));
 `google-services.json` vive solo en el PC, en `android/app/` (no se sube).
 
+## Recorrido inicial (D57)
+
+Diez pasos según la imagen de referencia, después de la presentación de marca: bienvenida, cuenta de Google,
+avatar, seis pasos que muestran la app y el PIN. Personajes = avatares voxel existentes; movimiento ligero
+(deslizar y aparecer); se adapta al alto del teléfono. Revisión visual con
+`flutter test tool/onboarding_preview_test.dart --dart-define=OUT=<carpeta>` (opcional `W`, `H`, `DARK`).
+
 ## Rendimiento medido (Fase 10)
 
 Con ~9.000 movimientos (5 años de uso intenso), en el PC: cargar todos los movimientos 39 ms, saldos 7 ms,
@@ -83,6 +90,7 @@ bajo demanda.
 
 - Si se compila en otro PC hay que volver a poner `google-services.json` en `android/app/` (descargarlo de
   la consola de Firebase); sin él, "Continuar con Google" avisa que no está disponible.
+- La app no lee `.xls` (Excel 97-2003); el recorrido muestra solo XLSX y CSV (D57).
 - "Guardar en Google Drive" no puede confirmar que Drive terminó de subir la copia (sin API, D56).
 - La integridad de una copia cifrada solo se comprueba después de la contraseña (AES-GCM, D56).
 - Antes de publicar en Play Store: crear la llave de firma propia y agregar su SHA-1/SHA-256 en Firebase

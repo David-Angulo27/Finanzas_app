@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
+import '../helpers/onboarding.dart';
 import '../helpers/settle.dart';
 import '../helpers/test_database.dart';
 
@@ -44,12 +45,17 @@ void main() {
     return rows!.single.avatarKey;
   }
 
-  testWidgets('crear el avatar en la bienvenida: peinado y colores se '
-      'guardan como configuración', (tester) async {
+  testWidgets('crear el avatar en el recorrido: flechas, peinado y colores '
+      'se guardan como configuración', (tester) async {
     await pumpApp(tester);
+    // Bienvenida y cuenta (ya elegida "sin cuenta"): al paso del avatar.
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byKey(const Key('onboarding-next')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Elige y modifica tu avatar'), findsOneWidget);
     expect(find.byType(VoxelAvatar), findsWidgets);
 
-    // (Se desplaza antes de tocar: lo de abajo queda tras los botones fijos.)
     Future<void> tapKey(String key) async {
       await tester.ensureVisible(find.byKey(Key(key)));
       await tester.pumpAndSettle();
@@ -63,25 +69,27 @@ void main() {
       const Offset(-80, 0),
     );
     await tester.pumpAndSettle();
-    await tapKey('avatar-style-female_long');
+    // Las flechas pasan por los mismos 4 peinados (Liso → Largo → Liso).
+    await tapKey('avatar-next');
+    await tapKey('avatar-next');
+    await tapKey('avatar-previous');
     await tapKey('avatar-piel-4');
     await tapKey('avatar-cabello-4');
     await tapKey('avatar-ojos-3');
 
-    await tester.enterText(find.byType(TextField), 'Ana');
-    await tester.tap(find.text('Empezar'));
+    await skipOnboarding(tester);
     await settleBackgroundTasks(tester);
 
     expect(await savedAvatar(tester), 'voxel:1:female_long:4:4:3');
     // En el inicio se ve el avatar, enfocado en la cara.
-    expect(find.text('Hola, Ana'), findsOneWidget);
+    expect(find.text('Hola'), findsOneWidget);
     expect(find.bySemanticsLabel('Avatar'), findsWidgets);
   });
 
   testWidgets('cambiar el avatar desde Ajustes; un avatar emoji de antes se '
       'sigue mostrando', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Omitir por ahora'));
+    await skipOnboarding(tester);
     await settleBackgroundTasks(tester);
     await tester.runAsync(
       () => db

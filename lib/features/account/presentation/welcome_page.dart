@@ -2,151 +2,167 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/account.dart';
-import '../../../app/theme/palette.dart';
 import '../../../domain/account/account.dart';
+import '../../onboarding/presentation/onboarding_art.dart';
+import '../../onboarding/presentation/onboarding_widgets.dart';
 
-/// Bienvenida (D56): entrar con Google o sin cuenta. Se muestra la primera
-/// vez y después de cerrar sesión. El router lleva sola a la configuración
-/// inicial o al inicio cuando se elige.
-class WelcomePage extends ConsumerStatefulWidget {
+/// Entrar de nuevo después de cerrar sesión (o si Google revocó la sesión):
+/// el mismo paso de Google del recorrido inicial, sin el resto. El router
+/// lleva sola al inicio cuando se elige (D56, D57).
+class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
 
   @override
-  ConsumerState<WelcomePage> createState() => _WelcomePageState();
+  Widget build(BuildContext context) => const Scaffold(
+    body: SafeArea(
+      child: Column(
+        children: [
+          OnboardingHeader(),
+          Expanded(child: GoogleAccountStep()),
+        ],
+      ),
+    ),
+  );
 }
 
-class _WelcomePageState extends ConsumerState<WelcomePage> {
+/// Paso "Inicia con tu cuenta de Google": Firebase Authentication con
+/// Google (real, no simulado) o seguir sin cuenta. La cuenta no sube datos.
+/// [onDone] se llama al elegir (en el recorrido, para pasar al siguiente).
+class GoogleAccountStep extends ConsumerStatefulWidget {
+  const GoogleAccountStep({this.onDone, super.key});
+
+  final VoidCallback? onDone;
+
+  @override
+  ConsumerState<GoogleAccountStep> createState() => _GoogleAccountStepState();
+}
+
+class _GoogleAccountStepState extends ConsumerState<GoogleAccountStep> {
   bool _busy = false;
 
   Future<void> _run(Future<void> Function() action) async {
     setState(() => _busy = true);
     try {
       await action();
+      widget.onDone?.call();
     } on AuthException catch (e) {
-      final message = AccountRules.message(e.kind);
-      if (message != null && mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
-      }
+      _snack(AccountRules.message(e.kind));
     } on Object {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(AccountRules.message(AuthErrorKind.unknown)!),
-            ),
-          );
-      }
+      _snack(AccountRules.message(AuthErrorKind.unknown));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  void _snack(String? message) {
+    if (message == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final account = ref.watch(accountProvider);
     final controller = ref.read(accountProvider.notifier);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight - 32,
-              ),
-              child: IntrinsicHeight(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Spacer(),
-                    Center(
-                      child: Container(
-                        width: 96,
-                        height: 96,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppPalette.night,
-                          borderRadius: BorderRadius.circular(26),
-                        ),
-                        child: Image.asset(
-                          'assets/brand/logo.png',
-                          excludeFromSemantics: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Hoymoni',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.displaySmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Tus finanzas claras, en tu teléfono.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: muted,
-                      ),
-                    ),
-                    const Spacer(),
-                    const SizedBox(height: 32),
-                    if (_busy)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 16),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                    FilledButton.icon(
-                      key: const Key('welcome-google'),
-                      onPressed: _busy
-                          ? null
-                          : () => _run(controller.signInWithGoogle),
-                      icon: const Icon(Icons.account_circle_outlined),
-                      label: const Text('Continuar con Google'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      key: const Key('welcome-local'),
-                      onPressed: _busy
-                          ? null
-                          : () => _run(controller.continueWithoutAccount),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                      ),
-                      child: const Text('Continuar sin cuenta'),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+    final user = account.mode == AccountMode.google ? account.user : null;
+
+    return OnboardingStep(
+      children: [
+        const StepTitle('Inicia con tu cuenta de Google'),
+        const StepText(
+          'Usa tu cuenta de Google para acceder de forma segura y asociar tu '
+          'cuenta de Hoymoni.',
+        ),
+        const GoogleArt(),
+        if (user != null)
+          _Note(icon: Icons.check_circle, text: 'Conectado como ${user.label}.')
+        else ...[
+          OutlinedButton(
+            key: const Key('welcome-google'),
+            onPressed: _busy ? null : () => _run(controller.signInWithGoogle),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              backgroundColor: scheme.surfaceContainerLowest,
+              side: BorderSide(color: scheme.outlineVariant),
+              shape: const StadiumBorder(),
+            ),
+            child: _busy
+                ? const SizedBox.square(
+                    dimension: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                  )
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.lock_outline, size: 18, color: muted),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Tus movimientos y cuentas se guardan solo en este '
-                            'teléfono. Google solo sirve para identificarte: '
-                            'no se sube nada a internet.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: muted,
-                            ),
+                        const GoogleMark(),
+                        const SizedBox(width: 12),
+                        Text(
+                          'Continuar con Google',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
                           ),
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+          ),
+          const SizedBox(height: 12),
+          const _Note(
+            icon: Icons.verified_user_outlined,
+            text:
+                'Google solo te identifica: tus cuentas y movimientos se '
+                'quedan guardados en este teléfono.',
+          ),
+          if (account.mode != AccountMode.local)
+            TextButton(
+              key: const Key('welcome-local'),
+              onPressed: _busy
+                  ? null
+                  : () => _run(controller.continueWithoutAccount),
+              child: const Text('Continuar sin cuenta'),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Recuadro verde claro con un ícono y una nota.
+class _Note extends StatelessWidget {
+  const _Note({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: scheme.primary, size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onPrimaryContainer,
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

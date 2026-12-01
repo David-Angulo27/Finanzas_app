@@ -73,6 +73,12 @@ abstract final class AppPalette {
 
   static const white = Color(0xFFFFFFFF);
 
+  // "G" de Google, solo en "Continuar con Google" (colores de su marca).
+  static const googleBlue = Color(0xFF4285F4);
+  static const googleGreen = Color(0xFF34A853);
+  static const googleYellow = Color(0xFFFBBC05);
+  static const googleRed = Color(0xFFEA4335);
+
   // Gráficos (D43): verde azulado y rojo, porque verde contra rojo no se
   // distingue con daltonismo (ΔE 3,5). Validados contra las tarjetas de
   // Hoymoni: luminosidad, croma, separación para daltonismo y contraste.

@@ -39,11 +39,14 @@ class VoxelAvatar extends StatelessWidget {
   );
 }
 
-/// Encuadre: busto entero (selector, perfil) o más cerca de la cara
-/// (círculos pequeños).
+/// Encuadre: busto entero (selector, perfil), más cerca de la cara
+/// (círculos pequeños) o la figura llenando el cuadro (ilustraciones).
 enum AvatarFraming {
   bust(centerY: 10.4, radius: 11.4),
-  face(centerY: 11.6, radius: 9.2);
+  face(centerY: 11.6, radius: 9.2),
+
+  /// La figura entera llena el cuadro, sin margen (ilustraciones, D57).
+  figure(centerY: 9.4, radius: 9.6);
 
   const AvatarFraming({required this.centerY, required this.radius});
 

@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/core/local_date.dart';
@@ -19,6 +20,7 @@ import '../helpers/fake_auth.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/home_scroll.dart';
+import '../helpers/onboarding.dart';
 import '../helpers/settle.dart';
 import '../helpers/test_database.dart';
 
@@ -60,37 +62,48 @@ void main() {
   testWidgets('primera vez: Continuar con Google crea la cuenta, propone el '
       'nombre y entra', (tester) async {
     await pumpApp(tester);
+    expect(find.text('¡Bienvenido a Hoymoni!'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('onboarding-next')));
+    await tester.pumpAndSettle();
     expect(welcome, findsOneWidget);
     expect(find.text('Continuar sin cuenta'), findsOneWidget);
+    // Sin elegir, no hay "Siguiente": la cuenta no se salta sin querer.
+    expect(find.byKey(const Key('onboarding-next')), findsNothing);
 
     await tester.tap(welcome);
     await tester.pumpAndSettle();
     expect(auth.signIns, 1);
     expect(store.values[AccountRepository.key], 'google');
-    // Configuración inicial con el primer nombre de Google, editable.
-    expect(find.text('Bienvenido a Hoymoni'), findsOneWidget);
-    expect(
-      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
-      'Ana',
-    );
-    await tester.tap(find.text('Omitir por ahora'));
+    // Pasa sola al avatar; al volver, se ve la cuenta conectada.
+    expect(find.text('Elige y modifica tu avatar'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('onboarding-back')));
     await tester.pumpAndSettle();
+    expect(find.text('Conectado como Ana María Prueba.'), findsOneWidget);
+    expect(welcome, findsNothing);
+
+    await skipOnboarding(tester);
+    // Con Google se toma su primer nombre (se cambia en Ajustes).
+    expect(find.text('Hola, Ana'), findsOneWidget);
     expect(find.text('Dinero disponible'), findsOneWidget);
   });
 
   testWidgets('continuar sin cuenta entra sin tocar Google', (tester) async {
     await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('onboarding-next')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('welcome-local')));
     await tester.pumpAndSettle();
     expect(auth.signIns, 0);
     expect(store.values[AccountRepository.key], 'local');
-    expect(find.text('Bienvenido a Hoymoni'), findsOneWidget);
+    expect(find.text('Elige y modifica tu avatar'), findsOneWidget);
   });
 
   testWidgets('errores al iniciar sesión: se explican y no cambia nada', (
     tester,
   ) async {
     await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('onboarding-next')));
+    await tester.pumpAndSettle();
 
     auth.failWith = AuthErrorKind.network;
     await tester.tap(welcome);
@@ -120,8 +133,7 @@ void main() {
     auth.session = testGoogleUser;
     await pumpApp(tester, mode: AccountMode.google);
     expect(welcome, findsNothing);
-    await tester.tap(find.text('Omitir por ahora'));
-    await tester.pumpAndSettle();
+    await skipOnboarding(tester);
     await tester.runAsync(() async {
       final account = (await DriftAccountRepository(
         db,
@@ -174,8 +186,17 @@ void main() {
   testWidgets('si Google revocó la sesión, al abrir pide entrar de nuevo', (
     tester,
   ) async {
+    // Ya pasó el recorrido inicial: solo se pide la cuenta.
+    await tester.runAsync(
+      () => db
+          .update(db.userProfileTable)
+          .write(
+            const UserProfileTableCompanion(onboardingCompleted: Value(true)),
+          ),
+    );
     await pumpApp(tester, mode: AccountMode.google);
     expect(welcome, findsOneWidget);
+    expect(onboardingSkip, findsNothing);
 
     // Y si la revoca con la app abierta, también.
     auth.session = testGoogleUser;
@@ -195,7 +216,7 @@ void main() {
       ..failWith = AuthErrorKind.network;
     await pumpApp(tester, mode: AccountMode.google);
     expect(welcome, findsNothing);
-    expect(find.text('Bienvenido a Hoymoni'), findsOneWidget);
+    expect(find.text('¡Bienvenido a Hoymoni!'), findsOneWidget);
     expect(auth.signIns, 0);
   });
 
@@ -203,8 +224,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, mode: AccountMode.local);
-    await tester.tap(find.text('Omitir por ahora'));
-    await tester.pumpAndSettle();
+    await skipOnboarding(tester);
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationBar),

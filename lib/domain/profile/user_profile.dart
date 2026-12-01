@@ -27,13 +27,10 @@ abstract interface class ProfileRepository {
 
   Future<UserProfile> get();
 
-  /// Termina la configuración inicial. Todos los campos son opcionales:
-  /// el usuario puede omitir y configurarlo después.
-  Future<void> completeOnboarding({
-    String? displayName,
-    String? avatarKey,
-    String? mainCurrencyCode,
-  });
+  /// Termina el recorrido inicial (D57). Todo es opcional: el nombre (el de
+  /// Google, si entró con su cuenta), el avatar y la moneda se cambian
+  /// después en Ajustes.
+  Future<void> completeOnboarding({String? displayName, String? avatarKey});
 
   Future<void> updateProfile({String? displayName, String? avatarKey});
 

@@ -67,12 +67,18 @@ class AvatarEditor extends StatefulWidget {
   const AvatarEditor({
     required this.selected,
     required this.onChanged,
+    this.showcase = false,
     super.key,
   });
 
   /// Clave guardada; si no es un avatar voxel, se parte del de por defecto.
   final String? selected;
   final ValueChanged<String> onChanged;
+
+  /// Presentación del recorrido inicial (D57): la vista previa va en una
+  /// tarjeta ancha con flechas para pasar de un peinado a otro. Las opciones
+  /// son las mismas.
+  final bool showcase;
 
   @override
   State<AvatarEditor> createState() => _AvatarEditorState();
@@ -88,26 +94,32 @@ class _AvatarEditorState extends State<AvatarEditor> {
     widget.onChanged(config.key);
   }
 
+  /// Peinado anterior o siguiente (con las flechas de la tarjeta).
+  void _cycleStyle(int step) {
+    const styles = AvatarStyle.values;
+    final next = (_config.style.index + step) % styles.length;
+    _set(_config.copyWith(style: styles[next]));
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Center(
-          child: Semantics(
-            label: 'Vista previa del avatar. Arrastra para girarlo.',
-            image: true,
-            excludeSemantics: true,
-            child: GestureDetector(
-              key: const Key('avatar-preview'),
-              onHorizontalDragUpdate: (d) => setState(
-                () => _yaw = (_yaw + d.delta.dx * 0.012).clamp(-1.2, 1.2),
-              ),
-              onDoubleTap: () => setState(() => _yaw = VoxelAvatar.defaultYaw),
-              child: DecoratedBox(
+    final preview = Semantics(
+      label: 'Vista previa del avatar. Arrastra para girarlo.',
+      image: true,
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const Key('avatar-preview'),
+        onHorizontalDragUpdate: (d) =>
+            setState(() => _yaw = (_yaw + d.delta.dx * 0.012).clamp(-1.2, 1.2)),
+        onDoubleTap: () => setState(() => _yaw = VoxelAvatar.defaultYaw),
+        child: widget.showcase
+            ? SizedBox(
+                height: 176,
+                child: VoxelAvatar(config: _config, yaw: _yaw),
+              )
+            : DecoratedBox(
                 decoration: BoxDecoration(
                   color: scheme.primaryContainer,
                   shape: BoxShape.circle,
@@ -117,9 +129,38 @@ class _AvatarEditorState extends State<AvatarEditor> {
                   child: VoxelAvatar(config: _config, yaw: _yaw),
                 ),
               ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.showcase)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(28),
             ),
-          ),
-        ),
+            child: Row(
+              children: [
+                _ArrowButton(
+                  key: const Key('avatar-previous'),
+                  icon: Icons.chevron_left,
+                  tooltip: 'Peinado anterior',
+                  onPressed: () => _cycleStyle(-1),
+                ),
+                Expanded(child: preview),
+                _ArrowButton(
+                  key: const Key('avatar-next'),
+                  icon: Icons.chevron_right,
+                  tooltip: 'Peinado siguiente',
+                  onPressed: () => _cycleStyle(1),
+                ),
+              ],
+            ),
+          )
+        else
+          Center(child: preview),
         const SizedBox(height: 16),
         Text('Peinado', style: theme.textTheme.labelLarge),
         const SizedBox(height: 8),
@@ -158,6 +199,37 @@ class _AvatarEditorState extends State<AvatarEditor> {
           onSelected: (i) => _set(_config.copyWith(eyeColor: i)),
         ),
       ],
+    );
+  }
+}
+
+/// Flecha redonda blanca sobre la tarjeta del avatar.
+class _ArrowButton extends StatelessWidget {
+  const _ArrowButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    super.key,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.all(6),
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          backgroundColor: scheme.surfaceContainerLowest,
+          foregroundColor: scheme.primary,
+        ),
+        icon: Icon(icon),
+      ),
     );
   }
 }

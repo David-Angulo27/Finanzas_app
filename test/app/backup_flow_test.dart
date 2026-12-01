@@ -26,6 +26,7 @@ import 'package:path/path.dart' as p;
 import '../helpers/fake_auth.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
+import '../helpers/onboarding.dart';
 
 /// Google Drive, "Guardar como" y selector simulados.
 final class FakeBackupExchange implements BackupExchange {
@@ -183,8 +184,7 @@ void main() {
     ) {
       await work(tester, rounds: 1);
     }
-    await tester.tap(find.text('Omitir por ahora'));
-    await work(tester);
+    await skipOnboarding(tester, settle: () => work(tester));
     await tester.tap(find.text('Ajustes'));
     await work(tester);
     await tester.scrollUntilVisible(find.text('Copias de seguridad'), 200);
@@ -357,8 +357,7 @@ void main() {
     ) {
       await work(tester, rounds: 1);
     }
-    await tester.tap(find.text('Omitir por ahora'));
-    await work(tester);
+    await skipOnboarding(tester, settle: () => work(tester));
     await tester.tap(find.text('Ajustes'));
     await work(tester);
     await tester.scrollUntilVisible(find.text('Copias de seguridad'), 200);

@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D56).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D57).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -23,7 +23,8 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Limpieza y versión liviana | 30-nov-2026 | v7 | `84cdda7` |
 | Recurrentes y Categorías desde Inicio | 1-dic-2026 | v7 | `3589ffa` |
 | Presentación de marca al entrar | 1-dic-2026 | v7 | `f0d0ab7` |
-| Cuenta de Google y copias cifradas | 1-dic-2026 | v7 | este cambio |
+| Cuenta de Google y copias cifradas | 1-dic-2026 | v7 | `807deb8` |
+| Recorrido inicial de 10 pasos | 1-dic-2026 | v7 | este cambio |
 
 ---
 
@@ -212,6 +213,14 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **Copias:** contraseña obligatoria, 600 000 iteraciones, "Guardar en Google Drive" (app de Drive, sin
   permisos) o "Guardar en otro lugar"; restaurar con diálogo de confirmación y la cabecera revisada antes de
   pedir la contraseña.
+
+### Recorrido inicial de 10 pasos (D57)
+- **Como la referencia del usuario:** bienvenida, cuenta de Google, avatar, cuentas, movimientos, pagos,
+  gastos, Excel, copias y sin internet, y PIN; "Atrás", "Siguiente", "Omitir" e indicador de pasos.
+- **Personajes:** los avatares voxel de la app, sin opciones nuevas y sin imágenes nuevas (+0,1 MB).
+- **Movimiento ligero:** deslizamiento entre pasos y aparición suave de cada elemento; personajes quietos.
+- **PIN:** "Crear un PIN" usa el de Ajustes › Seguridad; "Continuar sin PIN" entra directo.
+- **Excel:** muestra XLSX y CSV, los formatos que la app lee de verdad.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

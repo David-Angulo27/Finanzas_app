@@ -11,6 +11,9 @@ final class PickedFile {
 
 /// Lee un archivo de Excel (.xlsx) o CSV como filas de texto.
 abstract final class TableFile {
+  /// Formatos que se pueden importar (lo que se le muestra al usuario).
+  static const formats = ['XLSX', 'CSV'];
+
   static List<List<String>> read(PickedFile file) {
     final name = file.name.toLowerCase();
     if (name.endsWith('.xls')) {

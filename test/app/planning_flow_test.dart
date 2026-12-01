@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/home_scroll.dart';
+import '../helpers/onboarding.dart';
 import '../helpers/settle.dart';
 import '../helpers/test_database.dart';
 
@@ -80,8 +81,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Omitir por ahora'));
-    await tester.pumpAndSettle();
+    await skipOnboarding(tester);
     await settleBackgroundTasks(tester);
   }
 
