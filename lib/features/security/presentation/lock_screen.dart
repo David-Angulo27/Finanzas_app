@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/account.dart';
 import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
 import '../../../shared/widgets/dialogs.dart';
@@ -74,6 +75,7 @@ class _LockGateState extends ConsumerState<LockGate>
       }
     });
     final status = ref.watch(appLockProvider.select((s) => s.status));
+    final accountLoaded = ref.watch(accountProvider.select((a) => a.loaded));
     final hidden = status != LockStatus.unlocked;
     return Stack(
       children: [
@@ -86,15 +88,17 @@ class _LockGateState extends ConsumerState<LockGate>
             child: ExcludeSemantics(excluding: hidden, child: widget.child),
           ),
         ),
-        if (_intro && status == LockStatus.unlocked)
-          BrandIntro(
-            ready: _contentReady(),
-            onFinished: () => setState(() => _intro = false),
-          ),
-        if (status == LockStatus.loading)
+        // Hasta saber si está bloqueada y cómo entró (cuenta), no se pinta
+        // ninguna pantalla: así no se ve un instante la equivocada.
+        if (status == LockStatus.loading || !accountLoaded)
           ColoredBox(
             color: Theme.of(context).colorScheme.surface,
             child: const SizedBox.expand(),
+          ),
+        if (_intro && status == LockStatus.unlocked)
+          BrandIntro(
+            ready: accountLoaded && _contentReady(),
+            onFinished: () => setState(() => _intro = false),
           ),
         // Navegador propio: da a la pantalla de bloqueo un Overlay (para
         // tooltips) y dónde abrir diálogos, ya que está por encima del

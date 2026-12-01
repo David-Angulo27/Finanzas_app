@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.finanzas.finanzas_app"
+    namespace = "com.hoymoni.app"
     // flutter_local_notifications y androidx.core 1.19 exigen compilar contra
     // la API 37. Solo afecta la compilación: targetSdk y minSdk no cambian.
     compileSdk = 37
@@ -19,8 +19,9 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "dev.finanzas.finanzas_app"
+        // Identificador definitivo (D56): Firebase y Play Store dependen de él;
+        // no cambiarlo más.
+        applicationId = "com.hoymoni.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -50,6 +51,13 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Firebase (inicio de sesión con Google, D56). `google-services.json` no va al
+// repositorio (es público): sin él la app compila igual y solo ofrece
+// "Continuar sin cuenta". Ver docs/DESARROLLO.md.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 dependencies {

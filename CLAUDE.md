@@ -1,7 +1,8 @@
 # Finanzas App — guía para Claude
 
 App de finanzas personales **local-first** en Flutter/Dart (Android primero, preparada para iOS).
-Fuente de verdad: base de datos SQLite local vía Drift. Sin backend, Firebase ni nube por ahora.
+Fuente de verdad: base de datos SQLite local vía Drift. Sin backend, sincronización ni nube; Firebase solo para
+el inicio de sesión con Google (Authentication, opcional, D56), que no sube datos.
 
 Prioridad: 1) integridad financiera 2) funcionalidad 3) arquitectura 4) seguridad 5) usabilidad 6) diseño visual.
 
@@ -16,7 +17,7 @@ Flutter está en `C:\Users\davis\Desktop\flutter\bin` (en el PATH de usuario).
 
 - Generar código Drift: `dart run build_runner build`
 - Análisis: `flutter analyze` (debe quedar en "No issues found!")
-- Pruebas: `flutter test`
+- Pruebas: `flutter test --timeout 60s`
 - Nueva versión de esquema: subir `schemaVersion`, luego `dart run drift_dev make-migrations`
 - Ejecutar en el teléfono: `flutter run`
 

@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 1-dic-2026, presentación de marca al entrar (D55).
+> Última actualización: 1-dic-2026, cuenta de Google y copias cifradas (D56).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
 | Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
-| Pruebas | 429, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 448, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D53 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D56 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -63,6 +63,15 @@ Al abrir la app (con o sin PIN) y tras el PIN, la huella o el rostro: verde que 
 Hoymoni con rebote; termina cuando el inicio tiene sus datos (sin espera fija) y se salta con un toque. En iOS
 la pantalla de arranque nativa ya usa el fondo de la app (sin compilar).
 
+## Cuenta de Google y copias cifradas (D56)
+
+Identificador `com.hoymoni.app` (Android e iOS). Bienvenida con "Continuar con Google" (solo Firebase
+Authentication) o "Continuar sin cuenta"; nada se sube y cerrar sesión no borra datos. Copias con contraseña
+obligatoria (AES-256-GCM, PBKDF2 600 000), guardadas con "Guardar en Google Drive" (app de Drive) o "Guardar
+en otro lugar"; restaurar con diálogo de confirmación. Proyecto de Firebase creado y probado en el
+teléfono con la versión release (pasos en [DESARROLLO.md](DESARROLLO.md#firebase-cuenta-de-google));
+`google-services.json` vive solo en el PC, en `android/app/` (no se sube).
+
 ## Rendimiento medido (Fase 10)
 
 Con ~9.000 movimientos (5 años de uso intenso), en el PC: cargar todos los movimientos 39 ms, saldos 7 ms,
@@ -72,8 +81,12 @@ bajo demanda.
 
 ## Pendientes y limitaciones abiertas
 
-- Fase 9, probar en el teléfono: activar PIN y huella, bloqueo al volver, crear una copia con y sin
-  contraseña, compartirla, y restaurarla eligiendo el archivo (selector `pickBackup`).
+- Si se compila en otro PC hay que volver a poner `google-services.json` en `android/app/` (descargarlo de
+  la consola de Firebase); sin él, "Continuar con Google" avisa que no está disponible.
+- "Guardar en Google Drive" no puede confirmar que Drive terminó de subir la copia (sin API, D56).
+- La integridad de una copia cifrada solo se comprueba después de la contraseña (AES-GCM, D56).
+- Antes de publicar en Play Store: crear la llave de firma propia y agregar su SHA-1/SHA-256 en Firebase
+  (si no, Google rechaza el inicio de sesión en esa versión).
 - Copias cifradas: el cifrado y descifrado corren en Dart (`cryptography`); con muchos comprobantes una
   copia grande puede tardar. `cryptography_flutter` acelera PBKDF2/AES en Android, pero usa el plugin
   Kotlin de Gradle que futuras versiones de Flutter rechazarán: vigilar su actualización.
@@ -94,7 +107,9 @@ bajo demanda.
 - La tabla no fija la primera columna al desplazarse horizontalmente.
 - iOS: canales en Swift y permisos escritos pero **nunca compilados** (no hay Mac). Antes de usar en un
   iPhone: compilar, probar selector, cámara, copia, Face ID, tapar en el selector de apps, notificaciones
-  (D49) y la pantalla de arranque con el color `LaunchBackground` seguida de la presentación de marca (D55).
+  (D49), la pantalla de arranque con el color `LaunchBackground` seguida de la presentación de marca (D55),
+  y para Google: agregar `GoogleService-Info.plist` y el esquema de URL (`REVERSED_CLIENT_ID`) en
+  `Info.plist` (D56).
 - Flutter avisa al compilar que algunos plugins (p. ej. `cryptography_flutter`) aún usan el plugin Kotlin de
   Gradle; funcionan, pero habrá que actualizarlos cuando Flutter deje de aceptarlo.
 
@@ -102,7 +117,7 @@ bajo demanda.
 
 1. Leer este archivo y `CLAUDE.md`.
 2. `git status` y `git log --oneline -3`: confirmar que no hay trabajo sin guardar.
-3. `flutter analyze` y `flutter test --concurrency=2`: confirmar que todo pasa.
+3. `flutter analyze` y `flutter test --concurrency=2 --timeout 60s`: confirmar que todo pasa.
 4. Explicar al usuario el plan breve del trabajo y esperar su visto bueno.
 5. Al cerrar la fase: pruebas, docs (incluido este archivo), commit; instalar en el teléfono y hacer push
    solo con su permiso.

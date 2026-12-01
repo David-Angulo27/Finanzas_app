@@ -80,7 +80,11 @@ final class BackupRestorer {
     var head = await _head(file);
     var encrypted = false;
     if (BackupCipher.looksEncrypted(head)) {
-      if (password == null) throw const BackupPasswordRequired();
+      if (password == null) {
+        // Antes de pedir la contraseña: ¿es una copia que se puede abrir?
+        await BackupCipher.checkHeader(source);
+        throw const BackupPasswordRequired();
+      }
       file = File(p.join(staging.path, 'copia.zip'));
       await cipher.decryptFile(source, file, password);
       encrypted = true;

@@ -14,8 +14,9 @@ import '../../../domain/attachments/attachment.dart';
 import '../../../domain/backup/backup.dart';
 import '../../../shared/widgets/dialogs.dart';
 
-/// Ajustes › Copias de seguridad: crear, restaurar y deshacer una
-/// restauración (§36).
+/// Ajustes › Copias de seguridad: crear una copia cifrada y guardarla en
+/// Google Drive u otro lugar, restaurarla y deshacer una restauración (§36,
+/// D56). Las copias siempre llevan contraseña.
 class BackupPage extends ConsumerStatefulWidget {
   const BackupPage({super.key});
 
@@ -56,24 +57,34 @@ class _BackupPageState extends ConsumerState<BackupPage> {
   }
 
   Future<void> _create() async {
-    final options = await showModalBottomSheet<_CreateOptions>(
+    final password = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => const _CreateBackupSheet(),
     );
-    if (options == null || !mounted) return;
-    await _busyWhile('Creando la copia…', () async {
+    if (password == null || !mounted) return;
+    File? created;
+    await _busyWhile('Cifrando tu copia…', () async {
+      // Solo queda la última copia creada en la carpeta temporal.
       final dir = await ref.read(appPathsProvider).exportDirectory();
-      final file = await ref
+      if (dir.existsSync()) await dir.delete(recursive: true);
+      created = await ref
           .read(backupServiceProvider)
-          .createBackup(dir, password: options.password);
+          .createBackup(dir, password: password);
       await ref
           .read(securityRepositoryProvider)
           .setLastBackupAt(ref.read(clockProvider).now());
       await _refresh();
-      await ref.read(backupExchangeProvider).share(file);
     });
+    final file = created;
+    if (file == null || !mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _BackupReadySheet(file: file),
+    );
   }
 
   Future<void> _pickAndReview() async {
@@ -151,16 +162,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           if (busy != null) const LinearProgressIndicator(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text(
-              'Una copia guarda en un solo archivo todos tus datos y los '
-              'comprobantes. Guárdala fuera del teléfono (Drive, correo, '
-              'computador): si lo pierdes o lo cambias, es la única forma de '
-              'recuperar tus datos.',
-              style: theme.textTheme.bodyMedium,
-            ),
-          ),
+          const _ProtectedCard(),
           ListTile(
             leading: const Icon(Icons.history),
             title: const Text('Última copia creada'),
@@ -182,7 +184,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               key: const Key('backup-create'),
               onPressed: busy == null ? () => unawaited(_create()) : null,
               icon: const Icon(Icons.backup_outlined),
-              label: const Text('Crear copia y compartir'),
+              label: const Text('Crear copia de seguridad'),
             ),
           ),
           Padding(
@@ -193,7 +195,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                   ? () => unawaited(_pickAndReview())
                   : null,
               icon: const Icon(Icons.settings_backup_restore),
-              label: const Text('Restaurar una copia'),
+              label: const Text('Restaurar copia'),
             ),
           ),
           if (_safetyCopies.isNotEmpty) ...[
@@ -249,8 +251,75 @@ class _BackupPageState extends ConsumerState<BackupPage> {
   }
 }
 
-typedef _CreateOptions = ({String? password});
+/// "Tus datos están protegidos": qué hace la copia y qué se necesita para
+/// restaurarla, sin términos técnicos.
+class _ProtectedCard extends StatelessWidget {
+  const _ProtectedCard();
 
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final style = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.onPrimaryContainer,
+    );
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      color: scheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.verified_user_outlined,
+                  color: scheme.onPrimaryContainer,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Tus datos están protegidos',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Hoymoni crea una copia de seguridad cifrada de tus datos. '
+              'Puedes guardarla en Google Drive o en otro lugar seguro.',
+              style: style,
+            ),
+            const SizedBox(height: 12),
+            Text.rich(
+              const TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'Importante: ',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  TextSpan(
+                    text:
+                        'Necesitarás la contraseña de esta copia para '
+                        'restaurarla. Si la pierdes, no podremos descifrarla.',
+                  ),
+                ],
+              ),
+              style: style,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Qué incluye la copia y su contraseña (obligatoria). Devuelve la
+/// contraseña, que solo pasa a la función que cifra: no se guarda.
 class _CreateBackupSheet extends StatefulWidget {
   const _CreateBackupSheet();
 
@@ -259,10 +328,17 @@ class _CreateBackupSheet extends StatefulWidget {
 }
 
 class _CreateBackupSheetState extends State<_CreateBackupSheet> {
-  bool _protect = false;
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   String? _error;
+
+  static const _included = [
+    'Cuentas, efectivo y tarjetas',
+    'Ingresos, gastos y transferencias',
+    'Categorías, presupuestos y recurrentes',
+    'Personas, deudas y gastos compartidos',
+    'Comprobantes (fotos y PDF)',
+  ];
 
   @override
   void dispose() {
@@ -272,21 +348,18 @@ class _CreateBackupSheetState extends State<_CreateBackupSheet> {
   }
 
   void _submit() {
-    if (!_protect) {
-      Navigator.of(context).pop<_CreateOptions>((password: null));
-      return;
-    }
     final error = BackupRules.validatePassword(_password.text, _confirm.text);
     if (error != null) {
       setState(() => _error = error);
       return;
     }
-    Navigator.of(context).pop<_CreateOptions>((password: _password.text));
+    Navigator.of(context).pop(_password.text);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -295,56 +368,205 @@ class _CreateBackupSheetState extends State<_CreateBackupSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Crear copia', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              key: const Key('backup-protect'),
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Proteger con contraseña'),
-              subtitle: const Text(
-                'Recomendado si la guardas en la nube o la envías por correo.',
-              ),
-              value: _protect,
-              onChanged: (v) => setState(() {
-                _protect = v;
-                _error = null;
-              }),
-            ),
-            if (_protect) ...[
-              TextField(
-                key: const Key('backup-password'),
-                controller: _password,
-                obscureText: true,
-                enableSuggestions: false,
-                autocorrect: false,
-                decoration: const InputDecoration(labelText: 'Contraseña'),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                key: const Key('backup-password-confirm'),
-                controller: _confirm,
-                obscureText: true,
-                enableSuggestions: false,
-                autocorrect: false,
-                decoration: InputDecoration(
-                  labelText: 'Repite la contraseña',
-                  errorText: _error,
+            Text('Crear copia de seguridad', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 12),
+            Text('Incluye', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            for (final item in _included)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.check,
+                      size: 18,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(item)),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
+            const SizedBox(height: 4),
+            Text(
+              'No incluye tu PIN, la huella ni tu cuenta de Google.',
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              key: const Key('backup-password'),
+              controller: _password,
+              obscureText: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              decoration: const InputDecoration(
+                labelText: 'Contraseña de la copia',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: const Key('backup-password-confirm'),
+              controller: _confirm,
+              obscureText: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              decoration: InputDecoration(
+                labelText: 'Repite la contraseña',
+                errorText: _error,
+              ),
+              onSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, size: 18, color: muted),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Esta contraseña protege tu copia de seguridad. Si la '
+                    'olvidas, no podremos recuperar el contenido de la copia. '
+                    'Es distinta de tu cuenta de Google y no se guarda en '
+                    'ningún lado.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              key: const Key('backup-create-confirm'),
+              onPressed: _submit,
+              child: const Text('Crear copia cifrada'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// La copia ya está cifrada en el teléfono: guardarla en Google Drive o en
+/// otro lugar. El archivo es de la persona; Hoymoni no guarda una copia.
+class _BackupReadySheet extends ConsumerStatefulWidget {
+  const _BackupReadySheet({required this.file});
+
+  final File file;
+
+  @override
+  ConsumerState<_BackupReadySheet> createState() => _BackupReadySheetState();
+}
+
+class _BackupReadySheetState extends ConsumerState<_BackupReadySheet> {
+  bool _busy = false;
+  String? _status;
+  String? _error;
+
+  Future<void> _save(Future<String?> Function() action) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final status = await action();
+      if (mounted && status != null) setState(() => _status = status);
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final exchange = ref.read(backupExchangeProvider);
+    final status = _status;
+    final error = _error;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.check_circle, color: theme.colorScheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Tu copia está lista',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${p.basename(widget.file.path)} · '
+              '${AttachmentRules.sizeLabel(widget.file.lengthSync())}',
+              key: const Key('backup-ready-file'),
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Está cifrada con tu contraseña. Guárdala fuera del teléfono: '
+              'si lo pierdes o lo cambias, con ella recuperas tus datos.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            if (status != null) ...[
+              const SizedBox(height: 12),
               Text(
-                'Si olvidas la contraseña, la copia no se podrá abrir. Nadie '
-                'puede recuperarla, ni siquiera la app.',
-                style: theme.textTheme.bodySmall?.copyWith(
+                status,
+                key: const Key('backup-save-status'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ],
+            if (error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                error,
+                key: const Key('backup-save-error'),
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.error,
                 ),
               ),
             ],
             const SizedBox(height: 16),
-            FilledButton(
-              key: const Key('backup-create-confirm'),
-              onPressed: _submit,
-              child: const Text('Crear copia'),
+            FilledButton.icon(
+              key: const Key('backup-save-drive'),
+              onPressed: _busy
+                  ? null
+                  : () => _save(() async {
+                      await exchange.saveToDrive(widget.file);
+                      return 'Si tocaste "Guardar" en Google Drive, tu copia '
+                          'ya está allí.';
+                    }),
+              icon: const Icon(Icons.add_to_drive),
+              label: const Text('Guardar en Google Drive'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('backup-save-elsewhere'),
+              onPressed: _busy
+                  ? null
+                  : () => _save(() async {
+                      final saved = await exchange.saveElsewhere(widget.file);
+                      return saved ? 'Copia guardada.' : null;
+                    }),
+              icon: const Icon(Icons.save_alt),
+              label: const Text('Guardar en otro lugar'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              key: const Key('backup-ready-done'),
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Listo'),
             ),
           ],
         ),
@@ -373,7 +595,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Copia protegida'),
+    title: const Text('Contraseña de la copia'),
     content: TextField(
       key: const Key('backup-open-password'),
       controller: _controller,
@@ -382,7 +604,8 @@ class _PasswordDialogState extends State<_PasswordDialog> {
       enableSuggestions: false,
       autocorrect: false,
       decoration: InputDecoration(
-        labelText: 'Contraseña de la copia',
+        labelText: 'Contraseña',
+        helperText: 'La que pusiste al crear la copia.',
         errorText: widget.error,
         errorMaxLines: 3,
       ),
@@ -412,8 +635,6 @@ class BackupReviewPage extends StatelessWidget {
 
   final BackupInspection inspection;
   final Map<String, int> current;
-
-  static const confirmWord = 'RESTAURAR';
 
   Future<void> _confirm(BuildContext context) async {
     final ok = await showDialog<bool>(
@@ -537,14 +758,16 @@ class BackupReviewPage extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          // Si no caben (letra grande), los botones pasan a otra línea.
+          OverflowBar(
+            alignment: MainAxisAlignment.end,
+            spacing: 8,
+            overflowAlignment: OverflowBarAlignment.end,
             children: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
                 child: const Text('Cancelar'),
               ),
-              const SizedBox(width: 8),
               FilledButton(
                 key: const Key('review-restore'),
                 style: FilledButton.styleFrom(
@@ -554,7 +777,7 @@ class BackupReviewPage extends StatelessWidget {
                 onPressed: inspection.canRestore
                     ? () => unawaited(_confirm(context))
                     : null,
-                child: const Text('Restaurar'),
+                child: const Text('Restaurar copia'),
               ),
             ],
           ),
@@ -577,48 +800,24 @@ class BackupReviewPage extends StatelessWidget {
   );
 }
 
-/// Confirmación fuerte: hay que escribir la palabra para restaurar.
-class _ConfirmRestoreDialog extends StatefulWidget {
+/// Confirmación explícita antes de reemplazar los datos. Hasta aquí la copia
+/// se revisó aparte: los datos actuales no se han tocado.
+class _ConfirmRestoreDialog extends StatelessWidget {
   const _ConfirmRestoreDialog();
-
-  @override
-  State<_ConfirmRestoreDialog> createState() => _ConfirmRestoreDialogState();
-}
-
-class _ConfirmRestoreDialogState extends State<_ConfirmRestoreDialog> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  bool get _matches =>
-      _controller.text.trim().toUpperCase() == BackupReviewPage.confirmWord;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      title: const Text('¿Reemplazar todos tus datos?'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Escribe ${BackupReviewPage.confirmWord} para confirmar.'),
-          const SizedBox(height: 8),
-          TextField(
-            key: const Key('restore-confirm-word'),
-            controller: _controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.characters,
-            onChanged: (_) => setState(() {}),
-          ),
-        ],
+      title: const Text('Vas a restaurar una copia de seguridad'),
+      content: const Text(
+        'Los datos actuales de Hoymoni serán reemplazados por los datos '
+        'contenidos en esta copia.\n\nAntes se guardará una copia automática '
+        'de tus datos actuales, por si quieres deshacerlo.',
       ),
       actions: [
         TextButton(
+          key: const Key('restore-cancel'),
           onPressed: () => Navigator.of(context).pop(false),
           child: const Text('Cancelar'),
         ),
@@ -628,8 +827,8 @@ class _ConfirmRestoreDialogState extends State<_ConfirmRestoreDialog> {
             backgroundColor: scheme.error,
             foregroundColor: scheme.onError,
           ),
-          onPressed: _matches ? () => Navigator.of(context).pop(true) : null,
-          child: const Text('Restaurar'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Restaurar copia'),
         ),
       ],
     );

@@ -9,11 +9,13 @@ import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
 import 'package:finanzas_app/data/backup/app_paths.dart';
+import 'package:finanzas_app/data/backup/backup_cipher.dart';
 import 'package:finanzas_app/data/backup/backup_exchange.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
+import 'package:finanzas_app/domain/account/account.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/features/security/presentation/brand_intro.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,20 +23,37 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../helpers/fake_auth.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 
-/// "Compartir" y selector simulados.
+/// Google Drive, "Guardar como" y selector simulados.
 final class FakeBackupExchange implements BackupExchange {
-  File? shared;
+  File? savedToDrive;
+  File? savedElsewhere;
   File? toPick;
+  bool driveInstalled = true;
+  bool cancelSave = false;
 
   @override
-  Future<void> share(File file) async => shared = file;
+  Future<void> saveToDrive(File file) async {
+    if (!driveInstalled) throw SystemBackupExchange.driveMissing;
+    savedToDrive = file;
+  }
+
+  @override
+  Future<bool> saveElsewhere(File file) async {
+    if (cancelSave) return false;
+    savedElsewhere = file;
+    return true;
+  }
 
   @override
   Future<File?> pick() async => toPick;
 }
+
+/// Contraseña de las copias en estas pruebas: no debe aparecer en ningún log.
+const backupPassword = 'clave-secreta-9F2x';
 
 AppDatabase openFile(File file) => AppDatabase(
   DatabaseConnection(NativeDatabase(file), closeStreamsSynchronously: true),
@@ -117,7 +136,12 @@ void main() {
     }
   }
 
-  testWidgets('crear una copia, cambiar datos y restaurarla', (tester) async {
+  testWidgets('crear una copia cifrada, guardarla en Drive, cambiar datos y '
+      'restaurarla; la contraseña no aparece en los logs', (tester) async {
+    final logs = <String>[];
+    final originalDebugPrint = debugPrint;
+    debugPrint = (message, {wrapWidth}) => logs.add(message ?? '');
+    addTearDown(() => debugPrint = originalDebugPrint);
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
@@ -137,6 +161,9 @@ void main() {
           }),
           ...securityOverrides(),
           backupExchangeProvider.overrideWithValue(exchange),
+          backupCipherProvider.overrideWithValue(
+            const BackupCipher(iterations: 1000),
+          ),
           clockProvider.overrideWithValue(
             FixedClock(DateTime(2026, 11, 30, 15, 20)),
           ),
@@ -168,14 +195,42 @@ void main() {
       'Aún no has creado ninguna en este teléfono',
     );
 
-    // Crear (sin contraseña) y compartir.
+    expect(find.text('Tus datos están protegidos'), findsOneWidget);
+
+    // Crear: la contraseña es obligatoria.
     await tester.tap(find.byKey(const Key('backup-create')));
     await work(tester);
     await tester.tap(find.byKey(const Key('backup-create-confirm')));
-    await workUntil(tester, find.text('30 nov 2026, 15:20'));
-    final shared = exchange.shared;
-    expect(shared, isNotNull);
-    expect(p.basename(shared!.path), 'finanzas-respaldo-20261130-152000.zip');
+    await work(tester);
+    expect(find.text('Usa al menos 8 caracteres.'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('backup-password')),
+      backupPassword,
+    );
+    await tester.enterText(
+      find.byKey(const Key('backup-password-confirm')),
+      backupPassword,
+    );
+    await tester.tap(find.byKey(const Key('backup-create-confirm')));
+    await workUntil(tester, find.text('Tu copia está lista'));
+    await work(tester);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('backup-ready-file'))).data,
+      startsWith('hoymoni-copia-20261130-152000.cifrado'),
+    );
+
+    // Guardar en Google Drive.
+    await tester.tap(find.byKey(const Key('backup-save-drive')));
+    await work(tester);
+    final saved = exchange.savedToDrive;
+    expect(saved, isNotNull);
+    expect(find.byKey(const Key('backup-save-status')), findsOneWidget);
+    // Cifrada: nada del contenido en claro.
+    final savedBytes = (await tester.runAsync(saved!.readAsBytes))!;
+    expect(BackupCipher.looksEncrypted(savedBytes), isTrue);
+    expect(String.fromCharCodes(savedBytes).contains('SQLite'), isFalse);
+    await tester.tap(find.byKey(const Key('backup-ready-done')));
+    await work(tester);
     expect(
       tester.widget<Text>(find.byKey(const Key('backup-last'))).data,
       '30 nov 2026, 15:20',
@@ -195,32 +250,47 @@ void main() {
       containsAll(['Café', 'Mercado']),
     );
 
-    // Restaurar: revisar, confirmar escribiendo la palabra.
+    // Restaurar: elegir, contraseña (primero una equivocada), revisar.
     exchange.toPick = await tester.runAsync(
-      () => shared.copy(p.join(root.path, 'elegida.zip')),
+      () => saved.copy(p.join(root.path, 'elegida.cifrado')),
     );
     await tester.tap(find.byKey(const Key('backup-restore')));
+    await workUntil(tester, find.byKey(const Key('backup-open-password')));
+    await tester.enterText(
+      find.byKey(const Key('backup-open-password')),
+      'no-es-la-clave',
+    );
+    await tester.tap(find.text('Abrir'));
+    await workUntil(tester, find.textContaining('no es correcta'));
+    // Nada cambió con la contraseña equivocada.
+    expect(
+      await tester.runAsync(
+        () => descriptions(container.read(databaseProvider)),
+      ),
+      containsAll(['Café', 'Mercado']),
+    );
+    await tester.enterText(
+      find.byKey(const Key('backup-open-password')),
+      backupPassword,
+    );
+    await tester.tap(find.text('Abrir'));
     await workUntil(tester, find.byKey(const Key('review-status')));
     await work(tester); // Termina la transición de la página.
     expect(
       tester.widget<Text>(find.byKey(const Key('review-status'))).data,
       'La copia está completa y se puede restaurar.',
     );
-    expect(find.text('Copia del 30 nov 2026, 15:20'), findsOneWidget);
+    expect(
+      find.text('Copia del 30 nov 2026, 15:20 · protegida con contraseña'),
+      findsOneWidget,
+    );
 
     await tester.ensureVisible(find.byKey(const Key('review-restore')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('review-restore')));
     await work(tester);
-    final confirm = find.byKey(const Key('restore-confirm'));
-    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
-    await tester.enterText(
-      find.byKey(const Key('restore-confirm-word')),
-      'restaurar',
-    );
-    await tester.pump();
-    expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
-    await tester.tap(confirm);
+    expect(find.text('Vas a restaurar una copia de seguridad'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('restore-confirm')));
     await workUntil(tester, find.textContaining('Datos restaurados'));
 
     expect(find.textContaining('Datos restaurados'), findsOneWidget);
@@ -236,7 +306,154 @@ void main() {
     // El archivo elegido (copia temporal) se borró.
     expect(exchange.toPick!.existsSync(), isFalse);
 
+    // La contraseña nunca se escribió en un log.
+    expect(logs.where((l) => l.contains(backupPassword)), isEmpty);
+
     // Cerrar todo antes de borrar la carpeta temporal.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await work(tester, rounds: 2);
+  });
+
+  /// Abre la app ya configurada, con la cuenta de Google guardada en el
+  /// teléfono pero sin conexión, y entra a Ajustes › Copias de seguridad.
+  Future<void> openBackupsOffline(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    final offline = FakeAuthService(session: testGoogleUser)
+      ..failWith = AuthErrorKind.network;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appPathsProvider.overrideWithValue(paths),
+          databaseProvider.overrideWith((ref) {
+            if (ref.watch(databaseSuspendedProvider)) {
+              throw const DatabaseSuspendedException();
+            }
+            final db = openFile(dbFile);
+            ref.onDispose(() => unawaited(closeQuietly(db)));
+            return db;
+          }),
+          ...securityOverrides(accountMode: AccountMode.google, auth: offline),
+          backupExchangeProvider.overrideWithValue(exchange),
+          backupCipherProvider.overrideWithValue(
+            const BackupCipher(iterations: 1000),
+          ),
+          clockProvider.overrideWithValue(
+            FixedClock(DateTime(2026, 11, 30, 15, 20)),
+          ),
+          notificationSchedulerProvider.overrideWithValue(
+            FakeNotificationScheduler(),
+          ),
+        ],
+        child: const FinanzasApp(),
+      ),
+    );
+    await work(tester);
+    for (
+      var i = 0;
+      i < 500 && find.byType(BrandIntro).evaluate().isNotEmpty;
+      i++
+    ) {
+      await work(tester, rounds: 1);
+    }
+    await tester.tap(find.text('Omitir por ahora'));
+    await work(tester);
+    await tester.tap(find.text('Ajustes'));
+    await work(tester);
+    await tester.scrollUntilVisible(find.text('Copias de seguridad'), 200);
+    // Arriba de la lista: no queda detrás de la barra de navegación.
+    await tester.ensureVisible(find.text('Copias de seguridad'));
+    await work(tester, rounds: 2);
+    await tester.tap(find.text('Copias de seguridad'));
+    await work(tester);
+  }
+
+  testWidgets('sin conexión la copia se crea igual; sin Google Drive se '
+      'avisa; cancelar "Guardar" o la restauración no cambia nada', (
+    tester,
+  ) async {
+    exchange
+      ..driveInstalled = false
+      ..cancelSave = true;
+    await openBackupsOffline(tester);
+
+    await tester.tap(find.byKey(const Key('backup-create')));
+    await work(tester);
+    await tester.enterText(
+      find.byKey(const Key('backup-password')),
+      backupPassword,
+    );
+    await tester.enterText(
+      find.byKey(const Key('backup-password-confirm')),
+      backupPassword,
+    );
+    await tester.tap(find.byKey(const Key('backup-create-confirm')));
+    await workUntil(tester, find.text('Tu copia está lista'));
+    await work(tester);
+
+    // Drive no está instalado: se explica qué hacer.
+    await tester.tap(find.byKey(const Key('backup-save-drive')));
+    await work(tester);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('backup-save-error'))).data,
+      contains('No encontramos Google Drive'),
+    );
+    // Cancelar "Guardar como" no muestra nada guardado.
+    await tester.tap(find.byKey(const Key('backup-save-elsewhere')));
+    await work(tester);
+    expect(find.byKey(const Key('backup-save-status')), findsNothing);
+    expect(exchange.savedElsewhere, isNull);
+    // Guardar en otro lugar.
+    exchange.cancelSave = false;
+    await tester.tap(find.byKey(const Key('backup-save-elsewhere')));
+    await work(tester);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('backup-save-status'))).data,
+      'Copia guardada.',
+    );
+    final saved = exchange.savedElsewhere!;
+    await tester.tap(find.byKey(const Key('backup-ready-done')));
+    await work(tester);
+
+    // Restaurar y cancelar en la confirmación: nada cambia.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).last),
+    );
+    await tester.runAsync(
+      () => record(container.read(databaseProvider), 'Mercado', 50000),
+    );
+    exchange.toPick = await tester.runAsync(
+      () => saved.copy(p.join(root.path, 'elegida.cifrado')),
+    );
+    await tester.tap(find.byKey(const Key('backup-restore')));
+    await workUntil(tester, find.byKey(const Key('backup-open-password')));
+    await tester.enterText(
+      find.byKey(const Key('backup-open-password')),
+      backupPassword,
+    );
+    await tester.tap(find.text('Abrir'));
+    await workUntil(tester, find.byKey(const Key('review-status')));
+    await work(tester);
+    await tester.ensureVisible(find.byKey(const Key('review-restore')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('review-restore')));
+    await work(tester);
+    await tester.tap(find.byKey(const Key('restore-cancel')));
+    await work(tester);
+    expect(find.byKey(const Key('review-status')), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await work(tester);
+
+    expect(find.textContaining('Datos restaurados'), findsNothing);
+    expect(find.text('Copias automáticas'), findsNothing);
+    expect(
+      await tester.runAsync(
+        () => descriptions(container.read(databaseProvider)),
+      ),
+      containsAll(['Café', 'Mercado']),
+    );
+
     await tester.pumpWidget(const SizedBox.shrink());
     await work(tester, rounds: 2);
   });

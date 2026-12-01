@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/account/presentation/welcome_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
 import '../features/backup/presentation/backup_page.dart';
 import '../features/budgets/presentation/budgets_page.dart';
@@ -16,10 +17,13 @@ import '../features/reports/presentation/reports_page.dart';
 import '../features/security/presentation/security_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/transactions/presentation/transactions_page.dart';
+import 'account.dart';
 import 'di.dart';
 import 'shell.dart';
 
 abstract final class Routes {
+  /// Entrar con Google o sin cuenta (D56).
+  static const welcome = '/cuenta';
   static const onboarding = '/bienvenida';
   static const home = '/inicio';
   static const accounts = '/inicio/cuentas';
@@ -40,13 +44,18 @@ abstract final class Routes {
   static const backups = '/ajustes/copias';
 }
 
-/// Router de la app. Si la configuración inicial no se ha completado, envía a
-/// la bienvenida; al completarla (o al omitirla), entra al inicio.
+/// Router de la app. Primero la cuenta: si aún no eligió cómo entrar (o
+/// cerró sesión), la bienvenida. Luego, si la configuración inicial no se ha
+/// completado, la configuración; al completarla (o al omitirla), el inicio.
 final routerProvider = Provider<GoRouter>((ref) {
   // Avisa al router cuando cambia el perfil para que reevalúe la redirección.
   final refresh = ValueNotifier<int>(0);
   ref
     ..listen(profileProvider, (_, _) => refresh.value++)
+    ..listen(
+      accountProvider.select((a) => (a.loaded, a.needsWelcome)),
+      (_, _) => refresh.value++,
+    )
     ..onDispose(refresh.dispose);
 
   final router = GoRouter(
@@ -54,7 +63,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: (context, state) {
       final profile = ref.read(profileProvider).value;
-      if (profile == null) return null;
+      final account = ref.read(accountProvider);
+      if (profile == null || !account.loaded) return null;
+      final atWelcome = state.matchedLocation == Routes.welcome;
+      if (account.needsWelcome) return atWelcome ? null : Routes.welcome;
+      if (atWelcome) {
+        return profile.onboardingCompleted ? Routes.home : Routes.onboarding;
+      }
       final atOnboarding = state.matchedLocation == Routes.onboarding;
       if (!profile.onboardingCompleted && !atOnboarding) {
         return Routes.onboarding;
@@ -63,6 +78,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomePage()),
       GoRoute(
         path: Routes.onboarding,
         builder: (_, _) => const OnboardingPage(),

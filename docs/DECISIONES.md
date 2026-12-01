@@ -225,7 +225,7 @@ años de datos se vuelve lento, se pasará a consultas SQL agregadas manteniendo
 coherente aunque la app esté abierta) y `comprobantes/<archivo>`. El manifiesto guarda formato, versión del
 formato, versión del esquema, fecha (UTC), tamaño y SHA-256 de cada archivo, y cuántos registros hay de cada
 tipo. Se puede proteger con contraseña: el zip entero se cifra en un `.cifrado` con AES-256-GCM y clave
-PBKDF2-HMAC-SHA256 (300 000 iteraciones, sal y nonce aleatorios, cabecera `FINZCIF1` autenticada). Sin la
+PBKDF2-HMAC-SHA256 (300 000 iteraciones; 600 000 desde D56; sal y nonce aleatorios, cabecera `FINZCIF1` autenticada). Sin la
 contraseña no hay forma de recuperarla. Las copias de las Fases 1–8 (`.sqlite` suelto) se siguen pudiendo
 restaurar. El tipo se reconoce por los primeros bytes, no por la extensión.
 
@@ -233,7 +233,8 @@ restaurar. El tipo se reconoce por los primeros bytes, no por la extensión.
 1. se revisa en una carpeta aparte: descifrar, extraer solo rutas seguras (sin `..` ni rutas absolutas),
    comprobar SHA-256, `integrity_check` y `foreign_key_check`, versión del esquema (una más nueva que la app
    se rechaza; una más vieja se migra) y comprobantes sin archivo;
-2. el usuario ve qué trae la copia frente a lo que hay ahora y confirma escribiendo **RESTAURAR**;
+2. el usuario ve qué trae la copia frente a lo que hay ahora y confirma (escribiendo **RESTAURAR**; desde
+   D56, con el diálogo "Restaurar copia");
 3. se guarda una copia automática de los datos actuales (se conservan las últimas 3, para deshacer);
 4. la base de datos se suspende (la app muestra "Restaurando", se descartan las consultas en vivo y se
    cierra la conexión), se reemplazan base de datos y comprobantes por renombrado, y si algo falla se
@@ -433,6 +434,48 @@ app) y las letras de **Hoymoni** caen una a una, de izquierda a derecha, con un 
   `splash_background` en Android) para que no haya salto de color antes del verde. Sin compilar (no hay Mac).
 - **Nombre:** las letras se escriben en código como "Hoymoni" (la imagen de referencia del usuario dice
   "Hoymony"; manda el nombre que él indicó). El ícono es `assets/brand/logo.png`, sin cambios.
+
+## D56 — Cuenta de Google opcional y copias cifradas guardadas por el sistema
+**Identificador definitivo**: `com.hoymoni.app` en Android (`applicationId` y `namespace`) e iOS (bundle id).
+Se cambió antes de configurar Firebase y de publicar, porque después ya no se puede cambiar: el teléfono la
+instala como **otra app**, sin los datos de la anterior (se pasan con una copia).
+
+**Cuenta (Firebase Authentication, solo eso)**: la bienvenida ofrece "Continuar con Google" y "Continuar sin
+cuenta". La cuenta solo identifica al usuario (nombre, correo, foto) y propone su primer nombre en la
+configuración inicial. **No sube nada**: los datos siguen solo en el teléfono, la app funciona sin conexión y
+no hay Firestore, Storage, servidores propios ni sincronización.
+- Google con `google_sign_in` 7 (Credential Manager de Android) → `GoogleAuthProvider.credential(idToken)` →
+  `signInWithCredential`. Errores traducidos a mensajes claros (`AccountRules.message`); cerrar la ventana de
+  Google no es un error.
+- Cómo eligió entrar (`google`/`local`) se guarda en el almacenamiento seguro (`account_mode`), por
+  teléfono: no va en las copias.
+- Sin conexión, con la sesión guardada se entra normal; si Google o Firebase la revocan, vuelve la
+  bienvenida.
+- **Cerrar sesión no borra datos**: vuelve a la bienvenida y todo sigue en el teléfono. Si algún día se
+  agrega borrar datos, será una opción aparte, explícita y con confirmación (decisión del usuario).
+- Sin `google-services.json` (o el `.plist` en iOS) la app compila igual: el plugin de Gradle solo se aplica
+  si el archivo existe, y "Continuar con Google" explica que no está disponible. Esos archivos **no se suben**
+  al repositorio (es público).
+
+**Copias**: la contraseña ahora es **obligatoria** (mínimo 8 caracteres, escrita dos veces); no se guarda,
+no se envía a Google, Firebase ni Drive y no aparece en registros (hay prueba). PBKDF2 sube de 300 000 a
+**600 000 iteraciones** (mínimo actual de OWASP para PBKDF2-HMAC-SHA256); cada copia guarda las suyas en la
+cabecera, así que las anteriores se siguen abriendo. Una cabecera con más de 5 000 000 se rechaza como
+incompatible (evita dejar el teléfono pegado con un archivo manipulado). Las copias antiguas sin contraseña
+se pueden seguir restaurando.
+
+**Guardar**: "Guardar en Google Drive" abre la pantalla "Guardar en Drive" de la app de Drive
+(`ACTION_SEND` dirigido a Drive vía `FileProvider`), y "Guardar en otro lugar" el "Guardar como" del sistema
+(`ACTION_CREATE_DOCUMENT`). **Sin API de Drive, sin permisos nuevos ni inicio de sesión extra** (decisión del
+usuario: más rápido y liviano). Consecuencia: la app no puede confirmar que Drive terminó de subirla; solo
+dice "Si tocaste "Guardar" en Google Drive, tu copia ya está allí". Sin Drive instalado se avisa y se sugiere
+la otra opción. En iOS ambas usan la hoja de compartir (sin compilar).
+
+**Restaurar** (como D45, con dos cambios): la confirmación es un diálogo "Vas a restaurar una copia de
+seguridad" con "Restaurar copia" / "Cancelar" (ya no se escribe RESTAURAR), y la cabecera se revisa **antes**
+de pedir la contraseña (archivo cortado, que no es una copia o incompatible).
+**Limitación**: con AES-GCM la integridad del contenido solo se puede comprobar al descifrar, es decir,
+después de la contraseña; un archivo alterado se detecta entonces y no toca nada.
 
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el

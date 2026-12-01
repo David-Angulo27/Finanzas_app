@@ -32,7 +32,7 @@ final class BackupService {
   /// Crea la copia en [directory] y la devuelve.
   Future<File> createBackup(Directory directory, {String? password}) async {
     final now = _clock.now();
-    final name = 'finanzas-respaldo-${_stamp(now)}';
+    final name = '${BackupRules.fileNamePrefix}-${_stamp(now)}';
     final work = await _freshWorkFolder('crear');
     try {
       final dbCopy = File(p.join(work.path, BackupManifest.databasePath));

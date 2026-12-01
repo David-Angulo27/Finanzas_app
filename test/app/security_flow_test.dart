@@ -153,6 +153,9 @@ void main() {
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Seguridad'), 200);
+    // Arriba de la lista: no queda detrás de la barra de navegación.
+    await tester.ensureVisible(find.text('Seguridad'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Seguridad'));
     await tester.pumpAndSettle();
 
@@ -280,6 +283,9 @@ void main() {
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Seguridad'), 200);
+    // Arriba de la lista: no queda detrás de la barra de navegación.
+    await tester.ensureVisible(find.text('Seguridad'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Seguridad'));
     await tester.pumpAndSettle();
 

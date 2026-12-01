@@ -259,6 +259,9 @@ abstract final class BackupRules {
       !name.contains('\u0000');
 
   /// Error de la contraseña de una copia cifrada, o `null` si sirve.
+  /// Nombre de los archivos de copia: `hoymoni-copia-20261201-1530.cifrado`.
+  static const fileNamePrefix = 'hoymoni-copia';
+
   static String? validatePassword(String password, String confirmation) {
     if (password.length < minPasswordLength) {
       return 'Usa al menos $minPasswordLength caracteres.';

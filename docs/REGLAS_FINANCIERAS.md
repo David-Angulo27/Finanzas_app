@@ -308,9 +308,15 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
   `integrity_check` distinto de `ok` o con claves foráneas rotas, ruta insegura en el zip, contraseña
   incorrecta o archivo cifrado alterado.
 - **Solo avisan**: comprobantes ausentes o dañados (se descartan) y comprobantes registrados sin archivo.
-- **Confirmación**: escribir RESTAURAR (sin importar mayúsculas). Antes de reemplazar se crea una copia
-  automática; se conservan las 3 más recientes.
-- **Contraseña de la copia**: mínimo 8 caracteres, escrita dos veces.
+- **Antes de la contraseña** se rechaza un archivo que no es una copia, cortado o incompatible (más de
+  5 000 000 iteraciones en la cabecera). Un contenido alterado se detecta al descifrar (AES-GCM).
+- **Confirmación** (D56): diálogo "Vas a restaurar una copia de seguridad" con "Restaurar copia" /
+  "Cancelar". Antes de reemplazar se crea una copia automática; se conservan las 3 más recientes. Cancelar o
+  cualquier error deja los datos actuales intactos.
+- **Contraseña de la copia** (D56): obligatoria, mínimo 8 caracteres, escrita dos veces; clave con
+  PBKDF2-HMAC-SHA256 de 600 000 iteraciones (cada copia guarda las suyas). Nunca se guarda, se envía ni se
+  escribe en registros.
+- **Cuenta** (D56): iniciar o cerrar sesión no sube ni borra datos financieros.
 - **PIN**: 4 a 6 dígitos, no todos iguales ni consecutivos (1234, 9876). Esperas tras 5 fallos: 30 s,
   1 min, 5 min, 15 min, 1 h (y 1 h en adelante). Un PIN correcto o la huella reinician el contador.
 - **Pedir el PIN al volver**: si no se sabe cuándo salió la app, o el reloj retrocedió, se pide.
@@ -356,6 +362,10 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Copia ida y vuelta con comprobantes, cifrado (contraseña, alteración), base dañada, zip-slip, copia antigua, esquema nuevo, reversión si falla, relaciones intactas | `test/data/backup_service_test.dart` |
 | PIN guardado solo como huella, esperas persistentes, ajustes | `test/data/security_repository_test.dart` |
 | Crear copia, cambiar datos, revisar y restaurar con confirmación desde la interfaz | `test/app/backup_flow_test.dart` |
+| Copia cifrada: archivo cortado o incompatible antes de la contraseña, iteraciones anteriores, contraseña equivocada sin cambios, contraseña fuera de los registros | `test/data/backup_service_test.dart` |
+| Contraseña obligatoria, Drive, "Guardar en otro lugar", Drive ausente, cancelar guardar o restaurar, sin conexión | `test/app/backup_flow_test.dart` |
+| Cuenta: cuándo mostrar la bienvenida, nombres, mensajes de error | `test/domain/account_rules_test.dart` |
+| Registro e inicio con Google, sin cuenta, errores, cerrar sesión sin perder datos, sesión revocada, sin conexión | `test/app/account_flow_test.dart` |
 | Activar PIN, bloqueo al volver, PIN incorrecto, esperas, huella, ocultar contenido | `test/app/security_flow_test.dart` |
 | Zonas táctiles, nombres para lector de pantalla y contraste (claro y oscuro); letra a 1,3× y 2× sin desbordes | `test/app/accessibility_test.dart` |
 | Canal nativo ausente → mensaje claro | `test/data/native_channel_test.dart` |

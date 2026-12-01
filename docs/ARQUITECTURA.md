@@ -27,6 +27,7 @@ lib/
     database/          AppDatabase, tablas, migraciones
     repositories/      implementaciones Drift de los contratos del dominio
     io/                Excel (.xlsx), exportación, selector de archivos y "Compartir"
+    account/           inicio de sesión con Google (Firebase Authentication) y modo de cuenta guardado
     backup/            rutas de la app, crear/revisar/restaurar copias, cifrado de copias
     security/          almacenamiento seguro, huella del PIN, biometría, ocultar la ventana
   features/            un módulo por funcionalidad (onboarding, home, transactions, data_grid, debts, reconciliation, attachments, reports, backup, security, settings…)
@@ -76,6 +77,17 @@ programador falso.
 - Android: `MainActivity` es `FlutterFragmentActivity` (lo exige `local_auth`); el canal
   `finanzas/security` activa `FLAG_SECURE` y `finanzas/files` también elige el archivo de una copia.
 
+## Cuenta (D56)
+
+- `AuthService` (`lib/data/account/auth_service.dart`) es la única pieza que habla con Firebase; las pruebas
+  usan uno falso. Firebase se inicia solo al usarlo: sin configuración la app abre igual.
+- `accountProvider` (`lib/app/account.dart`) guarda cómo eligió entrar (Google o sin cuenta) y la sesión. El
+  router lleva a la bienvenida (`/cuenta`) si no ha elegido o si la sesión de Google ya no está.
+- `LockGate` tapa la pantalla hasta saber el estado del bloqueo y de la cuenta (sin parpadeos).
+- Guardar una copia: `BackupExchange.saveToDrive` / `saveElsewhere` por el canal `finanzas/files`
+  (`ACTION_SEND` a Drive y `ACTION_CREATE_DOCUMENT`); el archivo sale de `cache/respaldo-saliente/` por el
+  `FileProvider` `${applicationId}.files`.
+
 ## Diseño y accesibilidad (Fase 10)
 
 - Colores solo desde `lib/app/theme/` (`AppPalette` → `ColorScheme` claro/oscuro + `FinanceColors`), D50 (identidad Hoymoni).
@@ -105,7 +117,8 @@ pila. Si la configuración inicial no se completó (ni se omitió), el router re
   Los repositorios son interfaces: se puede añadir una implementación remota sin tocar la UI.
 - **iOS**: los canales propios tienen versión en Swift y los permisos están declarados, pero falta
   compilar y probar en una Mac (D49).
-- **Copia en la nube**: el archivo de copia es autocontenido y se cifra en el teléfono; basta otra
-  implementación de `BackupExchange` (D45).
+- **Copia en la nube**: el archivo de copia es autocontenido y se cifra en el teléfono; hoy se guarda en
+  Drive con la app de Drive (D56). Una copia automática exigiría la API de Drive (otra implementación de
+  `BackupExchange`).
 - **Cifrado de la base de datos**: `sqlite3` 3.x permite usar SQLCipher/SQLite3MultipleCiphers mediante
   opciones de hook; aplazado (D46).

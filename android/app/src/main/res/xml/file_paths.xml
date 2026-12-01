@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Carpetas que la app comparte con otras apps, solo mientras dura la acción:
+     - camera: la app de cámara deja la foto de un comprobante; la app la
+       comprime y la borra enseguida.
+     - backup: la copia de seguridad recién creada, para que Google Drive la
+       lea al guardarla (D56). -->
+<paths>
+    <cache-path name="camera" path="camera/" />
+    <cache-path name="backup" path="respaldo-saliente/" />
+</paths>

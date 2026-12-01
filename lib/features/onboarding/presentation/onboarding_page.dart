@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/account.dart';
 import '../../../app/di.dart';
 import '../../../core/money/currency.dart';
 import '../../../domain/profile/avatar_config.dart';
@@ -23,6 +24,13 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   String _avatarKey = AvatarConfig.defaults.key;
   String _currencyCode = Currencies.cop.code;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Si entró con Google, se propone su primer nombre (se puede cambiar).
+    _nameController.text = ref.read(accountProvider).user?.firstName ?? '';
+  }
 
   @override
   void dispose() {

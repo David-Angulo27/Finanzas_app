@@ -9,6 +9,7 @@ import '../../../app/di.dart';
 import '../../../app/router.dart';
 import '../../../core/money/currency.dart';
 import '../../../domain/profile/user_profile.dart';
+import '../../account/presentation/account_section.dart';
 import '../../profile/presentation/avatar_view.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -36,6 +37,9 @@ class SettingsPage extends ConsumerWidget {
             trailing: const Icon(Icons.edit_outlined),
             onTap: () => unawaited(_editProfile(context, ref, profile)),
           ),
+          const Divider(),
+          const _SectionTitle('Cuenta'),
+          const AccountSection(),
           const Divider(),
           const _SectionTitle('Finanzas'),
           ListTile(

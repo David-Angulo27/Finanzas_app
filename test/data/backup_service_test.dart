@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -19,6 +20,7 @@ import 'package:finanzas_app/domain/attachments/attachment.dart';
 import 'package:finanzas_app/domain/backup/backup.dart';
 import 'package:finanzas_app/domain/errors.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -109,7 +111,7 @@ void main() {
     await seed();
     final out = Directory(p.join(root.path, 'out'));
     final file = await service().createBackup(out);
-    expect(p.basename(file.path), 'finanzas-respaldo-20261130-152005.zip');
+    expect(p.basename(file.path), 'hoymoni-copia-20261130-152005.zip');
 
     final archive = ZipDecoder().decodeBytes(file.readAsBytesSync());
     final names = archive.files.map((f) => f.name).toList();
@@ -366,9 +368,9 @@ void main() {
     }
     final copies = await service().safetyCopies();
     expect(copies.map((f) => p.basename(f.path)), [
-      'finanzas-respaldo-20261130-100400.zip',
-      'finanzas-respaldo-20261130-100300.zip',
-      'finanzas-respaldo-20261130-100200.zip',
+      'hoymoni-copia-20261130-100400.zip',
+      'hoymoni-copia-20261130-100300.zip',
+      'hoymoni-copia-20261130-100200.zip',
     ]);
   });
 
@@ -427,5 +429,148 @@ void main() {
           .single,
       AppDatabase.currentSchemaVersion,
     );
+  });
+
+  group('Copias cifradas y restauración segura (D56)', () {
+    const password = 'clave-secreta-9F2x';
+
+    Future<File> encryptedBackup() async {
+      await seed();
+      return service().createBackup(
+        Directory(p.join(root.path, 'out')),
+        password: password,
+      );
+    }
+
+    test('las copias nuevas usan 600 000 iteraciones (mínimo de OWASP)', () {
+      expect(BackupCipher.defaultIterations, greaterThanOrEqualTo(600000));
+      expect(const BackupCipher().iterations, BackupCipher.defaultIterations);
+    });
+
+    test(
+      'un archivo cortado se rechaza antes de pedir la contraseña',
+      () async {
+        final backup = await encryptedBackup();
+        final bytes = backup.readAsBytesSync();
+        backup.writeAsBytesSync(bytes.sublist(0, 30));
+        await expectLater(
+          restorer().inspect(backup),
+          throwsA(
+            isA<DomainException>().having(
+              (e) => e.message,
+              'message',
+              contains('incompleto o dañado'),
+            ),
+          ),
+        );
+      },
+    );
+
+    test(
+      'una copia incompatible se rechaza antes de pedir la contraseña',
+      () async {
+        final backup = await encryptedBackup();
+        final bytes = backup.readAsBytesSync();
+        // Iteraciones imposibles en la cabecera (p. ej. un formato futuro o
+        // un archivo manipulado para dejar el teléfono pegado).
+        bytes.setRange(8, 12, [0xFF, 0xFF, 0xFF, 0xFF]);
+        backup.writeAsBytesSync(bytes);
+        await expectLater(
+          restorer().inspect(backup),
+          throwsA(
+            isA<DomainException>().having(
+              (e) => e.message,
+              'message',
+              contains('no es compatible'),
+            ),
+          ),
+        );
+      },
+    );
+
+    test('cada copia guarda sus iteraciones: las anteriores se siguen '
+        'abriendo', () async {
+      final backup = await encryptedBackup(); // 1000 iteraciones
+      final newer = BackupRestorer(
+        paths,
+        currentSchemaVersion: AppDatabase.currentSchemaVersion,
+        cipher: const BackupCipher(iterations: 5000),
+        openDatabase: openFile,
+      );
+      final inspection = await newer.inspect(backup, password: password);
+      expect(inspection.canRestore, isTrue);
+      await newer.discard(inspection);
+    });
+
+    test('contraseña equivocada: no queda nada descifrado y los datos '
+        'actuales no cambian', () async {
+      final backup = await encryptedBackup();
+      final before = await descriptions(db);
+      await expectLater(
+        restorer().inspect(backup, password: 'no-es-la-clave'),
+        throwsA(
+          isA<DomainException>().having(
+            (e) => e.message,
+            'message',
+            contains('no es correcta'),
+          ),
+        ),
+      );
+      expect(await descriptions(db), before);
+      final work = await paths.workDirectory();
+      final leftovers = work.existsSync()
+          ? work
+                .listSync(recursive: true)
+                .whereType<File>()
+                .where((f) => f.path.endsWith('copia.zip'))
+          : const <File>[];
+      expect(leftovers, isEmpty);
+    });
+
+    test(
+      'cancelar la restauración descarta lo revisado sin tocar nada',
+      () async {
+        final backup = await encryptedBackup();
+        final before = await descriptions(db);
+        final inspection = await restorer().inspect(backup, password: password);
+        expect(inspection.staging.existsSync(), isTrue);
+        await restorer().discard(inspection);
+        expect(inspection.staging.existsSync(), isFalse);
+        expect(await descriptions(db), before);
+      },
+    );
+
+    test('la contraseña nunca aparece en print ni en debugPrint', () async {
+      final logs = <String>[];
+      final originalDebugPrint = debugPrint;
+      debugPrint = (message, {wrapWidth}) => logs.add(message ?? '');
+      addTearDown(() => debugPrint = originalDebugPrint);
+      await runZoned(
+        () async {
+          final backup = await encryptedBackup();
+          await expectLater(
+            restorer().inspect(backup, password: 'no-es-$password'),
+            throwsA(isA<DomainException>()),
+          );
+          final inspection = await restorer().inspect(
+            backup,
+            password: password,
+          );
+          await restorer().discard(inspection);
+        },
+        zoneSpecification: ZoneSpecification(
+          print: (self, parent, zone, line) => logs.add(line),
+        ),
+      );
+      expect(logs.where((l) => l.contains(password)), isEmpty);
+      // Tampoco en el archivo: va cifrado y sin la contraseña.
+      final out = Directory(p.join(root.path, 'out'));
+      for (final f in out.listSync().whereType<File>()) {
+        expect(
+          String.fromCharCodes(f.readAsBytesSync()),
+          isNot(contains(password)),
+        );
+      }
+    });
   });
 }

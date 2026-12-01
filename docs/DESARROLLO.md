@@ -26,8 +26,10 @@ El modo "Transferencia de archivos" no basta: hace falta la depuración USB.
 ```sh
 dart run build_runner watch   # regenera Drift al guardar (opcional)
 flutter run                   # r = hot reload, R = hot restart
-flutter analyze && flutter test
+flutter analyze && flutter test --timeout 60s
 ```
+
+`--timeout 60s` hace que una prueba atascada falle al minuto en vez de dejar la corrida colgada.
 
 ## Commits
 
@@ -51,3 +53,28 @@ adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 - Los símbolos quedan en `build/debug-symbols` (no se suben). Sirven para leer un error de la versión
   release con `flutter symbolize`.
 - Volver a la versión de depuración también conserva los datos (misma firma).
+- Desde D56 el identificador es `com.hoymoni.app`: la primera vez se instala como otra app, junto a la
+  anterior (`dev.finanzas.finanzas_app`). Pasar los datos con una copia y luego desinstalar la vieja.
+
+## Firebase (cuenta de Google)
+
+Solo se usa Firebase Authentication (D56). Los archivos de configuración **no se suben** (están en
+`.gitignore`, el repositorio es público); sin ellos la app compila y "Continuar con Google" avisa que no está
+disponible.
+
+1. [Firebase console](https://console.firebase.google.com) → crear proyecto (Analytics no hace falta).
+2. Agregar app Android con el paquete `com.hoymoni.app`.
+3. Agregar las huellas SHA-1 y SHA-256 de la llave con que se firma (hoy la de depuración):
+   ```sh
+   keytool -J-Duser.language=en -J-Duser.country=US -list -v -alias androiddebugkey \
+     -keystore ~/.android/debug.keystore -storepass android -keypass android
+   ```
+   (`-J-Duser.language=en` evita un error de `keytool` con el idioma español.)
+4. Descargar `google-services.json` y ponerlo en `android/app/`.
+5. Authentication → Método de acceso → activar **Google**.
+6. Al crear la llave de publicación (Play Store), agregar también sus huellas, y las de "Firma de apps de
+   Google Play".
+
+iOS (cuando haya Mac): agregar app iOS `com.hoymoni.app`, poner `GoogleService-Info.plist` en `ios/Runner/` y
+el `REVERSED_CLIENT_ID` como esquema de URL en `Info.plist`.
+

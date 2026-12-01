@@ -1,7 +1,8 @@
-package dev.finanzas.finanzas_app
+package com.hoymoni.app
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -27,6 +28,10 @@ import kotlin.math.roundToInt
 /// - takePhoto: cámara del sistema; devuelve la foto comprimida.
 /// - pickBackup: copia de seguridad elegida; se copia a la caché de la app
 ///   por partes (puede pesar decenas de MB) y se devuelve su ruta.
+/// - saveToDrive: abre "Subir a Drive" de Google Drive con la copia recién
+///   creada; `false` si Drive no está instalado (D56).
+/// - saveBackupAs: "Guardar como" del sistema; copia la copia por partes al
+///   lugar elegido; `false` si la persona cancela.
 /// No pide permisos de almacenamiento ni de cámara: el usuario concede
 /// acceso solo al archivo elegido, y la foto la toma la app de cámara.
 ///
@@ -40,12 +45,17 @@ class MainActivity : FlutterFragmentActivity() {
     private var compress = false
     private var copyToCache = false
     private var photoFile: File? = null
+    private var saveSource: File? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/files")
             .setMethodCallHandler { call, result ->
-                if (call.method !in setOf("pickFile", "pickAttachment", "takePhoto", "pickBackup")) {
+                if (call.method !in setOf(
+                        "pickFile", "pickAttachment", "takePhoto", "pickBackup",
+                        "saveToDrive", "saveBackupAs",
+                    )
+                ) {
                     result.notImplemented()
                     return@setMethodCallHandler
                 }
@@ -56,6 +66,10 @@ class MainActivity : FlutterFragmentActivity() {
                 try {
                     if (call.method == "takePhoto") {
                         startCamera(result)
+                    } else if (call.method == "saveToDrive") {
+                        saveToDrive(File(call.argument<String>("path")!!), result)
+                    } else if (call.method == "saveBackupAs") {
+                        saveBackupAs(File(call.argument<String>("path")!!), result)
                     } else {
                         val types = call.argument<List<String>>("mimeTypes") ?: listOf("*/*")
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -88,10 +102,42 @@ class MainActivity : FlutterFragmentActivity() {
             }
     }
 
+    /// "Subir a Drive" con la copia. Se espera a que la persona vuelva de
+    /// Drive (startActivityForResult) para que el regreso no pida el PIN.
+    private fun saveToDrive(file: File, result: MethodChannel.Result) {
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/octet-stream"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_TITLE, file.name)
+            clipData = ClipData.newRawUri(file.name, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            setPackage(DRIVE_PACKAGE)
+        }
+        try {
+            pending = result
+            startActivityForResult(intent, SAVE_DRIVE)
+        } catch (e: ActivityNotFoundException) {
+            pending = null
+            result.success(false)
+        }
+    }
+
+    private fun saveBackupAs(file: File, result: MethodChannel.Result) {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/octet-stream"
+            putExtra(Intent.EXTRA_TITLE, file.name)
+        }
+        saveSource = file
+        pending = result
+        startActivityForResult(intent, SAVE_FILE)
+    }
+
     private fun startCamera(result: MethodChannel.Result) {
         val dir = File(cacheDir, "camera").apply { mkdirs() }
         val file = File(dir, "foto-${System.currentTimeMillis()}.jpg")
-        val uri = FileProvider.getUriForFile(this, "$packageName.camera", file)
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
         val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
             putExtra(MediaStore.EXTRA_OUTPUT, uri)
             addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
@@ -104,9 +150,20 @@ class MainActivity : FlutterFragmentActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != PICK_FILE && requestCode != TAKE_PHOTO) return
+        if (requestCode !in setOf(PICK_FILE, TAKE_PHOTO, SAVE_DRIVE, SAVE_FILE)) return
         val result = pending ?: return
         pending = null
+        if (requestCode == SAVE_DRIVE) {
+            // Drive no informa si subió el archivo: basta con que se abrió.
+            result.success(true)
+            return
+        }
+        if (requestCode == SAVE_FILE) {
+            val source = saveSource
+            saveSource = null
+            onSaveAs(result, resultCode, data?.data, source)
+            return
+        }
         if (requestCode == TAKE_PHOTO) {
             val file = photoFile
             photoFile = null
@@ -154,6 +211,21 @@ class MainActivity : FlutterFragmentActivity() {
             result.success(mapOf("name" to name, "mimeType" to mime, "bytes" to bytes))
         } catch (e: Exception) {
             result.error("read", e.message, null)
+        }
+    }
+
+    private fun onSaveAs(result: MethodChannel.Result, resultCode: Int, uri: Uri?, source: File?) {
+        if (resultCode != Activity.RESULT_OK || uri == null || source == null) {
+            result.success(false)
+            return
+        }
+        try {
+            val output = contentResolver.openOutputStream(uri, "w")
+                ?: throw IllegalStateException("No se pudo escribir en ese lugar")
+            output.use { out -> source.inputStream().use { it.copyTo(out) } }
+            result.success(true)
+        } catch (e: Exception) {
+            result.error("write", "No se pudo guardar la copia en ese lugar", null)
         }
     }
 
@@ -256,6 +328,9 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val PICK_FILE = 4201
         private const val TAKE_PHOTO = 4202
+        private const val SAVE_DRIVE = 4203
+        private const val SAVE_FILE = 4204
+        private const val DRIVE_PACKAGE = "com.google.android.apps.docs"
         private const val MAX_BYTES = 20 * 1024 * 1024
         private const val MAX_SIDE = 1600
         private const val JPEG_QUALITY = 80

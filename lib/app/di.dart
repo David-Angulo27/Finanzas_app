@@ -7,6 +7,7 @@ import '../core/external_activity.dart';
 import '../core/local_date.dart';
 import '../core/year_month.dart';
 import '../data/backup/app_paths.dart';
+import '../data/backup/backup_cipher.dart';
 import '../data/backup/backup_exchange.dart';
 import '../data/backup/backup_restorer.dart';
 import '../data/backup/backup_service.dart';
@@ -217,11 +218,17 @@ final fileSharerProvider = Provider<FileSharer>(
 
 // ------------------------------------------------------ Copias y seguridad
 
+/// Cifrado de las copias (D45, D56). Las pruebas usan pocas iteraciones.
+final backupCipherProvider = Provider<BackupCipher>(
+  (ref) => const BackupCipher(),
+);
+
 final backupServiceProvider = Provider<BackupService>(
   (ref) => BackupService(
     ref.watch(databaseProvider),
     ref.watch(appPathsProvider),
     ref.watch(clockProvider),
+    cipher: ref.watch(backupCipherProvider),
   ),
 );
 
@@ -229,6 +236,7 @@ final backupRestorerProvider = Provider<BackupRestorer>(
   (ref) => BackupRestorer(
     ref.watch(appPathsProvider),
     currentSchemaVersion: AppDatabase.currentSchemaVersion,
+    cipher: ref.watch(backupCipherProvider),
   ),
 );
 

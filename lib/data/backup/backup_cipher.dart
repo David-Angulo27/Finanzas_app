@@ -11,9 +11,11 @@ final class BackupPasswordRequired implements Exception {
   const BackupPasswordRequired();
 }
 
-/// Cifrado de copias con contraseña (D45): AES-256-GCM con una clave
-/// derivada por PBKDF2-HMAC-SHA256. GCM autentica el contenido: una
-/// contraseña equivocada o un archivo alterado se detectan siempre.
+/// Cifrado de copias con contraseña (D45, D56): AES-256-GCM con una clave
+/// derivada por PBKDF2-HMAC-SHA256, todo en el teléfono. GCM autentica el
+/// contenido: una contraseña equivocada o un archivo alterado se detectan
+/// siempre. La contraseña solo vive en memoria mientras se deriva la clave:
+/// no se guarda ni se registra en ningún lado.
 ///
 /// Formato: `FINZCIF1` (8 bytes) · iteraciones (4 bytes, big-endian) ·
 /// sal (16) · nonce (12) · texto cifrado · MAC (16). La cabecera va como
@@ -21,7 +23,13 @@ final class BackupPasswordRequired implements Exception {
 final class BackupCipher {
   const BackupCipher({this.iterations = defaultIterations});
 
-  static const defaultIterations = 300000;
+  /// Mínimo que recomienda OWASP para PBKDF2-HMAC-SHA256 (2023). Las copias
+  /// guardan sus iteraciones: las anteriores (300 000) se siguen abriendo.
+  static const defaultIterations = 600000;
+
+  /// Tope al abrir: una cabecera manipulada no puede pedir miles de millones
+  /// de iteraciones y dejar el teléfono pegado.
+  static const maxIterations = 5000000;
   static final magic = Uint8List.fromList('FINZCIF1'.codeUnits);
   static const _headerLength = 8 + 4 + 16 + 12;
   static const _macLength = 16;
@@ -67,6 +75,31 @@ final class BackupCipher {
     }
   }
 
+  /// Revisa la cabecera sin la contraseña: que sea una copia cifrada de
+  /// Hoymoni completa y que se pueda abrir. Lo demás (integridad y
+  /// contenido) solo se puede comprobar al descifrar: GCM lo autentica con
+  /// la clave. Lanza [DomainException] si no sirve.
+  static Future<void> checkHeader(File source) async {
+    final length = await source.length();
+    if (length < _headerLength + _macLength) throw _damaged;
+    final raf = await source.open();
+    try {
+      final header = await raf.read(_headerLength);
+      if (!looksEncrypted(header)) throw _damaged;
+      _checkRounds(ByteData.sublistView(header, 8, 12).getUint32(0));
+    } finally {
+      await raf.close();
+    }
+  }
+
+  static void _checkRounds(int rounds) {
+    if (rounds < 1 || rounds > maxIterations) {
+      throw const DomainException(
+        'Esta copia no es compatible con esta versión de Hoymoni.',
+      );
+    }
+  }
+
   /// Descifra [source] en [target]. Lanza [DomainException] si la
   /// contraseña no es correcta o el archivo está dañado; en ese caso
   /// [target] no queda en disco.
@@ -85,6 +118,7 @@ final class BackupCipher {
     }
     if (!looksEncrypted(header)) throw _damaged;
     final rounds = ByteData.sublistView(header, 8, 12).getUint32(0);
+    _checkRounds(rounds);
     final salt = header.sublist(12, 28);
     final nonce = header.sublist(28, 40);
     final key = await _key(password, salt, rounds);

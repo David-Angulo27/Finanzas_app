@@ -75,3 +75,7 @@ secrets/
 
 # Código generado (se regenera con: dart run build_runner build)
 *.g.dart
+
+# Configuración de Firebase del proyecto del usuario (D56): no va al repo público.
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist

@@ -59,5 +59,10 @@ final class GuardedBackupExchange implements BackupExchange {
   Future<File?> pick() => _activity.run(_inner.pick);
 
   @override
-  Future<void> share(File file) => _activity.run(() => _inner.share(file));
+  Future<void> saveToDrive(File file) =>
+      _activity.run(() => _inner.saveToDrive(file));
+
+  @override
+  Future<bool> saveElsewhere(File file) =>
+      _activity.run(() => _inner.saveElsewhere(file));
 }

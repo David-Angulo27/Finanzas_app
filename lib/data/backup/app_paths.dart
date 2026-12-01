@@ -20,7 +20,7 @@ final class AppPaths {
     databaseFile: _deviceDatabaseFile,
     attachmentsDirectory: defaultAttachmentDirectory,
     workDirectory: _deviceWorkDirectory,
-    exportDirectory: getTemporaryDirectory,
+    exportDirectory: _deviceExportDirectory,
   );
 
   final Future<File> Function() databaseFile;
@@ -30,8 +30,9 @@ final class AppPaths {
   /// automáticas antes de restaurar). Excluida del respaldo de Android.
   final Future<Directory> Function() workDirectory;
 
-  /// Carpeta temporal donde se deja la copia creada para compartirla (el
-  /// sistema la limpia; no queda una copia en un lugar público).
+  /// Carpeta temporal donde se deja la copia creada para guardarla fuera
+  /// (el sistema la limpia; no queda una copia en un lugar público). En
+  /// Android, el `FileProvider` solo comparte esta carpeta.
   final Future<Directory> Function() exportDirectory;
 }
 
@@ -41,4 +42,8 @@ Future<File> _deviceDatabaseFile() async => File(
 
 Future<Directory> _deviceWorkDirectory() async => Directory(
   p.join((await getApplicationSupportDirectory()).path, 'respaldos'),
+);
+
+Future<Directory> _deviceExportDirectory() async => Directory(
+  p.join((await getTemporaryDirectory()).path, 'respaldo-saliente'),
 );

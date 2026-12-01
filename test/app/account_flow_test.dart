@@ -1,0 +1,221 @@
+import 'package:finanzas_app/app/app.dart';
+import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/core/local_date.dart';
+import 'package:finanzas_app/core/money/money.dart';
+import 'package:finanzas_app/data/account/auth_service.dart';
+import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
+import 'package:finanzas_app/data/security/secure_store.dart';
+import 'package:finanzas_app/domain/account/account.dart';
+import 'package:finanzas_app/domain/categories/category.dart';
+import 'package:finanzas_app/domain/ledger/transaction.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../helpers/fake_auth.dart';
+import '../helpers/fake_notifications.dart';
+import '../helpers/fake_security.dart';
+import '../helpers/home_scroll.dart';
+import '../helpers/settle.dart';
+import '../helpers/test_database.dart';
+
+void main() {
+  late AppDatabase db;
+  late MemorySecureStore store;
+  late FakeAuthService auth;
+
+  setUp(() {
+    db = createTestDatabase();
+    store = MemorySecureStore();
+    auth = FakeAuthService();
+  });
+  tearDown(() => db.close());
+
+  final welcome = find.byKey(const Key('welcome-google'));
+
+  /// Abre la app; [mode] es cómo se eligió entrar antes (null: primera vez).
+  Future<void> pumpApp(WidgetTester tester, {AccountMode? mode}) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    if (mode != null) store.values[AccountRepository.key] = mode.name;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          ...securityOverrides(store: store, accountMode: null, auth: auth),
+          notificationSchedulerProvider.overrideWithValue(
+            FakeNotificationScheduler(),
+          ),
+        ],
+        child: const FinanzasApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('primera vez: Continuar con Google crea la cuenta, propone el '
+      'nombre y entra', (tester) async {
+    await pumpApp(tester);
+    expect(welcome, findsOneWidget);
+    expect(find.text('Continuar sin cuenta'), findsOneWidget);
+
+    await tester.tap(welcome);
+    await tester.pumpAndSettle();
+    expect(auth.signIns, 1);
+    expect(store.values[AccountRepository.key], 'google');
+    // Configuración inicial con el primer nombre de Google, editable.
+    expect(find.text('Bienvenido a Hoymoni'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      'Ana',
+    );
+    await tester.tap(find.text('Omitir por ahora'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dinero disponible'), findsOneWidget);
+  });
+
+  testWidgets('continuar sin cuenta entra sin tocar Google', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('welcome-local')));
+    await tester.pumpAndSettle();
+    expect(auth.signIns, 0);
+    expect(store.values[AccountRepository.key], 'local');
+    expect(find.text('Bienvenido a Hoymoni'), findsOneWidget);
+  });
+
+  testWidgets('errores al iniciar sesión: se explican y no cambia nada', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    auth.failWith = AuthErrorKind.network;
+    await tester.tap(welcome);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No hay conexión'), findsOneWidget);
+    expect(welcome, findsOneWidget);
+    expect(store.values.containsKey(AccountRepository.key), isFalse);
+
+    // Cerrar la ventana de Google no es un error.
+    ScaffoldMessenger.of(tester.element(welcome)).clearSnackBars();
+    await tester.pumpAndSettle();
+    auth.failWith = AuthErrorKind.cancelled;
+    await tester.tap(welcome);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(welcome, findsOneWidget);
+
+    auth.failWith = AuthErrorKind.notConfigured;
+    await tester.tap(welcome);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('no está disponible'), findsOneWidget);
+    expect(store.values.containsKey(AccountRepository.key), isFalse);
+  });
+
+  testWidgets('cerrar sesión vuelve a la bienvenida y no borra los datos; '
+      'al volver a entrar todo sigue ahí', (tester) async {
+    auth.session = testGoogleUser;
+    await pumpApp(tester, mode: AccountMode.google);
+    expect(welcome, findsNothing);
+    await tester.tap(find.text('Omitir por ahora'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      final account = (await DriftAccountRepository(
+        db,
+      ).watchBalances().first).first.account.id;
+      final work = (await DriftCategoryRepository(
+        db,
+      ).watchAll().first).firstWhere((c) => c.kind == CategoryKind.income).id;
+      await DriftLedgerRepository(db).record(
+        IncomeDraft(
+          date: LocalDate(2026, 12, 1),
+          amount: Money.major(100000, 'COP'),
+          accountId: account,
+          categoryId: work,
+          description: 'Salario',
+        ),
+      );
+    });
+    await settleBackgroundTasks(tester);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Ajustes'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ana María Prueba'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('account-sign-out')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tus datos se quedan'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Cerrar sesión'));
+    await tester.pumpAndSettle();
+
+    expect(auth.signOuts, 1);
+    expect(welcome, findsOneWidget);
+    expect(store.values.containsKey(AccountRepository.key), isFalse);
+    final rows = await tester.runAsync(
+      () => db.select(db.transactionTable).get(),
+    );
+    expect(rows, hasLength(1));
+
+    // Entra de nuevo: directo al inicio (ya configurado), con sus datos.
+    await tester.tap(welcome);
+    await tester.pumpAndSettle();
+    expect(find.text('Dinero disponible'), findsOneWidget);
+    await showOnHome(tester, find.text('Salario'));
+    expect(find.text('Salario'), findsWidgets);
+  });
+
+  testWidgets('si Google revocó la sesión, al abrir pide entrar de nuevo', (
+    tester,
+  ) async {
+    await pumpApp(tester, mode: AccountMode.google);
+    expect(welcome, findsOneWidget);
+
+    // Y si la revoca con la app abierta, también.
+    auth.session = testGoogleUser;
+    await tester.tap(welcome);
+    await tester.pumpAndSettle();
+    expect(welcome, findsNothing);
+    auth.revoke();
+    await tester.pumpAndSettle();
+    expect(welcome, findsOneWidget);
+  });
+
+  testWidgets('sin conexión y con la sesión guardada, entra normal', (
+    tester,
+  ) async {
+    auth
+      ..session = testGoogleUser
+      ..failWith = AuthErrorKind.network;
+    await pumpApp(tester, mode: AccountMode.google);
+    expect(welcome, findsNothing);
+    expect(find.text('Bienvenido a Hoymoni'), findsOneWidget);
+    expect(auth.signIns, 0);
+  });
+
+  testWidgets('sin cuenta, se puede iniciar sesión después desde Ajustes', (
+    tester,
+  ) async {
+    await pumpApp(tester, mode: AccountMode.local);
+    await tester.tap(find.text('Omitir por ahora'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Ajustes'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-sign-in')));
+    await tester.pumpAndSettle();
+    expect(auth.signIns, 1);
+    expect(store.values[AccountRepository.key], 'google');
+    expect(find.byKey(const Key('account-google')), findsOneWidget);
+  });
+}

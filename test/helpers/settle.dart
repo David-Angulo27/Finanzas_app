@@ -11,6 +11,13 @@ Future<void> settleBackgroundTasks(WidgetTester tester) async {
   );
   await realWait();
   await tester.pump(const Duration(seconds: 3));
-  await realWait();
+  // Cada consulta pendiente avanza un paso por vuelta (E/S real + cuadro);
+  // no depender de cuántos cuadros queden animándose.
+  for (var i = 0; i < 20; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 15)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
   await tester.pumpAndSettle();
 }

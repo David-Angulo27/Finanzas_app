@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D55).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D56).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -20,7 +20,10 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Identidad Hoymoni | 30-nov-2026 | v7 | `3e55ead` |
 | Categorías propias | 30-nov-2026 | v7 | `a91ffd0` |
 | Avatares voxel | 30-nov-2026 | v7 | `55de653` … `298c21f` |
-| Limpieza y versión liviana | 30-nov-2026 | v7 | este cambio |
+| Limpieza y versión liviana | 30-nov-2026 | v7 | `84cdda7` |
+| Recurrentes y Categorías desde Inicio | 1-dic-2026 | v7 | `3589ffa` |
+| Presentación de marca al entrar | 1-dic-2026 | v7 | `f0d0ab7` |
+| Cuenta de Google y copias cifradas | 1-dic-2026 | v7 | este cambio |
 
 ---
 
@@ -199,6 +202,16 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   cuando la app está lista, sin espera fija. Un toque la salta.
 - **iOS:** la pantalla de arranque nativa pasa de blanco al fondo de la app, como en Android.
 - **Ligera:** animaciones nativas de Flutter, sin video ni dependencias.
+
+### Cuenta de Google y copias cifradas (D56)
+- **Identificador definitivo** `com.hoymoni.app`: en el teléfono es una app nueva (los datos se pasan con una
+  copia).
+- **Bienvenida:** "Continuar con Google" (Firebase Authentication) o "Continuar sin cuenta". La cuenta no
+  sube datos; la app sigue funcionando sin conexión.
+- **Ajustes › Cuenta:** iniciar sesión después o cerrarla; cerrar sesión no borra nada.
+- **Copias:** contraseña obligatoria, 600 000 iteraciones, "Guardar en Google Drive" (app de Drive, sin
+  permisos) o "Guardar en otro lugar"; restaurar con diálogo de confirmación y la cabecera revisada antes de
+  pedir la contraseña.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
