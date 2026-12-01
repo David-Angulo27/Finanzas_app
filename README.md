@@ -1,10 +1,10 @@
-# Finanzas App
+# Hoymoni
 
 Aplicación de finanzas personales **local-first** para Android (preparada para iOS), construida con Flutter y SQLite.
 
 Todo funciona sin Internet. Los datos viven únicamente en el dispositivo.
 
-## Qué hará
+## Qué hace
 
 Ingresos, gastos, transferencias, cuentas y efectivo, tarjetas de crédito con compras a cuotas,
 presupuestos, recurrentes, deudas personales, gastos compartidos, devoluciones, comprobantes,
@@ -15,18 +15,21 @@ Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no e
 
 ## Estado
 
+Las 10 fases del plan están terminadas, más la identidad Hoymoni, las categorías propias y los avatares
+voxel. Qué se hizo en cada una: **[Historial por fases](docs/HISTORIAL.md)**.
+
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Base: Flutter, arquitectura, Drift, navegación, tema, configuración inicial | ✅ |
-| 2 | Núcleo financiero: cuentas, efectivo, categorías, ingresos, gastos, transferencias, saldos, backup básico | ✅ |
+| 2 | Núcleo financiero: cuentas, efectivo, categorías, ingresos, gastos, transferencias, saldos | ✅ |
 | 3 | Tarjetas, cuotas, pagos, cuota de manejo | ✅ |
-| 4 | Presupuestos, recurrentes, notificaciones | — |
-| 5 | Historial, búsqueda, filtros, edición rápida | — |
-| 6 | Vista tipo Excel, importación y exportación | — |
-| 7 | Deudas, gastos compartidos, devoluciones, comprobantes, conciliación | — |
-| 8 | Informes y gráficos | — |
-| 9 | Backup completo, PIN, biometría, cifrado | — |
-| 10 | Pulido visual, accesibilidad, rendimiento, iOS | — |
+| 4 | Presupuestos, recurrentes, notificaciones | ✅ |
+| 5 | Historial, búsqueda, filtros, edición rápida | ✅ |
+| 6 | Vista tipo Excel, importación y exportación | ✅ |
+| 7 | Deudas, gastos compartidos, devoluciones, comprobantes, conciliación | ✅ |
+| 8 | Informes y gráficos | ✅ |
+| 9 | Copia completa, PIN, biometría, cifrado | ✅ |
+| 10 | Pulido visual, accesibilidad, rendimiento, iOS preparado | ✅ |
 
 ## Requisitos
 
@@ -39,8 +42,11 @@ Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no e
 ```sh
 flutter pub get
 dart run build_runner build   # genera el código de Drift
-flutter run                   # en el teléfono conectado
+flutter run                   # en el teléfono conectado (versión de desarrollo)
 ```
+
+Para usarla a diario conviene la versión *release* (~23 MB en vez de ~208 MB): ver
+[Entorno de desarrollo](docs/DESARROLLO.md#versión-para-el-uso-diario-release).
 
 ## Pruebas
 
@@ -51,6 +57,8 @@ flutter test
 
 ## Documentación
 
+- [Historial por fases](docs/HISTORIAL.md)
+- [Estado y pendientes](docs/ESTADO.md)
 - [Arquitectura](docs/ARQUITECTURA.md)
 - [Modelo de datos](docs/MODELO_DATOS.md)
 - [Reglas financieras](docs/REGLAS_FINANCIERAS.md)

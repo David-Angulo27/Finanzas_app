@@ -1,0 +1,195 @@
+# Historial del proyecto, fase por fase
+
+Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
+- las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
+- las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D53).
+
+| Etapa | Fecha | Esquema | Commit |
+|---|---|---|---|
+| Fase 1 — Base | 26-nov-2026 | v1 | `012aadf` |
+| Fase 2 — Núcleo financiero | 26-nov-2026 | v2 | `f825698` |
+| Fase 3 — Tarjetas de crédito | 26-nov-2026 | v3 | `0edb8de` |
+| Fase 4 — Presupuestos y recurrentes | 27-nov-2026 | v4 | `f4a77d9`, `a55b15d` |
+| Fase 5 — Historial y edición | 27-nov-2026 | v5 | `d769308` |
+| Fase 6 — Vista tipo Excel | 27-nov-2026 | v6 | `561cb3e` |
+| Fase 7 — Funciones avanzadas | 30-nov-2026 | v7 | `6033e3c` |
+| Fase 8 — Informes | 30-nov-2026 | v7 | `0b7af2f` |
+| Fase 9 — Copias y seguridad | 30-nov-2026 | v7 | `b78ca14` |
+| Fase 10 — Pulido | 30-nov-2026 | v7 | `32b7dad` |
+| Identidad Hoymoni | 30-nov-2026 | v7 | `3e55ead` |
+| Categorías propias | 30-nov-2026 | v7 | `a91ffd0` |
+| Avatares voxel | 30-nov-2026 | v7 | `55de653` … `298c21f` |
+| Limpieza y versión liviana | 30-nov-2026 | v7 | este cambio |
+
+---
+
+## Fase 1 — Base técnica
+- Proyecto Flutter (Android primero, preparado para iOS) con arquitectura por capas:
+  - **dominio:** reglas en Dart puro, sin interfaz;
+  - **datos:** Drift sobre SQLite;
+  - **aplicación:** Riverpod;
+  - **presentación:** las pantallas.
+- **Base de datos local** con monedas y perfil, claves foráneas y restricciones. Cada versión del esquema
+  queda guardada para probar las migraciones.
+- **`Money`:** el dinero siempre es un entero en la unidad mínima, nunca un decimal. Sin conversiones
+  silenciosas entre monedas. Formato colombiano: `$1.250.000`.
+- **Navegación** con go_router: bienvenida opcional y pestañas.
+- **Privacidad del repositorio público:** `.gitignore` excluye bases de datos, copias y exportaciones.
+- 27 pruebas.
+
+## Fase 2 — Núcleo financiero
+- **Libro de operaciones con partidas:** ingreso, gasto y transferencia.
+- **Saldos derivados:** nunca se editan a mano; salen del saldo inicial más las partidas. Se calculan por
+  separado:
+  - dinero disponible;
+  - deuda;
+  - por cobrar.
+- **Reglas que protegen los datos:**
+  - una tarjeta no es dinero disponible;
+  - una transferencia no es ingreso ni gasto;
+  - no se mezclan monedas;
+  - las cuentas archivadas y las categorías desactivadas no se pueden usar.
+- **Cuentas, efectivo y categorías:** "Efectivo" y las categorías iniciales se crean solas.
+- **Registro rápido** con el botón Guardar fijo; recuerda la última cuenta y categoría usadas.
+- **Borrar** un movimiento se puede deshacer.
+- **Primera copia de seguridad**, compartible desde Ajustes.
+- 79 pruebas. Entre ellas, 200 operaciones aleatorias para comprobar que SQL y las reglas dan lo mismo.
+
+## Fase 3 — Tarjetas de crédito
+- **Pago de tarjeta:** no es gasto; baja la cuenta y la deuda.
+- **Cargos de tarjeta** (cuota de manejo, intereses): son gasto y suben la deuda.
+- **Compras a 1–72 cuotas:**
+  - la deuda queda por el total desde el día de la compra;
+  - el calendario sigue el día de corte y el de pago, también en meses cortos;
+  - el capital se reparte exacto, sin perder centavos.
+- **Datos de la tarjeta:** cupo disponible, pago sugerido y saldo a favor.
+- **Cuota de manejo** automática el día de corte, sin duplicados.
+- **Cuota pagada:** se deduce del pago vinculado. Si se borra el pago, la cuota vuelve a quedar pendiente.
+- 128 pruebas.
+
+## Fase 4 — Presupuestos, recurrentes y notificaciones
+- **Presupuestos** mensuales por categoría:
+  - aviso al llegar al 80 %;
+  - gasto diario sugerido;
+  - una compra a cuotas cuenta completa en el mes en que se hizo.
+- **Movimientos recurrentes** (semanales a anuales):
+  - esperan confirmación con el importe real, o se registran solos si así se elige;
+  - nunca se duplican.
+- **Notificaciones locales**, sin servicios en segundo plano:
+  - recordatorios a las 9:00 de recurrentes y pagos de tarjeta;
+  - avisos de presupuesto.
+
+## Fase 5 — Historial, búsqueda y edición
+- **Historial** con búsqueda que ignora tildes.
+- **Filtros** por fecha, tipo, categoría, cuenta, tarjeta, moneda e importe, con totales del resultado.
+- **Edición rápida** de importe, categoría y fecha, que se puede deshacer.
+- **Tarjetas débito** como medio de pago de una cuenta: solo nombre y últimos 4 dígitos, nunca el número
+  completo.
+- **Disponible desglosado** en Bancos, Billeteras y Efectivo.
+
+## Fase 6 — Vista tipo Excel, importar y exportar
+- **Tabla de movimientos:**
+  - encabezado fijo;
+  - orden por columna;
+  - edición directa de cada celda, que se puede deshacer.
+- **Importación de CSV y Excel (.xlsx):**
+  - se eligen qué columnas corresponden a qué dato;
+  - vista previa con errores y posibles duplicados;
+  - todo o nada;
+  - cada importación se puede deshacer completa.
+- **Exportación** a Excel o CSV de lo que se ve filtrado.
+
+## Fase 7 — Funciones avanzadas
+- **Devoluciones** ligadas al gasto original: reducen el gasto, no son ingreso.
+- **Conciliación** con el saldo real del banco o del extracto: la diferencia queda como ajuste con su motivo.
+- **Deudas con personas:**
+  - préstamos;
+  - pagos parciales;
+  - vencimiento;
+  - totales por persona.
+- **Gastos compartidos:** solo tu parte cuenta como gasto; el resto queda como deuda de cada persona.
+- **Comprobantes** con la cámara o desde un archivo, comprimidos y guardados solo en el teléfono.
+- **Compras a cuotas hechas antes de usar la app:** solo el calendario de cuotas.
+
+## Fase 8 — Informes
+- **Pestaña Informes:**
+  - ingresos y gastos por mes, por categoría y por cuenta o tarjeta;
+  - comparación con el mes anterior;
+  - evolución del saldo y de la deuda;
+  - presupuestos;
+  - cuotas pendientes.
+- **Gráficos propios:**
+  - al tocar, muestran el detalle;
+  - tienen vista de tabla y descripción para lectores de pantalla;
+  - sus colores están validados para daltonismo y contraste.
+
+## Fase 9 — Copias de seguridad y seguridad
+- **Copia completa en .zip:**
+  - incluye la base de datos, los comprobantes y una huella de integridad;
+  - se puede cifrar con contraseña (AES-256-GCM).
+- **Restaurar una copia:**
+  1. se revisa antes de aplicarla;
+  2. se confirma escribiendo RESTAURAR;
+  3. se hace una copia automática previa;
+  4. si algo falla, se revierte.
+- **Bloqueo:**
+  - PIN, huella o rostro;
+  - esperas tras varios intentos fallidos;
+  - se bloquea al volver a la app;
+  - se oculta en las apps recientes.
+
+## Fase 10 — Pulido
+- **Accesibilidad probada:**
+  - zonas táctiles de 48 dp;
+  - lector de pantalla;
+  - contraste en claro y oscuro;
+  - letra grande sin cortes.
+- **Animaciones** discretas, que respetan "quitar animaciones".
+- **Rendimiento** probado con 9.000 movimientos (5 años de uso intenso): la evolución del saldo pasó de
+  96 ms a 2 ms.
+- **iOS preparado** (canales nativos y permisos), pero aún sin compilar.
+
+## Después de la Fase 10
+
+### Identidad Hoymoni (D50)
+- **Nombre e ícono:** nombre Hoymoni e ícono hecho desde el logo, adaptable y monocromo en Android.
+- **Paleta** de la imagen de referencia, en modo claro y oscuro.
+- **Inicio rediseñado:**
+  - tarjeta de saldo en degradado, con un ojo para ocultar las cifras;
+  - accesos rápidos (Gasto, Ingreso, Transferir, Informes);
+  - gráfico de dona con los gastos del mes.
+
+### Categorías propias (D51)
+- "+ Nueva" categoría desde el registro del movimiento.
+- Cualquier emoji como ícono.
+- "Cuota de manejo" protegida: solo se le puede cambiar el ícono.
+
+### Avatares voxel (D52)
+- **Personalización:**
+  - 4 peinados: crespo, liso, largo y moño;
+  - 5 tonos de piel, 5 colores de cabello y 5 de ojos;
+  - siempre con el buzo verde de Hoymoni.
+- **Dibujo:**
+  - hechos con código: sin motor 3D, sin archivos y sin dependencias nuevas;
+  - entre 650 y 900 caras por avatar, en una sola llamada de dibujo.
+- **Qué se guarda:** solo la configuración, nunca el modelo.
+- **Diseño:**
+  - se ajustó a la imagen de referencia del usuario;
+  - se probó un rostro pixelado plano y se descartó;
+  - quedó la boca recta, sin sonrisa.
+- **Dónde se edita:** en la bienvenida y en Ajustes, con una vista previa que se gira arrastrando.
+
+### Limpieza y versión liviana (D53)
+- **Revisión de todo el proyecto:**
+  - no había código sin usar;
+  - se quitó la librería `intl`, que no se usaba.
+- **Versión release para el uso diario:** pesa **22,8 MB** frente a los 208 MB de la de depuración, y es
+  más rápida. El comando está en [DESARROLLO.md](DESARROLLO.md).
+
+## Pendientes conocidos
+Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
+- conversión de moneda en las operaciones;
+- probar en el teléfono la copia cifrada y el PIN;
+- compilar en iOS;
+- la importación aún no acepta pagos de tarjeta ni compras a cuotas.

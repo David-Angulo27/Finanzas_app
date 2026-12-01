@@ -383,6 +383,24 @@ cuadro. La prioridad fue identidad > rendimiento > animación.
 Para ajustar el diseño: `flutter test tool/avatar_preview_test.dart --dart-define=OUT=hoja.png` genera una hoja
 con los avatares.
 
+## D53 — Limpieza: versión release para el uso diario y dependencias sin usar
+Revisión de todo el proyecto antes del periodo de prueba.
+
+| Revisado | Resultado |
+|---|---|
+| Código | Ningún archivo ni tipo sin usar (se buscó cada clase, enum y typedef de `lib/`) |
+| Dependencias | `intl` no se usaba: se quitó. `cupertino_icons` se queda: Flutter lo pide en pantallas de iOS y la versión final solo incluye los íconos usados (848 bytes). `cryptography_flutter` se queda aunque no se importe: se registra solo y acelera el cifrado de las copias |
+| Recursos | Solo los íconos del lanzador (~280 KB) y el logo (48 KB) |
+| APK de depuración | 208 MB: es el que se venía instalando |
+| APK release arm64 | 24,2 MB; con `--split-debug-info` **22,8 MB** |
+
+La mayor ganancia es instalar la versión release (comando en `DESARROLLO.md`): 9 veces más liviana y más
+rápida, porque el código va compilado y no trae el soporte de *hot reload*. No se ofusca el código (el
+repositorio es público, no hay nada que esconder) y R8 ya reduce la parte de Android por defecto.
+
+El aviso "Intent verification failed … will be IGNORED in release builds" que salía en logcat no afecta: solo
+ignora datos extra de intents enviados por otras apps; abrir la app desde el lanzador funciona igual.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

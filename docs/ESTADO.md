@@ -1,17 +1,17 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 30-nov-2026, identidad Hoymoni (después de la Fase 10).
+> Última actualización: 30-nov-2026, limpieza y versión liviana (D53), antes del periodo de prueba del usuario.
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | Lo que el usuario decida: pendientes de abajo, mejoras o build *release* |
+| Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
 | Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
 | Pruebas | 422, todas pasan; `flutter analyze` sin avisos |
-| Último commit | `3e55ead` (identidad Hoymoni), subido a GitHub e instalado en el teléfono |
+| Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
 
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D52 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D53 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -46,6 +46,11 @@ las 5 pestañas. Instalado y revisado el Inicio y el ícono en el teléfono; pen
 
 4 peinados × 5 pieles × 5 cabellos × 5 ojos, buzo verde fijo, dibujados en código (sin motor 3D ni archivos),
 editables en la bienvenida y en Ajustes; los botones de la bienvenida quedan fijos abajo.
+
+## Limpieza y versión liviana (D53)
+
+Sin código sin usar; se quitó `intl`. Para el uso diario se instala la versión *release* arm64 (22,8 MB, frente
+a 208 MB de la de depuración); comando en [DESARROLLO.md](DESARROLLO.md).
 
 ## Rendimiento medido (Fase 10)
 
@@ -79,9 +84,8 @@ bajo demanda.
 - iOS: canales en Swift y permisos escritos pero **nunca compilados** (no hay Mac). Antes de usar en un
   iPhone: compilar, probar selector, cámara, copia, Face ID, tapar en el selector de apps y notificaciones
   (D49).
-- Antes del primer build *release*: Flutter 3.50 avisa en logcat "Intent verification failed … will be
-  IGNORED in release builds" (apareció al abrir la app con `adb shell monkey`). Revisar la guía
-  "stricter Android entrypoint intent verification".
+- Flutter avisa al compilar que algunos plugins (p. ej. `cryptography_flutter`) aún usan el plugin Kotlin de
+  Gradle; funcionan, pero habrá que actualizarlos cuando Flutter deje de aceptarlo.
 
 ## Cómo retomar
 

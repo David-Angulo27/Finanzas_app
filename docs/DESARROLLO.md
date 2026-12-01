@@ -33,3 +33,21 @@ flutter analyze && flutter test
 
 Mensajes en español, en imperativo, con prefijo de tipo:
 `feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `chore:`. Un commit por cambio coherente.
+
+## Versión para el uso diario (release)
+
+La versión de depuración (`flutter run`, `flutter build apk --debug`) es para desarrollar: pesa unos 208 MB
+(trae el compilador para *hot reload* y las 3 arquitecturas) y corre más lento. Para usar la app en el
+teléfono se instala la versión *release* (D53):
+
+```sh
+flutter build apk --release --split-per-abi --target-platform android-arm64 --split-debug-info=build/debug-symbols
+adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+```
+
+- Pesa unos **23 MB**: motor de Flutter 11 MB, código de la app 9 MB, SQLite 1,8 MB, el resto < 1,5 MB.
+- Se firma con la llave de depuración (`build.gradle.kts`), igual que la de desarrollo: se instala encima
+  sin borrar los datos. Antes de publicarla en una tienda hay que crear una llave propia.
+- Los símbolos quedan en `build/debug-symbols` (no se suben). Sirven para leer un error de la versión
+  release con `flutter symbolize`.
+- Volver a la versión de depuración también conserva los datos (misma firma).
