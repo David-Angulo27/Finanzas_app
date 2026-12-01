@@ -28,7 +28,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Auditoría de rendimiento | 1-dic-2026 | v7 | `968ee89` |
 | Base a medias reparada | 1-dic-2026 | v7 | `874a18d` |
 | Arranque sin carga infinita y recordatorio de copia | 1-dic-2026 | v7 | `5be4a81` |
-| Eliminar la cuenta y borrar todos los datos | 1-dic-2026 | v7 | este cambio |
+| Eliminar la cuenta y borrar todos los datos | 1-dic-2026 | v7 | `cd4812b` |
 
 ---
 
