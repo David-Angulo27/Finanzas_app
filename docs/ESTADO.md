@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
 | Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
-| Pruebas | 453, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 455, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases

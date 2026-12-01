@@ -542,6 +542,12 @@ Primera medición en un teléfono real (Redmi Note 13 Pro, Android 16, 120 Hz: 8
   `flutter drive` sin el APK ya compilado y desinstaló la app real con sus datos (la herramienta calculó el
   identificador sin el sufijo). Por eso el procedimiento de DESARROLLO.md compila antes, verifica el
   identificador y pasa `--use-application-binary`.
+- **Crear la base de datos es todo o nada**: al medir la apertura se cerró la app a la fuerza justo en su
+  primer arranque; quedaron tablas e índices sin datos y con la versión en 0. Al reabrir, `createAll`
+  chocaba con los índices existentes y la app se quedaba cargando para siempre. Ahora `onCreate` corre en
+  una transacción que también marca la versión, y borra antes lo que haya dejado una creación interrumpida
+  (seguro: con versión 0 la base nunca se abrió ni tuvo datos). Prueba en
+  `test/data/database_creation_test.dart`, que reproduce el estado exacto del teléfono.
 
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el

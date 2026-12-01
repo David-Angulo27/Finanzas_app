@@ -84,9 +84,17 @@ class AppDatabase extends _$AppDatabase {
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
-      await m.createAll();
-      await _seedCurrenciesAndProfile();
-      await _seedLedgerDefaults();
+      // Todo o nada, y marcando la versión dentro de la misma transacción: si
+      // la app se cierra mientras crea la base (la primera vez que se abre),
+      // no queda una base a medias, sin perfil, que la dejaría cargando para
+      // siempre.
+      await transaction(() async {
+        await _dropUnfinishedCreation();
+        await m.createAll();
+        await _seedCurrenciesAndProfile();
+        await _seedLedgerDefaults();
+        await customStatement('PRAGMA user_version = $currentSchemaVersion');
+      });
     },
     onUpgrade: stepByStep(
       from1To2: (m, schema) async {
@@ -164,6 +172,23 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  /// Borra lo que haya dejado una creación interrumpida antes de este
+  /// arreglo. Es seguro: `onCreate` solo corre con la versión en 0, y una
+  /// base así nunca llegó a abrirse ni a guardar datos del usuario.
+  Future<void> _dropUnfinishedCreation() async {
+    final leftovers = await customSelect(
+      'SELECT type, name FROM sqlite_master '
+      "WHERE type IN ('table', 'view', 'trigger') "
+      "AND name NOT LIKE 'sqlite_%'",
+    ).get();
+    for (final row in leftovers) {
+      final type = row.read<String>('type').toUpperCase();
+      await customStatement(
+        'DROP $type IF EXISTS "${row.read<String>('name')}"',
+      );
+    }
+  }
 
   Future<void> _seedCurrenciesAndProfile() async {
     await batch((b) {
