@@ -24,7 +24,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Recurrentes y Categorías desde Inicio | 1-dic-2026 | v7 | `3589ffa` |
 | Presentación de marca al entrar | 1-dic-2026 | v7 | `f0d0ab7` |
 | Cuenta de Google y copias cifradas | 1-dic-2026 | v7 | `807deb8` |
-| Recorrido inicial de 10 pasos | 1-dic-2026 | v7 | este cambio |
+| Recorrido inicial de 10 pasos | 1-dic-2026 | v7 | `87de7d6`, `032d239` |
 
 ---
 

@@ -1,0 +1,91 @@
+# Preguntas frecuentes
+
+Dudas que surgieron durante el desarrollo, con la respuesta que da el código hoy. El detalle de cada decisión
+está en [DECISIONES.md](DECISIONES.md).
+
+## ¿Para qué sirve vincular la app con Google?
+
+Hoy, para **identificar** a la persona: saber quién es, saludarla por su primer nombre y pedirle que entre de
+nuevo si cierra sesión o Google revoca la sesión (D56).
+
+- **No** guarda ni sube los datos financieros: todo sigue solo en el teléfono.
+- **No** sincroniza entre teléfonos.
+- **No** recupera los datos si se pierde el teléfono; eso solo lo hace una copia de seguridad.
+
+Deja lista la base para una sincronización en la nube, si algún día se decide. Por eso existe "Continuar sin
+cuenta", y la app funciona igual sin Google.
+
+## ¿Hoymoni ve la contraseña de Google?
+
+No. La persona elige su cuenta en la ventana de Google del sistema (Credential Manager). Google devuelve un
+token de identidad, la app lo cambia por una sesión de Firebase (`signInWithCredential`) y guarda en el
+almacenamiento seguro solo que eligió entrar con Google (`account_mode`).
+
+## ¿Qué diferencia hay entre la cuenta de Google, el PIN y la contraseña de la copia?
+
+| | Para qué sirve | Dónde vive | Si se olvida |
+|---|---|---|---|
+| Cuenta de Google | Identificar a la persona | Google/Firebase; la sesión se recuerda en el teléfono | Se recupera con Google; no afecta los datos |
+| PIN (4–6 dígitos) | Que nadie más abra la app | Keystore del teléfono, como huella PBKDF2 (120 000 iteraciones) | No se recupera: borrar los datos de la app y restaurar una copia |
+| Contraseña de la copia | Cifrar el archivo (AES-256-GCM, PBKDF2 de 600 000 iteraciones) | En ningún lado | Nadie puede abrir esa copia |
+
+El PIN y el modo de cuenta no viajan en las copias. La contraseña de la copia no se guarda, no se envía a
+Google, Firebase ni Drive, y no aparece en registros (hay una prueba que lo verifica).
+
+## ¿Qué protege qué?
+
+| Situación | Qué salva los datos |
+|---|---|
+| Alguien toma el teléfono desbloqueado | El PIN o la huella |
+| Se pierde o se cambia el teléfono | Una copia de seguridad + su contraseña |
+| Alguien encuentra el archivo de la copia | La contraseña de la copia (está cifrada) |
+| Se desinstala la app por error | Una copia de seguridad + su contraseña |
+| Se cierra sesión de Google | Nada que hacer: los datos siguen en el teléfono |
+
+Como los datos viven solo en el teléfono, **la copia de seguridad es la única protección contra perderlo
+todo**.
+
+## ¿Cerrar sesión borra los datos?
+
+No (decisión del usuario en D56): si cerrar sesión borrara datos, alguien sin copia podría perderlo todo.
+
+## ¿Por qué la app no confirma que la copia quedó en Drive?
+
+"Guardar en Google Drive" abre la app de Drive del sistema en vez de usar la API de Drive: no pide permisos
+ni otro inicio de sesión. La contrapartida es que Drive no le dice a Hoymoni si terminó de subir el archivo.
+
+## ¿Por qué no hay `firebase_options.dart`?
+
+En Android, la configuración oficial es `android/app/google-services.json` con el plugin de Gradle. Ese
+archivo está fuera del repositorio (que es público), y el plugin solo se aplica si existe. Sin él, la app
+compila y "Continuar con Google" explica que no está disponible. `firebase_options.dart` solo haría falta
+para web o escritorio, y llevaría las claves al repositorio.
+
+## ¿Firebase cobrará cuando la app sea pública?
+
+Solo se usa Authentication. En el plan gratuito (Spark), sin tarjeta registrada, no puede cobrar: al pasar
+el límite diario de inicios de sesión, Google los rechaza ese día. Revisar los límites vigentes en la consola
+de Firebase antes de publicar.
+
+## ¿Qué falta para publicar en Play Store?
+
+- Una llave de firma propia (hoy se usa la de depuración) y agregar sus huellas SHA-1 y SHA-256 en Firebase,
+  junto con las de "Firma de apps de Google Play". Sin eso, el inicio con Google falla en la versión
+  publicada.
+- Cuenta de desarrollador de Google Play, ficha de la tienda, política de privacidad y formulario de
+  seguridad de datos.
+
+## ¿Por qué no se importan archivos `.xls`?
+
+La app lee `.xlsx` y `.csv`, no el formato antiguo de Excel 97–2003. Un `.xls` se rechaza con un mensaje que
+pide guardarlo como `.xlsx` o `.csv`. Por eso el recorrido inicial muestra solo XLSX y CSV (D57).
+
+## ¿Por qué no se puede editar el saldo de una cuenta?
+
+Los saldos se derivan del saldo inicial más las partidas. Si no coinciden con el banco, la **conciliación**
+registra la diferencia como un ajuste con su motivo (D39).
+
+## ¿Por qué la tarjeta de crédito no suma al dinero disponible?
+
+Su saldo es una deuda. Comprar con tarjeta es gasto y sube la deuda sin tocar el disponible; pagarla baja la
+cuenta y la deuda a la vez y no es un gasto nuevo (D19).

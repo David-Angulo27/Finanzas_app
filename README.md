@@ -2,7 +2,8 @@
 
 Aplicación de finanzas personales **local-first** para Android (preparada para iOS), construida con Flutter y SQLite.
 
-Todo funciona sin Internet. Los datos viven únicamente en el dispositivo.
+Todo funciona sin Internet. Los datos viven únicamente en el dispositivo. La cuenta de Google es opcional y
+solo identifica a la persona: no sube ni sincroniza datos ([por qué](docs/PREGUNTAS_FRECUENTES.md)).
 
 ## Qué hace
 
@@ -15,8 +16,9 @@ Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no e
 
 ## Estado
 
-Las 10 fases del plan están terminadas, más la identidad Hoymoni, las categorías propias y los avatares
-voxel. Qué se hizo en cada una: **[Historial por fases](docs/HISTORIAL.md)**.
+Las 10 fases del plan están terminadas, y después se agregaron la identidad Hoymoni, categorías propias,
+avatares voxel, la presentación de marca, la cuenta de Google opcional y el recorrido inicial.
+Qué se hizo en cada etapa: **[Historial por fases](docs/HISTORIAL.md)**.
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -30,6 +32,17 @@ voxel. Qué se hizo en cada una: **[Historial por fases](docs/HISTORIAL.md)**.
 | 8 | Informes y gráficos | ✅ |
 | 9 | Copia completa, PIN, biometría, cifrado | ✅ |
 | 10 | Pulido visual, accesibilidad, rendimiento, iOS preparado | ✅ |
+
+| Después de la Fase 10 | Decisión | Estado |
+|---|---|---|
+| Identidad Hoymoni: nombre, ícono, paleta, inicio rediseñado | D50 | ✅ |
+| Categorías propias desde el registro | D51 | ✅ |
+| Avatares voxel dibujados en código | D52 | ✅ |
+| Limpieza y versión release liviana | D53 | ✅ |
+| Recurrentes y Categorías desde Inicio | D54 | ✅ |
+| Presentación de marca al entrar | D55 | ✅ |
+| Cuenta de Google opcional (Firebase Authentication) y copias cifradas a Drive | D56 | ✅ |
+| Recorrido inicial de 10 pasos | D57 | ✅ |
 
 ## Requisitos
 
@@ -59,6 +72,7 @@ flutter test
 
 - [Historial por fases](docs/HISTORIAL.md)
 - [Estado y pendientes](docs/ESTADO.md)
+- [Preguntas frecuentes](docs/PREGUNTAS_FRECUENTES.md): cuenta de Google, PIN, contraseña de la copia
 - [Arquitectura](docs/ARQUITECTURA.md)
 - [Modelo de datos](docs/MODELO_DATOS.md)
 - [Reglas financieras](docs/REGLAS_FINANCIERAS.md)
