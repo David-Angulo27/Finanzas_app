@@ -32,7 +32,7 @@ void main() {
     expect(shapes, hasLength(4));
   });
 
-  // Medido: 600–800 caras (1.200–1.600 triángulos) en una sola llamada.
+  // Medido: 650–900 caras (1.300–1.800 triángulos) en una sola llamada.
   test('presupuesto de rendimiento: menos de 1.000 caras por avatar', () {
     for (final style in AvatarStyle.values) {
       final config = AvatarConfig.defaults.copyWith(style: style);

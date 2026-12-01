@@ -11,7 +11,7 @@ enum AvatarStyle {
   maleCurly('male_curly', 'Crespo'),
   maleStraight('male_straight', 'Liso'),
   femaleLong('female_long', 'Largo'),
-  femaleShort('female_short', 'Corto');
+  femaleShort('female_short', 'Moño');
 
   const AvatarStyle(this.code, this.label);
 

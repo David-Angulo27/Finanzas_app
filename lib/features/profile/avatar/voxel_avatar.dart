@@ -23,8 +23,8 @@ class VoxelAvatar extends StatelessWidget {
     super.key,
   });
 
-  /// Giro por defecto: un poco de lado, para que se vea en 3D.
-  static const defaultYaw = -0.45;
+  /// Giro por defecto: casi de frente, apenas de lado para que se vea 3D.
+  static const defaultYaw = -0.3;
 
   final AvatarConfig config;
 
@@ -42,8 +42,8 @@ class VoxelAvatar extends StatelessWidget {
 /// Encuadre: busto entero (selector, perfil) o más cerca de la cara
 /// (círculos pequeños).
 enum AvatarFraming {
-  bust(centerY: 9.2, radius: 11.2),
-  face(centerY: 12, radius: 9.4);
+  bust(centerY: 10.4, radius: 11.4),
+  face(centerY: 11.6, radius: 9.2);
 
   const AvatarFraming({required this.centerY, required this.radius});
 
@@ -105,7 +105,7 @@ final class VoxelMesh {
   static const centerX = 7.0, centerY = 9.5, centerZ = 4.0;
 
   /// Inclinación de la cámara: mira un poco desde arriba.
-  static const _pitch = 0.32;
+  static const _pitch = 0.22;
   double get pitchCos => math.cos(_pitch);
 
   // Las 6 caras de un cubo unitario en (x, y, z): normal y esquinas.
@@ -190,8 +190,8 @@ final class VoxelMesh {
     final hair = AvatarPalette.hair[config.hairColor];
     // En el cabello negro un tono más oscuro no se notaría: se aclara.
     final hairShade = hair.computeLuminance() < 0.03
-        ? Color.lerp(hair, const Color(0xFFFFFFFF), 0.12)!
-        : AvatarPalette.darker(hair, 0.2);
+        ? Color.lerp(hair, const Color(0xFFFFFFFF), 0.08)!
+        : AvatarPalette.darker(hair, 0.12);
     return {
       VoxelPart.skin: skin,
       VoxelPart.blush: AvatarPalette.blush(skin),

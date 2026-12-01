@@ -355,8 +355,8 @@ accesorios personalizables.
 **Medidas.**
 | Dato | Valor |
 |---|---|
-| Voxels por modelo | 1.860–2.020 |
-| Caras dibujadas | 600–800 (1.200–1.600 triángulos) |
+| Voxels por modelo | 1.870–2.040 |
+| Caras dibujadas | 650–900 (1.300–1.800 triángulos) |
 | Llamadas de dibujo | 1 |
 | Materiales y texturas | 0 |
 | Archivos | 0 (los modelos son código) |
@@ -372,6 +372,10 @@ accesorios personalizables.
 - Solo la configuración, en `avatar_key`: `voxel:1:<peinado>:<piel>:<cabello>:<ojos>`. No hubo que cambiar el
   esquema de la base de datos.
 - Los avatares emoji ya guardados se siguen mostrando.
+
+**Estilo (ajustado a la referencia del usuario).** Cabeza grande y casi de frente, ojos grandes (blanco + pupila
+del color elegido), sonrisa pequeña, solo asoman los hombros del buzo con la capucha recogida. Peinados: liso
+desordenado, crespo con volumen, largo con raya al medio y moño (el código guardado sigue siendo `female_short`).
 
 **Sin animaciones por ahora.** Una respiración o un saludo cuestan poco, pero obligan a redibujar en cada
 cuadro. La prioridad fue identidad > rendimiento > animación.
