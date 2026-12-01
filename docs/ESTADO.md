@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Lo que el usuario decida: pendientes de abajo, mejoras o build *release* |
 | Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
-| Pruebas | 414, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 422, todas pasan; `flutter analyze` sin avisos |
 | Último commit | `3e55ead` (identidad Hoymoni), subido a GitHub e instalado en el teléfono |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D51 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D52 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -41,6 +41,11 @@ las 5 pestañas. Instalado y revisado el Inicio y el ícono en el teléfono; pen
 ## Categorías propias (D51)
 
 "+ Nueva" categoría desde el registro, emoji libre como ícono y "Cuota de manejo" protegida (solo ícono).
+
+## Avatares voxel (D52)
+
+4 peinados × 5 pieles × 5 cabellos × 5 ojos, buzo verde fijo, dibujados en código (sin motor 3D ni archivos),
+editables en la bienvenida y en Ajustes; los botones de la bienvenida quedan fijos abajo.
 
 ## Rendimiento medido (Fase 10)
 

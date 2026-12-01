@@ -329,6 +329,56 @@ de "Cuota de manejo" (solo cambia el ícono), porque los cobros automáticos la 
 proteger el nombre a migrar el esquema para buscarla por un id fijo: el resultado para el usuario es el
 mismo y no toca la base de datos. Las predeterminadas se conservan y se pueden renombrar.
 
+## D52 — Avatares voxel dibujados en código, sin motor 3D ni archivos
+El usuario pidió avatares 3D estilo voxel muy livianos: 4 peinados (hombre crespo y liso, mujer largo y corto),
+5 tonos de piel, 5 colores de cabello y 5 de ojos, siempre con el buzo verde de Hoymoni, sin ropa ni
+accesorios personalizables.
+
+**Opciones evaluadas.**
+- *GLB/glTF con un visor web (`model_viewer_plus`)*: corre dentro de un WebView. Es pesado en teléfonos
+  modestos y depende de la versión del WebView.
+- *GLB con `flutter_scene`*: es nativo, pero necesita activar Flutter GPU y agrega una dependencia y un flujo de
+  modelado (Blender o MagicaVoxel) que este proyecto no tiene.
+- *Voxels definidos en datos y dibujados con un renderizador propio en Dart puro*: elegida.
+
+**Cómo funciona.**
+- **Un solo cuerpo base.** El buzo, el cuello, la cabeza y el rostro son los mismos para todos. Cada peinado
+  solo agrega o reemplaza los voxels del cabello.
+- **El color se asigna al dibujar.** Cada voxel dice qué pieza es (piel, iris, cabello…) y la paleta lo
+  colorea según la configuración. Así salen 500 combinaciones de 4 modelos pequeños.
+- **Sin texturas.** Los mechones (damero en el crespo, rayas en el liso y el largo) son voxels del cabello un
+  tono más oscuro.
+- **El dibujo cuesta poco.** No se dibujan las caras pegadas a otro cubo ni las que miran hacia atrás. La luz
+  es un tono fijo por cara (sin sombras). Todo se dibuja en **una sola llamada** (`drawVertices`) y queda en
+  caché por configuración y giro.
+
+**Medidas.**
+| Dato | Valor |
+|---|---|
+| Voxels por modelo | 1.860–2.020 |
+| Caras dibujadas | 600–800 (1.200–1.600 triángulos) |
+| Llamadas de dibujo | 1 |
+| Materiales y texturas | 0 |
+| Archivos | 0 (los modelos son código) |
+| Dependencias nuevas | 0 |
+| Peso en el APK | unos pocos KB de código |
+
+**Dónde se usa.**
+- Se edita en la bienvenida y en Ajustes → perfil: vista previa grande que se gira arrastrando (doble toque
+  la endereza), 4 peinados y 3 filas de 5 colores, cada uno con nombre para el lector de pantalla.
+- En el inicio y en Ajustes se muestra pequeño, en un círculo y enfocado en la cara.
+
+**Qué se guarda.**
+- Solo la configuración, en `avatar_key`: `voxel:1:<peinado>:<piel>:<cabello>:<ojos>`. No hubo que cambiar el
+  esquema de la base de datos.
+- Los avatares emoji ya guardados se siguen mostrando.
+
+**Sin animaciones por ahora.** Una respiración o un saludo cuestan poco, pero obligan a redibujar en cada
+cuadro. La prioridad fue identidad > rendimiento > animación.
+
+Para ajustar el diseño: `flutter test tool/avatar_preview_test.dart --dart-define=OUT=hoja.png` genera una hoja
+con los avatares.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

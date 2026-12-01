@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
 import '../../../core/money/currency.dart';
-import '../../profile/avatar_catalog.dart';
+import '../../../domain/profile/avatar_config.dart';
 import '../../profile/presentation/avatar_view.dart';
 
 /// Configuración inicial. Nada es obligatorio: "Omitir por ahora" deja todo
@@ -20,7 +20,7 @@ class OnboardingPage extends ConsumerStatefulWidget {
 
 class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   final _nameController = TextEditingController();
-  String _avatarKey = AvatarCatalog.fallback;
+  String _avatarKey = AvatarConfig.defaults.key;
   String _currencyCode = Currencies.cop.code;
   bool _saving = false;
 
@@ -87,11 +87,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('Elige un avatar', style: theme.textTheme.titleMedium),
+            Text('Crea tu avatar', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
-            AvatarPicker(
+            AvatarEditor(
               selected: _avatarKey,
-              onSelected: (key) => setState(() => _avatarKey = key),
+              onChanged: (key) => _avatarKey = key,
             ),
             const SizedBox(height: 24),
             DropdownButtonFormField<String>(
@@ -112,17 +112,28 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 if (code != null) setState(() => _currencyCode = code);
               },
             ),
-            const SizedBox(height: 32),
-            FilledButton(
-              onPressed: _saving ? null : () => _finish(skip: false),
-              child: const Text('Empezar'),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: _saving ? null : () => _finish(skip: true),
-              child: const Text('Omitir por ahora'),
-            ),
           ],
+        ),
+      ),
+      // Los botones quedan siempre a la vista, aunque el formulario (con
+      // el editor del avatar) sea más alto que la pantalla.
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton(
+                onPressed: _saving ? null : () => _finish(skip: false),
+                child: const Text('Empezar'),
+              ),
+              TextButton(
+                onPressed: _saving ? null : () => _finish(skip: true),
+                child: const Text('Omitir por ahora'),
+              ),
+            ],
+          ),
         ),
       ),
     );

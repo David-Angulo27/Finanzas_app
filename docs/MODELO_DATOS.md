@@ -38,7 +38,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 |---|---|---|
 | id | INTEGER PK | siempre 1 |
 | display_name | TEXT? | máx. 60 |
-| avatar_key | TEXT? | `emoji:🍄`; futuro `local:<nombre>` |
+| avatar_key | TEXT? | Avatar voxel `voxel:1:<peinado>:<piel>:<cabello>:<ojos>` (D52; solo la configuración, nunca el modelo). Los `emoji:🍄` de antes se siguen mostrando |
 | main_currency_code | TEXT FK → currencies | por defecto COP |
 | theme_preference | TEXT | `system` / `light` / `dark` |
 | onboarding_completed | BOOL | |

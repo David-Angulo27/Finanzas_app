@@ -168,6 +168,7 @@ class SettingsPage extends ConsumerWidget {
     final result = await showModalBottomSheet<({String name, String? avatar})>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
       builder: (_) => _ProfileEditor(profile: profile),
     );
@@ -214,7 +215,7 @@ class _ProfileEditorState extends State<_ProfileEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => SingleChildScrollView(
     padding: EdgeInsets.fromLTRB(
       24,
       0,
@@ -232,10 +233,7 @@ class _ProfileEditorState extends State<_ProfileEditor> {
           decoration: const InputDecoration(labelText: 'Nombre'),
         ),
         const SizedBox(height: 8),
-        AvatarPicker(
-          selected: _avatar,
-          onSelected: (k) => setState(() => _avatar = k),
-        ),
+        AvatarEditor(selected: _avatar, onChanged: (k) => _avatar = k),
         const SizedBox(height: 24),
         FilledButton(
           onPressed: () =>

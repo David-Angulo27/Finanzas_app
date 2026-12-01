@@ -80,6 +80,17 @@ programador falso.
 - Las llamadas a los canales nativos pasan por `callNative` (`lib/data/io/native_channel.dart`): si la
   plataforma no los tiene, el usuario ve un mensaje claro (D49).
 
+## Avatares voxel (D52)
+
+```
+domain/profile/avatar_config.dart     AvatarConfig: peinado + piel + cabello + ojos ↔ clave guardada
+features/profile/avatar/voxel_model   UN cuerpo base (cabeza, cuello, buzo) + voxels de cada peinado
+features/profile/avatar/voxel_avatar  proyección 3/4, luz por cara, 1 drawVertices, caché por config
+app/theme/avatar_palette.dart         5 pieles, 5 cabellos, 5 ojos, buzo fijo
+features/profile/presentation/        AvatarView (círculo) y AvatarEditor (bienvenida y Ajustes)
+tool/avatar_preview_test.dart         genera una hoja PNG con los avatares para revisarlos
+```
+
 ## Navegación
 
 `go_router` con `StatefulShellRoute`: 4 pestañas (Inicio, Movimientos, Datos, Ajustes), cada una con su

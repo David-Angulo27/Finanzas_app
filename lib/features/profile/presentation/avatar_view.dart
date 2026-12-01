@@ -1,9 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/avatar_palette.dart';
+import '../../../domain/profile/avatar_config.dart';
+import '../avatar/voxel_avatar.dart';
 import '../avatar_catalog.dart';
 
-/// Muestra el avatar del usuario. Si no hay avatar, muestra la inicial del
-/// nombre; si tampoco hay nombre, el avatar por defecto.
+/// Muestra el avatar del usuario en un círculo. Un avatar voxel se dibuja
+/// enfocado en la cara; los avatares emoji de antes se siguen mostrando
+/// (D52). Sin avatar: la inicial del nombre o, sin nombre, el avatar voxel
+/// por defecto.
 class AvatarView extends StatelessWidget {
   const AvatarView({
     required this.avatarKey,
@@ -23,61 +28,267 @@ class AvatarView extends StatelessWidget {
     final initial = (displayName?.isNotEmpty ?? false)
         ? displayName!.characters.first.toUpperCase()
         : null;
+    final voxel =
+        AvatarConfig.tryParse(avatarKey) ??
+        (emoji == null && initial == null ? AvatarConfig.defaults : null);
 
+    if (voxel != null) {
+      return Semantics(
+        label: 'Avatar',
+        image: true,
+        excludeSemantics: true,
+        child: ClipOval(
+          child: ColoredBox(
+            color: scheme.primaryContainer,
+            child: SizedBox.square(
+              dimension: radius * 2,
+              child: VoxelAvatar(config: voxel, framing: AvatarFraming.face),
+            ),
+          ),
+        ),
+      );
+    }
     return CircleAvatar(
       radius: radius,
       backgroundColor: scheme.primaryContainer,
       foregroundColor: scheme.onPrimaryContainer,
       child: Text(
-        emoji ?? initial ?? AvatarCatalog.emojiFor(AvatarCatalog.fallback)!,
+        emoji ?? initial!,
         style: TextStyle(fontSize: radius * (emoji != null ? 1.0 : 0.8)),
       ),
     );
   }
 }
 
-/// Cuadrícula para elegir avatar.
-class AvatarPicker extends StatelessWidget {
-  const AvatarPicker({
+/// Editor del avatar: vista previa grande (se gira arrastrando), peinado y
+/// tres filas de colores. Solo cambia la configuración; el buzo verde de
+/// Hoymoni no se elige.
+class AvatarEditor extends StatefulWidget {
+  const AvatarEditor({
     required this.selected,
-    required this.onSelected,
+    required this.onChanged,
     super.key,
   });
 
+  /// Clave guardada; si no es un avatar voxel, se parte del de por defecto.
   final String? selected;
-  final ValueChanged<String> onSelected;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<AvatarEditor> createState() => _AvatarEditorState();
+}
+
+class _AvatarEditorState extends State<AvatarEditor> {
+  late AvatarConfig _config =
+      AvatarConfig.tryParse(widget.selected) ?? AvatarConfig.defaults;
+  double _yaw = VoxelAvatar.defaultYaw;
+
+  void _set(AvatarConfig config) {
+    setState(() => _config = config);
+    widget.onChanged(config.key);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Center(
+          child: Semantics(
+            label: 'Vista previa del avatar. Arrastra para girarlo.',
+            image: true,
+            excludeSemantics: true,
+            child: GestureDetector(
+              key: const Key('avatar-preview'),
+              onHorizontalDragUpdate: (d) => setState(
+                () => _yaw = (_yaw + d.delta.dx * 0.012).clamp(-1.2, 1.2),
+              ),
+              onDoubleTap: () => setState(() => _yaw = VoxelAvatar.defaultYaw),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: SizedBox.square(
+                  dimension: 168,
+                  child: VoxelAvatar(config: _config, yaw: _yaw),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Peinado', style: theme.textTheme.labelLarge),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (final style in AvatarStyle.values)
+              Expanded(
+                child: _StyleOption(
+                  config: _config.copyWith(style: style),
+                  selected: _config.style == style,
+                  onTap: () => _set(_config.copyWith(style: style)),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _SwatchRow(
+          title: 'Piel',
+          colors: AvatarPalette.skin,
+          labels: AvatarPalette.skinLabels,
+          selected: _config.skinTone,
+          onSelected: (i) => _set(_config.copyWith(skinTone: i)),
+        ),
+        _SwatchRow(
+          title: 'Cabello',
+          colors: AvatarPalette.hair,
+          labels: AvatarPalette.hairLabels,
+          selected: _config.hairColor,
+          onSelected: (i) => _set(_config.copyWith(hairColor: i)),
+        ),
+        _SwatchRow(
+          title: 'Ojos',
+          colors: AvatarPalette.eyes,
+          labels: AvatarPalette.eyeLabels,
+          selected: _config.eyeColor,
+          onSelected: (i) => _set(_config.copyWith(eyeColor: i)),
+        ),
+      ],
+    );
+  }
+}
+
+class _StyleOption extends StatelessWidget {
+  const _StyleOption({
+    required this.config,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AvatarConfig config;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final key in AvatarCatalog.builtIn)
-          Semantics(
-            button: true,
-            selected: key == selected,
-            label: 'Avatar ${AvatarCatalog.emojiFor(key)}',
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => onSelected(key),
-              child: Container(
-                padding: const EdgeInsets.all(3),
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Peinado ${config.style.label.toLowerCase()}',
+      excludeSemantics: true,
+      child: InkWell(
+        key: Key('avatar-style-${config.style.code}'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
+                  color: selected
+                      ? scheme.primaryContainer
+                      : scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    width: 3,
-                    color: key == selected
-                        ? scheme.primary
-                        : Colors.transparent,
+                    width: 2,
+                    color: selected ? scheme.primary : Colors.transparent,
                   ),
                 ),
-                child: AvatarView(avatarKey: key, radius: 24),
+                child: VoxelAvatar(config: config, framing: AvatarFraming.face),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                config.style.label,
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fila de 5 colores para elegir uno. Cada muestra tiene nombre para el
+/// lector de pantalla y una zona táctil de 48 dp.
+class _SwatchRow extends StatelessWidget {
+  const _SwatchRow({
+    required this.title,
+    required this.colors,
+    required this.labels,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String title;
+  final List<Color> colors;
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 72,
+            child: Text(title, style: Theme.of(context).textTheme.labelLarge),
+          ),
+          for (var i = 0; i < colors.length; i++)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: i == selected,
+                label: '$title: ${labels[i]}',
+                excludeSemantics: true,
+                child: InkWell(
+                  key: Key('avatar-${title.toLowerCase()}-$i'),
+                  customBorder: const CircleBorder(),
+                  onTap: () => onSelected(i),
+                  child: SizedBox(
+                    height: 48,
+                    child: Center(
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: colors[i],
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            width: i == selected ? 3 : 1,
+                            color: i == selected
+                                ? scheme.primary
+                                : scheme.outlineVariant,
+                          ),
+                        ),
+                        child: i == selected
+                            ? Icon(
+                                Icons.check,
+                                size: 16,
+                                color: colors[i].computeLuminance() > 0.3
+                                    ? AvatarPalette.lash
+                                    : AvatarPalette.cord,
+                              )
+                            : null,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
