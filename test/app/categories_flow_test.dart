@@ -115,4 +115,62 @@ void main() {
     expect(name.enabled, isFalse);
     expect(find.textContaining('solo se puede cambiar el ícono'), findsOne);
   });
+
+  testWidgets('Inicio abre la misma pantalla de Categorías de Ajustes, sin '
+      'cambiar de pestaña, y lo creado allí se ve en Ajustes', (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.byKey(const Key('quick-categories')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Categorías'), findsOneWidget);
+    // Sigue en la pestaña Inicio.
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.selectedIndex, 0);
+
+    await tester.tap(find.text('Nueva'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('category-name')), 'Mascotas');
+    await tester.enterText(find.byKey(const Key('category-emoji')), '🦜');
+    await tester.tap(find.text('Crear').last);
+    await settleBackgroundTasks(tester);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Ajustes'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Categorías'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Mascotas'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Mascotas'), findsOneWidget);
+  });
+
+  testWidgets('desde Inicio > Recurrentes se crea una categoría en el editor '
+      'y queda elegida', (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.byKey(const Key('quick-recurring')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Recurrentes'), findsOneWidget);
+    await tester.tap(find.text('Nuevo recurrente'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('new-category')));
+    await tester.tap(find.byKey(const Key('new-category')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SegmentedButton<CategoryKind>), findsNothing);
+    await tester.enterText(find.byKey(const Key('category-name')), 'Gimnasio');
+    await tester.enterText(find.byKey(const Key('category-emoji')), '🏋️');
+    await tester.tap(find.text('Crear').last);
+    await settleBackgroundTasks(tester);
+
+    final chip = tester.widget<ChoiceChip>(
+      find.widgetWithText(ChoiceChip, '🏋️ Gimnasio'),
+    );
+    expect(chip.selected, isTrue);
+  });
 }

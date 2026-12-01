@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 30-nov-2026, limpieza y versión liviana (D53), antes del periodo de prueba del usuario.
+> Última actualización: 1-dic-2026, Recurrentes y Categorías desde Inicio (D54).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
 | Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
-| Pruebas | 422, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 424, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -51,6 +51,11 @@ editables en la bienvenida y en Ajustes; los botones de la bienvenida quedan fij
 
 Sin código sin usar; se quitó `intl`. Para el uso diario se instala la versión *release* arm64 (22,8 MB, frente
 a 208 MB de la de depuración); comando en [DESARROLLO.md](DESARROLLO.md).
+
+## Recurrentes y Categorías desde Inicio (D54)
+
+Accesos rápidos en dos filas (se suman Recurrentes y Categorías, que siguen también en Ajustes, con las
+mismas pantallas y datos); el editor de recurrentes permite crear una categoría ("Nueva") y dejarla elegida.
 
 ## Rendimiento medido (Fase 10)
 

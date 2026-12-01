@@ -533,8 +533,9 @@ class _Brand extends StatelessWidget {
   );
 }
 
-/// Accesos rápidos: cada uno abre el registro ya en su tipo (o los
-/// informes).
+/// Accesos rápidos: los tres primeros abren el registro ya en su tipo; los
+/// demás llevan a Recurrentes, Categorías (las mismas pantallas de Ajustes)
+/// e Informes.
 class _QuickActions extends StatelessWidget {
   const _QuickActions();
 
@@ -542,32 +543,54 @@ class _QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     void register(TransactionType type) =>
         unawaited(showTransactionEditor(context, initialType: type));
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
       children: [
-        _QuickAction(
-          key: const Key('quick-expense'),
-          icon: Icons.north_east,
-          label: 'Gasto',
-          onTap: () => register(TransactionType.expense),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _QuickAction(
+              key: const Key('quick-expense'),
+              icon: Icons.north_east,
+              label: 'Gasto',
+              onTap: () => register(TransactionType.expense),
+            ),
+            _QuickAction(
+              key: const Key('quick-income'),
+              icon: Icons.add,
+              label: 'Ingreso',
+              onTap: () => register(TransactionType.income),
+            ),
+            _QuickAction(
+              key: const Key('quick-transfer'),
+              icon: Icons.swap_horiz,
+              label: 'Transferir',
+              onTap: () => register(TransactionType.transfer),
+            ),
+          ],
         ),
-        _QuickAction(
-          key: const Key('quick-income'),
-          icon: Icons.add,
-          label: 'Ingreso',
-          onTap: () => register(TransactionType.income),
-        ),
-        _QuickAction(
-          key: const Key('quick-transfer'),
-          icon: Icons.swap_horiz,
-          label: 'Transferir',
-          onTap: () => register(TransactionType.transfer),
-        ),
-        _QuickAction(
-          key: const Key('quick-reports'),
-          icon: Icons.bar_chart,
-          label: 'Informes',
-          onTap: () => context.go(Routes.reports),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _QuickAction(
+              key: const Key('quick-recurring'),
+              icon: Icons.event_repeat_outlined,
+              label: 'Recurrentes',
+              onTap: () => context.go(Routes.recurring),
+            ),
+            _QuickAction(
+              key: const Key('quick-categories'),
+              icon: Icons.category_outlined,
+              label: 'Categorías',
+              onTap: () => context.go(Routes.homeCategories),
+            ),
+            _QuickAction(
+              key: const Key('quick-reports'),
+              icon: Icons.bar_chart,
+              label: 'Informes',
+              onTap: () => context.go(Routes.reports),
+            ),
+          ],
         ),
       ],
     );

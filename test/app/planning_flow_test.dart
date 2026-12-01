@@ -113,6 +113,11 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
+    await tester.scrollUntilVisible(
+      find.text('Presupuestos del mes'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Presupuestos del mes'), findsOneWidget);
 
     Future<void> spend(String amount) async {

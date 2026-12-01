@@ -43,6 +43,12 @@ void main() {
   ) async {
     await pumpHome(tester);
     expect(find.text('Dinero disponible'), findsOneWidget);
+    // Las cuentas quedan bajo los accesos rápidos: se desplaza hasta ellas.
+    await tester.scrollUntilVisible(
+      find.text('Cuentas'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Efectivo'), findsWidgets);
 
     // 1. Botón Registrar → 2. importe → 3. descripción → 4. categoría → Guardar.

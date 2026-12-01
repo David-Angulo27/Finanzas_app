@@ -26,6 +26,9 @@ abstract final class Routes {
   static String card(String id) => '/inicio/tarjetas/$id';
   static const budgets = '/inicio/presupuestos';
   static const recurring = '/inicio/recurrentes';
+  // La misma pantalla de Categorías de Ajustes, abierta desde Inicio sin
+  // cambiar de pestaña.
+  static const homeCategories = '/inicio/categorias';
   static const people = '/inicio/personas';
   static String person(String id) => '/inicio/personas/$id';
   static const transactions = '/movimientos';
@@ -84,6 +87,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'recurrentes',
                     builder: (_, _) => const RecurringPage(),
+                  ),
+                  GoRoute(
+                    path: 'categorias',
+                    builder: (_, _) => const CategoriesPage(),
                   ),
                   GoRoute(
                     path: 'personas',

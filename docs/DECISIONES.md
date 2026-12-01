@@ -401,6 +401,16 @@ repositorio es público, no hay nada que esconder) y R8 ya reduce la parte de An
 El aviso "Intent verification failed … will be IGNORED in release builds" que salía en logcat no afecta: solo
 ignora datos extra de intents enviados por otras apps; abrir la app desde el lanzador funciona igual.
 
+## D54 — Recurrentes y Categorías también desde Inicio
+El usuario pidió hacerlos más fáciles de descubrir, sin quitarlos de Ajustes. Los accesos rápidos de Inicio
+pasan a dos filas de tres: Gasto, Ingreso, Transferir / Recurrentes, Categorías, Informes.
+
+- **Misma pantalla, mismos datos:** Inicio abre `CategoriesPage` en `/inicio/categorias` (además de
+  `/ajustes/categorias`) para no saltar a la pestaña Ajustes; los proveedores y la tabla son los mismos, así
+  que lo que se crea o edita en un lado se ve en el otro. Recurrentes ya vivía en `/inicio/recurrentes`.
+- **Categoría nueva desde el editor de recurrentes:** el chip "Nueva" usa el mismo `showCategoryEditor` que
+  el registro de movimientos (tipo fijo según el recurrente) y deja la categoría elegida.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

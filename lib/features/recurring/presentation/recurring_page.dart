@@ -17,6 +17,7 @@ import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../categories/presentation/categories_page.dart';
 
 /// Movimientos recurrentes: pendientes por confirmar y reglas.
 class RecurringPage extends ConsumerWidget {
@@ -482,6 +483,12 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
     return picked == null ? null : LocalDate.fromDateTime(picked);
   }
 
+  /// Crea una categoría del tipo del recurrente y la deja elegida.
+  Future<void> _newCategory(CategoryKind kind) async {
+    final id = await showCategoryEditor(context, kind: kind, lockKind: true);
+    if (id != null && mounted) setState(() => _categoryId = id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -607,6 +614,14 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
                   selected: c.id == _categoryId,
                   onSelected: (_) => setState(() => _categoryId = c.id),
                 ),
+              // Igual que en el registro: crea la categoría (la misma tabla
+              // de Ajustes > Categorías) y la deja elegida.
+              ActionChip(
+                key: const Key('new-category'),
+                avatar: const Icon(Icons.add, size: 18),
+                label: const Text('Nueva'),
+                onPressed: () => unawaited(_newCategory(kind)),
+              ),
             ],
           ),
         ],

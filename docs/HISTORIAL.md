@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D53).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D54).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -186,6 +186,11 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   - se quitó la librería `intl`, que no se usaba.
 - **Versión release para el uso diario:** pesa **22,8 MB** frente a los 208 MB de la de depuración, y es
   más rápida. El comando está en [DESARROLLO.md](DESARROLLO.md).
+
+### Recurrentes y Categorías desde Inicio (D54)
+- **Accesos rápidos en dos filas:** Gasto, Ingreso, Transferir / Recurrentes, Categorías, Informes.
+- **Mismas pantallas que en Ajustes:** no hay datos duplicados; lo creado en un lado se ve en el otro.
+- **Editor de recurrentes:** botón "Nueva" para crear una categoría sin salir y dejarla elegida.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
