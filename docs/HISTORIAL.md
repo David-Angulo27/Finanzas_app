@@ -29,7 +29,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Base a medias reparada | 1-dic-2026 | v7 | `874a18d` |
 | Arranque sin carga infinita y recordatorio de copia | 1-dic-2026 | v7 | `5be4a81` |
 | Eliminar la cuenta y borrar todos los datos | 1-dic-2026 | v7 | `cd4812b` |
-| Recurrentes esenciales y flexibles | 1-dic-2026 | v8 | ver `git log` |
+| Recurrentes esenciales y flexibles | 1-dic-2026 | v8 | `48ce398` |
 
 ---
 
