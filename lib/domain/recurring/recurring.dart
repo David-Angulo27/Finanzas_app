@@ -18,6 +18,23 @@ enum RecurrenceFrequency {
   final String label;
   final int days;
   final int months;
+
+  /// Veces que ocurre en un año (52 semanas, 26 quincenas o 12 / meses).
+  /// Sirve para expresar un compromiso como su equivalente mensual.
+  int get perYear => months == 0 ? 364 ~/ days : 12 ~/ months;
+}
+
+/// Qué tan obligatorio es un gasto recurrente (D61).
+enum RecurringPriority {
+  /// Hay que pagarlo sí o sí: arriendo, servicios, cuota de manejo.
+  essential('Esencial'),
+
+  /// Se puede reducir o quitar si hace falta: suscripciones, salidas.
+  flexible('Flexible');
+
+  const RecurringPriority(this.label);
+
+  final String label;
 }
 
 /// Pago o ingreso que se repite (arriendo, salario, suscripción, ahorro).
@@ -40,6 +57,7 @@ final class RecurringRule {
     this.endDate,
     this.isAutomatic = false,
     this.isPaused = false,
+    this.priority = RecurringPriority.essential,
     this.accountName,
     this.toAccountName,
     this.categoryName,
@@ -63,6 +81,9 @@ final class RecurringRule {
   final LocalDate nextDate;
   final bool isAutomatic;
   final bool isPaused;
+
+  /// Solo cuenta en los gastos: los ingresos y transferencias la ignoran.
+  final RecurringPriority priority;
 
   // Nombres para mostrar (resueltos por el repositorio).
   final String? accountName;
@@ -102,6 +123,7 @@ final class RecurringInput {
     this.description,
     this.endDate,
     this.isAutomatic = false,
+    this.priority = RecurringPriority.essential,
   });
 
   final TransactionType type;
@@ -114,6 +136,7 @@ final class RecurringInput {
   final LocalDate startDate;
   final LocalDate? endDate;
   final bool isAutomatic;
+  final RecurringPriority priority;
 
   TransactionDraft get templateDraft => RecurrenceRules.draft(
     type: type,

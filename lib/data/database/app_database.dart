@@ -74,12 +74,15 @@ class AppDatabase extends _$AppDatabase {
   ///     notificaciones.
   /// v5: tarjetas débito y medio de pago de cada operación.
   /// v6: lotes de importación (para deshacer una importación).
+  /// v7: devoluciones, conciliación, deudas, gastos compartidos,
+  ///     comprobantes y planes de cuotas anteriores a la app.
+  /// v8: recurrentes esenciales o flexibles (D61).
   @override
   int get schemaVersion => currentSchemaVersion;
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 7;
+  static const currentSchemaVersion = 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -164,6 +167,14 @@ class AppDatabase extends _$AppDatabase {
               schema.installmentPlans.priorPaidCount,
             ],
           ),
+        );
+      },
+      // D61: recurrentes esenciales o flexibles. Las reglas existentes
+      // toman el valor por defecto (esencial).
+      from7To8: (m, schema) async {
+        await m.addColumn(
+          schema.recurringRules,
+          schema.recurringRules.priority,
         );
       },
     ),

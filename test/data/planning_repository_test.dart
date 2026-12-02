@@ -276,6 +276,45 @@ void main() {
       },
     );
 
+    test('esencial o flexible: se guarda, se cambia y no se pierde al pausar '
+        '(D61)', () async {
+      final id = await recurring.create(rent());
+      expect((await ruleOf(id)).priority, RecurringPriority.essential);
+
+      final gym = await recurring.create(
+        RecurringInput(
+          type: TransactionType.expense,
+          amount: cop(80000),
+          accountId: bank,
+          categoryId: housing,
+          description: 'Gimnasio',
+          frequency: RecurrenceFrequency.monthly,
+          startDate: d(2026, 11, 10),
+          priority: RecurringPriority.flexible,
+        ),
+      );
+      expect((await ruleOf(gym)).priority, RecurringPriority.flexible);
+
+      await recurring.update(
+        id,
+        RecurringInput(
+          type: TransactionType.expense,
+          amount: cop(1500000),
+          accountId: bank,
+          categoryId: housing,
+          description: 'Arriendo',
+          frequency: RecurrenceFrequency.monthly,
+          startDate: d(2026, 11, 5),
+          priority: RecurringPriority.flexible,
+        ),
+      );
+      expect((await ruleOf(id)).priority, RecurringPriority.flexible);
+
+      await recurring.setPaused(gym, paused: true);
+      await recurring.setPaused(gym, paused: false, today: today);
+      expect((await ruleOf(gym)).priority, RecurringPriority.flexible);
+    });
+
     test('cambiar la frecuencia no crea pendientes anteriores', () async {
       final id = await recurring.create(rent(start: d(2026, 10, 5)));
       await recurring.confirm(id, d(2026, 10, 5));

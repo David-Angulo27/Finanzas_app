@@ -21,6 +21,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 5 | 5 | `debit_cards`; `transactions.debit_card_id` |
 | 6 | 6 | `import_batches`; `transactions.import_batch_id` |
 | 7 | 7 | `reconciliations`, `people`, `debt_details`, `shared_expense_parts`, `attachments`; `transactions.refund_of_id`; `installment_plans.transaction_id` opcional + `description`, `purchase_date`, `prior_paid_count` |
+| 8 | D61 | `recurring_rules.priority` (`essential` / `flexible`, por defecto `essential`) |
 
 ## Tablas de la versión 1
 
@@ -151,6 +152,7 @@ Lo gastado **no se guarda**: se deriva de los movimientos del mes (ver reglas fi
 | next_date | TEXT | próxima ocurrencia sin registrar ni omitir; avanza en la misma transacción que registra |
 | is_automatic | BOOL | por defecto `false` (cada ocurrencia espera confirmación) |
 | paused_at | DATETIME? | pausada = no genera ni recuerda |
+| priority | TEXT | `essential` o `flexible` (v8, D61); por defecto `essential`. Solo se usa en los gastos |
 
 ### `notification_log`
 | Columna | Tipo | Notas |

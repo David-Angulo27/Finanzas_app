@@ -68,6 +68,7 @@ final class DriftRecurringRepository implements RecurringRepository {
     nextDate: r.nextDate,
     isAutomatic: r.isAutomatic,
     isPaused: r.pausedAt != null,
+    priority: r.priority,
     accountName: accountName,
     toAccountName: toAccountName,
     categoryName: categoryName,
@@ -95,6 +96,7 @@ final class DriftRecurringRepository implements RecurringRepository {
             endDate: Value(input.endDate),
             nextDate: input.startDate,
             isAutomatic: Value(input.isAutomatic),
+            priority: Value(input.priority),
           ),
         );
     return id;
@@ -131,6 +133,7 @@ final class DriftRecurringRepository implements RecurringRepository {
             endDate: Value(input.endDate),
             nextDate: Value(next),
             isAutomatic: Value(input.isAutomatic),
+            priority: Value(input.priority),
             updatedAt: Value(DateTime.now()),
           ),
         );

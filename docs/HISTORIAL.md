@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D60).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D61).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -29,6 +29,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Base a medias reparada | 1-dic-2026 | v7 | `874a18d` |
 | Arranque sin carga infinita y recordatorio de copia | 1-dic-2026 | v7 | `5be4a81` |
 | Eliminar la cuenta y borrar todos los datos | 1-dic-2026 | v7 | `cd4812b` |
+| Recurrentes esenciales y flexibles | 1-dic-2026 | v8 | ver `git log` |
 
 ---
 
@@ -246,6 +247,13 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **Ajustes › Borrar**: "Borrar todos mis datos" deja la app como recién instalada; "Eliminar mi cuenta"
   (con Google) elimina además la cuenta en Firebase. Hay que escribir BORRAR; si eliminar la cuenta falla,
   no se borra nada.
+
+### Recurrentes: reactivar, esenciales y flexibles, totales (D61)
+- **Reactivar**: una regla en pausa se abre desde la lista y se reactiva; antes no se podía tocar.
+- **Esencial o flexible** al crear o editar un gasto recurrente; las reglas anteriores quedaron esenciales
+  (esquema v8).
+- **Totales** arriba de Recurrentes: esenciales, flexibles y total, como equivalente mensual de lo activo.
+- **Cuotas de manejo** de las tarjetas también en Recurrentes, como esenciales y sin duplicarse.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

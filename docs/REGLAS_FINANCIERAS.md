@@ -128,8 +128,21 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
 - **Calendario**: las mensuales conservan el día de inicio (31 → 30 en abril → 31 en mayo, sin arrastrar).
   Se respeta la fecha final. Como máximo se calculan 400 ocurrencias de una vez.
 - **Pausar / reactivar / cambiar frecuencia**: al reactivar o cambiar la frecuencia, la próxima ocurrencia es
-  la primera desde hoy; no se crean pendientes del pasado.
+  la primera desde hoy; no se crean pendientes del pasado. Una regla en pausa o terminada se ve atenuada en
+  la lista, pero se abre igual: desde el editor se reactiva ("Reactivar"), se edita o se elimina (D61).
 - **Borrar una regla conserva sus movimientos** (quedan sin regla vinculada).
+- **Esencial o flexible** (D61): cada gasto recurrente es *esencial* (hay que pagarlo sí o sí) o *flexible*
+  (se puede reducir o quitar). Se elige al crear y se cambia al editar; las reglas anteriores quedaron como
+  esenciales. Ingresos y transferencias no se clasifican.
+- **Totales de Recurrentes** (D61, `RecurringTotalsRules`): *esenciales*, *flexibles* y *total* = esenciales
+  + flexibles, como **equivalente mensual**:
+  - solo gastos **activos** (ni en pausa ni terminados); ingresos y transferencias no cuentan;
+  - las **cuotas de manejo** de las tarjetas no archivadas cuentan siempre como esenciales. No son reglas:
+    se derivan de la tarjeta (que sigue generando el cargo), así que cada una cuenta **una sola vez**;
+  - semanal = 52 al año, cada 2 semanas = 26, las demás 12 / meses; se suma el costo anual exacto en
+    unidades mínimas y se divide entre 12 **una vez por grupo** (redondeo al centavo más cercano), así el
+    total es exactamente la suma de las dos cifras que se muestran;
+  - una línea de totales **por moneda**; nunca se suman monedas distintas.
 
 ## Notificaciones (Fase 4)
 
@@ -338,6 +351,8 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Presupuestos, recurrentes (calendario, pendientes) y recordatorios | `test/domain/budget_recurring_rules_test.dart` |
 | Recurrentes sin duplicados, automáticos, borrar conserva movimientos; registro de avisos | `test/data/planning_repository_test.dart` |
 | Confirmar recurrente desde Inicio; aviso de presupuesto una sola vez | `test/app/planning_flow_test.dart` |
+| Totales de recurrentes esenciales y flexibles, equivalente mensual, cuotas de manejo, monedas | `test/domain/recurring_totals_rules_test.dart` |
+| Reactivar una regla pausada, cambiar esencial/flexible, cuota de manejo en Recurrentes | `test/app/recurring_flow_test.dart` |
 | Migración v3 → v4 conserva datos y activa notificaciones | `test/drift/app_database/migration_test.dart` |
 | Saldos por grupo, tarjetas débito, búsqueda, filtros, totales, edición rápida | `test/domain/history_debit_rules_test.dart` |
 | Tarjetas débito: vínculo a la cuenta, archivar, borrar, cuentas con tarjetas | `test/data/debit_card_repository_test.dart` |
@@ -354,6 +369,7 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Cuotas anteriores a la app: calendario, tope de deuda inicial, pagos | `test/domain/card_rules_test.dart`, `test/data/card_repository_test.dart` |
 | Devolución, conciliación, deuda y gasto compartido desde la interfaz | `test/app/advanced_flow_test.dart` |
 | Migración v6 → v7 conserva datos y reconstruye `installment_plans` | `test/drift/app_database/migration_test.dart` |
+| Migración v7 → v8 conserva los recurrentes (también los pausados) y los deja esenciales | `test/drift/app_database/migration_test.dart` |
 | Informes: períodos, ingresos/gastos, categorías, cuentas, tarjetas, comparación, evolución, cuotas, formato compacto | `test/domain/report_rules_test.dart` |
 | Pantalla de informes: totales, tocar un mes, tabla, cambiar período, secciones | `test/app/reports_flow_test.dart` |
 | Categorías propias: un solo emoji, "Cuota de manejo" protegida | `test/domain/category_rules_test.dart` |

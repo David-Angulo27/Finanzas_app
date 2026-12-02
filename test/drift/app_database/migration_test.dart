@@ -2,6 +2,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/domain/recurring/recurring.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'generated/schema.dart';
@@ -350,6 +351,54 @@ void main() {
           .getSingle();
       expect(n.read<int>('n'), 0, reason: table);
     }
+
+    await db.close();
+  });
+
+  test('v7 → v8 conserva los recurrentes (también los pausados) y los deja '
+      'como esenciales', () async {
+    final schema = await verifier.schemaAt(7);
+    const now = "'2026-11-26T10:00:00'";
+    schema.rawDatabase
+      ..execute(
+        "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+      )
+      ..execute(
+        'INSERT INTO accounts (id, name, kind, currency_code, '
+        'opening_balance, opening_date, sort_order, created_at, updated_at) '
+        "VALUES ('bank', 'Banco', 'bank', 'COP', 500000000, '2026-11-01', 0, "
+        '$now, $now)',
+      )
+      ..execute(
+        'INSERT INTO categories (id, name, kind, emoji, sort_order, '
+        "created_at, updated_at) VALUES ('home', 'Vivienda', 'expense', "
+        "'🏠', 0, $now, $now)",
+      )
+      ..execute(
+        'INSERT INTO recurring_rules (id, type, amount, currency_code, '
+        'account_id, category_id, description, frequency, start_date, '
+        'next_date, is_automatic, paused_at, created_at, updated_at) VALUES '
+        "('r1', 'expense', 150000000, 'COP', 'bank', 'home', 'Arriendo', "
+        "'monthly', '2026-11-05', '2026-12-05', 0, NULL, $now, $now), "
+        "('r2', 'expense', 4500000, 'COP', 'bank', 'home', 'Streaming', "
+        "'monthly', '2026-11-10', '2026-12-10', 1, $now, $now, $now)",
+      );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 8);
+
+    final rules = await (db.select(
+      db.recurringRuleTable,
+    )..orderBy([(r) => OrderingTerm(expression: r.id)])).get();
+    expect(rules.map((r) => r.description), ['Arriendo', 'Streaming']);
+    expect(
+      rules.map((r) => r.priority),
+      everyElement(RecurringPriority.essential),
+    );
+    expect(rules[0].pausedAt, equals(null));
+    expect(rules[1].pausedAt, isA<DateTime>());
+    expect(rules[1].isAutomatic, isTrue);
+    expect(rules[0].amount, 150000000);
 
     await db.close();
   });

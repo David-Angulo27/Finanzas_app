@@ -72,6 +72,11 @@ class RecurringRuleTable extends Table with AuditColumns {
   BoolColumn get isAutomatic => boolean().withDefault(const Constant(false))();
   DateTimeColumn get pausedAt => dateTime().nullable()();
 
+  /// Esencial o flexible (D61). Las reglas anteriores a v8 quedan como
+  /// esenciales.
+  TextColumn get priority =>
+      textEnum<RecurringPriority>().withDefault(const Constant('essential'))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 

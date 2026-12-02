@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 1-dic-2026, eliminar la cuenta y borrar todos los datos (D60).
+> Última actualización: 1-dic-2026, recurrentes: reactivar, esenciales y flexibles, totales (D61).
 
 ## Resumen
 
@@ -9,8 +9,8 @@
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
-| Esquema de base de datos | v7 (las Fases 9 y 10 no cambiaron tablas) |
-| Pruebas | 469, todas pasan; `flutter analyze` sin avisos |
+| Esquema de base de datos | v8 (`recurring_rules.priority`, D61) |
+| Pruebas | 491, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D60 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D61 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -92,6 +92,14 @@ ingresos/gastos de 5 años 14 ms, categorías 10 ms, evolución del saldo 2 ms (
 sola pasada). En el teléfono se espera unas veces más, sin bloquear la interfaz. Las listas se construyen
 bajo demanda.
 
+## Recurrentes: reactivar, esenciales y flexibles, totales (D61)
+
+Una regla en pausa ya se puede abrir y **Reactivar** (antes la lista la desactivaba y no había vuelta
+atrás). Cada gasto recurrente es **Esencial** o **Flexible** (esquema v8; las reglas anteriores quedaron
+esenciales). Arriba de Recurrentes: total esenciales, total flexibles y total de recurrentes, como
+equivalente mensual de lo activo y por moneda. Las **cuotas de manejo** de las tarjetas aparecen en su
+propia sección de Recurrentes, cuentan como esenciales una sola vez y siguen configurándose en la tarjeta.
+
 ## Pendientes y limitaciones abiertas
 
 - Si se compila en otro PC hay que volver a poner `google-services.json` en `android/app/` (descargarlo de
@@ -118,6 +126,8 @@ bajo demanda.
   en claro y oscuro, y con la letra del sistema grande.
 - La cámara y el selector de comprobantes (canal `finanzas/files`): probarlos en el teléfono; en las
   pruebas automáticas se sustituyen.
+- Recurrentes (D61): si se crea a mano una regla igual a la cuota de manejo de una tarjeta, la app no la
+  reconoce como duplicada (se ve en la sección de cuotas de manejo).
 - Deudas con personas: sin recordatorio de vencimiento (se marcan como vencidas en la pantalla).
 - Conversión de moneda en operaciones (§25) sin implementar.
 - La importación no admite pagos de tarjeta ni compras a cuotas: esas filas salen como error.

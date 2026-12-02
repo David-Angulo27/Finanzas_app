@@ -586,6 +586,24 @@ lo justo: la persona decide cuándo sus datos dejan de existir. Ajustes › Borr
   de contacto del desarrollador). La copia automática de Android en la nube se actualiza sola en su próximo
   ciclo; hasta entonces podría tener datos anteriores.
 
+## D61 — Recurrentes: reactivar, esenciales y flexibles, totales
+- **Reactivar**: la lista desactivaba las reglas en pausa o terminadas (`ListTile.enabled`), así que no se
+  podían abrir y la pausa no tenía vuelta atrás. Ahora se ven atenuadas pero se abren; el editor de una
+  regla pausada muestra "En pausa" con el botón **Reactivar** (además del botón ▶ de abajo).
+- **Esencial / flexible** en la regla (`recurring_rules.priority`, esquema v8). Columna con valor por
+  defecto `essential`: las reglas existentes quedan esenciales, que es lo prudente (sobrestima lo
+  obligatorio en lugar de esconderlo). Solo aplica a gastos: un ingreso o una transferencia no es un gasto
+  que se pueda recortar.
+- **Totales como equivalente mensual**, no la suma cruda: sumar un semanal con un anual no significa nada.
+  Se suma el costo anual exacto (entero) y se divide entre 12 una vez por grupo; el total general se
+  calcula sumando las dos cifras redondeadas, para que cuadre a la vista.
+- **Cuotas de manejo en Recurrentes sin duplicarlas**: no se convierten en reglas (habría dos fuentes que
+  cobran lo mismo). Se leen de la tarjeta y se muestran en su propia sección dentro de Recurrentes, siempre
+  esenciales; tocarlas abre la tarjeta, donde se configuran. El apartado de la tarjeta no cambia.
+- Lo que no se hace: si alguien crea además una regla manual con la misma cuota de manejo, la app no la
+  detecta como duplicada (no hay forma segura de saber que es "la misma"); la sección de cuotas lo hace
+  visible.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

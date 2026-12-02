@@ -1,18 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/router.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
+import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/categories/category.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/recurring/recurring.dart';
+import '../../../domain/recurring/recurring_totals.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/money_text.dart';
@@ -27,6 +31,9 @@ class RecurringPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final rules = ref.watch(recurringRulesProvider).value ?? const [];
+    final cards = ref.watch(cardsProvider).value ?? const [];
+    final fees = RecurringTotalsRules.cardFees(cards);
+    final totals = RecurringTotalsRules.monthly(rules: rules, cards: cards);
     final pending = ref.watch(pendingOccurrencesProvider);
     final today = ref.today;
 
@@ -40,6 +47,10 @@ class RecurringPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
+          if (totals.isNotEmpty) ...[
+            _TotalsCard(totals: totals),
+            const SizedBox(height: 24),
+          ],
           if (pending.isNotEmpty) ...[
             Text('Por confirmar', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
@@ -66,8 +77,124 @@ class RecurringPage extends ConsumerWidget {
                 ],
               ),
             ),
+          if (fees.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text(
+              'Cuotas de manejo de tarjetas',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Se cobran solas en cada tarjeta y cuentan como esenciales. '
+              'Se cambian desde la tarjeta.',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: Column(
+                children: [
+                  for (final f in fees) _CardFeeTile(fee: f, today: today),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
+    );
+  }
+}
+
+/// Totales de los gastos recurrentes activos, como equivalente mensual.
+class _TotalsCard extends StatelessWidget {
+  const _TotalsCard({required this.totals});
+
+  final List<RecurringTotals> totals;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget row(String label, Money amount, {bool strong = false}) {
+      final style = strong
+          ? theme.textTheme.titleMedium
+          : theme.textTheme.bodyLarge;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: style)),
+            const SizedBox(width: 12),
+            MoneyText(amount, style: style),
+          ],
+        ),
+      );
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Gastos recurrentes al mes',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Solo los activos. Lo semanal, trimestral o anual se cuenta '
+              'según lo que equivale a un mes.',
+              style: theme.textTheme.bodySmall,
+            ),
+            for (final t in totals) ...[
+              const SizedBox(height: 8),
+              if (totals.length > 1)
+                Text(t.currencyCode, style: theme.textTheme.labelLarge),
+              row('Total recurrentes esenciales', t.essential),
+              row('Total recurrentes flexibles', t.flexible),
+              const Divider(),
+              row('Total de recurrentes', t.total, strong: true),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Cuota de manejo de una tarjeta. Solo se muestra: la tarjeta la cobra y
+/// se configura allí.
+class _CardFeeTile extends StatelessWidget {
+  const _CardFeeTile({required this.fee, required this.today});
+
+  final CardFeeCommitment fee;
+  final LocalDate today;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = fee.fee;
+    final slots = amountSlots(
+      context,
+      amount: MoneyText(-f.amount, tone: MoneyTone.signed),
+      subtitle: Text(
+        [
+          f.frequency.label,
+          'Próximo ${DateLabels.short(f.nextChargeDate, today: today)}',
+          fee.priority.label,
+        ].join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+    return ListTile(
+      leading: const CircleAvatar(child: Icon(Icons.credit_card)),
+      title: Text(
+        'Cuota de manejo · ${fee.cardName}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: slots.subtitle,
+      trailing: slots.trailing,
+      onTap: () => unawaited(context.push(Routes.card(fee.cardId))),
     );
   }
 }
@@ -105,6 +232,7 @@ class _RuleTile extends StatelessWidget {
         [
           r.frequency.label,
           status,
+          if (r.type == TransactionType.expense) r.priority.label,
           if (r.isAutomatic) 'automático',
           ?accounts,
         ].join(' · '),
@@ -112,8 +240,9 @@ class _RuleTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
       ),
     );
-    return ListTile(
-      enabled: r.isActive,
+    // Una regla en pausa o terminada se ve atenuada pero se puede abrir:
+    // desde el editor se reactiva, se edita o se elimina.
+    final tile = ListTile(
       leading: CircleAvatar(
         child: r.type == TransactionType.transfer
             ? const Icon(Icons.swap_horiz)
@@ -124,6 +253,7 @@ class _RuleTile extends StatelessWidget {
       trailing: slots.trailing,
       onTap: () => unawaited(showRecurringEditor(context, existing: r)),
     );
+    return r.isActive ? tile : Opacity(opacity: 0.6, child: tile);
   }
 }
 
@@ -374,6 +504,8 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
   late LocalDate _start = _rule?.startDate ?? ref.today;
   late LocalDate? _end = _rule?.endDate;
   late bool _automatic = _rule?.isAutomatic ?? false;
+  late RecurringPriority _priority =
+      _rule?.priority ?? RecurringPriority.essential;
   String? _error;
   bool _saving = false;
 
@@ -452,12 +584,20 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
       startDate: _start,
       endDate: _end,
       isAutomatic: _automatic,
+      priority: _priority,
     );
     final repo = ref.read(recurringRepositoryProvider);
     await _run(
       () => _isEditing ? repo.update(_rule!.id, input) : repo.create(input),
     );
   }
+
+  /// Al reactivar, la próxima ocurrencia pasa a ser la primera desde hoy.
+  Future<void> _setPaused(bool paused) => _run(
+    () => ref
+        .read(recurringRepositoryProvider)
+        .setPaused(_rule!.id, paused: paused, today: ref.today),
+  );
 
   Future<void> _delete() async {
     final ok = await confirmAction(
@@ -516,17 +656,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
               tooltip: _rule!.isPaused ? 'Reactivar' : 'Pausar',
               onPressed: _saving
                   ? null
-                  : () => unawaited(
-                      _run(
-                        () => ref
-                            .read(recurringRepositoryProvider)
-                            .setPaused(
-                              _rule!.id,
-                              paused: !_rule!.isPaused,
-                              today: today,
-                            ),
-                      ),
-                    ),
+                  : () => unawaited(_setPaused(!_rule!.isPaused)),
               icon: Icon(
                 _rule!.isPaused ? Icons.play_arrow_outlined : Icons.pause,
               ),
@@ -553,6 +683,25 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           _isEditing ? 'Editar recurrente' : 'Nuevo movimiento recurrente',
           style: theme.textTheme.titleLarge,
         ),
+        if (_rule?.isPaused ?? false) ...[
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            color: theme.colorScheme.secondaryContainer,
+            child: ListTile(
+              leading: const Icon(Icons.pause_circle_outline),
+              title: const Text('En pausa'),
+              subtitle: const Text(
+                'No genera pendientes ni registros hasta que lo reactives.',
+              ),
+              trailing: FilledButton.tonal(
+                key: const Key('resume-rule'),
+                onPressed: _saving ? null : () => unawaited(_setPaused(false)),
+                child: const Text('Reactivar'),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         SegmentedButton<TransactionType>(
           segments: const [
@@ -624,6 +773,27 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
               ),
             ],
           ),
+        ],
+        if (_type == TransactionType.expense) ...[
+          const SizedBox(height: 16),
+          Text('Tipo de gasto', style: theme.textTheme.labelLarge),
+          const SizedBox(height: 8),
+          SegmentedButton<RecurringPriority>(
+            key: const Key('recurring-priority'),
+            segments: [
+              for (final p in RecurringPriority.values)
+                ButtonSegment(value: p, label: Text(p.label)),
+            ],
+            selected: {_priority},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setState(() => _priority = s.first),
+          ),
+          const SizedBox(height: 4),
+          Text(switch (_priority) {
+            RecurringPriority.essential => 'Lo debes pagar sí o sí.',
+            RecurringPriority.flexible =>
+              'Lo puedes reducir o quitar si hace falta.',
+          }, style: theme.textTheme.bodySmall),
         ],
         const SizedBox(height: 12),
         _AccountField(

@@ -2869,6 +2869,498 @@ i1.GeneratedColumn<int> _column_82(String aliasedName) =>
       type: i1.DriftSqlType.int,
       $customConstraints: 'NOT NULL',
     );
+
+final class Schema8 extends i0.VersionedSchema {
+  Schema8({required super.database}) : super(version: 8);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    currencies,
+    userProfile,
+    accounts,
+    categories,
+    debitCards,
+    importBatches,
+    recurringRules,
+    transactions,
+    entries,
+    cardDetails,
+    installmentPlans,
+    installments,
+    budgets,
+    notificationLog,
+    reconciliations,
+    people,
+    debtDetails,
+    sharedExpenseParts,
+    attachments,
+    idxTransactionsDate,
+    idxTransactionsRefundOf,
+    idxEntriesAccount,
+    idxEntriesTransaction,
+    idxInstallmentsPaidBy,
+    idxReconciliationsAccount,
+    idxDebtDetailsPerson,
+    idxSharedPartsTransaction,
+    idxAttachmentsTransaction,
+  ];
+  late final Shape0 currencies = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'currencies',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(code)'],
+      columns: [_column_0, _column_1, _column_2, _column_3, _column_4],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 userProfile = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'user_profile',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'CHECK(id = 1)'],
+      columns: [
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_11,
+        _column_12,
+        _column_45,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape2 accounts = Shape2(
+    source: i0.VersionedTable(
+      entityName: 'accounts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_5,
+        _column_6,
+        _column_13,
+        _column_1,
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_20,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape3 categories = Shape3(
+    source: i0.VersionedTable(
+      entityName: 'categories',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'UNIQUE(kind, name)'],
+      columns: [
+        _column_5,
+        _column_6,
+        _column_13,
+        _column_1,
+        _column_14,
+        _column_21,
+        _column_19,
+        _column_20,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape14 debitCards = Shape14(
+    source: i0.VersionedTable(
+      entityName: 'debit_cards',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'CHECK(last_digits IS NULL OR(length(last_digits) = 4 AND last_digits GLOB \'[0-9][0-9][0-9][0-9]\'))',
+      ],
+      columns: [
+        _column_5,
+        _column_6,
+        _column_13,
+        _column_28,
+        _column_1,
+        _column_59,
+        _column_19,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape16 importBatches = Shape16(
+    source: i0.VersionedTable(
+      entityName: 'import_batches',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_5,
+        _column_6,
+        _column_13,
+        _column_61,
+        _column_62,
+        _column_63,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape25 recurringRules = Shape25(
+    source: i0.VersionedTable(
+      entityName: 'recurring_rules',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'CHECK(amount > 0)'],
+      columns: [
+        _column_5,
+        _column_6,
+        _column_13,
+        _column_23,
+        _column_29,
+        _column_15,
+        _column_28,
+        _column_46,
+        _column_26,
+        _column_25,
+        _column_47,
+        _column_48,
+        _column_49,
+        _column_50,
+        _column_51,
+        _column_52,
+        _column_83,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape18 transactions = Shape18(
+    source: i0.VersionedTable(
+      entityName: 'transactions',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_5,
+        _column_6,
+        _column_22,
+        _column_13,
+        _column_23,
+        _column_24,
+        _column_25,
+        _column_26,
+        _column_60,
+        _column_64,
+        _column_53,
+        _column_65,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 entries = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'entries',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'CHECK(amount <> 0)'],
+      columns: [_column_13, _column_27, _column_28, _column_29, _column_15],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 cardDetails = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'card_details',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(account_id)',
+        'CHECK(credit_limit >= 0)',
+        'CHECK(statement_day BETWEEN 1 AND 31)',
+        'CHECK(due_day BETWEEN 1 AND 31)',
+        'CHECK((fee_amount IS NULL)=(fee_frequency IS NULL)AND(fee_amount IS NULL)=(fee_next_date IS NULL))',
+        'CHECK(fee_amount IS NULL OR fee_amount > 0)',
+      ],
+      columns: [
+        _column_5,
+        _column_6,
+        _column_30,
+        _column_31,
+        _column_32,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_36,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape19 installmentPlans = Shape19(
+    source: i0.VersionedTable(
+      entityName: 'installment_plans',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_5,
+        _column_6,
+        _column_13,
+        _column_66,
+        _column_38,
+        _column_25,
+        _column_67,
+        _column_68,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 installments = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'installments',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'UNIQUE(plan_id, number)',
+        'CHECK(principal > 0)',
+      ],
+      columns: [
+        _column_13,
+        _column_39,
+        _column_40,
+        _column_41,
+        _column_42,
+        _column_43,
+        _column_44,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape12 budgets = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'budgets',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'UNIQUE(category_id, currency_code)',
+        'CHECK(limit_amount > 0)',
+        'CHECK(alert_percent BETWEEN 1 AND 100)',
+      ],
+      columns: [
+        _column_5,
+        _column_6,
+        _column_13,
+        _column_54,
+        _column_55,
+        _column_15,
+        _column_56,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape13 notificationLog = Shape13(
+    source: i0.VersionedTable(
+      entityName: 'notification_log',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY("key")'],
+      columns: [_column_57, _column_58],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape20 reconciliations = Shape20(
+    source: i0.VersionedTable(
+      entityName: 'reconciliations',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_5,
+        _column_6,
+        _column_13,
+        _column_28,
+        _column_24,
+        _column_69,
+        _column_70,
+        _column_15,
+        _column_71,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape21 people = Shape21(
+    source: i0.VersionedTable(
+      entityName: 'people',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_5,
+        _column_6,
+        _column_13,
+        _column_1,
+        _column_72,
+        _column_19,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape22 debtDetails = Shape22(
+    source: i0.VersionedTable(
+      entityName: 'debt_details',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(account_id)'],
+      columns: [_column_5, _column_6, _column_30, _column_73, _column_74],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape23 sharedExpenseParts = Shape23(
+    source: i0.VersionedTable(
+      entityName: 'shared_expense_parts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'CHECK(share >= 0)'],
+      columns: [
+        _column_13,
+        _column_27,
+        _column_75,
+        _column_76,
+        _column_77,
+        _column_78,
+        _column_20,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape24 attachments = Shape24(
+    source: i0.VersionedTable(
+      entityName: 'attachments',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'CHECK(size_bytes > 0)'],
+      columns: [
+        _column_13,
+        _column_27,
+        _column_79,
+        _column_80,
+        _column_81,
+        _column_82,
+        _column_5,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index idxTransactionsDate = i1.Index(
+    'idx_transactions_date',
+    'CREATE INDEX idx_transactions_date ON transactions (date)',
+  );
+  final i1.Index idxTransactionsRefundOf = i1.Index(
+    'idx_transactions_refund_of',
+    'CREATE INDEX idx_transactions_refund_of ON transactions (refund_of_id)',
+  );
+  final i1.Index idxEntriesAccount = i1.Index(
+    'idx_entries_account',
+    'CREATE INDEX idx_entries_account ON entries (account_id)',
+  );
+  final i1.Index idxEntriesTransaction = i1.Index(
+    'idx_entries_transaction',
+    'CREATE INDEX idx_entries_transaction ON entries (transaction_id)',
+  );
+  final i1.Index idxInstallmentsPaidBy = i1.Index(
+    'idx_installments_paid_by',
+    'CREATE INDEX idx_installments_paid_by ON installments (paid_by_transaction_id)',
+  );
+  final i1.Index idxReconciliationsAccount = i1.Index(
+    'idx_reconciliations_account',
+    'CREATE INDEX idx_reconciliations_account ON reconciliations (account_id)',
+  );
+  final i1.Index idxDebtDetailsPerson = i1.Index(
+    'idx_debt_details_person',
+    'CREATE INDEX idx_debt_details_person ON debt_details (person_id)',
+  );
+  final i1.Index idxSharedPartsTransaction = i1.Index(
+    'idx_shared_parts_transaction',
+    'CREATE INDEX idx_shared_parts_transaction ON shared_expense_parts (transaction_id)',
+  );
+  final i1.Index idxAttachmentsTransaction = i1.Index(
+    'idx_attachments_transaction',
+    'CREATE INDEX idx_attachments_transaction ON attachments (transaction_id)',
+  );
+}
+
+class Shape25 extends i0.VersionedTable {
+  Shape25({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get type =>
+      columnsByName['type']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get amount =>
+      columnsByName['amount']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get currencyCode =>
+      columnsByName['currency_code']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get accountId =>
+      columnsByName['account_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get toAccountId =>
+      columnsByName['to_account_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get categoryId =>
+      columnsByName['category_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get description =>
+      columnsByName['description']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get frequency =>
+      columnsByName['frequency']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get startDate =>
+      columnsByName['start_date']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get endDate =>
+      columnsByName['end_date']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get nextDate =>
+      columnsByName['next_date']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get isAutomatic =>
+      columnsByName['is_automatic']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get pausedAt =>
+      columnsByName['paused_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get priority =>
+      columnsByName['priority']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_83(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'priority',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL DEFAULT \'essential\'',
+      defaultValue: const i1.CustomExpression('\'essential\''),
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
@@ -2876,6 +3368,7 @@ i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
   required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
+  required Future<void> Function(i1.Migrator m, Schema8 schema) from7To8,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -2909,6 +3402,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from6To7(migrator, schema);
         return 7;
+      case 7:
+        final schema = Schema8(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from7To8(migrator, schema);
+        return 8;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -2922,6 +3420,7 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
   required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
+  required Future<void> Function(i1.Migrator m, Schema8 schema) from7To8,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
@@ -2930,5 +3429,6 @@ i1.OnUpgrade stepByStep({
     from4To5: from4To5,
     from5To6: from5To6,
     from6To7: from6To7,
+    from7To8: from7To8,
   ),
 );
