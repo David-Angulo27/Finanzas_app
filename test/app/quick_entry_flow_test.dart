@@ -1,7 +1,10 @@
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/data/security/secure_store.dart';
+import 'package:finanzas_app/features/home/presentation/home_page.dart';
 import 'package:finanzas_app/features/transactions/presentation/transaction_tile.dart';
+import 'package:finanzas_app/shared/widgets/money_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +21,11 @@ void main() {
   setUp(() => db = createTestDatabase());
   tearDown(() => db.close());
 
-  Future<void> pumpHome(WidgetTester tester) async {
+  Future<void> pumpHome(
+    WidgetTester tester, {
+    MemorySecureStore? store,
+    bool firstRun = true,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
@@ -26,7 +33,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          ...securityOverrides(),
+          ...securityOverrides(store: store),
           notificationSchedulerProvider.overrideWithValue(
             FakeNotificationScheduler(),
           ),
@@ -35,7 +42,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await skipOnboarding(tester);
+    if (firstRun) await skipOnboarding(tester);
   }
 
   testWidgets('registrar "Café \$8.000" en pocos pasos actualiza el inicio', (
@@ -101,6 +108,48 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
     expect(find.text(r'$12.000'), findsWidgets); // −8.000 + 20.000
+  });
+
+  testWidgets('el saldo oculto sigue oculto al desplazarse y al reabrir', (
+    tester,
+  ) async {
+    final store = MemorySecureStore();
+    await pumpHome(tester, store: store);
+    await tester.tap(find.byKey(const Key('hero-eye')));
+    await tester.pumpAndSettle();
+    expect(find.text('••••••'), findsOneWidget);
+
+    // Se baja hasta las cuentas (la tarjeta del saldo sale de la lista y se
+    // destruye) y se vuelve arriba: las cifras siguen ocultas.
+    await showOnHome(tester, find.text('Cuentas'));
+    // Los saldos de las cuentas también quedan ocultos.
+    final cash = find.widgetWithText(ListTile, 'Efectivo').first;
+    expect(
+      find.descendant(of: cash, matching: find.text('••••')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: cash, matching: find.byType(MoneyText)),
+      findsNothing,
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('hero-eye')),
+      -200,
+      scrollable: find
+          .descendant(
+            of: find.byType(HomePage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('••••••'), findsOneWidget);
+    expect(store.values['hide_amounts'], 'true');
+
+    // Al reabrir la app (otro ProviderScope con el mismo almacén) también.
+    await tester.pumpWidget(const SizedBox());
+    await pumpHome(tester, store: store, firstRun: false);
+    expect(find.text('••••••'), findsOneWidget);
   });
 
   testWidgets('el registro rápido rechaza un importe vacío sin cerrar', (

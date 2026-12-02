@@ -255,6 +255,11 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **Totales** arriba de Recurrentes: esenciales, flexibles y total, como equivalente mensual de lo activo.
 - **Cuotas de manejo** de las tarjetas también en Recurrentes, como esenciales y sin duplicarse.
 
+### Ojo del inicio que sí oculta
+- Al ocultar las cifras y desplazarse, volvían a aparecer. Ahora se mantienen ocultas hasta tocar el ojo de
+  nuevo, también al reabrir la app, y ocultan además los saldos de las cuentas y la deuda de las tarjetas
+  del inicio (las demás pantallas siguen mostrando los montos, por decisión del usuario).
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - conversión de moneda en las operaciones;

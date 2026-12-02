@@ -20,6 +20,7 @@ final class SecurityRepository {
   static const _lockedUntil = 'locked_until';
   static const _lastBackup = 'last_backup_at';
   static const _backupReminderSnooze = 'backup_reminder_snoozed_until';
+  static const _hideAmounts = 'hide_amounts';
 
   Future<SecuritySettings> load() async {
     final hash = await _store.read(_pinHash);
@@ -94,4 +95,11 @@ final class SecurityRepository {
 
   Future<void> snoozeBackupReminderUntil(DateTime value) =>
       _store.write(_backupReminderSnooze, value.toUtc().toIso8601String());
+
+  /// Si el usuario ocultó las cifras con el ojo del inicio. Se recuerda hasta
+  /// que lo vuelva a tocar, también al cerrar y abrir la app.
+  Future<bool> hideAmounts() async => await _store.read(_hideAmounts) == 'true';
+
+  Future<void> setHideAmounts({required bool hidden}) =>
+      _store.write(_hideAmounts, '$hidden');
 }

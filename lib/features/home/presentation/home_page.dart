@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/hidden_amounts.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/finance_colors.dart';
 import '../../../core/date_labels.dart';
@@ -75,6 +76,9 @@ class HomePage extends ConsumerWidget {
     final budgets = ref.watch(budgetStatusesProvider(YearMonth.of(today)));
     final alerts = budgets.where((b) => b.level != BudgetLevel.ok).toList();
     final backupDates = ref.watch(backupReminderDatesProvider).value;
+    // El ojo de la tarjeta del saldo oculta también los saldos de las cuentas
+    // y las deudas de las tarjetas.
+    final hidden = ref.watch(hiddenAmountsProvider);
     final backupReason = backupDates == null
         ? null
         : BackupReminder.due(
@@ -199,13 +203,17 @@ class HomePage extends ConsumerWidget {
                       final slots = amountSlots(
                         context,
                         subtitle: Text(b.account.kind.label),
-                        amount: MoneyText(
-                          b.balance,
-                          tone: b.account.group == AccountGroup.debt
-                              ? MoneyTone.debt
-                              : MoneyTone.neutral,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
+                        amount: hidden
+                            ? _MaskedAmount(
+                                style: Theme.of(context).textTheme.titleMedium,
+                              )
+                            : MoneyText(
+                                b.balance,
+                                tone: b.account.group == AccountGroup.debt
+                                    ? MoneyTone.debt
+                                    : MoneyTone.neutral,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
                       );
                       return ListTile(
                         leading: Icon(accountIcon(b.account.kind)),
@@ -237,16 +245,26 @@ class HomePage extends ConsumerWidget {
                                 ? 'Sin deuda'
                                 : c.suggestedPayment(today).isZero
                                 ? 'Nada que pagar en este corte'
+                                : hidden
+                                ? 'Pagar al ${DateLabels.short(c.nextDue(today), today: today)}'
                                 : 'Pagar ${MoneyFormatter.format(c.suggestedPayment(today))} '
                                       'al ${DateLabels.short(c.nextDue(today), today: today)}',
                           ),
-                          amount: MoneyText(
-                            c.debt,
-                            tone: c.debt.isZero
-                                ? MoneyTone.neutral
-                                : MoneyTone.debt,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
+                          amount: hidden
+                              ? _MaskedAmount(
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                )
+                              : MoneyText(
+                                  c.debt,
+                                  tone: c.debt.isZero
+                                      ? MoneyTone.neutral
+                                      : MoneyTone.debt,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
                         );
                         return ListTile(
                           leading: const Icon(Icons.credit_card),
@@ -322,9 +340,6 @@ class HomePage extends ConsumerWidget {
   }
 }
 
-/// Tarjeta del saldo: degradado verde de la marca. El ojo oculta las
-/// cifras (solo en pantalla y mientras la app está abierta), por si alguien
-/// mira el teléfono.
 /// Aviso de copia de seguridad: los datos viven solo en el teléfono.
 class _BackupReminderCard extends ConsumerWidget {
   const _BackupReminderCard({required this.reason, required this.lastBackup});
@@ -407,7 +422,10 @@ class _BackupReminderCard extends ConsumerWidget {
   }
 }
 
-class _SummaryCard extends StatefulWidget {
+/// Tarjeta del saldo: degradado verde de la marca. El ojo oculta las cifras
+/// (solo en pantalla) por si alguien mira el teléfono; la elección se recuerda
+/// al desplazarse, al cambiar de pantalla y al reabrir la app.
+class _SummaryCard extends ConsumerWidget {
   const _SummaryCard({
     required this.totals,
     required this.mainCurrency,
@@ -421,25 +439,15 @@ class _SummaryCard extends StatefulWidget {
   final Set<MoneyBucket> buckets;
 
   @override
-  State<_SummaryCard> createState() => _SummaryCardState();
-}
-
-class _SummaryCardState extends State<_SummaryCard> {
-  bool _hidden = false;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(hiddenAmountsProvider);
     final theme = Theme.of(context);
     final colors = FinanceColors.of(context);
     final onHero = colors.onHero;
     final main =
-        widget.totals
-            .where((t) => t.currencyCode == widget.mainCurrency)
-            .firstOrNull ??
-        CurrencyTotals.zero(widget.mainCurrency);
-    final others = widget.totals.where(
-      (t) => t.currencyCode != widget.mainCurrency,
-    );
+        totals.where((t) => t.currencyCode == mainCurrency).firstOrNull ??
+        CurrencyTotals.zero(mainCurrency);
+    final others = totals.where((t) => t.currencyCode != mainCurrency);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -466,19 +474,21 @@ class _SummaryCardState extends State<_SummaryCard> {
                 ),
                 IconButton(
                   key: const Key('hero-eye'),
-                  tooltip: _hidden ? 'Mostrar saldos' : 'Ocultar saldos',
+                  tooltip: hidden ? 'Mostrar saldos' : 'Ocultar saldos',
                   color: onHero,
                   icon: Icon(
-                    _hidden
+                    hidden
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
                     size: 20,
                   ),
-                  onPressed: () => setState(() => _hidden = !_hidden),
+                  onPressed: () => unawaited(
+                    ref.read(hiddenAmountsProvider.notifier).toggle(),
+                  ),
                 ),
               ],
             ),
-            if (_hidden)
+            if (hidden)
               Semantics(
                 label: 'Saldo oculto',
                 excludeSemantics: true,
@@ -498,16 +508,16 @@ class _SummaryCardState extends State<_SummaryCard> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-            if (!_hidden) ...[
+            if (!hidden) ...[
               // Desglose: bancos, billeteras y efectivo suman el total (con
               // un solo grupo sería repetir la cifra).
-              if (widget.buckets.length > 1)
+              if (buckets.length > 1)
                 Padding(
                   padding: const EdgeInsets.only(top: 12, right: 12),
                   child: Row(
                     children: [
                       for (final bucket in MoneyBucket.values)
-                        if (widget.buckets.contains(bucket))
+                        if (buckets.contains(bucket))
                           Expanded(
                             child: _Figure(
                               key: Key('bucket-${bucket.name}'),
@@ -563,6 +573,20 @@ class _SummaryCardState extends State<_SummaryCard> {
 /// Cifra secundaria del saldo (deuda, lo que te deben) en una píldora
 /// oscura, como el "+12,5 %" de la referencia. Se distingue por su nombre y
 /// su flecha, no por el color.
+/// Saldo de una cuenta o tarjeta mientras el ojo tiene las cifras ocultas.
+class _MaskedAmount extends StatelessWidget {
+  const _MaskedAmount({this.style});
+
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Saldo oculto',
+    excludeSemantics: true,
+    child: Text('••••', style: style),
+  );
+}
+
 class _HeroPill extends StatelessWidget {
   const _HeroPill({
     required this.icon,

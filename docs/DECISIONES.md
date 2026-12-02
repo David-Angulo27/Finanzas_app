@@ -315,7 +315,8 @@ referencia de la interfaz en claro y oscuro. Reemplaza la paleta de D47.
   Los tonos de la imagen que no alcanzan contraste WCAG para texto se oscurecieron o aclararon (el gris del
   texto secundario daba 2,3:1 → 5,3:1). Tarjetas sin borde, radio 20.
 - **Inicio**: logo + nombre arriba; el saldo en una tarjeta con degradado verde (el texto queda sobre el
-  tramo oscuro, blanco ≥ 5,3:1) con un ojo para ocultar cifras mientras se muestra el teléfono; accesos
+  tramo oscuro, blanco ≥ 5,3:1) con un ojo para ocultar cifras mientras se muestra el teléfono (también los saldos de cuentas y tarjetas
+  del inicio, no de otras pantallas; la elección se guarda en el almacenamiento seguro, `hide_amounts`); accesos
   rápidos Gasto, Ingreso, Transferir, Informes (la app no envía ni recibe dinero, así que no se copiaron
   "Enviar/Recibir"); "Mis finanzas" con una dona de gastos del mes (3 categorías mayores + "Otros",
   `ReportRules.topWithOthers`, porcentajes en texto). Se mantienen las 5 pestañas (decisión del usuario).
