@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ícono adaptable de Hoymoni: el dibujo del logo sobre su fondo casi negro.
+<!-- Ícono adaptable de Hoymoni: la moneda sobre su fondo oscuro con brillo.
      Monocromo: para los íconos con el color del tema (Android 13+). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
+    <background android:drawable="@mipmap/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
     <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
 </adaptive-icon>
