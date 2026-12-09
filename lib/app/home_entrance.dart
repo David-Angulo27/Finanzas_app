@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Si la presentación de marca (D55) está en pantalla, tapando el inicio.
+/// Si la animación de entrada (D64) tapa la app. Deja de taparla en cuanto
+/// empieza a desvanecerse.
 final introShowingProvider = NotifierProvider<IntroShowing, bool>(
   IntroShowing.new,
 );

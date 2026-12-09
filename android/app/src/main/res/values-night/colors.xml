@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Fondo mientras arranca la app (modo oscuro). -->
-    <color name="splash_background">#131413</color>
+    <!-- Detrás de la app ya abierta (modo oscuro). -->
+    <color name="app_background">#131413</color>
 </resources>

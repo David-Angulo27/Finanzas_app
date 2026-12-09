@@ -76,6 +76,10 @@ abstract final class AppPalette {
 
   static const white = Color(0xFFFFFFFF);
 
+  // Marca nueva (D64): arranque, animación de entrada y bloqueo.
+  static const brandNight = Color(0xFF000F01); // fondo
+  static const brandGlow = Color(0xFF05520A); // resplandor tras la moneda
+
   // "G" de Google, solo en "Continuar con Google" (colores de su marca).
   static const googleBlue = Color(0xFF4285F4);
   static const googleGreen = Color(0xFF34A853);

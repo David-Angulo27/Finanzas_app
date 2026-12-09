@@ -1,166 +1,172 @@
+import 'dart:async';
+import 'dart:ui' show clampDouble;
+
+import 'package:flutter/services.dart';
+import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/palette.dart';
 
-/// Presentación de marca al entrar a la app (D55): un círculo verde se
-/// expande desde el centro, aparece el ícono y las letras de "Hoymoni" caen
-/// una a una con un rebote corto.
+/// Animación de entrada (D64): la moneda salta, rueda y se vuelve la "O" de
+/// "HOYMONI". Empieza con la moneda igual que en el arranque nativo (mismo
+/// fondo, sitio y tamaño), para que el paso de uno a otra no se note.
 ///
-/// Ligera a propósito: dos `AnimationController`, un pintor para el círculo
-/// y transiciones que solo repintan (no reconstruyen widgets en cada
-/// cuadro); sin video, 3D, imágenes extra ni dependencias. No espera un
-/// tiempo fijo: termina en cuanto acaba su propio movimiento (≈1 s) y
-/// [ready] es verdadero; si la app tarda más, el logo se queda quieto hasta
-/// que esté lista. Un toque la salta.
+/// Se ve una vez. Termina cuando el logo ya está armado y [ready] es
+/// verdadero; si la app tarda más, el logo se queda quieto hasta que esté
+/// lista. Un toque la salta. Con "quitar animaciones" solo se ve el logo.
 class BrandIntro extends StatefulWidget {
-  const BrandIntro({required this.ready, required this.onFinished, super.key});
+  const BrandIntro({
+    required this.ready,
+    required this.onFinished,
+    this.onLeaving,
+    super.key,
+  });
 
-  /// La app ya tiene lo que necesita para pintar el inicio.
+  /// La pantalla de destino ya se puede mostrar.
   final bool ready;
 
-  /// Se llama al terminar de desvanecerse; quien la muestra la retira.
+  /// Empieza a desvanecerse: ya se ve lo que hay debajo.
+  final VoidCallback? onLeaving;
+
+  /// Terminó de desvanecerse; quien la muestra la retira.
   final VoidCallback onFinished;
 
   static const name = 'Hoymoni';
+  static const asset = 'assets/intro/hoymoni_splash.json';
 
-  /// Duración del movimiento completo (círculo, ícono y letras).
-  static const revealDuration = Duration(milliseconds: 1100);
+  /// Desvanecimiento final que deja ver el destino.
+  static const fade = Duration(milliseconds: 200);
 
-  /// Duración del desvanecimiento final que deja ver el inicio.
-  static const exitDuration = Duration(milliseconds: 240);
+  /// Tamaño en pantalla de cada unidad de la animación (1080×1920).
+  ///
+  /// Lo normal es que la moneda (380 unidades) mida los 149 dp de la del
+  /// arranque nativo. No se usa `BoxFit.cover` porque en pantallas 20:9
+  /// cortaba la "H" y la "I": como mucho, el nombre (870 unidades) ocupa el
+  /// ancho con un margen. Y como poco se cubre el ancho; arriba y abajo
+  /// sigue el mismo color de fondo, sin franjas.
+  static double scaleFor(double width) =>
+      clampDouble(149 / 380, width / 1080, width / 918);
 
   @override
   State<BrandIntro> createState() => _BrandIntroState();
 }
 
 class _BrandIntroState extends State<BrandIntro> with TickerProviderStateMixin {
-  // Tiempos dentro del movimiento (0 → 1 de [BrandIntro.revealDuration]).
-  static const _bloomEnd = 0.32;
-  static const _iconStart = 0.2;
-  static const _iconEnd = 0.55;
-  static const _lettersStart = 0.36;
-  static const _letterStagger = 0.045;
-  static const _letterLength = 0.34;
-
-  late final _reveal = AnimationController(
-    vsync: this,
-    duration: BrandIntro.revealDuration,
-  )..addStatusListener((_) => _maybeExit());
-
+  LottieComposition? _composition;
+  late final _play = AnimationController(vsync: this)
+    ..addListener(_maybeLeave);
   late final _exit = AnimationController(
     vsync: this,
-    duration: BrandIntro.exitDuration,
+    duration: BrandIntro.fade,
   );
 
-  // Se crean una sola vez: los widgets de abajo solo las escuchan.
-  late final _bloom = _reveal.drive(
-    CurveTween(curve: const Interval(0, _bloomEnd, curve: Curves.easeOutCubic)),
-  );
-  late final _iconOpacity = _reveal.drive(
-    CurveTween(curve: const Interval(_iconStart, 0.4)),
-  );
-  late final _iconScale = _reveal
-      .drive(
-        CurveTween(
-          curve: const Interval(
-            _iconStart,
-            _iconEnd,
-            curve: Curves.easeOutBack,
-          ),
-        ),
-      )
-      .drive(Tween<double>(begin: 0.6, end: 1));
-  late final _letters = [
-    for (var i = 0; i < BrandIntro.name.length; i++)
-      _reveal.drive(
-        CurveTween(
-          curve: Interval(
-            _lettersStart + i * _letterStagger,
-            _lettersStart + i * _letterStagger + _letterLength,
-          ),
-        ),
-      ),
-  ];
+  /// Punto (0 → 1) en que el logo ya está completo.
+  double _logoDone = 1;
+  bool _leaving = false;
 
   @override
   void initState() {
     super.initState();
-    _reveal.forward();
+    // Hasta tener la animación no se pinta nada: sigue el arranque nativo,
+    // con su moneda.
+    WidgetsBinding.instance.deferFirstFrame();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    LottieComposition? composition;
+    try {
+      composition = await LottieComposition.fromByteData(
+        await rootBundle.load(BrandIntro.asset),
+      );
+    } on Object {
+      // Sin animación se entra igual, sobre el color de fondo.
+    }
+    WidgetsBinding.instance.allowFirstFrame();
+    if (!mounted) return;
+    if (composition == null) {
+      _play.value = 1;
+      return;
+    }
+    setState(() {
+      _composition = composition;
+      _logoDone = composition?.getMarker('logo_completo')?.start ?? 1;
+    });
+    _play.duration = composition.duration;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _play.value = 1;
+    } else {
+      unawaited(_play.forward());
+    }
   }
 
   @override
   void didUpdateWidget(BrandIntro oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _maybeExit();
+    // Después de este cuadro: avisa a otros widgets.
+    if (widget.ready && !oldWidget.ready) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeLeave());
+    }
   }
 
   @override
   void dispose() {
-    _reveal.dispose();
+    _play.dispose();
     _exit.dispose();
     super.dispose();
   }
 
-  /// Se desvanece cuando el movimiento acabó y la app está lista.
-  void _maybeExit() {
-    if (!_reveal.isCompleted || !widget.ready || !_exit.isDismissed) return;
+  void _maybeLeave() {
+    if (!mounted || _leaving || !widget.ready || _play.value < _logoDone) {
+      return;
+    }
+    _leaving = true;
+    widget.onLeaving?.call();
     _exit.forward().whenCompleteOrCancel(() {
       if (mounted) widget.onFinished();
     });
   }
 
   void _skip() {
-    _reveal.value = 1;
-    _maybeExit();
+    if (_composition == null || _leaving) return;
+    _play.value = 1;
+    _maybeLeave();
   }
 
   @override
   Widget build(BuildContext context) {
-    final letterStyle = Theme.of(context).textTheme.displaySmall?.copyWith(
-      color: AppPalette.nightInk,
-      fontWeight: FontWeight.w800,
-      height: 1,
-    );
-    return Semantics(
-      label: BrandIntro.name,
-      container: true,
-      child: ExcludeSemantics(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _skip,
-          child: FadeTransition(
-            opacity: ReverseAnimation(_exit),
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _GreenBloomPainter(
-                  progress: _bloom,
-                  background: Theme.of(context).colorScheme.surface,
-                ),
-                // Con letra grande del sistema el nombre se reduce para caber,
-                // en vez de desbordarse.
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          FadeTransition(
-                            opacity: _iconOpacity,
-                            child: ScaleTransition(
-                              scale: _iconScale,
-                              child: const _Icon(),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          for (var i = 0; i < _letters.length; i++)
-                            _Letter(
-                              letter: BrandIntro.name[i],
-                              style: letterStyle,
-                              animation: _letters[i],
-                            ),
-                        ],
+    final scale = BrandIntro.scaleFor(MediaQuery.sizeOf(context).width);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Semantics(
+        label: BrandIntro.name,
+        textDirection: TextDirection.ltr,
+        container: true,
+        child: ExcludeSemantics(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _skip,
+            child: FadeTransition(
+              opacity: ReverseAnimation(_exit),
+              child: RepaintBoundary(
+                child: ColoredBox(
+                  color: AppPalette.brandNight,
+                  child: ClipRect(
+                    child: OverflowBox(
+                      minWidth: 0,
+                      minHeight: 0,
+                      maxWidth: double.infinity,
+                      maxHeight: double.infinity,
+                      child: Lottie(
+                        composition: _composition,
+                        controller: _play,
+                        width: 1080 * scale,
+                        height: 1920 * scale,
+                        fit: BoxFit.fill,
                       ),
                     ),
                   ),
@@ -172,99 +178,4 @@ class _BrandIntroState extends State<BrandIntro> with TickerProviderStateMixin {
       ),
     );
   }
-}
-
-/// El ícono tal cual, sobre un cuadro oscuro redondeado como el ícono de la
-/// app (sobre el verde, el aro del logo se perdería).
-class _Icon extends StatelessWidget {
-  const _Icon();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 60,
-    height: 60,
-    padding: const EdgeInsets.all(7),
-    decoration: BoxDecoration(
-      color: AppPalette.night,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Image.asset('assets/brand/logo.png', excludeFromSemantics: true),
-  );
-}
-
-/// Una letra que cae y, al llegar, se pasa un poco y vuelve (rebote corto).
-class _Letter extends StatelessWidget {
-  const _Letter({
-    required this.letter,
-    required this.style,
-    required this.animation,
-  });
-
-  final String letter;
-  final TextStyle? style;
-
-  /// 0 → arriba e invisible; 1 → en su sitio.
-  final Animation<double> animation;
-
-  // Cae desde 0,65 de su altura (~26 px); `easeOutBack` se pasa ~10 % del
-  // recorrido al llegar: unos 3 px de rebote.
-  static final _fall = Tween<Offset>(
-    begin: const Offset(0, -0.65),
-    end: Offset.zero,
-  ).chain(CurveTween(curve: Curves.easeOutBack));
-  static final _fade = CurveTween(curve: const Interval(0, 0.35));
-
-  @override
-  Widget build(BuildContext context) => FadeTransition(
-    opacity: animation.drive(_fade),
-    child: SlideTransition(
-      position: animation.drive(_fall),
-      child: Text(letter, style: style),
-    ),
-  );
-}
-
-/// Círculo verde que crece desde el centro hasta cubrir la pantalla. El
-/// degradado está fijo a la pantalla (no al círculo): el centro se ve
-/// brillante y los bordes más profundos mientras se expande.
-class _GreenBloomPainter extends CustomPainter {
-  _GreenBloomPainter({required this.progress, required this.background})
-    : super(repaint: progress);
-
-  final Animation<double> progress;
-  final Color background;
-
-  static const _gradient = RadialGradient(
-    colors: [
-      AppPalette.neon,
-      AppPalette.olive,
-      AppPalette.sprout,
-      AppPalette.leaf,
-    ],
-    stops: [0, 0.35, 0.7, 1],
-    radius: 0.9,
-  );
-
-  // El degradado se calcula una vez por tamaño, no en cada cuadro.
-  Size? _shaderSize;
-  final _bloomPaint = Paint();
-  late final _backgroundPaint = Paint()..color = background;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    if (_shaderSize != size) {
-      _shaderSize = size;
-      _bloomPaint.shader = _gradient.createShader(rect);
-    }
-    final t = progress.value;
-    // Ya cubierto: solo el verde, sin el fondo debajo.
-    if (t < 1) canvas.drawRect(rect, _backgroundPaint);
-    // Hasta la esquina: al final cubre todo.
-    canvas.drawCircle(rect.center, rect.center.distance * t, _bloomPaint);
-  }
-
-  @override
-  bool shouldRepaint(_GreenBloomPainter oldDelegate) =>
-      oldDelegate.background != background;
 }

@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/features/security/presentation/brand_intro.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -66,6 +67,11 @@ void main() {
     await settle();
     expect(find.text('No se pudieron abrir tus datos'), findsOneWidget);
     expect(opened, hasLength(1));
+    // La animación de entrada también termina si la base no abre.
+    for (var i = 0; i < 3; i++) {
+      await settle();
+    }
+    expect(find.byType(BrandIntro), findsNothing);
 
     // El problema se resuelve (por ejemplo, se liberó espacio) y se reintenta.
     file = File('${root.path}/sana.sqlite');

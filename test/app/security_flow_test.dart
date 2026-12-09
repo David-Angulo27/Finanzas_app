@@ -52,7 +52,7 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> pumpApp(WidgetTester tester) async {
+  Future<void> startApp(WidgetTester tester) async {
     // Tamaño de un teléfono (el teclado del PIN no cabe en 800×600).
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
@@ -76,7 +76,11 @@ void main() {
     );
     await tester.pump();
     await settle(tester);
-    // Sin PIN, deja terminar la presentación de marca de la entrada.
+  }
+
+  Future<void> pumpApp(WidgetTester tester) async {
+    await startApp(tester);
+    // Deja terminar la animación de entrada.
     await tester.pumpAndSettle();
   }
 
@@ -111,30 +115,9 @@ void main() {
 
   final lockScreen = find.byKey(const Key('lock-screen'));
 
-  testWidgets('sin PIN, al abrir se ve la presentación de marca y luego la '
+  testWidgets('sin PIN, al abrir se ve la animación de entrada y luego la '
       'app; volver a la app no la repite', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 2.5;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(db),
-          ...securityOverrides(
-            store: store,
-            biometrics: biometrics,
-            privacy: privacy,
-          ),
-          clockProvider.overrideWithValue(clock),
-          notificationSchedulerProvider.overrideWithValue(
-            FakeNotificationScheduler(),
-          ),
-        ],
-        child: const FinanzasApp(),
-      ),
-    );
-    await tester.pump();
-    await settle(tester);
+    await startApp(tester);
     expect(find.byType(BrandIntro), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.byType(BrandIntro), findsNothing);
@@ -241,9 +224,10 @@ void main() {
     clock.current = clock.current.add(const Duration(seconds: 31));
     await tester.pump(const Duration(seconds: 1));
     await typePin(tester, '2580');
-    // Tras el PIN correcto, la presentación de marca y luego la app.
+    // Tras el PIN correcto, la app directo: la animación de entrada solo se
+    // ve al abrir.
     await tester.pump();
-    expect(find.byType(BrandIntro), findsOneWidget);
+    expect(find.byType(BrandIntro), findsNothing);
     await tester.pumpAndSettle();
     expect(find.byType(BrandIntro), findsNothing);
     expect(lockScreen, findsNothing);
@@ -260,6 +244,24 @@ void main() {
     expect(biometrics.prompts, 1);
     expect(lockScreen, findsNothing);
     expect(onboardingSkip, findsOneWidget);
+  });
+
+  testWidgets('la huella espera a que termine la animación de entrada', (
+    tester,
+  ) async {
+    biometrics
+      ..available = true
+      ..result = false;
+    await presetPin(tester, withBiometrics: true);
+    await startApp(tester);
+    expect(find.byType(BrandIntro), findsOneWidget);
+    expect(lockScreen, findsNothing);
+    expect(biometrics.prompts, 0);
+
+    await tester.pumpAndSettle();
+    expect(find.byType(BrandIntro), findsNothing);
+    expect(lockScreen, findsOneWidget);
+    expect(biometrics.prompts, 1);
   });
 
   testWidgets('si la huella falla, queda el PIN', (tester) async {

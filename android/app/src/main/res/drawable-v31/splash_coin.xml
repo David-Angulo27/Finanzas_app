@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ estira el ícono del arranque a 288 dp: con este borde la
+     moneda conserva los 149 dp con que empieza la animación de entrada. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/splash_icon"
+    android:inset="8.33%" />

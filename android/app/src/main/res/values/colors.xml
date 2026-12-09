@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Fondo mientras arranca la app: el mismo de la app (modo claro). -->
-    <color name="splash_background">#FEF7F2</color>
+    <!-- Fondo del arranque, claro y oscuro: el de la animación de entrada. -->
+    <color name="hoymoni_splash_bg">#000F01</color>
+    <!-- Detrás de la app ya abierta (modo claro). -->
+    <color name="app_background">#FEF7F2</color>
 </resources>

@@ -4,12 +4,20 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/profile/user_profile.dart';
 import '../features/security/presentation/lock_screen.dart';
 import 'di.dart';
+import 'launch_intro.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 import 'theme/frozen_theme.dart';
 
-class FinanzasApp extends ConsumerWidget {
+class FinanzasApp extends StatelessWidget {
   const FinanzasApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => const LaunchIntro(child: _App());
+}
+
+class _App extends ConsumerWidget {
+  const _App();
 
   static const _locale = Locale('es', 'CO');
 

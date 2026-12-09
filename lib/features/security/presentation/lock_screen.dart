@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,7 +9,6 @@ import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
 import '../../../app/home_entrance.dart';
 import '../../../shared/widgets/dialogs.dart';
-import 'brand_intro.dart';
 import 'pin_pad.dart';
 
 /// Muestra la app (o la pantalla de bloqueo encima, sin desmontarla: lo que
@@ -25,9 +25,6 @@ class LockGate extends ConsumerStatefulWidget {
 
 class _LockGateState extends ConsumerState<LockGate>
     with WidgetsBindingObserver {
-  /// Presentación de marca al entrar (D55).
-  bool _intro = false;
-
   @override
   void initState() {
     super.initState();
@@ -53,32 +50,15 @@ class _LockGateState extends ConsumerState<LockGate>
     }
   }
 
-  /// Lo que el inicio necesita para pintarse ya cargó (o falló: el inicio
-  /// muestra su propio estado). Solo se vigila mientras dura la
-  /// presentación.
-  bool _contentReady() => [
-    ref.watch(accountBalancesProvider),
-    ref.watch(transactionsProvider),
-    ref.watch(totalsProvider),
-  ].every((v) => v.hasValue || v.hasError);
-
   @override
   Widget build(BuildContext context) {
-    // Al entrar: al abrir la app (con o sin PIN) y tras cada PIN, huella o
-    // rostro correctos. Volver a la app sin bloqueo no la repite. Con
-    // "quitar animaciones" del sistema se entra directo.
-    ref.listen(appLockProvider.select((s) => s.status), (_, next) {
-      if (next == LockStatus.unlocked &&
-          !MediaQuery.disableAnimationsOf(context)) {
-        setState(() => _intro = true);
-        ref.read(introShowingProvider.notifier).set(showing: true);
-      } else if (next == LockStatus.locked && _intro) {
-        setState(() => _intro = false);
-        ref.read(introShowingProvider.notifier).set(showing: false);
-      }
-    });
     final status = ref.watch(appLockProvider.select((s) => s.status));
     final accountLoaded = ref.watch(accountProvider.select((a) => a.loaded));
+    final brightness = Theme.of(context).brightness;
+    final dark = brightness == Brightness.dark;
+    // La animación de entrada tapa la app: el bloqueo (y su huella) espera
+    // a que termine.
+    final covered = ref.watch(introShowingProvider);
     final hidden = status != LockStatus.unlocked;
     return Stack(
       children: [
@@ -88,7 +68,21 @@ class _LockGateState extends ConsumerState<LockGate>
           offstage: hidden,
           child: TickerMode(
             enabled: !hidden,
-            child: ExcludeSemantics(excluding: hidden, child: widget.child),
+            child: ExcludeSemantics(
+              excluding: hidden,
+              // La entrada y el bloqueo son oscuros y dejan claros los
+              // íconos de la barra de estado: aquí vuelven a los de la app.
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SystemUiOverlayStyle(
+                  statusBarColor: Colors.transparent,
+                  statusBarIconBrightness: dark
+                      ? Brightness.light
+                      : Brightness.dark,
+                  statusBarBrightness: brightness,
+                ),
+                child: widget.child,
+              ),
+            ),
           ),
         ),
         // Hasta saber si está bloqueada y cómo entró (cuenta), no se pinta
@@ -98,18 +92,10 @@ class _LockGateState extends ConsumerState<LockGate>
             color: Theme.of(context).colorScheme.surface,
             child: const SizedBox.expand(),
           ),
-        if (_intro && status == LockStatus.unlocked)
-          BrandIntro(
-            ready: accountLoaded && _contentReady(),
-            onFinished: () {
-              setState(() => _intro = false);
-              ref.read(introShowingProvider.notifier).set(showing: false);
-            },
-          ),
         // Navegador propio: da a la pantalla de bloqueo un Overlay (para
         // tooltips) y dónde abrir diálogos, ya que está por encima del
         // navegador de la app.
-        if (status == LockStatus.locked)
+        if (status == LockStatus.locked && !covered)
           HeroControllerScope.none(
             child: Navigator(
               onGenerateRoute: (_) => PageRouteBuilder<void>(

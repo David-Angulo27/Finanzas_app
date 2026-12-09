@@ -25,7 +25,10 @@ void main() {
   });
 
   test('las únicas imágenes incluidas son las de Hoymoni', () {
-    final images = files('assets').where((f) => !f.path.endsWith('.gitkeep'));
+    // La animación de entrada también es de Hoymoni.
+    const own = ['.gitkeep', 'hoymoni_splash.json'];
+    final images = files('assets')
+        .where((f) => !own.contains(f.uri.pathSegments.last));
     expect(images.map((f) => f.uri.pathSegments.last), ['logo.png']);
   });
 
