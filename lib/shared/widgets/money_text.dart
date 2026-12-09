@@ -106,3 +106,45 @@ final class _MinorTween extends Tween<int> {
     return from + (end! - from) * progress ~/ AnimatedMoneyText._steps;
   }
 }
+
+/// Importe que sube de 0 a su valor según [progress] (0 → 1), en aritmética
+/// entera. Al terminar muestra exactamente [money]. SOLO lo usa la tarjeta del
+/// saldo de Inicio (D62); el lector de pantalla lee siempre el valor final.
+class CountUpMoney extends StatelessWidget {
+  const CountUpMoney(
+    this.money, {
+    required this.progress,
+    this.style,
+    this.builder,
+    super.key,
+  });
+
+  final Money money;
+  final Animation<double> progress;
+  final TextStyle? style;
+
+  /// Cómo mostrar el importe cuando ya terminó de contar.
+  final Widget Function(Money money, TextStyle? style)? builder;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: progress,
+    builder: (context, _) {
+      if (progress.value >= 1) {
+        return builder?.call(money, style) ?? MoneyText(money, style: style);
+      }
+      final step = (progress.value * AnimatedMoneyText._steps).round();
+      return Semantics(
+        label: MoneyFormatter.format(money),
+        excludeSemantics: true,
+        child: MoneyText(
+          Money(
+            money.minor * step ~/ AnimatedMoneyText._steps,
+            money.currencyCode,
+          ),
+          style: style,
+        ),
+      );
+    },
+  );
+}

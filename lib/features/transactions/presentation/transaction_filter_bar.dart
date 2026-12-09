@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
@@ -247,7 +248,7 @@ class TransactionFilterBar extends ConsumerWidget {
       ('Últimos 30 días', today.addDays(-29), today),
       ('Este año', LocalDate(today.year, 1, 1), LocalDate(today.year, 12, 31)),
     ];
-    final choice = await showModalBottomSheet<Object>(
+    final choice = await showSoftSheet<Object>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
@@ -281,7 +282,7 @@ class TransactionFilterBar extends ConsumerWidget {
       case 'clear':
         onChanged(filter.copyWith(from: () => null, to: () => null));
       case 'range':
-        final range = await showDateRangePicker(
+        final range = await showSoftDateRangePicker(
           context: context,
           firstDate: DateTime(2000),
           lastDate: today.addDays(366).toDateTime(),
@@ -311,7 +312,7 @@ class TransactionFilterBar extends ConsumerWidget {
         ref.read(profileProvider).value?.mainCurrencyCode ??
         Currencies.cop.code;
     final currency = Currencies.byCode(code);
-    final result = await showDialog<(Money?, Money?)>(
+    final result = await showSoftDialog<(Money?, Money?)>(
       context: context,
       builder: (context) => _AmountRangeDialog(
         currency: currency,
@@ -334,7 +335,7 @@ Future<Set<T>?> pickMany<T>(
   required List<(T, String)> options,
   required Set<T> selected,
   bool single = false,
-}) => showModalBottomSheet<Set<T>>(
+}) => showSoftSheet<Set<T>>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,

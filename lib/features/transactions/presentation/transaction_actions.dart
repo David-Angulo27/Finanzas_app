@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/money.dart';
@@ -95,7 +96,7 @@ Future<void> showQuickEdit(
 ) async {
   final hasCategory = LedgerRules.categoryOf(tx.toDraft()) != null;
   final today = ref.today;
-  final action = await showModalBottomSheet<_QuickAction>(
+  final action = await showSoftSheet<_QuickAction>(
     context: context,
     showDragHandle: true,
     // Puede ocupar más de media pantalla y desplazarse si no cabe.
@@ -206,7 +207,7 @@ Future<void> showQuickEdit(
         'Categoría: ${category.emoji} ${category.name}',
       );
     case _QuickAction.date:
-      final picked = await showDatePicker(
+      final picked = await showSoftDatePicker(
         context: context,
         initialDate: tx.date.toDateTime(),
         firstDate: DateTime(2000),
@@ -275,7 +276,7 @@ Future<void> applyTransactionChange(
 
 /// Pide un importe positivo en la moneda de [current].
 Future<Money?> askAmount(BuildContext context, Money current) =>
-    showDialog<Money>(
+    showSoftDialog<Money>(
       context: context,
       builder: (_) => _AmountDialog(current: current),
     );
@@ -350,7 +351,7 @@ Future<Category?> askCategory(
     for (final c in ref.read(categoriesProvider).value ?? const <Category>[])
       if (c.kind == kind && !c.isArchived) c,
   ];
-  return showModalBottomSheet<Category>(
+  return showSoftSheet<Category>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,

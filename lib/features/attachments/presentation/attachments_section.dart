@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../domain/attachments/attachment.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
@@ -13,7 +14,7 @@ import '../../../shared/widgets/dialogs.dart';
 /// Panel con los comprobantes de una operación (acción rápida del
 /// historial).
 Future<void> showAttachmentsSheet(BuildContext context, TransactionView tx) =>
-    showModalBottomSheet<void>(
+    showSoftSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -73,7 +74,7 @@ class _AttachmentsState extends ConsumerState<AttachmentsSection> {
     final path = await repo.pathOf(a);
     if (!mounted) return;
     if (a.isImage) {
-      await showDialog<void>(
+      await showSoftDialog<void>(
         context: context,
         builder: (context) => Dialog.fullscreen(
           child: Stack(

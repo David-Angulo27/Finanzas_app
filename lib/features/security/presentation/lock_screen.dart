@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/account.dart';
 import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
+import '../../../app/home_entrance.dart';
 import '../../../shared/widgets/dialogs.dart';
 import 'brand_intro.dart';
 import 'pin_pad.dart';
@@ -70,8 +71,10 @@ class _LockGateState extends ConsumerState<LockGate>
       if (next == LockStatus.unlocked &&
           !MediaQuery.disableAnimationsOf(context)) {
         setState(() => _intro = true);
+        ref.read(introShowingProvider.notifier).set(showing: true);
       } else if (next == LockStatus.locked && _intro) {
         setState(() => _intro = false);
+        ref.read(introShowingProvider.notifier).set(showing: false);
       }
     });
     final status = ref.watch(appLockProvider.select((s) => s.status));
@@ -98,7 +101,10 @@ class _LockGateState extends ConsumerState<LockGate>
         if (_intro && status == LockStatus.unlocked)
           BrandIntro(
             ready: accountLoaded && _contentReady(),
-            onFinished: () => setState(() => _intro = false),
+            onFinished: () {
+              setState(() => _intro = false);
+              ref.read(introShowingProvider.notifier).set(showing: false);
+            },
           ),
         // Navegador propio: da a la pantalla de bloqueo un Overlay (para
         // tooltips) y dónde abrir diálogos, ya que está por encima del

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/app_shapes.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
@@ -19,7 +21,7 @@ import '../../transactions/presentation/transaction_actions.dart';
 
 Future<String?> _sheet(BuildContext context, Widget child) async {
   final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-  final result = await showModalBottomSheet<String>(
+  final result = await showSoftSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -54,7 +56,7 @@ Future<String?> showPersonDialog(
   BuildContext context,
   WidgetRef ref, {
   Person? existing,
-}) => showDialog<String>(
+}) => showSoftDialog<String>(
   context: context,
   builder: (_) => _PersonDialog(existing: existing),
 );
@@ -316,6 +318,7 @@ class _DebtEditorState extends ConsumerState<_DebtEditor> {
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
+                borderRadius: BorderRadius.circular(AppRadii.field),
                 key: ValueKey('person-$_personId-${people.length}'),
                 isExpanded: true,
                 initialValue: people.any((p) => p.id == _personId)
@@ -422,7 +425,7 @@ class _DebtEditorState extends ConsumerState<_DebtEditor> {
                     : 'Vence: ${DateLabels.short(_dueDate!, today: today)}',
               ),
               onPressed: () => unawaited(() async {
-                final picked = await showDatePicker(
+                final picked = await showSoftDatePicker(
                   context: context,
                   initialDate: (_dueDate ?? today.addDays(30)).toDateTime(),
                   firstDate: _date.toDateTime(),

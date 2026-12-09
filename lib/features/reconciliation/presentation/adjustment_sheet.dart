@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/ledger/transaction.dart';
@@ -16,7 +17,7 @@ import '../../transactions/presentation/transaction_actions.dart';
 Future<void> showAdjustmentSheet(
   BuildContext context,
   TransactionView adjustment,
-) => showModalBottomSheet<void>(
+) => showSoftSheet<void>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,

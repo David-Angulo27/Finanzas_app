@@ -1,5 +1,6 @@
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/app/floating_nav_bar.dart';
 import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
@@ -108,7 +109,7 @@ void main() {
     // La pestaña (el acceso rápido del inicio también dice "Informes").
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(FloatingNavBar),
         matching: find.text('Informes'),
       ),
     );

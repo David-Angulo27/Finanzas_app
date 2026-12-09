@@ -605,6 +605,30 @@ lo justo: la persona decide cuándo sus datos dejan de existir. Ajustes › Borr
   detecta como duplicada (no hay forma segura de saber que es "la misma"); la sección de cuotas lo hace
   visible.
 
+## D62 — Rediseño de la interfaz: blanco y grises, isla, transiciones y ruleta
+Pedido del usuario tras probar la app. **Solo visual**: no cambia datos, cálculos ni estructura (única excepción:
+tocar la dona del inicio). Reemplaza la paleta clara de D50 y los colores de gráfico de D43.
+- **Zonas protegidas** (bloqueo, teclados del PIN en Ajustes, presentación de marca, bienvenida, cuenta de
+  Google, recorrido y logo): deben verse exactamente como antes. Como comparten el tema global, usan una copia
+  literal del tema anterior (`frozen_theme.dart`: `FrozenTheme`, `FrozenPage`, `FrozenRoute`). **No "limpiar" esa
+  copia**: sus cremas son a propósito. Se comprobó comparando píxel a píxel 38 capturas antes y después.
+- **Paleta clara**: fondo blanco, tarjetas gris claro, chips/buscador/campos en gris translúcido (`veil`), texto
+  gris oscuro. Los verdes no cambian. El modo oscuro conserva su paleta.
+- **Barra inferior en isla** (`FloatingNavBar`): el contenido pasa por debajo, así que las listas llevan el
+  margen de `pageInsets(context, …)`. Las hojas y menús se abren en el navegador raíz para quedar encima.
+- **Transiciones**: pestañas con fundido y 6 % de desplazamiento; pantallas, hojas, diálogos y calendarios con
+  `soft_transitions.dart`. Todas respetan "quitar animaciones". Usar `showSoftSheet`, `showSoftDialog`,
+  `showSoftDatePicker` y `showSoftDateRangePicker` en lugar de las de Material.
+- **Conteo y flecha solo en la tarjeta verde**, una vez por apertura (`homeEntranceProvider`) y cuando termina
+  la presentación de marca (`introShowingProvider`, lo único que se tocó en `lock_screen.dart`). El conteo es
+  de presentación: el valor final es siempre el `Money` exacto del dominio.
+- **Informes en verde y rojo** por decisión del usuario, sabiendo que D43 los evitaba porque con daltonismo
+  rojo-verde se distinguen mal: se compensa con leyenda, orden fijo de las barras, cifras y tabla de datos.
+  Los gráficos de varias categorías usan tonos de un solo color.
+- **Ruleta de gastos** (`spending_wheel.dart`): tocar la dona del inicio la abre encima, en vez de ir a Informes.
+  Gira con inercia y siempre se detiene centrada en una porción. Las mismas porciones de la dona (3 + "Otros").
+- `cupertino_ui` pasa a dependencia directa (ya venía con `material_ui`) para la transición de pantallas.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

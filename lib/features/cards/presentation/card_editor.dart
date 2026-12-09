@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/app_shapes.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
@@ -17,7 +19,7 @@ import '../../../shared/widgets/sheet_form.dart';
 
 /// Crea o edita una tarjeta. Devuelve el id de la tarjeta creada.
 Future<String?> showCardEditor(BuildContext context, {CardSummary? existing}) =>
-    showModalBottomSheet<String>(
+    showSoftSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -186,7 +188,7 @@ class _CardEditorState extends ConsumerState<CardEditor> {
   }
 
   Future<LocalDate?> _pickDate(LocalDate initial, {String? help}) async {
-    final picked = await showDatePicker(
+    final picked = await showSoftDatePicker(
       context: context,
       initialDate: initial.toDateTime(),
       firstDate: DateTime(2000),
@@ -223,6 +225,7 @@ class _CardEditorState extends ConsumerState<CardEditor> {
     required int value,
     required ValueChanged<int> onChanged,
   }) => DropdownButtonFormField<int>(
+    borderRadius: BorderRadius.circular(AppRadii.field),
     isExpanded: true,
     initialValue: value,
     decoration: InputDecoration(labelText: label),
@@ -294,6 +297,7 @@ class _CardEditorState extends ConsumerState<CardEditor> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          borderRadius: BorderRadius.circular(AppRadii.field),
           isExpanded: true,
           initialValue: _currencyCode,
           decoration: const InputDecoration(labelText: 'Moneda'),
@@ -371,6 +375,7 @@ class _CardEditorState extends ConsumerState<CardEditor> {
           _moneyField(_fee, label: 'Valor de la cuota de manejo'),
           const SizedBox(height: 12),
           DropdownButtonFormField<FeeFrequency>(
+            borderRadius: BorderRadius.circular(AppRadii.field),
             isExpanded: true,
             initialValue: _feeFrequency,
             decoration: const InputDecoration(labelText: 'Frecuencia'),

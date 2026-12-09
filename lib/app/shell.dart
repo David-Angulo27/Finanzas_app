@@ -8,6 +8,7 @@ import '../shared/widgets/dialogs.dart';
 import 'daily_tasks.dart';
 import 'data_restore.dart';
 import 'di.dart';
+import 'floating_nav_bar.dart';
 
 /// Estructura principal con navegación inferior. Cada pestaña conserva su
 /// propio estado y su pila de navegación.
@@ -109,42 +110,63 @@ class _AppShellState extends ConsumerState<AppShell>
       ..listen(cardsProvider, (_, _) => _scheduleSync());
 
     return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: NavigationBar(
+      // El contenido pasa por debajo de la isla.
+      extendBody: true,
+      body: _IslandSpace(child: navigationShell),
+      bottomNavigationBar: FloatingNavBar(
         selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (index) => navigationShell.goBranch(
+        onSelected: (index) => navigationShell.goBranch(
           index,
           // Tocar la pestaña activa vuelve a su pantalla inicial.
           initialLocation: index == navigationShell.currentIndex,
         ),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+        items: const [
+          (
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home,
             label: 'Inicio',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
+          (
+            icon: Icons.receipt_long_outlined,
+            selectedIcon: Icons.receipt_long,
             label: 'Movimientos',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.table_chart_outlined),
-            selectedIcon: Icon(Icons.table_chart),
+          (
+            icon: Icons.table_chart_outlined,
+            selectedIcon: Icons.table_chart,
             label: 'Datos',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
+          (
+            icon: Icons.insights_outlined,
+            selectedIcon: Icons.insights,
             label: 'Informes',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
+          (
+            icon: Icons.settings_outlined,
+            selectedIcon: Icons.settings,
             label: 'Ajustes',
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Avisa a las pantallas cuánto ocupa la isla, para que el botón de
+/// registrar y el final de las listas queden por encima.
+class _IslandSpace extends StatelessWidget {
+  const _IslandSpace({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    return MediaQuery(
+      data: media.copyWith(
+        viewPadding: media.viewPadding.copyWith(bottom: media.padding.bottom),
+      ),
+      child: child,
     );
   }
 }

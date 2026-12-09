@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/cards/card.dart';
@@ -15,7 +16,7 @@ import '../../../shared/widgets/sheet_form.dart';
 /// Registra una compra a cuotas hecha antes de usar la app (D24): solo su
 /// calendario, sin mover dinero.
 Future<void> showLegacyPlanSheet(BuildContext context, CardSummary card) =>
-    showModalBottomSheet<void>(
+    showSoftSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

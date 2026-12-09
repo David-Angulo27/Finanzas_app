@@ -14,6 +14,7 @@ import '../../../domain/ledger/transaction.dart';
 import '../../../domain/reports/reports.dart';
 import '../../../shared/widgets/charts.dart';
 import '../../../shared/widgets/money_text.dart';
+import '../../../shared/widgets/page_insets.dart';
 import '../../budgets/presentation/budgets_page.dart';
 
 /// Informes (punto 27): ingresos y gastos, categorías, comparación de meses,
@@ -55,7 +56,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Informes')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+        padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 0, 16, 32)),
         children: [
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,

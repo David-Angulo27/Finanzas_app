@@ -21,6 +21,8 @@ import '../shared/widgets/enter_fade.dart';
 import 'account.dart';
 import 'di.dart';
 import 'shell.dart';
+import 'tab_transition.dart';
+import 'theme/frozen_theme.dart';
 
 abstract final class Routes {
   /// Entrar de nuevo con Google o sin cuenta tras cerrar sesión (D56).
@@ -76,12 +78,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomePage()),
+      // Zonas con el aspecto de antes (D62): tema y transición congelados.
+      GoRoute(
+        path: Routes.welcome,
+        pageBuilder: (_, state) =>
+            FrozenPage<void>(key: state.pageKey, child: const WelcomePage()),
+      ),
       GoRoute(
         path: Routes.onboarding,
-        builder: (_, _) => const OnboardingPage(),
+        pageBuilder: (_, state) =>
+            FrozenPage<void>(key: state.pageKey, child: const OnboardingPage()),
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         // Al llegar desde fuera de las pestañas (recorrido inicial, cuenta):
         // sin transición de ruta, porque el primer cuadro de Inicio es pesado
         // y trabaría la animación; aparece con un fundido cuando ya está armado.
@@ -89,6 +97,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           child: EnterFade(child: AppShell(navigationShell: shell)),
         ),
+        navigatorContainerBuilder: (_, shell, children) =>
+            AnimatedTabs(index: shell.currentIndex, children: children),
         branches: [
           StatefulShellBranch(
             routes: [

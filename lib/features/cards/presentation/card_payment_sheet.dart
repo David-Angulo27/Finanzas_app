@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/app_shapes.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
@@ -23,7 +25,7 @@ Future<void> showCardPaymentSheet(
   CardSummary card,
 ) async {
   final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-  final result = await showModalBottomSheet<String>(
+  final result = await showSoftSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -221,6 +223,7 @@ class _CardPaymentSheetState extends ConsumerState<CardPaymentSheet> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          borderRadius: BorderRadius.circular(AppRadii.field),
           isExpanded: true,
           initialValue: sources.any((a) => a.id == _fromAccountId)
               ? _fromAccountId
@@ -245,7 +248,7 @@ class _CardPaymentSheetState extends ConsumerState<CardPaymentSheet> {
             avatar: const Icon(Icons.calendar_today_outlined, size: 18),
             label: Text(DateLabels.short(_date, today: today)),
             onPressed: () => unawaited(() async {
-              final picked = await showDatePicker(
+              final picked = await showSoftDatePicker(
                 context: context,
                 initialDate: _date.toDateTime(),
                 firstDate: DateTime(2000),

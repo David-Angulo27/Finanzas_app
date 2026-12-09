@@ -8,26 +8,29 @@ import 'package:material_ui/material_ui.dart';
 /// "derivado" se ajustaron para cumplir el contraste WCAG donde el tono de
 /// la imagen no alcanza (p. ej. el gris del texto secundario daba 2,3:1).
 ///
-/// Contraste medido, modo claro (sobre fondo / tarjeta):
-/// - [ink] 17,1 / 15,5 → texto.
-/// - [inkSoft] 5,3 / 4,8 → texto secundario.
-/// - [leaf] 6,9 / 6,3 → verde de marca: botones, pestaña activa, iconos.
-/// - [income] ≥ 4,5 → ingresos.
-/// - [stone] 3,8 / 3,5 → bordes de campos (mínimo 3:1).
+/// El modo claro usa blanco y grises en lugar de la crema original (D62);
+/// los verdes y el modo oscuro siguen siendo los de D50.
+///
+/// Contraste medido, modo claro (sobre tarjeta [mist]):
+/// - [ink] 15,5 → texto. [inkSoft] 5,8 → texto secundario.
+/// - [leaf] 6,8 → verde de marca. [income] 5,7 → ingresos.
+/// - [errorLight] 5,0 → gastos. [steel] 3,3 → bordes (mínimo 3:1).
 /// Modo oscuro (sobre fondo / tarjeta): [chalk] 16,3 / 13,9; [chalkSoft]
 /// 8,4 / 7,2; [neon] 13,4 / 11,4.
 abstract final class AppPalette {
-  // Modo claro: crema y beige.
-  static const cream = Color(0xFFFEF7F2); // ref: fondo
-  static const creamBright = Color(0xFFFFFBF8); // derivado
-  static const sand = Color(0xFFF7ECDE); // ref: tarjetas
-  static const sandNav = Color(0xFFF6EADB); // ref: barra de navegación
-  static const sandDeep = Color(0xFFF3E5CD); // ref: botones de acción
-  static const sandDeeper = Color(0xFFE9D9C0); // derivado
-  static const sandLine = Color(0xFFE6D8C4); // derivado: divisores
-  static const ink = Color(0xFF161614); // ref: texto
-  static const inkSoft = Color(0xFF6E675E); // derivado: texto secundario
-  static const stone = Color(0xFF857D71); // derivado: bordes
+  // Modo claro: blanco y grises neutros (D62).
+  static const paper = Color(0xFFFFFFFF); // fondo, isla, hojas y diálogos
+  static const mist = Color(0xFFF4F4F6); // tarjetas
+  static const mistDeep = Color(0xFFEBEBEE); // botones de acción
+  static const mistDeeper = Color(0xFFE2E2E7); // fondo de barras de progreso
+  static const mistLine = Color(0xFFDDDDE2); // divisores
+  static const ink = Color(0xFF1C1C1E); // texto
+  static const inkSoft = Color(0xFF5F5F66); // texto secundario
+  static const steel = Color(0xFF85858B); // bordes con significado
+
+  /// Grises translúcidos de chips, buscador y campos (claro / oscuro).
+  static const veilLight = Color(0x1C767680);
+  static const veilDark = Color(0x1AFFFFFF);
 
   // Verdes de la marca (claro).
   static const forest = Color(0xFF14561A); // ref: inicio del degradado
@@ -66,9 +69,9 @@ abstract final class AppPalette {
   static const heroMidDark = Color(0xFF1F6A1C); // derivado
 
   // Estados (añadidos por necesidad, en tonos compatibles).
-  static const errorLight = Color(0xFFB4443C); // 5,2:1 sobre cream
+  static const errorLight = Color(0xFFB4443C); // 5,0:1 sobre mist
   static const errorDark = Color(0xFFF0A39B); // 9,2:1 sobre night
-  static const warningLight = Color(0xFF8A5A12); // 5,6:1 sobre cream
+  static const warningLight = Color(0xFF8A5A12); // 5,4:1 sobre mist
   static const warningDark = Color(0xFFE8C07A); // 10,8:1 sobre night
 
   static const white = Color(0xFFFFFFFF);
@@ -79,13 +82,14 @@ abstract final class AppPalette {
   static const googleYellow = Color(0xFFFBBC05);
   static const googleRed = Color(0xFFEA4335);
 
-  // Gráficos (D43): verde azulado y rojo, porque verde contra rojo no se
-  // distingue con daltonismo (ΔE 3,5). Validados contra las tarjetas de
-  // Hoymoni: luminosidad, croma, separación para daltonismo y contraste.
-  static const chartIncomeLight = Color(0xFF008C7A); // derivado
-  static const chartExpenseLight = Color(0xFFC9442E); // derivado
-  static const chartIncomeDark = Color(0xFF1FB39E); // derivado
-  static const chartExpenseDark = Color(0xFFF26F5E); // derivado
+  // Gráficos de Informes (D62, por decisión del usuario): solo el verde y el
+  // rojo de la app. Se eligió el verde que mejor se separa del rojo con
+  // daltonismo (ΔE 7,4 en claro, 13,1 en oscuro); además las barras llevan
+  // leyenda y orden fijo.
+  static const chartIncomeLight = Color(0xFF4E9B33); // verde de la dona
+  static const chartExpenseLight = errorLight;
+  static const chartIncomeDark = neon;
+  static const chartExpenseDark = errorDark;
 
   // Dona de gastos: un solo tono verde, de mayor a menor (validado como
   // escala ordinal: luminosidad monótona y el tono más suave ≥ 2:1).

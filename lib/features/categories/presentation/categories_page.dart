@@ -4,8 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../domain/categories/category.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/list_divider.dart';
+import '../../../shared/widgets/page_insets.dart';
 
 class CategoriesPage extends ConsumerStatefulWidget {
   const CategoriesPage({super.key});
@@ -50,8 +53,8 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 96),
-              children: [
+              padding: pageInsets(context, const EdgeInsets.only(bottom: 96)),
+              children: withDividers([
                 for (final c in list)
                   ListTile(
                     leading: Text(
@@ -63,7 +66,7 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
                     enabled: true,
                     onTap: () => unawaited(_edit(context, existing: c)),
                   ),
-              ],
+              ], indent: 64),
             ),
           ),
         ],
@@ -91,7 +94,7 @@ Future<String?> showCategoryEditor(
   required CategoryKind kind,
   Category? existing,
   bool lockKind = false,
-}) => showModalBottomSheet<String>(
+}) => showSoftSheet<String>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/money.dart';
@@ -36,7 +37,7 @@ Future<void> showSharedExpenseSheet(
   SharedExpenseSeed? seed,
 }) async {
   final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-  final result = await showModalBottomSheet<String>(
+  final result = await showSoftSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme/soft_transitions.dart';
 import '../../domain/errors.dart';
 
 /// Pide confirmación. Devuelve `true` solo si el usuario confirma.
@@ -11,7 +12,7 @@ Future<bool> confirmAction(
   bool destructive = false,
 }) async {
   final scheme = Theme.of(context).colorScheme;
-  final result = await showDialog<bool>(
+  final result = await showSoftDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),
@@ -42,7 +43,7 @@ Future<void> showInfoDialog(
   BuildContext context, {
   required String title,
   required String message,
-}) => showDialog<void>(
+}) => showSoftDialog<void>(
   context: context,
   builder: (context) => AlertDialog(
     title: Text(title),

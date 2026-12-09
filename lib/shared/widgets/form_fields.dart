@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme/app_shapes.dart';
+import '../../app/theme/soft_transitions.dart';
 import '../../core/date_labels.dart';
 import '../../core/local_date.dart';
 import '../../core/money/currency.dart';
@@ -27,6 +29,7 @@ class AccountDropdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final valid = options.any((a) => a.id == value) ? value : null;
     return DropdownButtonFormField<String>(
+      borderRadius: BorderRadius.circular(AppRadii.field),
       isExpanded: true,
       // La clave fuerza a reconstruir el campo cuando cambia la selección
       // desde fuera (p. ej. al cambiar el tipo de movimiento).
@@ -115,7 +118,7 @@ class DateChip extends StatelessWidget {
       avatar: const Icon(Icons.calendar_today_outlined, size: 18),
       label: Text(DateLabels.short(date, today: today)),
       onPressed: () => unawaited(() async {
-        final picked = await showDatePicker(
+        final picked = await showSoftDatePicker(
           context: context,
           initialDate: date.toDateTime(),
           firstDate: (firstDate ?? LocalDate(2000, 1, 1)).toDateTime(),

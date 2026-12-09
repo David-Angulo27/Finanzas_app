@@ -1,5 +1,6 @@
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/app/floating_nav_bar.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/domain/categories/category.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,7 +95,7 @@ void main() {
     await pumpHome(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(FloatingNavBar),
         matching: find.text('Ajustes'),
       ),
     );
@@ -123,7 +124,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Categorías'), findsOneWidget);
     // Sigue en la pestaña Inicio.
-    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    final bar = tester.widget<FloatingNavBar>(find.byType(FloatingNavBar));
     expect(bar.selectedIndex, 0);
 
     await tester.tap(find.text('Nueva'));
@@ -135,7 +136,7 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(FloatingNavBar),
         matching: find.text('Ajustes'),
       ),
     );

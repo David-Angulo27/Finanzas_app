@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/finance_colors.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
@@ -15,6 +17,7 @@ import '../../../domain/budgets/budget.dart';
 import '../../../domain/categories/category.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/money_text.dart';
+import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/sheet_form.dart';
 
 /// Presupuestos mensuales: límite, gastado (derivado) y lo que queda.
@@ -43,7 +46,7 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
         label: const Text('Nuevo presupuesto'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 0, 16, 96)),
         children: [
           Row(
             children: [
@@ -202,7 +205,7 @@ class BudgetCard extends StatelessWidget {
 }
 
 Future<void> showBudgetEditor(BuildContext context, {Budget? existing}) =>
-    showModalBottomSheet<void>(
+    showSoftSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -338,6 +341,7 @@ class _BudgetEditorState extends ConsumerState<_BudgetEditor> {
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
+          borderRadius: BorderRadius.circular(AppRadii.field),
           isExpanded: true,
           initialValue: categories.any((c) => c.id == _categoryId)
               ? _categoryId
@@ -379,6 +383,7 @@ class _BudgetEditorState extends ConsumerState<_BudgetEditor> {
             SizedBox(
               width: 104,
               child: DropdownButtonFormField<String>(
+                borderRadius: BorderRadius.circular(AppRadii.field),
                 isExpanded: true,
                 initialValue: _currencyCode,
                 decoration: const InputDecoration(labelText: 'Moneda'),

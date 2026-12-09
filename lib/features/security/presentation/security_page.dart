@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
+import '../../../app/theme/app_shapes.dart';
+import '../../../app/theme/frozen_theme.dart';
 import '../../../domain/security/security.dart';
 import '../../../shared/widgets/dialogs.dart';
 import 'pin_pad.dart';
@@ -138,6 +140,7 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
             title: const Text('Pedir el PIN al volver'),
             enabled: settings.pinEnabled,
             trailing: DropdownButton<AutoLock>(
+              borderRadius: BorderRadius.circular(AppRadii.field),
               value: settings.autoLock,
               underline: const SizedBox.shrink(),
               items: [
@@ -184,15 +187,40 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
 }
 
 /// Pide un PIN nuevo dos veces. Devuelve el PIN o `null` si se cancela.
-Future<String?> createPin(BuildContext context) => Navigator.of(context)
-    .push(MaterialPageRoute<String>(builder: (_) => const _CreatePinPage()));
+Future<String?> createPin(BuildContext context) => Navigator.of(context).push(
+  FrozenRoute<String>(
+    builder: (_) => const _AboveIsland(child: _CreatePinPage()),
+  ),
+);
 
 /// Pide el PIN actual. `true` si es correcto (cuenta como intento: los
 /// fallos se suman a los del desbloqueo).
 Future<bool> checkCurrentPin(BuildContext context) async =>
-    await Navigator.of(context)
-        .push(MaterialPageRoute<bool>(builder: (_) => const _CheckPinPage())) ??
+    await Navigator.of(context).push(
+      FrozenRoute<bool>(
+        builder: (_) => const _AboveIsland(child: _CheckPinPage()),
+      ),
+    ) ??
     false;
+
+/// Los teclados de PIN conservan su lugar de siempre: encima de la barra de
+/// navegación, no por debajo de la isla.
+class _AboveIsland extends StatelessWidget {
+  const _AboveIsland({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final system = MediaQueryData.fromView(View.of(context)).viewPadding.bottom;
+    // Fuera de las pestañas (recorrido inicial) no hay isla.
+    if (MediaQuery.paddingOf(context).bottom <= system) return child;
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surface,
+      child: SafeArea(top: false, child: child),
+    );
+  }
+}
 
 class _CreatePinPage extends StatefulWidget {
   const _CreatePinPage();

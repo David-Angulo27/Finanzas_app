@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
 import '../../../app/router.dart';
+import '../../../app/theme/app_shapes.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
@@ -19,7 +21,9 @@ import '../../../domain/recurring/recurring.dart';
 import '../../../domain/recurring/recurring_totals.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/large_text.dart';
+import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
+import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import '../../categories/presentation/categories_page.dart';
 
@@ -45,7 +49,7 @@ class RecurringPage extends ConsumerWidget {
         label: const Text('Nuevo recurrente'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)),
         children: [
           if (totals.isNotEmpty) ...[
             _TotalsCard(totals: totals),
@@ -72,9 +76,9 @@ class RecurringPage extends ConsumerWidget {
           else
             Card(
               child: Column(
-                children: [
+                children: withDividers([
                   for (final r in rules) _RuleTile(rule: r, today: today),
-                ],
+                ], indent: RowDivider.avatarIndent),
               ),
             ),
           if (fees.isNotEmpty) ...[
@@ -92,9 +96,9 @@ class RecurringPage extends ConsumerWidget {
             const SizedBox(height: 8),
             Card(
               child: Column(
-                children: [
+                children: withDividers([
                   for (final f in fees) _CardFeeTile(fee: f, today: today),
-                ],
+                ], indent: RowDivider.avatarIndent),
               ),
             ),
           ],
@@ -271,7 +275,7 @@ class PendingOccurrencesCard extends ConsumerWidget {
     final shown = limit == null ? pending : pending.take(limit!).toList();
     return Card(
       child: Column(
-        children: [
+        children: withDividers(indent: RowDivider.avatarIndent, [
           for (final p in shown)
             ListTile(
               leading: CircleAvatar(
@@ -303,7 +307,7 @@ class PendingOccurrencesCard extends ConsumerWidget {
               dense: true,
               title: Text('y ${pending.length - limit!} más…'),
             ),
-        ],
+        ]),
       ),
     );
   }
@@ -315,7 +319,7 @@ Future<void> showConfirmOccurrence(
   PendingOccurrence occurrence,
 ) async {
   final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-  final result = await showModalBottomSheet<String>(
+  final result = await showSoftSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -450,7 +454,7 @@ class _ConfirmOccurrenceSheetState
             avatar: const Icon(Icons.calendar_today_outlined, size: 18),
             label: Text(DateLabels.short(_date, today: today)),
             onPressed: () => unawaited(() async {
-              final picked = await showDatePicker(
+              final picked = await showSoftDatePicker(
                 context: context,
                 initialDate: _date.toDateTime(),
                 firstDate: DateTime(2000),
@@ -470,7 +474,7 @@ class _ConfirmOccurrenceSheetState
 Future<void> showRecurringEditor(
   BuildContext context, {
   RecurringRule? existing,
-}) => showModalBottomSheet<void>(
+}) => showSoftSheet<void>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -614,7 +618,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
   }
 
   Future<LocalDate?> _pick(LocalDate initial) async {
-    final picked = await showDatePicker(
+    final picked = await showSoftDatePicker(
       context: context,
       initialDate: initial.toDateTime(),
       firstDate: DateTime(2000),
@@ -817,6 +821,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
         ],
         const SizedBox(height: 12),
         DropdownButtonFormField<RecurrenceFrequency>(
+          borderRadius: BorderRadius.circular(AppRadii.field),
           isExpanded: true,
           initialValue: _frequency,
           decoration: const InputDecoration(labelText: 'Se repite'),
@@ -891,6 +896,7 @@ class _AccountField extends StatelessWidget {
   Widget build(BuildContext context) {
     final valid = options.any((a) => a.id == value) ? value : null;
     return DropdownButtonFormField<String>(
+      borderRadius: BorderRadius.circular(AppRadii.field),
       key: ValueKey('$label-$valid-${options.length}'),
       isExpanded: true,
       initialValue: valid,

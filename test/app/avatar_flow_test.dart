@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/app/floating_nav_bar.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/features/profile/avatar/voxel_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,7 +99,7 @@ void main() {
     );
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(FloatingNavBar),
         matching: find.text('Ajustes'),
       ),
     );

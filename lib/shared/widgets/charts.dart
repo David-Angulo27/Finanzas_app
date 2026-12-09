@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/date_labels.dart';
@@ -434,7 +435,8 @@ class _LinePainter extends CustomPainter {
 typedef ShareRow = ({String label, Money amount, int percent});
 
 /// Reparto en barras horizontales: nombre, importe exacto y porcentaje en
-/// texto, y una barra proporcional al mayor. Se lee sin depender del color.
+/// texto, y una barra proporcional al mayor, en tonos del mismo color. Se
+/// lee sin depender del color.
 class ShareBars extends StatelessWidget {
   const ShareBars({required this.rows, required this.color, super.key});
 
@@ -447,7 +449,7 @@ class ShareBars extends StatelessWidget {
     final max = rows.isEmpty ? 0 : rows.first.amount.minor;
     return Column(
       children: [
-        for (final r in rows)
+        for (final (i, r) in rows.indexed)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Column(
@@ -487,9 +489,13 @@ class ShareBars extends StatelessWidget {
                           ? 0
                           : math.max(2, c.maxWidth * r.amount.minor / max),
                       decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: const BorderRadius.horizontal(
-                          right: Radius.circular(4),
+                        color: Color.lerp(
+                          color,
+                          theme.colorScheme.surface,
+                          rows.length < 2 ? 0 : 0.4 * i / (rows.length - 1),
+                        ),
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(4),
                         ),
                       ),
                     ),
@@ -543,7 +549,7 @@ class DonutChart extends StatelessWidget {
           duration: still ? Duration.zero : const Duration(milliseconds: 600),
           curve: Curves.easeOutCubic,
           builder: (context, grow, child) => CustomPaint(
-            painter: _DonutPainter(
+            painter: DonutPainter(
               slices: slices,
               grow: grow,
               track: scheme.surfaceContainerHighest,
@@ -562,16 +568,25 @@ class DonutChart extends StatelessWidget {
   }
 }
 
-class _DonutPainter extends CustomPainter {
-  _DonutPainter({
+/// Pinta la dona; lo comparten [DonutChart] y la ruleta de gastos.
+class DonutPainter extends CustomPainter {
+  DonutPainter({
     required this.slices,
     required this.grow,
     required this.track,
+    this.rotation = 0,
+    this.emphasis = const [],
   });
 
   final List<DonutSlice> slices;
   final double grow;
   final Color track;
+
+  /// Giro en radianes (la ruleta de gastos).
+  final double rotation;
+
+  /// Resalte de cada porción, de 0 a 1: más gruesa (vacío = ninguna).
+  final List<double> emphasis;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -587,9 +602,9 @@ class _DonutPainter extends CustomPainter {
     }
     // Hueco de ~2 px en el borde exterior, como ángulo.
     final gap = slices.length > 1 ? 2 / (rect.width / 2) : 0.0;
-    var start = -math.pi / 2;
+    var start = -math.pi / 2 + rotation;
     final sweepAll = 2 * math.pi * grow;
-    for (final s in slices) {
+    for (final (i, s) in slices.indexed) {
       final sweep = sweepAll * s.amount.minor / total;
       final visible = sweep - gap;
       if (visible > 0) {
@@ -598,7 +613,10 @@ class _DonutPainter extends CustomPainter {
           start + gap / 2,
           visible,
           false,
-          base..color = s.color,
+          base
+            ..color = s.color
+            ..strokeWidth =
+                stroke * (1 + (emphasis.isEmpty ? 0 : 0.28 * emphasis[i])),
         );
       }
       start += sweep;
@@ -606,6 +624,10 @@ class _DonutPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DonutPainter old) =>
-      old.grow != grow || old.track != track || old.slices != slices;
+  bool shouldRepaint(DonutPainter old) =>
+      old.grow != grow ||
+      old.track != track ||
+      old.slices != slices ||
+      old.rotation != rotation ||
+      !listEquals(old.emphasis, emphasis);
 }

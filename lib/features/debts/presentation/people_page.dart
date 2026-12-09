@@ -15,7 +15,9 @@ import '../../../domain/debts/debt.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
+import '../../../shared/widgets/page_insets.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import 'debt_sheets.dart';
@@ -72,17 +74,19 @@ class PeoplePage extends ConsumerWidget {
                   'un gasto: el dinero pasa a "te deben" hasta que te pagan.',
             )
           : ListView(
-              padding: const EdgeInsets.only(bottom: 96),
+              padding: pageInsets(context, const EdgeInsets.only(bottom: 96)),
               children: [
                 _Totals(balances: DebtRules.totals(debts)),
-                for (final p in active)
-                  _PersonTile(
-                    person: p,
-                    subtitle: balanceLine(byPerson[p.id]),
-                    overdue: debts.any(
-                      (d) => d.person.id == p.id && d.isOverdue(today),
+                ...withDividers(indent: RowDivider.avatarIndent, [
+                  for (final p in active)
+                    _PersonTile(
+                      person: p,
+                      subtitle: balanceLine(byPerson[p.id]),
+                      overdue: debts.any(
+                        (d) => d.person.id == p.id && d.isOverdue(today),
+                      ),
                     ),
-                  ),
+                ]),
                 if (archived.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
@@ -91,12 +95,14 @@ class PeoplePage extends ConsumerWidget {
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
                   ),
-                  for (final p in archived)
-                    _PersonTile(
-                      person: p,
-                      subtitle: balanceLine(byPerson[p.id]),
-                      overdue: false,
-                    ),
+                  ...withDividers(indent: RowDivider.avatarIndent, [
+                    for (final p in archived)
+                      _PersonTile(
+                        person: p,
+                        subtitle: balanceLine(byPerson[p.id]),
+                        overdue: false,
+                      ),
+                  ]),
                 ],
               ],
             ),
@@ -207,6 +213,7 @@ class PersonPage extends ConsumerWidget {
         title: Text(person.name),
         actions: [
           PopupMenuButton<String>(
+            useRootNavigator: true,
             onSelected: (action) => unawaited(
               _onAction(
                 context,
@@ -237,7 +244,7 @@ class PersonPage extends ConsumerWidget {
               label: const Text('Nueva deuda'),
             ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)),
         children: [
           if (balanceLine(DebtRules.byPerson(debts)[personId]) case final l?)
             Padding(
@@ -265,7 +272,7 @@ class PersonPage extends ConsumerWidget {
             Text('Movimientos', style: text.titleSmall),
             Card(
               child: Column(
-                children: [
+                children: withDividers([
                   for (final t in movements)
                     TransactionTile(
                       tx: t,
@@ -273,7 +280,7 @@ class PersonPage extends ConsumerWidget {
                         showTransactionEditor(context, existing: t),
                       ),
                     ),
-                ],
+                ], indent: RowDivider.avatarIndent),
               ),
             ),
           ],

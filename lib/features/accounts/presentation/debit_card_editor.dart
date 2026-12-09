@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/app_shapes.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/accounts/debit_card.dart';
 import '../../../shared/widgets/dialogs.dart';
@@ -15,7 +17,7 @@ Future<void> showDebitCardEditor(
   BuildContext context, {
   DebitCard? existing,
   String? accountId,
-}) => showModalBottomSheet<void>(
+}) => showSoftSheet<void>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -186,6 +188,7 @@ class _DebitCardEditorState extends ConsumerState<DebitCardEditor> {
           )
         else
           DropdownButtonFormField<String>(
+            borderRadius: BorderRadius.circular(AppRadii.field),
             initialValue: accounts.any((a) => a.id == _accountId)
                 ? _accountId
                 : null,

@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_shapes.dart';
 import 'finance_colors.dart';
 import 'palette.dart';
+import 'soft_transitions.dart';
 
 /// Temas claro y oscuro de Hoymoni, construidos a mano a partir de
 /// [AppPalette] (D50).
@@ -9,7 +11,8 @@ import 'palette.dart';
 /// No se usa `ColorScheme.fromSeed` a propósito: generaría tonos propios de
 /// Material y la identidad cromática del usuario se perdería.
 abstract final class AppTheme {
-  /// Modo claro de Hoymoni: fondo crema, tarjetas beige y verde hoja.
+  /// Modo claro de Hoymoni: fondo blanco, tarjetas gris claro y verde hoja
+  /// (D62).
   ///
   /// Cada tema se construye una sola vez: dos `ThemeData` armados por separado
   /// no son iguales (`==`), y `MaterialApp` animaría un cambio de tema
@@ -31,24 +34,25 @@ abstract final class AppTheme {
       onPrimaryContainer: AppPalette.forest,
       secondary: AppPalette.forest,
       onSecondary: AppPalette.white,
-      secondaryContainer: AppPalette.sandDeep,
+      secondaryContainer: AppPalette.mistDeep,
       onSecondaryContainer: AppPalette.forest,
       tertiary: AppPalette.income,
       onTertiary: AppPalette.white,
       error: AppPalette.errorLight,
       onError: AppPalette.white,
-      surface: AppPalette.cream,
+      surface: AppPalette.paper,
       onSurface: AppPalette.ink,
       onSurfaceVariant: AppPalette.inkSoft,
-      surfaceContainerLowest: AppPalette.creamBright,
-      surfaceContainerLow: AppPalette.sand,
-      surfaceContainer: AppPalette.sandNav,
-      surfaceContainerHigh: AppPalette.sandDeep,
-      surfaceContainerHighest: AppPalette.sandDeeper,
-      outline: AppPalette.stone,
-      outlineVariant: AppPalette.sandLine,
+      surfaceContainerLowest: AppPalette.paper,
+      surfaceContainerLow: AppPalette.mist,
+      surfaceContainer: AppPalette.mistDeep,
+      surfaceContainerHigh: AppPalette.mistDeep,
+      surfaceContainerHighest: AppPalette.mistDeeper,
+      outline: AppPalette.steel,
+      outlineVariant: AppPalette.mistLine,
     ),
     FinanceColors.light,
+    AppPalette.veilLight,
   );
 
   static final _dark = _build(
@@ -78,72 +82,197 @@ abstract final class AppTheme {
       outlineVariant: AppPalette.nightLine,
     ),
     FinanceColors.dark,
+    AppPalette.veilDark,
   );
 
+  /// [veil]: gris translúcido de chips, buscador y campos.
   static ThemeData _build(
     ColorScheme scheme,
     FinanceColors finance,
-  ) => ThemeData(
-    colorScheme: scheme,
-    scaffoldBackgroundColor: scheme.surface,
-    extensions: [finance],
-    appBarTheme: AppBarTheme(
-      backgroundColor: scheme.surface,
-      foregroundColor: scheme.onSurface,
-      elevation: 0,
-      scrolledUnderElevation: 1,
-    ),
-    cardTheme: CardThemeData(
-      color: scheme.surfaceContainerLow,
-      elevation: 0,
-      // Como en la referencia: tarjetas rellenas, sin borde.
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: scheme.surfaceContainer,
-      indicatorColor: scheme.primaryContainer,
-      indicatorShape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+    Color veil,
+  ) {
+    final dark = scheme.brightness == Brightness.dark;
+    // Lo que flota sobre el contenido: blanco en claro; en oscuro, los tonos
+    // que ya usaba cada pieza.
+    final sheet = dark ? scheme.surfaceContainerLow : scheme.surface;
+    final dialog = dark ? scheme.surfaceContainerHigh : scheme.surface;
+    final menu = dark ? scheme.surfaceContainer : scheme.surface;
+    final shadow = scheme.shadow.withValues(alpha: dark ? 0.5 : 0.18);
+    final hairline = scheme.outlineVariant;
+    RoundedRectangleBorder rounded(double radius) =>
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
+    // Elegido = verde claro de la marca; lo demás, gris translúcido.
+    Color choice(Set<WidgetState> states) =>
+        states.contains(WidgetState.selected) ? scheme.primaryContainer : veil;
+    Color onChoice(Set<WidgetState> states) =>
+        states.contains(WidgetState.selected)
+        ? scheme.onPrimaryContainer
+        : states.contains(WidgetState.disabled)
+        ? scheme.onSurface.withValues(alpha: 0.38)
+        : scheme.onSurface;
+    final choiceColor = WidgetStateProperty.resolveWith(choice);
+    final onChoiceColor = WidgetStateColor.resolveWith(onChoice);
+    ButtonStyle press([ButtonStyle? style]) =>
+        (style ?? const ButtonStyle()).copyWith(
+          foregroundBuilder: _pressScale,
+          animationDuration: const Duration(milliseconds: 160),
+        );
+
+    final theme = ThemeData(
+      colorScheme: scheme,
+      scaffoldBackgroundColor: scheme.surface,
+      extensions: [finance],
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: SoftPageTransitionsBuilder(),
+          TargetPlatform.iOS: SoftPageTransitionsBuilder(),
+        },
       ),
-      iconTheme: WidgetStateProperty.resolveWith(
-        (states) => IconThemeData(
-          color: states.contains(WidgetState.selected)
-              ? scheme.onPrimaryContainer
-              : scheme.onSurfaceVariant,
+      // Al tocar: un velo suave en vez de la onda de Material.
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: scheme.onSurface.withValues(alpha: dark ? 0.08 : 0.06),
+      dividerTheme: DividerThemeData(color: hairline, thickness: 0.7),
+      appBarTheme: AppBarTheme(
+        backgroundColor: scheme.surface,
+        foregroundColor: scheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      cardTheme: CardThemeData(
+        color: scheme.surfaceContainerLow,
+        elevation: 0,
+        clipBehavior: Clip.antiAlias,
+        shape: rounded(AppRadii.card),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: veil,
+        contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        border: const SoftInputBorder(),
+        enabledBorder: const SoftInputBorder(),
+        disabledBorder: const SoftInputBorder(),
+        focusedBorder: SoftInputBorder(
+          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+        ),
+        errorBorder: SoftInputBorder(
+          borderSide: BorderSide(color: scheme.error),
+        ),
+        focusedErrorBorder: SoftInputBorder(
+          borderSide: BorderSide(color: scheme.error, width: 1.5),
         ),
       ),
-      labelTextStyle: WidgetStateProperty.resolveWith(
-        (states) => TextStyle(
-          fontSize: 12,
-          fontWeight: states.contains(WidgetState.selected)
-              ? FontWeight.w600
-              : FontWeight.w500,
-          color: states.contains(WidgetState.selected)
-              ? scheme.primary
-              : scheme.onSurfaceVariant,
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: choiceColor,
+          foregroundColor: onChoiceColor,
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          shape: const WidgetStatePropertyAll(StadiumBorder()),
         ),
       ),
-    ),
-    floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: scheme.primary,
-      foregroundColor: scheme.onPrimary,
-    ),
-    // El fondo de las barras debe verse vacío: con el color por defecto
-    // de Material una barra en 0 % parecía llena.
-    progressIndicatorTheme: ProgressIndicatorThemeData(
-      linearTrackColor: scheme.surfaceContainerHighest,
-      circularTrackColor: Colors.transparent,
-    ),
-    snackBarTheme: SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    ),
-    bottomSheetTheme: BottomSheetThemeData(
-      showDragHandle: true,
-      dragHandleColor: scheme.onSurfaceVariant,
-    ),
+      filledButtonTheme: FilledButtonThemeData(style: press()),
+      textButtonTheme: TextButtonThemeData(style: press()),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: press()),
+      // Secundarios: pastilla gris translúcida, sin borde.
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: press(
+          OutlinedButton.styleFrom(
+            backgroundColor: veil,
+            side: BorderSide.none,
+          ),
+        ),
+      ),
+      iconButtonTheme: const IconButtonThemeData(
+        style: ButtonStyle(foregroundBuilder: _pressScale),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        elevation: 3,
+        highlightElevation: 1,
+        shape: const StadiumBorder(),
+      ),
+      // El fondo de las barras debe verse vacío: con el color por defecto
+      // de Material una barra en 0 % parecía llena.
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        linearTrackColor: scheme.surfaceContainerHighest,
+        circularTrackColor: Colors.transparent,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: rounded(AppRadii.field),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: dialog,
+        surfaceTintColor: Colors.transparent,
+        shape: rounded(AppRadii.sheet),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: dialog,
+        surfaceTintColor: Colors.transparent,
+        shape: rounded(AppRadii.sheet),
+        headerBackgroundColor: dialog,
+        headerForegroundColor: scheme.onSurface,
+        dividerColor: hairline,
+        rangePickerBackgroundColor: sheet,
+        rangePickerSurfaceTintColor: Colors.transparent,
+        rangePickerHeaderBackgroundColor: sheet,
+        rangePickerHeaderForegroundColor: scheme.onSurface,
+        rangeSelectionBackgroundColor: scheme.primaryContainer,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: menu,
+        surfaceTintColor: Colors.transparent,
+        elevation: 10,
+        shadowColor: shadow,
+        shape: rounded(AppRadii.field),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: sheet,
+        modalBackgroundColor: sheet,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: scheme.outline,
+        dragHandleSize: const Size(36, 5),
+        clipBehavior: Clip.antiAlias,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadii.sheet),
+          ),
+        ),
+      ),
+    );
+    return theme.copyWith(
+      chipTheme: ChipThemeData(
+        color: choiceColor,
+        side: BorderSide.none,
+        shape: const StadiumBorder(),
+        checkmarkColor: scheme.onPrimaryContainer,
+        labelStyle: theme.textTheme.labelLarge?.copyWith(
+          color: onChoiceColor,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+        elevation: 0,
+        pressElevation: 0,
+        surfaceTintColor: Colors.transparent,
+      ),
+    );
+  }
+
+  /// Al presionar un botón, su contenido se encoge un poco.
+  static Widget _pressScale(
+    BuildContext context,
+    Set<WidgetState> states,
+    Widget? child,
+  ) => AnimatedScale(
+    scale:
+        states.contains(WidgetState.pressed) &&
+            !MediaQuery.disableAnimationsOf(context)
+        ? 0.94
+        : 1,
+    duration: const Duration(milliseconds: 120),
+    curve: Curves.easeOut,
+    child: child,
   );
 }

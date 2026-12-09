@@ -14,6 +14,8 @@ dependencies:
   material_ui: ^1.1.0
   # Íconos que Flutter usa en iOS; en la versión final solo van los usados.
   cupertino_icons: ^1.0.8
+  # Transición de pantallas estilo iPhone (ya venía con material_ui).
+  cupertino_ui: ^1.1.7
   drift: ^2.35.4
   drift_flutter: ^0.3.1
   flutter_riverpod: ^3.5.0

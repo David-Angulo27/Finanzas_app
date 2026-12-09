@@ -7,8 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/daily_tasks.dart';
 import '../../../app/di.dart';
 import '../../../app/router.dart';
+import '../../../app/theme/app_shapes.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/money/currency.dart';
 import '../../../domain/profile/user_profile.dart';
+import '../../../shared/widgets/list_divider.dart';
 import '../../account/presentation/account_section.dart';
 import '../../account/presentation/erase_data.dart';
 import '../../profile/presentation/avatar_view.dart';
@@ -50,6 +53,7 @@ class SettingsPage extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go(Routes.accounts),
           ),
+          const RowDivider(),
           ListTile(
             leading: const Icon(Icons.category_outlined),
             title: const Text('Categorías'),
@@ -57,6 +61,7 @@ class SettingsPage extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go(Routes.categories),
           ),
+          const RowDivider(),
           ListTile(
             leading: const Icon(Icons.savings_outlined),
             title: const Text('Presupuestos'),
@@ -64,6 +69,7 @@ class SettingsPage extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go(Routes.budgets),
           ),
+          const RowDivider(),
           ListTile(
             leading: const Icon(Icons.event_repeat_outlined),
             title: const Text('Recurrentes'),
@@ -106,6 +112,7 @@ class SettingsPage extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go(Routes.backups),
           ),
+          const RowDivider(),
           ListTile(
             leading: const Icon(Icons.lock_outline),
             title: const Text('Seguridad'),
@@ -149,6 +156,7 @@ class SettingsPage extends ConsumerWidget {
               'propone por defecto.',
             ),
             trailing: DropdownButton<String>(
+              borderRadius: BorderRadius.circular(AppRadii.field),
               value: profile.mainCurrencyCode,
               underline: const SizedBox.shrink(),
               items: [
@@ -174,7 +182,7 @@ class SettingsPage extends ConsumerWidget {
     WidgetRef ref,
     UserProfile profile,
   ) async {
-    final result = await showModalBottomSheet<({String name, String? avatar})>(
+    final result = await showSoftSheet<({String name, String? avatar})>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

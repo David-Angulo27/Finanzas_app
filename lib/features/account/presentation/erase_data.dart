@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/account.dart';
 import '../../../app/data_erase.dart';
 import '../../../app/router.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../domain/account/account.dart';
 import '../../../shared/widgets/dialogs.dart';
 
@@ -54,7 +55,7 @@ class EraseDataSection extends ConsumerWidget {
     WidgetRef ref, {
     required bool deleteAccount,
   }) async {
-    final choice = await showDialog<_Choice>(
+    final choice = await showSoftDialog<_Choice>(
       context: context,
       builder: (_) => _EraseDialog(deleteAccount: deleteAccount),
     );
@@ -146,7 +147,6 @@ class _EraseDialogState extends State<_EraseDialog> {
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
                 labelText: 'Escribe $_word para confirmar',
-                border: OutlineInputBorder(),
               ),
               onChanged: (_) => setState(() {}),
             ),

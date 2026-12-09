@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/app_shapes.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../data/io/table_file.dart';
 import '../../../data/io/transaction_export.dart';
@@ -14,6 +16,7 @@ import '../../../domain/ledger/transaction_table.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/money_text.dart';
+import '../../../shared/widgets/page_insets.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_filter_bar.dart';
@@ -61,6 +64,7 @@ class _DataGridPageState extends ConsumerState<DataGridPage> {
         title: const Text('Datos'),
         actions: [
           PopupMenuButton<_Menu>(
+            useRootNavigator: true,
             key: const Key('grid-menu'),
             tooltip: 'Importar y exportar',
             icon: const Icon(Icons.import_export),
@@ -152,7 +156,14 @@ class _DataGridPageState extends ConsumerState<DataGridPage> {
                       },
                     ),
               isDense: true,
-              border: const OutlineInputBorder(),
+              border: SoftInputBorder.pill,
+              enabledBorder: SoftInputBorder.pill,
+              focusedBorder: SoftInputBorder.pill.copyWith(
+                borderSide: BorderSide(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 1.5,
+                ),
+              ),
             ),
             onChanged: (q) => _setFilter(_filter.copyWith(query: q)),
           ),
@@ -261,7 +272,7 @@ class _DataGridPageState extends ConsumerState<DataGridPage> {
       );
   }
 
-  Future<void> _showImportHistory() => showModalBottomSheet<void>(
+  Future<void> _showImportHistory() => showSoftSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
@@ -373,7 +384,10 @@ class _Table extends StatelessWidget {
                     )
                   : ListView.builder(
                       key: const Key('grid-rows'),
-                      padding: const EdgeInsets.only(bottom: 88),
+                      padding: pageInsets(
+                        context,
+                        const EdgeInsets.only(bottom: 88),
+                      ),
                       itemExtent: _rowHeight,
                       itemCount: rows.length,
                       itemBuilder: (context, i) => _Row(

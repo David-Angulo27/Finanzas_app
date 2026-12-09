@@ -7,12 +7,14 @@ import 'package:path/path.dart' as p;
 
 import '../../../app/data_restore.dart';
 import '../../../app/di.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../data/backup/backup_cipher.dart';
 import '../../../data/backup/backup_restorer.dart';
 import '../../../domain/attachments/attachment.dart';
 import '../../../domain/backup/backup.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/page_insets.dart';
 
 /// Ajustes › Copias de seguridad: crear una copia cifrada y guardarla en
 /// Google Drive u otro lugar, restaurarla y deshacer una restauración (§36,
@@ -57,7 +59,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
   }
 
   Future<void> _create() async {
-    final password = await showModalBottomSheet<String>(
+    final password = await showSoftSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -81,7 +83,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     });
     final file = created;
     if (file == null || !mounted) return;
-    await showModalBottomSheet<void>(
+    await showSoftSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -147,7 +149,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     }
   }
 
-  Future<String?> _askPassword(String? error) => showDialog<String>(
+  Future<String?> _askPassword(String? error) => showSoftDialog<String>(
     context: context,
     builder: (_) => _PasswordDialog(error: error),
   );
@@ -161,7 +163,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Copias de seguridad')),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: pageInsets(context, const EdgeInsets.only(bottom: 24)),
         children: [
           if (busy != null) const LinearProgressIndicator(),
           const _ProtectedCard(),
@@ -639,7 +641,7 @@ class BackupReviewPage extends StatelessWidget {
   final Map<String, int> current;
 
   Future<void> _confirm(BuildContext context) async {
-    final ok = await showDialog<bool>(
+    final ok = await showSoftDialog<bool>(
       context: context,
       builder: (_) => const _ConfirmRestoreDialog(),
     );
@@ -656,7 +658,7 @@ class BackupReviewPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Revisar copia')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pageInsets(context, const EdgeInsets.all(16)),
         children: [
           Row(
             children: [

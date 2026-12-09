@@ -106,6 +106,20 @@ features/profile/presentation/        AvatarView (círculo) y AvatarEditor (bien
 tool/avatar_preview_test.dart         genera una hoja PNG con los avatares para revisarlos
 ```
 
+## Interfaz (D62)
+
+```
+app/theme/palette, app_theme          colores y tema vigente (claro y oscuro)
+app/theme/app_shapes                  radios, duraciones y sombras compartidas
+app/theme/soft_transitions            pantallas, hojas, diálogos y calendarios animados
+app/theme/frozen_theme                tema anterior, SOLO para bloqueo, presentación y bienvenida
+app/floating_nav_bar, tab_transition  isla inferior y cambio de pestaña
+shared/widgets/page_insets            margen inferior de las listas (alto de la isla)
+shared/widgets/list_divider           separadores alineados con el texto
+features/home/.../spending_wheel      ruleta de gastos del inicio
+tool/interface_preview_test.dart      capturas de las pantallas con datos inventados
+```
+
 ## Navegación
 
 `go_router` con `StatefulShellRoute`: 5 pestañas (Inicio, Movimientos, Datos, Informes, Ajustes), cada

@@ -10,7 +10,9 @@ import '../../../domain/accounts/account.dart';
 import '../../../domain/accounts/debit_card.dart';
 import '../../../shared/widgets/account_icon.dart';
 import '../../../shared/widgets/large_text.dart';
+import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
+import '../../../shared/widgets/page_insets.dart';
 import '../../cards/presentation/card_editor.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
 import 'account_editor.dart';
@@ -50,12 +52,14 @@ class AccountsPage extends ConsumerWidget {
         label: const Text('Nueva cuenta'),
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 96),
+        padding: pageInsets(context, const EdgeInsets.only(bottom: 96)),
         children: [
-          for (final b in active) ...[
-            _AccountTile(b, reconciled: reconciledLabel(b.account)),
-            for (final c in cardsOf(b.account)) _DebitCardTile(c),
-          ],
+          ...withDividers([
+            for (final b in active) ...[
+              _AccountTile(b, reconciled: reconciledLabel(b.account)),
+              for (final c in cardsOf(b.account)) _DebitCardTile(c),
+            ],
+          ]),
           if (canAddDebit)
             ListTile(
               leading: const Icon(Icons.add_card_outlined),
@@ -72,8 +76,10 @@ class AccountsPage extends ConsumerWidget {
               style: Theme.of(context).textTheme.labelLarge,
             ),
           ),
-          for (final b in cards)
-            _AccountTile(b, reconciled: reconciledLabel(b.account)),
+          ...withDividers([
+            for (final b in cards)
+              _AccountTile(b, reconciled: reconciledLabel(b.account)),
+          ]),
           ListTile(
             leading: const Icon(Icons.add_card_outlined),
             title: const Text('Agregar tarjeta de crédito'),
@@ -90,10 +96,12 @@ class AccountsPage extends ConsumerWidget {
                 style: Theme.of(context).textTheme.labelLarge,
               ),
             ),
-            for (final b in archived) ...[
-              _AccountTile(b),
-              for (final c in cardsOf(b.account)) _DebitCardTile(c),
-            ],
+            ...withDividers([
+              for (final b in archived) ...[
+                _AccountTile(b),
+                for (final c in cardsOf(b.account)) _DebitCardTile(c),
+              ],
+            ]),
           ],
         ],
       ),

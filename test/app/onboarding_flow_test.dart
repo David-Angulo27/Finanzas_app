@@ -1,5 +1,6 @@
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/app/floating_nav_bar.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/io/table_file.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
@@ -103,7 +104,7 @@ void main() {
     await tap(tester, find.byKey(const Key('onboarding-no-pin')));
 
     expect(find.text('Hola'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(FloatingNavBar), findsOneWidget);
     expect(store.values.containsKey('pin_hash'), isFalse);
   });
 

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/app_shapes.dart';
+import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
@@ -17,7 +19,7 @@ import '../../reconciliation/presentation/reconcile_sheet.dart';
 Future<void> showAccountEditor(
   BuildContext context, {
   AccountBalance? existing,
-}) => showModalBottomSheet<void>(
+}) => showSoftSheet<void>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -150,7 +152,7 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showSoftDatePicker(
       context: context,
       initialDate: _openingDate.toDateTime(),
       firstDate: DateTime(2000),
@@ -193,6 +195,7 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
               ),
             ),
             DropdownButtonFormField<AccountKind>(
+              borderRadius: BorderRadius.circular(AppRadii.field),
               isExpanded: true,
               initialValue: _kind,
               decoration: const InputDecoration(labelText: 'Tipo'),
@@ -219,6 +222,7 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
             ),
             const SizedBox(height: 4),
             DropdownButtonFormField<String>(
+              borderRadius: BorderRadius.circular(AppRadii.field),
               isExpanded: true,
               initialValue: _currencyCode,
               decoration: const InputDecoration(labelText: 'Moneda'),

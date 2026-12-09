@@ -12,7 +12,9 @@ import '../../../core/money/money_formatter.dart';
 import '../../../domain/cards/card.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/large_text.dart';
+import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
+import '../../../shared/widgets/page_insets.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
@@ -71,7 +73,7 @@ class CardDetailPage extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 32)),
         children: [
           _Summary(card: card, today: today),
           const SizedBox(height: 12),
@@ -133,9 +135,9 @@ class CardDetailPage extends ConsumerWidget {
           else
             Card(
               child: Column(
-                children: [
+                children: withDividers([
                   for (final p in active) _PlanTile(plan: p, today: today),
-                ],
+                ], indent: 16),
               ),
             ),
           if (completed.isNotEmpty) ...[
@@ -160,7 +162,7 @@ class CardDetailPage extends ConsumerWidget {
           else
             Card(
               child: Column(
-                children: [
+                children: withDividers([
                   for (final tx in movements)
                     TransactionTile(
                       tx: tx,
@@ -168,7 +170,7 @@ class CardDetailPage extends ConsumerWidget {
                         showTransactionEditor(context, existing: tx),
                       ),
                     ),
-                ],
+                ], indent: RowDivider.avatarIndent),
               ),
             ),
         ],

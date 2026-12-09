@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/finance_colors.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/money/money_formatter.dart';
@@ -14,6 +15,7 @@ import '../../../domain/import/import_values.dart';
 import '../../../domain/import/transaction_import.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/page_insets.dart';
 
 /// Resultado de una importación confirmada.
 typedef ImportResult = ({String batchId, int count});
@@ -107,7 +109,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Importar movimientos')),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: pageInsets(context, const EdgeInsets.only(bottom: 24)),
         children: [
           ListTile(
             leading: const Icon(Icons.description_outlined),
@@ -232,14 +234,11 @@ class _ImportPageState extends ConsumerState<ImportPage> {
   }) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
     child: DropdownButtonFormField<T?>(
+      borderRadius: BorderRadius.circular(AppRadii.field),
       key: key,
       initialValue: value,
       isExpanded: true,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-        isDense: true,
-      ),
+      decoration: InputDecoration(labelText: label, isDense: true),
       items: [
         for (final (v, text) in options)
           DropdownMenuItem(

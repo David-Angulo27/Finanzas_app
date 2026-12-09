@@ -1,5 +1,6 @@
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/app/floating_nav_bar.dart';
 import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
@@ -130,7 +131,10 @@ void main() {
 
   Future<void> openTab(WidgetTester tester, String tab) async {
     await tester.tap(
-      find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)),
+      find.descendant(
+        of: find.byType(FloatingNavBar),
+        matching: find.text(tab),
+      ),
     );
     await tester.pumpAndSettle();
   }

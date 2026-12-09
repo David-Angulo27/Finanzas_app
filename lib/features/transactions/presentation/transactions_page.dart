@@ -4,11 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/app_shapes.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/ledger/transaction_filter.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/list_divider.dart';
+import '../../../shared/widgets/list_entrance.dart';
+import '../../../shared/widgets/page_insets.dart';
 import 'transaction_actions.dart';
 import 'transaction_editor.dart';
 import 'transaction_filter_bar.dart';
@@ -99,7 +103,14 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                       },
                     ),
               isDense: true,
-              border: const OutlineInputBorder(),
+              border: SoftInputBorder.pill,
+              enabledBorder: SoftInputBorder.pill,
+              focusedBorder: SoftInputBorder.pill.copyWith(
+                borderSide: BorderSide(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 1.5,
+                ),
+              ),
             ),
             onChanged: (q) => _setFilter(_filter.copyWith(query: q)),
           ),
@@ -127,37 +138,63 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                     child: const Text('Quitar búsqueda y filtros'),
                   ),
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 88),
-                  itemCount: results.length,
-                  itemBuilder: (context, i) {
-                    final tx = results[i];
-                    final newDay = i == 0 || results[i - 1].date != tx.date;
-                    final tile = TransactionTile(
-                      tx: tx,
-                      onTap: () => unawaited(
-                        showTransactionEditor(context, existing: tx),
-                      ),
-                      onLongPress: () =>
-                          unawaited(showQuickEdit(context, ref, tx)),
-                    );
-                    if (!newDay) return tile;
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                          child: Text(
-                            DateLabels.header(tx.date, today: today),
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: theme.colorScheme.secondary,
-                            ),
-                          ),
+              : ListEntrance(
+                  child: ListView.builder(
+                    padding: pageInsets(
+                      context,
+                      const EdgeInsets.only(bottom: 88),
+                    ),
+                    itemCount: results.length,
+                    itemBuilder: (context, i) {
+                      final tx = results[i];
+                      final newDay = i == 0 || results[i - 1].date != tx.date;
+                      final tile = TransactionTile(
+                        tx: tx,
+                        onTap: () => unawaited(
+                          showTransactionEditor(context, existing: tx),
                         ),
-                        tile,
-                      ],
-                    );
-                  },
+                        onLongPress: () =>
+                            unawaited(showQuickEdit(context, ref, tx)),
+                      );
+                      final row = newDay
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (i > 0)
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 4),
+                                    child: RowDivider(
+                                      indent: RowDivider.avatarIndent,
+                                    ),
+                                  ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    16,
+                                    16,
+                                    4,
+                                  ),
+                                  child: Text(
+                                    DateLabels.header(tx.date, today: today),
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: theme.colorScheme.secondary,
+                                    ),
+                                  ),
+                                ),
+                                tile,
+                              ],
+                            )
+                          : Column(
+                              children: [
+                                const RowDivider(
+                                  indent: RowDivider.avatarIndent,
+                                ),
+                                tile,
+                              ],
+                            );
+                      return EntranceItem(index: i, child: row);
+                    },
+                  ),
                 ),
         ),
       ],

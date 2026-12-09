@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
 import '../../../app/hidden_amounts.dart';
+import '../../../app/home_entrance.dart';
 import '../../../app/router.dart';
+import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/finance_colors.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/money/money.dart';
@@ -22,7 +25,10 @@ import '../../../domain/reports/reports.dart';
 import '../../../shared/widgets/account_icon.dart';
 import '../../../shared/widgets/charts.dart';
 import '../../../shared/widgets/large_text.dart';
+import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
+import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/pressable.dart';
 import '../../budgets/presentation/budgets_page.dart';
 import '../../debts/presentation/people_page.dart';
 import '../../profile/presentation/avatar_view.dart';
@@ -30,6 +36,8 @@ import '../../recurring/presentation/recurring_page.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
+import 'spending_wheel.dart';
+import 'trend_arrow.dart';
 
 /// Inicio de Hoymoni: dinero disponible y deuda SIEMPRE por separado,
 /// accesos rápidos, gastos del mes, cuentas con su saldo y últimos
@@ -109,7 +117,7 @@ class HomePage extends ConsumerWidget {
         label: const Text('Registrar'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)),
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 12),
@@ -174,7 +182,7 @@ class HomePage extends ConsumerWidget {
           else
             Card(
               child: Column(
-                children: [
+                children: withDividers([
                   for (final s in [
                     ...alerts,
                     ...budgets.where((b) => b.level == BudgetLevel.ok),
@@ -185,7 +193,7 @@ class HomePage extends ConsumerWidget {
                       dense: true,
                       onTap: () => context.go(Routes.budgets),
                     ),
-                ],
+                ], indent: 16),
               ),
             ),
           const SizedBox(height: 24),
@@ -196,7 +204,7 @@ class HomePage extends ConsumerWidget {
           ),
           Card(
             child: Column(
-              children: [
+              children: withDividers([
                 for (final b in active)
                   Builder(
                     builder: (context) {
@@ -226,7 +234,7 @@ class HomePage extends ConsumerWidget {
                   ),
                 if (active.isEmpty)
                   const ListTile(title: Text('No hay cuentas activas')),
-              ],
+              ]),
             ),
           ),
           if (cards.isNotEmpty) ...[
@@ -234,7 +242,7 @@ class HomePage extends ConsumerWidget {
             const _SectionHeader(title: 'Tarjetas de crédito'),
             Card(
               child: Column(
-                children: [
+                children: withDividers([
                   for (final c in cards)
                     Builder(
                       builder: (context) {
@@ -275,7 +283,7 @@ class HomePage extends ConsumerWidget {
                         );
                       },
                     ),
-                ],
+                ]),
               ),
             ),
           ],
@@ -321,7 +329,7 @@ class HomePage extends ConsumerWidget {
           else
             Card(
               child: Column(
-                children: [
+                children: withDividers([
                   for (final tx in recent)
                     TransactionTile(
                       tx: tx,
@@ -331,7 +339,7 @@ class HomePage extends ConsumerWidget {
                       onLongPress: () =>
                           unawaited(showQuickEdit(context, ref, tx)),
                     ),
-                ],
+                ], indent: RowDivider.avatarIndent),
               ),
             ),
         ],
@@ -425,7 +433,7 @@ class _BackupReminderCard extends ConsumerWidget {
 /// Tarjeta del saldo: degradado verde de la marca. El ojo oculta las cifras
 /// (solo en pantalla) por si alguien mira el teléfono; la elección se recuerda
 /// al desplazarse, al cambiar de pantalla y al reabrir la app.
-class _SummaryCard extends ConsumerWidget {
+class _SummaryCard extends ConsumerStatefulWidget {
   const _SummaryCard({
     required this.totals,
     required this.mainCurrency,
@@ -439,7 +447,63 @@ class _SummaryCard extends ConsumerWidget {
   final Set<MoneyBucket> buckets;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_SummaryCard> createState() => _SummaryCardState();
+}
+
+class _SummaryCardState extends ConsumerState<_SummaryCard>
+    with SingleTickerProviderStateMixin {
+  /// Conteo de las cifras y trazo de la flecha, a la vez (D62).
+  late final _entrance = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+    value: ref.read(homeEntranceProvider).played ? 1 : 0,
+  );
+  late final _count = CurvedAnimation(
+    parent: _entrance,
+    curve: Curves.easeOutCubic,
+  );
+  late final _arrow = CurvedAnimation(
+    parent: _entrance,
+    curve: Curves.easeInOutCubic,
+  );
+
+  @override
+  void dispose() {
+    _count.dispose();
+    _arrow.dispose();
+    _entrance.dispose();
+    super.dispose();
+  }
+
+  /// Ya se ve el inicio: sin bloqueo, sin la presentación de marca encima y
+  /// con los saldos cargados.
+  bool _visible() =>
+      ref.read(appLockProvider).status == LockStatus.unlocked &&
+      !ref.read(introShowingProvider) &&
+      ref.read(totalsProvider).hasValue;
+
+  void _playOnce() {
+    if (!mounted) return;
+    final entrance = ref.read(homeEntranceProvider);
+    if (entrance.played || !_visible()) return;
+    entrance.played = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _entrance.value = 1;
+    } else {
+      unawaited(_entrance.forward());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref
+      ..watch(appLockProvider.select((s) => s.status))
+      ..watch(introShowingProvider)
+      ..watch(totalsProvider);
+    if (!ref.read(homeEntranceProvider).played) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _playOnce());
+    }
+    final _SummaryCard(:totals, :mainCurrency, :buckets) = widget;
     final hidden = ref.watch(hiddenAmountsProvider);
     final theme = Theme.of(context);
     final colors = FinanceColors.of(context);
@@ -451,7 +515,7 @@ class _SummaryCard extends ConsumerWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadii.sheet),
         gradient: LinearGradient(
           begin: Alignment.bottomLeft,
           end: Alignment.topRight,
@@ -459,111 +523,125 @@ class _SummaryCard extends ConsumerWidget {
           stops: const [0, 0.7, 1],
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 8, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Flexible(
+      child: CustomPaint(
+        painter: TrendArrowPainter(
+          progress: _arrow,
+          color: onHero.withValues(alpha: 0.13),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 8, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      'Dinero disponible',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: onHero,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('hero-eye'),
+                    tooltip: hidden ? 'Mostrar saldos' : 'Ocultar saldos',
+                    color: onHero,
+                    icon: Icon(
+                      hidden
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 20,
+                    ),
+                    onPressed: () => unawaited(
+                      ref.read(hiddenAmountsProvider.notifier).toggle(),
+                    ),
+                  ),
+                ],
+              ),
+              if (hidden)
+                Semantics(
+                  label: 'Saldo oculto',
+                  excludeSemantics: true,
                   child: Text(
-                    'Dinero disponible',
-                    style: theme.textTheme.titleSmall?.copyWith(color: onHero),
+                    '••••••',
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: onHero,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                IconButton(
-                  key: const Key('hero-eye'),
-                  tooltip: hidden ? 'Mostrar saldos' : 'Ocultar saldos',
-                  color: onHero,
-                  icon: Icon(
-                    hidden
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 20,
-                  ),
-                  onPressed: () => unawaited(
-                    ref.read(hiddenAmountsProvider.notifier).toggle(),
-                  ),
-                ),
-              ],
-            ),
-            if (hidden)
-              Semantics(
-                label: 'Saldo oculto',
-                excludeSemantics: true,
-                child: Text(
-                  '••••••',
+                )
+              else
+                CountUpMoney(
+                  main.available,
+                  progress: _count,
                   style: theme.textTheme.displaySmall?.copyWith(
                     color: onHero,
                     fontWeight: FontWeight.w700,
                   ),
+                  builder: (money, style) =>
+                      AnimatedMoneyText(money, style: style),
                 ),
-              )
-            else
-              AnimatedMoneyText(
-                main.available,
-                style: theme.textTheme.displaySmall?.copyWith(
-                  color: onHero,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            if (!hidden) ...[
-              // Desglose: bancos, billeteras y efectivo suman el total (con
-              // un solo grupo sería repetir la cifra).
-              if (buckets.length > 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12, right: 12),
-                  child: Row(
-                    children: [
-                      for (final bucket in MoneyBucket.values)
-                        if (buckets.contains(bucket))
-                          Expanded(
-                            child: _Figure(
-                              key: Key('bucket-${bucket.name}'),
-                              label: bucket.label,
-                              money: main.of(bucket),
-                              color: onHero,
-                              small: true,
+              if (!hidden) ...[
+                // Desglose: bancos, billeteras y efectivo suman el total (con
+                // un solo grupo sería repetir la cifra).
+                if (buckets.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12, right: 12),
+                    child: Row(
+                      children: [
+                        for (final bucket in MoneyBucket.values)
+                          if (buckets.contains(bucket))
+                            Expanded(
+                              child: _Figure(
+                                key: Key('bucket-${bucket.name}'),
+                                label: bucket.label,
+                                money: main.of(bucket),
+                                color: onHero,
+                                progress: _count,
+                              ),
                             ),
-                          ),
+                      ],
+                    ),
+                  ),
+                if (!main.debt.isZero || !main.receivable.isZero) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (!main.debt.isZero)
+                        _HeroPill(
+                          icon: Icons.south_east,
+                          label: 'Deuda',
+                          money: main.debt,
+                          progress: _count,
+                        ),
+                      if (!main.receivable.isZero)
+                        _HeroPill(
+                          icon: Icons.north_east,
+                          label: 'Te deben',
+                          money: main.receivable,
+                          progress: _count,
+                        ),
                     ],
                   ),
-                ),
-              if (!main.debt.isZero || !main.receivable.isZero) ...[
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (!main.debt.isZero)
-                      _HeroPill(
-                        icon: Icons.south_east,
-                        label: 'Deuda',
-                        money: main.debt,
-                      ),
-                    if (!main.receivable.isZero)
-                      _HeroPill(
-                        icon: Icons.north_east,
-                        label: 'Te deben',
-                        money: main.receivable,
-                      ),
-                  ],
-                ),
-              ],
-              for (final t in others) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'En ${t.currencyCode}',
-                  style: theme.textTheme.labelMedium?.copyWith(color: onHero),
-                ),
-                MoneyText(
-                  t.available,
-                  style: theme.textTheme.titleMedium?.copyWith(color: onHero),
-                ),
+                ],
+                for (final t in others) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'En ${t.currencyCode}',
+                    style: theme.textTheme.labelMedium?.copyWith(color: onHero),
+                  ),
+                  CountUpMoney(
+                    t.available,
+                    progress: _count,
+                    style: theme.textTheme.titleMedium?.copyWith(color: onHero),
+                  ),
+                ],
               ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -592,11 +670,13 @@ class _HeroPill extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.money,
+    required this.progress,
   });
 
   final IconData icon;
   final String label;
   final Money money;
+  final Animation<double> progress;
 
   @override
   Widget build(BuildContext context) {
@@ -606,7 +686,7 @@ class _HeroPill extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.heroStart,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -617,8 +697,9 @@ class _HeroPill extends StatelessWidget {
             const SizedBox(width: 6),
             Text('$label ', style: style),
             Flexible(
-              child: MoneyText(
+              child: CountUpMoney(
                 money,
+                progress: progress,
                 style: style?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
@@ -736,29 +817,31 @@ class _QuickAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            children: [
-              Container(
-                width: 60,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: scheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(16),
+      child: Pressable(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.field),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                Container(
+                  width: 60,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(AppRadii.field),
+                  ),
+                  child: Icon(icon, color: scheme.onSecondaryContainer),
                 ),
-                child: Icon(icon, color: scheme.onSecondaryContainer),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -768,7 +851,7 @@ class _QuickAction extends StatelessWidget {
 
 /// "Mis finanzas": gastos del mes en una dona, las 3 categorías mayores y
 /// el resto en "Otros", con su porcentaje en texto.
-class _SpendingCard extends StatelessWidget {
+class _SpendingCard extends StatefulWidget {
   const _SpendingCard({
     required this.txs,
     required this.period,
@@ -780,7 +863,45 @@ class _SpendingCard extends StatelessWidget {
   final String currencyCode;
 
   @override
+  State<_SpendingCard> createState() => _SpendingCardState();
+}
+
+class _SpendingCardState extends State<_SpendingCard> {
+  final _donutKey = GlobalKey();
+
+  /// Mientras la ruleta está abierta, la dona "se fue" al centro.
+  bool _wheelOpen = false;
+
+  Future<void> _openWheel(List<ReportSlice> slices, Money total) async {
+    final box = _donutKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || _wheelOpen) return;
+    final palette = FinanceColors.of(context).donut;
+    final from = box.localToGlobal(Offset.zero) & box.size;
+    setState(() => _wheelOpen = true);
+    final report = await showSpendingWheel(
+      context,
+      from: from,
+      total: total,
+      slices: [
+        for (final (i, s) in slices.indexed)
+          (
+            label: s.label,
+            emoji: s.emoji,
+            amount: s.amount,
+            percent: s.percent,
+            color: palette[i % palette.length],
+          ),
+      ],
+      onClosed: () {
+        if (mounted) setState(() => _wheelOpen = false);
+      },
+    );
+    if (report && mounted) context.go(Routes.reports);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final _SpendingCard(:txs, :period, :currencyCode) = widget;
     final theme = Theme.of(context);
     final palette = FinanceColors.of(context).donut;
     final slices = ReportRules.topWithOthers(
@@ -797,26 +918,30 @@ class _SpendingCard extends StatelessWidget {
       );
     }
     final total = slices.fold(Money.zero(currencyCode), (s, e) => s + e.amount);
-    final donut = DonutChart(
-      key: const Key('home-donut'),
-      slices: [
-        for (final (i, s) in slices.indexed)
-          DonutSlice(color: palette[i % palette.length], amount: s.amount),
-      ],
-      semanticsLabel:
-          'Gastos del mes: ${MoneyFormatter.format(total)}. '
-          '${slices.map((s) => '${s.label} ${s.percent} %').join(', ')}',
-      center: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('Gastos', style: theme.textTheme.labelMedium),
-          MoneyText(
-            total,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+    final donut = Opacity(
+      key: _donutKey,
+      opacity: _wheelOpen ? 0 : 1,
+      child: DonutChart(
+        key: const Key('home-donut'),
+        slices: [
+          for (final (i, s) in slices.indexed)
+            DonutSlice(color: palette[i % palette.length], amount: s.amount),
         ],
+        semanticsLabel:
+            'Gastos del mes: ${MoneyFormatter.format(total)}. '
+            '${slices.map((s) => '${s.label} ${s.percent} %').join(', ')}',
+        center: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Gastos', style: theme.textTheme.labelMedium),
+            MoneyText(
+              total,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       ),
     );
     final legend = Column(
@@ -853,22 +978,26 @@ class _SpendingCard extends StatelessWidget {
           ),
       ],
     );
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => context.go(Routes.reports),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          // Con letra grande, la leyenda pasa debajo de la dona.
-          child: context.largeText
-              ? Column(children: [donut, const SizedBox(height: 16), legend])
-              : Row(
-                  children: [
-                    donut,
-                    const SizedBox(width: 16),
-                    Expanded(child: legend),
-                  ],
-                ),
+    return Pressable(
+      scale: 0.98,
+      child: Card(
+        child: InkWell(
+          key: const Key('home-spending'),
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          onTap: () => unawaited(_openWheel(slices, total)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            // Con letra grande, la leyenda pasa debajo de la dona.
+            child: context.largeText
+                ? Column(children: [donut, const SizedBox(height: 16), legend])
+                : Row(
+                    children: [
+                      donut,
+                      const SizedBox(width: 16),
+                      Expanded(child: legend),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
@@ -879,15 +1008,15 @@ class _Figure extends StatelessWidget {
   const _Figure({
     required this.label,
     required this.money,
-    this.color,
-    this.small = false,
+    required this.color,
+    required this.progress,
     super.key,
   });
 
   final String label;
   final Money money;
-  final Color? color;
-  final bool small;
+  final Color color;
+  final Animation<double> progress;
 
   @override
   Widget build(BuildContext context) {
@@ -895,15 +1024,14 @@ class _Figure extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: text.labelMedium),
+        Text(label, style: text.labelMedium?.copyWith(color: color)),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: MoneyText(
+          child: CountUpMoney(
             money,
-            style: (small ? text.titleMedium : text.titleLarge)?.copyWith(
-              color: color,
-            ),
+            progress: progress,
+            style: text.titleMedium?.copyWith(color: color),
           ),
         ),
       ],
