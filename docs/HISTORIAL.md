@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D61).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D62).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -30,6 +30,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Arranque sin carga infinita y recordatorio de copia | 1-dic-2026 | v7 | `5be4a81` |
 | Eliminar la cuenta y borrar todos los datos | 1-dic-2026 | v7 | `cd4812b` |
 | Recurrentes esenciales y flexibles | 1-dic-2026 | v8 | `48ce398` |
+| Rediseño de la interfaz | 9-dic-2026 | v8 | `a298cb1` |
 
 ---
 
@@ -259,6 +260,14 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - Al ocultar las cifras y desplazarse, volvían a aparecer. Ahora se mantienen ocultas hasta tocar el ojo de
   nuevo, también al reabrir la app, y ocultan además los saldos de las cuentas y la deuda de las tarjetas
   del inicio (las demás pantallas siguen mostrando los montos, por decisión del usuario).
+
+### Rediseño de la interfaz (D62)
+- **Modo claro** en blanco y grises, sin crema; barra inferior en isla, bordes más redondeados, separadores en
+  las listas y transiciones suaves. El modo oscuro conserva sus colores.
+- **Inicio**: el saldo sube desde 0 con una flecha al abrir la app; tocar la dona abre una ruleta de gastos en
+  vez de ir a Informes.
+- **Informes** solo en verde y rojo.
+- El bloqueo, la presentación, la bienvenida y el logo se ven igual que antes.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
