@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,8 +9,11 @@ import '../../../app/account.dart';
 import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
 import '../../../app/home_entrance.dart';
+import '../../../app/theme/frozen_theme.dart';
+import '../../../app/theme/palette.dart';
+import '../../../domain/security/security.dart';
 import '../../../shared/widgets/dialogs.dart';
-import 'pin_pad.dart';
+import 'lock_pad.dart';
 
 /// Muestra la app (o la pantalla de bloqueo encima, sin desmontarla: lo que
 /// estaba a medio escribir se conserva) y avisa al bloqueo cuando la app
@@ -95,14 +99,30 @@ class _LockGateState extends ConsumerState<LockGate>
         // Navegador propio: da a la pantalla de bloqueo un Overlay (para
         // tooltips) y dónde abrir diálogos, ya que está por encima del
         // navegador de la app.
-        if (status == LockStatus.locked && !covered)
-          HeroControllerScope.none(
-            child: Navigator(
-              onGenerateRoute: (_) => PageRouteBuilder<void>(
-                pageBuilder: (_, _, _) => const LockScreen(),
-              ),
+        // Aparece de inmediato y, al desbloquear, se desvanece.
+        AnimatedSwitcher(
+          duration: Duration.zero,
+          reverseDuration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          transitionBuilder: (child, animation) => AnimatedBuilder(
+            animation: animation,
+            builder: (context, child) => IgnorePointer(
+              ignoring: animation.status == AnimationStatus.reverse,
+              child: FadeTransition(opacity: animation, child: child),
             ),
+            child: child,
           ),
+          child: status == LockStatus.locked && !covered
+              ? HeroControllerScope.none(
+                  child: Navigator(
+                    onGenerateRoute: (_) => PageRouteBuilder<void>(
+                      pageBuilder: (_, _, _) => const LockScreen(),
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
       ],
     );
   }
@@ -156,9 +176,10 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     });
   }
 
-  Future<void> _submit(String pin) async {
+  Future<bool> _submit(String pin) async {
     final result = await ref.read(appLockProvider.notifier).submitPin(pin);
-    if (!mounted) return;
+    final accepted = result is PinAccepted;
+    if (!mounted) return accepted;
     setState(() {
       _message = switch (result) {
         PinAccepted() => null,
@@ -172,6 +193,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       };
     });
     _startCountdownIfNeeded();
+    return accepted;
   }
 
   Future<void> _biometrics() async {
@@ -189,82 +211,254 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   @override
   Widget build(BuildContext context) {
     final lock = ref.watch(appLockProvider);
-    final theme = Theme.of(context);
+    final email = ref.watch(accountProvider.select((a) => a.user?.email));
     final remaining = lock.lockout.remaining(ref.read(clockProvider).now());
     final waiting = remaining > Duration.zero;
     final message = waiting
         ? 'Demasiados intentos. Intenta de nuevo en ${_format(remaining)}.'
         : _message;
 
-    return Scaffold(
-      key: const Key('lock-screen'),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset(
-                  'assets/brand/logo.png',
-                  width: 64,
-                  height: 64,
-                  excludeFromSemantics: true,
-                ),
-                const SizedBox(height: 12),
-                Text('Hoymoni', style: theme.textTheme.headlineSmall),
-                const SizedBox(height: 4),
-                Text('Ingresa tu PIN', style: theme.textTheme.bodyLarge),
-                const SizedBox(height: 24),
-                PinPad(
-                  length: lock.settings.pinLength,
-                  enabled: !waiting,
-                  onSubmit: _submit,
-                  extraAction: lock.biometricsAvailable
-                      ? IconButton(
-                          key: const Key('lock-biometrics'),
-                          iconSize: 32,
-                          tooltip: 'Usar huella o rostro',
-                          onPressed: _biometrics,
-                          icon: const Icon(Icons.fingerprint),
-                        )
-                      : null,
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 48,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Text(
-                      message ?? '',
-                      key: const Key('lock-message'),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
+    // Siempre oscura, con cualquier tema de la app.
+    return Theme(
+      data: FrozenTheme.of(Brightness.dark),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        ),
+        child: Scaffold(
+          key: const Key('lock-screen'),
+          backgroundColor: AppPalette.brandNight,
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final keySize = _keySize(constraints.biggest);
+                return SingleChildScrollView(
+                  // El resplandor llega hasta detrás de la barra de estado.
+                  clipBehavior: Clip.none,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: constraints.maxWidth,
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        Column(
+                          children: [
+                            const _GlowingCoin(),
+                            const SizedBox(height: 18),
+                            _Header(email: email),
+                            const SizedBox(height: 18),
+                          ],
+                        ),
+                        LockPad(
+                          // Con bloqueo siempre hay un largo guardado.
+                          length: lock.settings.pinLength ?? PinRules.minLength,
+                          keySize: keySize,
+                          enabled: !waiting,
+                          onSubmit: _submit,
+                          message: _Message(message),
+                          biometrics: lock.biometricsAvailable
+                              ? IconButton(
+                                  key: const Key('lock-biometrics'),
+                                  iconSize: 34,
+                                  color: AppPalette.white,
+                                  tooltip: 'Usar huella o rostro',
+                                  onPressed: _biometrics,
+                                  icon: const Icon(Icons.fingerprint),
+                                )
+                              : null,
+                        ),
+                        Builder(builder: _forgotButton),
+                      ],
                     ),
                   ),
-                ),
-                TextButton(
-                  onPressed: () => showInfoDialog(
-                    context,
-                    title: '¿Olvidaste tu PIN?',
-                    message:
-                        'Por seguridad, el PIN no se puede recuperar: solo '
-                        'existe en este teléfono.\n\n'
-                        'Si activaste la huella o el rostro, úsalos y luego '
-                        'cambia el PIN en Ajustes › Seguridad.\n\n'
-                        'Si no, la única salida es borrar los datos de la '
-                        'app desde los ajustes de Android y restaurar tu '
-                        'última copia de seguridad.',
-                  ),
-                  child: const Text('¿Olvidaste tu PIN?'),
-                ),
-              ],
+                );
+              },
             ),
           ),
         ),
       ),
     );
   }
+
+  /// 78 como en iPhone; menos si la pantalla es baja o angosta. Si aun así
+  /// no cabe (letra muy grande, apaisado), se puede deslizar.
+  static double _keySize(Size space) {
+    // Teclas a lo ancho: 3 y dos espacios de 0,3; a lo alto: 4 y tres de 0,2.
+    final byWidth = (space.width - 48) / 3.6;
+    // 280: lo demás (moneda, textos, círculos y mensaje).
+    final byHeight = (space.height - 280) / 4.6;
+    return math.max(52, math.min(78, math.min(byWidth, byHeight)));
+  }
+
+  Widget _forgotButton(BuildContext context) => TextButton(
+    style: TextButton.styleFrom(foregroundColor: _softWhite),
+    onPressed: () => showInfoDialog(
+      context,
+      title: '¿Olvidaste tu PIN?',
+      message:
+          'Por seguridad, el PIN no se puede recuperar: solo '
+          'existe en este teléfono.\n\n'
+          'Si activaste la huella o el rostro, úsalos y luego '
+          'cambia el PIN en Ajustes › Seguridad.\n\n'
+          'Si no, la única salida es borrar los datos de la '
+          'app desde los ajustes de Android y restaurar tu '
+          'última copia de seguridad.',
+    ),
+    child: const Text('¿Olvidaste tu PIN?'),
+  );
+}
+
+/// Gris claro sobre el fondo de marca (contraste ≈ 9:1).
+final _softWhite = AppPalette.white.withValues(alpha: 0.68);
+
+/// La moneda de Hoymoni sobre un resplandor verde.
+class _GlowingCoin extends StatelessWidget {
+  const _GlowingCoin();
+
+  static const _size = 72.0;
+  static const _glow = 170.0;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: _size,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: -_glow,
+          top: -_glow,
+          right: -_glow,
+          bottom: -_glow,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: [
+                    AppPalette.brandGlow,
+                    AppPalette.brandGlow.withValues(alpha: 0.35),
+                    AppPalette.brandGlow.withValues(alpha: 0),
+                  ],
+                  stops: const [0, 0.5, 1],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Image.asset(
+          'assets/brand/logo.png',
+          width: _size,
+          height: _size,
+          filterQuality: FilterQuality.medium,
+          excludeFromSemantics: true,
+        ),
+      ],
+    ),
+  );
+}
+
+/// "Ingresa tu código" y, si entró con Google, su correo.
+class _Header extends StatelessWidget {
+  const _Header({required this.email});
+
+  final String? email;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        children: [
+          Text(
+            'Ingresa tu código',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: AppPalette.white,
+            ),
+          ),
+          if (email case final email? when email.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            MiddleEllipsis(
+              email,
+              key: const Key('lock-email'),
+              style: theme.textTheme.bodySmall!.copyWith(color: _softWhite),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Error o espera. Guarda su lugar para que el teclado no salte al aparecer.
+class _Message extends StatelessWidget {
+  const _Message(this.message);
+
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+        child: Center(
+          heightFactor: 1,
+          child: Text(
+            message ?? '',
+            key: const Key('lock-message'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Texto de una línea que, si no cabe, se corta por el centro: en un correo
+/// se siguen viendo el comienzo y el dominio.
+class MiddleEllipsis extends StatelessWidget {
+  const MiddleEllipsis(this.text, {required this.style, super.key});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final painter = TextPainter(
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      );
+      bool fits(String candidate) {
+        painter
+          ..text = TextSpan(text: candidate, style: style)
+          ..layout();
+        return painter.width <= constraints.maxWidth;
+      }
+
+      var shown = text;
+      for (var kept = text.length - 1; kept > 2 && !fits(shown); kept--) {
+        final start = text.substring(0, (kept + 1) ~/ 2);
+        shown = '$start…${text.substring(text.length - kept ~/ 2)}';
+      }
+      painter.dispose();
+      return Text(
+        shown,
+        maxLines: 1,
+        softWrap: false,
+        semanticsLabel: text,
+        style: style,
+      );
+    },
+  );
 }

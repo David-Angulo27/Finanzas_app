@@ -53,8 +53,7 @@ class BrandIntro extends StatefulWidget {
 
 class _BrandIntroState extends State<BrandIntro> with TickerProviderStateMixin {
   LottieComposition? _composition;
-  late final _play = AnimationController(vsync: this)
-    ..addListener(_maybeLeave);
+  late final _play = AnimationController(vsync: this)..addListener(_maybeLeave);
   late final _exit = AnimationController(
     vsync: this,
     duration: BrandIntro.fade,

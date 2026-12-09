@@ -49,8 +49,8 @@ class _App extends ConsumerWidget {
         supportedLocales: const [_locale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         routerConfig: ref.watch(routerProvider),
-        // El bloqueo va por encima de todas las pantallas. Conserva su
-        // aspecto de antes (D62); la app, debajo, usa el tema nuevo.
+        // El bloqueo va por encima de todas las pantallas, con su propio
+        // aspecto (D64); la app, debajo, usa el tema nuevo.
         builder: (context, child) => FrozenTheme(
           child: LockGate(
             child: Theme(data: Theme.of(context), child: child!),

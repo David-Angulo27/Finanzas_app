@@ -4,8 +4,9 @@ import 'finance_colors.dart';
 import 'palette.dart';
 
 /// El aspecto de la app antes del rediseño (D62), congelado: lo usan SOLO el
-/// bloqueo, la presentación de marca, el recorrido inicial, la cuenta de
-/// Google y los teclados de PIN, que deben verse exactamente igual que antes.
+/// recorrido inicial, la cuenta de Google y los teclados de PIN de Ajustes,
+/// que deben verse exactamente igual que antes, y los textos y diálogos del
+/// bloqueo (siempre en su versión oscura, D64).
 /// No cambiar al ajustar el tema de la app ([AppTheme]).
 class FrozenTheme extends StatelessWidget {
   const FrozenTheme({required this.child, super.key});
