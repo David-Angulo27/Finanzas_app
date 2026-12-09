@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D62).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D63).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -31,6 +31,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Eliminar la cuenta y borrar todos los datos | 1-dic-2026 | v7 | `cd4812b` |
 | Recurrentes esenciales y flexibles | 1-dic-2026 | v8 | `48ce398` |
 | Rediseño de la interfaz | 9-dic-2026 | v8 | `a298cb1` |
+| Identidad de cuentas y tarjetas | 9-dic-2026 | v9 | `ccc12da` |
 
 ---
 
@@ -268,6 +269,14 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   vez de ir a Informes.
 - **Informes** solo en verde y rojo.
 - El bloqueo, la presentación, la bienvenida y el logo se ven igual que antes.
+
+### Identidad de cuentas y tarjetas (D63)
+- **Cuentas** con un círculo de iniciales o un ícono genérico y uno de 12 colores propios; **tarjetas de
+  crédito** a color en Inicio. Sin logos de bancos ni franquicias: sus nombres van solo como texto.
+- **Detección**: al escribir el nombre de una cuenta se reconoce su entidad; si no es seguro, pregunta. Lo que
+  se elige a mano no se cambia solo.
+- Las cuentas que ya existían tomaron su entidad y color solas (esquema v9).
+- **Ajustes › Acerca de** con el aviso legal, y un modo demo para las capturas de la tienda.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
