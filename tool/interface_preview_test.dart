@@ -2,7 +2,8 @@
 // revisar el aspecto (D62). No es parte de la suite de pruebas:
 //   flutter test tool/interface_preview_test.dart --dart-define=OUT=<carpeta>
 // Opcional: --dart-define=W=360 --dart-define=H=640 (tamaño en dp) y
-// --dart-define=DARK=true.
+// --dart-define=DARK=true. Con --dart-define=DEMO=true, los datos ficticios
+// de la tienda (solo Inicio y Movimientos).
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -19,6 +20,7 @@ import 'package:finanzas_app/data/repositories/drift_card_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_profile_repository.dart';
+import 'package:finanzas_app/dev/demo_data.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/budgets/budget.dart';
 import 'package:finanzas_app/domain/cards/card.dart';
@@ -146,10 +148,14 @@ void main() {
     tester.view.padding = const FakeViewPadding(top: 64, bottom: 32);
     tester.view.viewPadding = const FakeViewPadding(top: 64, bottom: 32);
     addTearDown(tester.view.reset);
+    const demo = bool.fromEnvironment('DEMO');
     await tester.runAsync(
-      () => seed(dark ? ThemePreference.dark : ThemePreference.light),
+      () => demo
+          ? seedDemoData(db, today: d(11, 26))
+          : seed(dark ? ThemePreference.dark : ThemePreference.light),
     );
     await tester.runAsync(() async {
+      if (demo) return;
       final ledger = DriftLedgerRepository(db);
       final accounts = DriftAccountRepository(db);
       final wallet = await accounts.create(
@@ -289,8 +295,15 @@ void main() {
     await tester.pumpAndSettle();
     await shot('05-inicio-abajo');
 
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -380));
+    await tester.pumpAndSettle();
+    await shot('05b-inicio-cuentas');
     await tab('Movimientos');
     await shot('06-movimientos');
+    if (demo) {
+      debugDisableShadows = true;
+      return;
+    }
     await tap(find.widgetWithText(FilterChip, 'Categoría'));
     await shot('07-filtro');
     await tap(find.text('Aplicar'));
@@ -322,6 +335,21 @@ void main() {
     await shot('13-ajustes');
     await tap(find.text('Categorías'));
     await shot('14-categorias');
+    await tap(find.byType(BackButton).hitTestable());
+    await tester.pumpAndSettle();
+    await tap(find.text('Cuentas'));
+    await shot('15-cuentas');
+    await tap(find.byType(FloatingActionButton).hitTestable());
+    await shot('16-agregar');
+    Navigator.of(tester.element(find.text('Crear cuenta'))).pop();
+    await tester.pumpAndSettle();
+    await tap(find.text('Agregar tarjeta de crédito'));
+    await tester.enterText(find.byKey(const Key('card-name')), 'Nu Mastercard');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await shot('17-tarjeta');
+    await tester.ensureVisible(find.byKey(const Key('choose-institution')));
+    await tap(find.byKey(const Key('choose-institution')));
+    await shot('18-entidades');
     debugDisableShadows = true;
   });
 }

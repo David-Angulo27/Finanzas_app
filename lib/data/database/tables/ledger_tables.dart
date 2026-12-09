@@ -22,6 +22,15 @@ class AccountTable extends Table with AuditColumns {
   IntColumn get openingBalance => integer().withDefault(const Constant(0))();
   TextColumn get openingDate => text().map(const LocalDateConverter())();
   TextColumn get institution => text().withLength(max: 60).nullable()();
+
+  /// Cómo se ve (v9, D63): claves del catálogo y de la paleta, nunca logos.
+  TextColumn get institutionId => text().nullable()();
+  TextColumn get initials => text().nullable()();
+  TextColumn get colorToken => text().nullable()();
+  TextColumn get networkId => text().nullable()();
+  BoolColumn get institutionManual =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get colorManual => boolean().withDefault(const Constant(false))();
   DateTimeColumn get archivedAt => dateTime().nullable()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 

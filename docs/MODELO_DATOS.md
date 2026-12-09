@@ -22,6 +22,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 6 | 6 | `import_batches`; `transactions.import_batch_id` |
 | 7 | 7 | `reconciliations`, `people`, `debt_details`, `shared_expense_parts`, `attachments`; `transactions.refund_of_id`; `installment_plans.transaction_id` opcional + `description`, `purchase_date`, `prior_paid_count` |
 | 8 | D61 | `recurring_rules.priority` (`essential` / `flexible`, por defecto `essential`) |
+| 9 | D63 | `accounts`: `institution_id`, `initials`, `color_token`, `network_id`, `institution_manual`, `color_manual`; la migración los llena según el nombre y la entidad de cada cuenta |
 
 ## Tablas de la versión 1
 
@@ -57,6 +58,11 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | opening_balance | INTEGER | unidad mínima; el saldo actual se **deriva** |
 | opening_date | TEXT | `yyyy-MM-dd` |
 | institution | TEXT? | banco/entidad; nunca el número de cuenta |
+| institution_id | TEXT? | entidad del catálogo (v9, D63); nulo = "Otra entidad" |
+| initials | TEXT? | iniciales del círculo (v9); nulo = ícono genérico |
+| color_token | TEXT? | uno de los 12 colores de la app (v9) |
+| network_id | TEXT? | franquicia, solo tarjetas de crédito (v9) |
+| institution_manual, color_manual | BOOL | los eligió el usuario: no se cambian solos (v9) |
 | archived_at | TEXT? | archivada = conserva historial y sigue contando en totales |
 | sort_order, created_at, updated_at | | |
 

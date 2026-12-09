@@ -8,7 +8,7 @@ import '../../../app/di.dart';
 import '../../../app/router.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/accounts/debit_card.dart';
-import '../../../shared/widgets/account_icon.dart';
+import '../../../shared/widgets/entity_avatar.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
@@ -59,7 +59,7 @@ class AccountsPage extends ConsumerWidget {
               _AccountTile(b, reconciled: reconciledLabel(b.account)),
               for (final c in cardsOf(b.account)) _DebitCardTile(c),
             ],
-          ]),
+          ], indent: RowDivider.avatarIndent),
           if (canAddDebit)
             ListTile(
               leading: const Icon(Icons.add_card_outlined),
@@ -79,7 +79,7 @@ class AccountsPage extends ConsumerWidget {
           ...withDividers([
             for (final b in cards)
               _AccountTile(b, reconciled: reconciledLabel(b.account)),
-          ]),
+          ], indent: RowDivider.avatarIndent),
           ListTile(
             leading: const Icon(Icons.add_card_outlined),
             title: const Text('Agregar tarjeta de crédito'),
@@ -101,7 +101,7 @@ class AccountsPage extends ConsumerWidget {
                 _AccountTile(b),
                 for (final c in cardsOf(b.account)) _DebitCardTile(c),
               ],
-            ]),
+            ], indent: RowDivider.avatarIndent),
           ],
         ],
       ),
@@ -130,13 +130,19 @@ class _AccountTile extends StatelessWidget {
       ),
       subtitle: Text(
         [
-          [a.kind.label, ?a.institution, a.currencyCode].join(' · '),
+          [
+            a.kind.label,
+            // Sin repetir el nombre: "Nequi" de Nequi.
+            if (a.institution != a.name) ?a.institution,
+            if (a.look.network?.label != a.name) ?a.look.network?.label,
+            a.currencyCode,
+          ].join(' · '),
           ?reconciled,
         ].join('\n'),
       ),
     );
     return ListTile(
-      leading: Icon(accountIcon(a.kind)),
+      leading: EntityAvatar.of(a),
       title: Text(a.name),
       subtitle: slots.subtitle,
       trailing: slots.trailing,

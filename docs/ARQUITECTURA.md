@@ -120,6 +120,18 @@ features/home/.../spending_wheel      ruleta de gastos del inicio
 tool/interface_preview_test.dart      capturas de las pantallas con datos inventados
 ```
 
+## Identidad de cuentas y tarjetas (D63)
+
+```
+domain/institutions/institution           catálogo, 12 colores (claves) y franquicias
+domain/institutions/institution_detector  reconoce la entidad en un nombre; iniciales
+domain/institutions/account_look          lo que se guarda (AccountLook) y lo que se edita (LookDraft)
+app/theme/look_palette                    tonos de los 12 colores
+features/institutions/                    sección del formulario, selector y espera al escribir
+shared/widgets/entity_avatar, credit_card_face
+main_demo.dart, dev/demo_data             modo demo (fuera de la app publicada)
+```
+
 ## Navegación
 
 `go_router` con `StatefulShellRoute`: 5 pestañas (Inicio, Movimientos, Datos, Informes, Ajustes), cada

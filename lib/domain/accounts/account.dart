@@ -1,5 +1,7 @@
 import '../../core/local_date.dart';
 import '../../core/money/money.dart';
+import '../institutions/account_look.dart';
+import '../institutions/institution.dart';
 
 /// A qué grupo pertenece el saldo de una cuenta en el resumen financiero.
 enum AccountGroup {
@@ -71,6 +73,7 @@ final class Account {
     required this.openingBalance,
     required this.openingDate,
     this.institution,
+    this.look = const AccountLook(),
     this.isArchived = false,
     this.sortOrder = 0,
   });
@@ -87,10 +90,20 @@ final class Account {
 
   /// Banco o entidad (opcional). Nunca se guarda el número de cuenta.
   final String? institution;
+
+  /// Entidad, iniciales y color con los que se muestra (D63).
+  final AccountLook look;
   final bool isArchived;
   final int sortOrder;
 
   AccountGroup get group => kind.group;
+
+  /// Color con el que se muestra.
+  LookColor get color =>
+      look.color ??
+      (kind == AccountKind.cash
+          ? AccountLook.cashColor
+          : AccountLook.defaultColor);
 }
 
 /// Cuenta junto con su saldo actual calculado.
@@ -110,6 +123,7 @@ final class AccountInput {
     required this.openingBalance,
     required this.openingDate,
     this.institution,
+    this.look,
   });
 
   final String name;
@@ -118,6 +132,10 @@ final class AccountInput {
   final Money openingBalance;
   final LocalDate openingDate;
   final String? institution;
+
+  /// `null` = al crear, el que corresponda al nombre; al editar, el que ya
+  /// tenía.
+  final AccountLook? look;
 }
 
 abstract interface class AccountRepository {

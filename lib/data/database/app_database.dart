@@ -10,6 +10,7 @@ import '../../core/money/currency.dart';
 import '../../domain/accounts/account.dart';
 import '../../domain/cards/card.dart';
 import '../../domain/categories/category.dart';
+import '../../domain/institutions/account_look.dart';
 import '../../domain/ledger/transaction.dart';
 import '../../domain/profile/user_profile.dart';
 import '../../domain/recurring/recurring.dart';
@@ -77,12 +78,13 @@ class AppDatabase extends _$AppDatabase {
   /// v7: devoluciones, conciliación, deudas, gastos compartidos,
   ///     comprobantes y planes de cuotas anteriores a la app.
   /// v8: recurrentes esenciales o flexibles (D61).
+  /// v9: entidad, color y franquicia de cuentas y tarjetas (D63).
   @override
   int get schemaVersion => currentSchemaVersion;
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 8;
+  static const currentSchemaVersion = 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -177,12 +179,68 @@ class AppDatabase extends _$AppDatabase {
           schema.recurringRules.priority,
         );
       },
+      // D63: entidad, color y franquicia de cada cuenta. Todo o nada, y con
+      // la versión dentro de la misma transacción: si la app se cierra a
+      // mitad, la próxima vez se repite completa.
+      from8To9: (m, schema) => transaction(() async {
+        final a = schema.accounts;
+        for (final column in [
+          a.institutionId,
+          a.initials,
+          a.colorToken,
+          a.networkId,
+          a.institutionManual,
+          a.colorManual,
+        ]) {
+          await m.addColumn(a, column);
+        }
+        await fillMissingLooks();
+        await customStatement('PRAGMA user_version = 9');
+      }),
     ),
     beforeOpen: (details) async {
       // SQLite no aplica claves foráneas a menos que se active en cada conexión.
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  /// Da entidad, iniciales y color a las cuentas y tarjetas que aún no
+  /// tienen (D63). Se puede repetir: no toca las que ya los tienen, ni los
+  /// nombres, saldos o el "Banco o entidad" que escribió el usuario.
+  Future<void> fillMissingLooks() async {
+    // SQL y no las clases generadas: corre en la migración a v9, aunque el
+    // esquema actual sea posterior.
+    final rows = await customSelect(
+      'SELECT id, name, institution, kind FROM accounts '
+      'WHERE color_token IS NULL AND kind NOT IN (?, ?)',
+      variables: [
+        Variable.withString(AccountKind.personPayable.name),
+        Variable.withString(AccountKind.personReceivable.name),
+      ],
+    ).get();
+    for (final row in rows) {
+      final kind = row.read<String>('kind');
+      final look = AccountLook.detected(
+        name: row.read<String>('name'),
+        institution: row.readNullable<String>('institution'),
+        isCash: kind == AccountKind.cash.name,
+        isCard: kind == AccountKind.creditCard.name,
+      );
+      await customStatement(
+        'UPDATE accounts SET institution_id = ?, initials = ?, '
+        'color_token = ?, network_id = ?, institution_manual = ? '
+        'WHERE id = ?',
+        [
+          look.institutionId,
+          look.initials,
+          look.color?.name,
+          look.network?.name,
+          look.institutionManual ? 1 : 0,
+          row.read<String>('id'),
+        ],
+      );
+    }
+  }
 
   /// Borra lo que haya dejado una creación interrumpida antes de este
   /// arreglo. Es seguro: `onCreate` solo corre con la versión en 0, y una

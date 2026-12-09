@@ -63,10 +63,12 @@ void main() {
       expect(profile.read<String>('main_currency_code'), 'USD');
       expect(profile.read<bool>('onboarding_completed'), isTrue);
 
-      final accounts = await db.select(db.accountTable).get();
-      expect(accounts.single.name, 'Efectivo');
-      expect(accounts.single.currencyCode, 'USD');
-      expect(accounts.single.openingBalance, 0);
+      final account = await db
+          .customSelect('SELECT * FROM accounts')
+          .getSingle();
+      expect(account.read<String>('name'), 'Efectivo');
+      expect(account.read<String>('currency_code'), 'USD');
+      expect(account.read<int>('opening_balance'), 0);
 
       final categories = await db.select(db.categoryTable).get();
       expect(
@@ -118,8 +120,10 @@ void main() {
     final db = AppDatabase(schema.newConnection());
     await verifier.migrateAndValidate(db, 3);
 
-    final account = await db.select(db.accountTable).getSingle();
-    expect(account.openingBalance, 5000000);
+    final account = await db
+        .customSelect('SELECT opening_balance FROM accounts')
+        .getSingle();
+    expect(account.read<int>('opening_balance'), 5000000);
     final entry = await db.select(db.entryTable).getSingle();
     expect(entry.amount, -1500000);
 
@@ -399,6 +403,84 @@ void main() {
     expect(rules[1].pausedAt, isA<DateTime>());
     expect(rules[1].isAutomatic, isTrue);
     expect(rules[0].amount, 150000000);
+
+    await db.close();
+  });
+
+  test('v8 → v9 da entidad y color a las cuentas sin tocar sus datos, y se '
+      'puede repetir (D63)', () async {
+    final schema = await verifier.schemaAt(8);
+    const at = "'2026-11-26T10:00:00', '2026-11-26T10:00:00'";
+    String account(String id, String name, String kind, [String? bank]) =>
+        'INSERT INTO accounts (id, name, kind, currency_code, '
+        'opening_balance, opening_date, institution, sort_order, created_at, '
+        "updated_at) VALUES ('$id', '$name', '$kind', 'COP', 12345, "
+        "'2026-11-01', ${bank == null ? 'NULL' : "'$bank'"}, 0, $at)";
+    schema.rawDatabase.execute(
+      "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+    );
+    for (final sql in [
+      account('cash', 'Efectivo', 'cash'),
+      account('name', 'Bancolombia Jóvenes', 'savings'),
+      account('bank', 'Nómina', 'savings', 'Davivienda'),
+      account('typo', 'Bancolonbia', 'bank'),
+      account('other', 'Mi alcancía', 'bank', 'Cooperativa X'),
+      account('card', 'Nu Mastercard', 'creditCard'),
+      account('debt', 'Nequi de Ana', 'personPayable'),
+    ]) {
+      schema.rawDatabase.execute(sql);
+    }
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 9);
+
+    Future<Map<String, List<Object?>>> looks() async => {
+      for (final r in await db.customSelect('SELECT * FROM accounts').get())
+        r.read<String>('id'): [
+          r.readNullable<String>('institution_id'),
+          r.readNullable<String>('initials'),
+          r.readNullable<String>('color_token'),
+          r.readNullable<String>('network_id'),
+        ],
+    };
+    final migrated = await looks();
+    expect(migrated, {
+      'cash': [null, null, 'esmeralda', null],
+      'name': ['bancolombia', 'BC', 'noche', null],
+      'bank': ['davivienda', 'DV', 'carmesi', null],
+      // Parecido, pero no seguro: no se supone.
+      'typo': [null, 'BA', 'grafito', null],
+      'other': [null, 'CX', 'grafito', null],
+      'card': ['nu', null, 'uva', 'mastercard'],
+      'debt': [null, null, null, null],
+    });
+    final rows = await db.customSelect('SELECT * FROM accounts').get();
+    for (final r in rows) {
+      expect(r.read<int>('opening_balance'), 12345);
+      expect(
+        r.read<bool>('institution_manual'),
+        r.readNullable<String>('institution') != null,
+        reason: 'lo que escribió el usuario no se sobrescribe',
+      );
+      expect(r.read<bool>('color_manual'), isFalse);
+    }
+    expect(
+      rows.map((r) => r.read<String>('name')),
+      containsAll(['Nómina', 'Mi alcancía']),
+    );
+    expect(
+      rows.map((r) => r.readNullable<String>('institution')),
+      containsAll(['Davivienda', 'Cooperativa X']),
+    );
+
+    // Repetirla no cambia nada, ni lo que el usuario eligió después.
+    await db.customStatement(
+      "UPDATE accounts SET color_token = 'sol', color_manual = 1 "
+      "WHERE id = 'name'",
+    );
+    final before = await looks();
+    await db.fillMissingLooks();
+    expect(await looks(), before);
 
     await db.close();
   });

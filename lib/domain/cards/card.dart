@@ -1,6 +1,7 @@
 import '../../core/local_date.dart';
 import '../../core/money/money.dart';
 import '../accounts/account.dart';
+import '../institutions/account_look.dart';
 import '../ledger/transaction.dart';
 import 'card_cycle.dart';
 
@@ -125,11 +126,15 @@ final class CardInput {
     required this.statementDay,
     required this.dueDay,
     this.institution,
+    this.look,
     this.fee,
   });
 
   final String name;
   final String? institution;
+
+  /// Igual que `AccountInput.look`.
+  final AccountLook? look;
   final String currencyCode;
   final Money creditLimit;
 

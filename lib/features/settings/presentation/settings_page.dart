@@ -171,7 +171,21 @@ class SettingsPage extends ConsumerWidget {
           const Divider(),
           const _SectionTitle('Borrar'),
           const EraseDataSection(),
-          const SizedBox(height: 24),
+          const Divider(),
+          const _SectionTitle('Acerca de'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            child: Text(
+              'Hoymoni es una app independiente para registrar tus finanzas. '
+              'Los nombres de bancos, billeteras y franquicias se muestran '
+              'solo como referencia para que identifiques tus cuentas, y '
+              'pertenecen a sus respectivos titulares. Hoymoni no está '
+              'afiliada, patrocinada ni respaldada por ninguna entidad '
+              'financiera, y no se conecta con tus cuentas reales.',
+              key: const Key('legal-notice'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         ],
       ),
     );

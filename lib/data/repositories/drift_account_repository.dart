@@ -4,6 +4,7 @@ import '../../core/ids.dart';
 import '../../core/money/money.dart';
 import '../../domain/accounts/account.dart';
 import '../../domain/errors.dart';
+import '../../domain/institutions/account_look.dart';
 import '../database/app_database.dart';
 import 'mappers.dart';
 
@@ -61,6 +62,13 @@ final class DriftAccountRepository implements AccountRepository {
             openingDate: input.openingDate,
             institution: Value(cleanOptional(input.institution)),
             sortOrder: Value(maxOrder + 1),
+          ).withLook(
+            input.look ??
+                AccountLook.detected(
+                  name: name,
+                  institution: input.institution,
+                  isCash: input.kind == AccountKind.cash,
+                ),
           ),
         );
     return id;
@@ -93,16 +101,20 @@ final class DriftAccountRepository implements AccountRepository {
         );
       }
 
+      final changes = AccountTableCompanion(
+        name: Value(name),
+        kind: Value(input.kind),
+        currencyCode: Value(input.currencyCode),
+        openingBalance: Value(input.openingBalance.minor),
+        openingDate: Value(input.openingDate),
+        institution: Value(cleanOptional(input.institution)),
+        updatedAt: Value(DateTime.now()),
+      );
       await (_db.update(_db.accountTable)..where((t) => t.id.equals(id))).write(
-        AccountTableCompanion(
-          name: Value(name),
-          kind: Value(input.kind),
-          currencyCode: Value(input.currencyCode),
-          openingBalance: Value(input.openingBalance.minor),
-          openingDate: Value(input.openingDate),
-          institution: Value(cleanOptional(input.institution)),
-          updatedAt: Value(DateTime.now()),
-        ),
+        switch (input.look) {
+          null => changes,
+          final look => changes.withLook(look),
+        },
       );
     },
   );

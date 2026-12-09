@@ -551,7 +551,7 @@ class _BackupReadySheetState extends ConsumerState<_BackupReadySheet> {
                       return 'Si tocaste "Guardar" en Google Drive, tu copia '
                           'ya está allí.';
                     }),
-              icon: const Icon(Icons.add_to_drive),
+              icon: const Icon(Icons.cloud_upload_outlined),
               label: const Text('Guardar en Google Drive'),
             ),
             const SizedBox(height: 8),

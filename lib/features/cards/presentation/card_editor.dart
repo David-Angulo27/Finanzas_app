@@ -12,10 +12,14 @@ import '../../../core/money/currency.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_input_formatter.dart';
+import '../../../domain/accounts/account.dart';
 import '../../../domain/cards/card.dart';
 import '../../../domain/cards/card_cycle.dart';
+import '../../../domain/institutions/account_look.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../institutions/look_controller.dart';
+import '../../institutions/presentation/look_section.dart';
 
 /// Crea o edita una tarjeta. Devuelve el id de la tarjeta creada.
 Future<String?> showCardEditor(BuildContext context, {CardSummary? existing}) =>
@@ -39,8 +43,12 @@ class CardEditor extends ConsumerStatefulWidget {
 class _CardEditorState extends ConsumerState<CardEditor> {
   late final CardSummary? _card = widget.existing;
   late final _name = TextEditingController(text: _card?.account.name);
-  late final _institution = TextEditingController(
-    text: _card?.account.institution,
+  late final _look = LookController(
+    _name,
+    LookDraft.from(
+      _card?.account.look ?? const AccountLook(),
+      institutionName: _card?.account.institution,
+    ),
   );
   late final _limit = TextEditingController(
     text: _card == null
@@ -87,8 +95,8 @@ class _CardEditorState extends ConsumerState<CardEditor> {
 
   @override
   void dispose() {
+    _look.dispose();
     _name.dispose();
-    _institution.dispose();
     _limit.dispose();
     _debt.dispose();
     _fee.dispose();
@@ -117,9 +125,11 @@ class _CardEditorState extends ConsumerState<CardEditor> {
       setState(() => _error = problem);
       return;
     }
+    _look.flush();
     final input = CardInput(
       name: _name.text,
-      institution: _institution.text,
+      institution: _look.value.institutionName(),
+      look: _look.value.toLook(_name.text, isCard: true),
       currencyCode: _currencyCode,
       creditLimit: limit!,
       currentDebt: debt!,
@@ -286,16 +296,8 @@ class _CardEditorState extends ConsumerState<CardEditor> {
           ),
         ),
         const SizedBox(height: 4),
-        TextField(
-          controller: _institution,
-          maxLength: 60,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Banco (opcional)',
-            counterText: '',
-          ),
-        ),
-        const SizedBox(height: 12),
+        LookSection(controller: _look, kind: AccountKind.creditCard),
+        const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           borderRadius: BorderRadius.circular(AppRadii.field),
           isExpanded: true,

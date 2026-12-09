@@ -22,8 +22,9 @@ import '../../../domain/debts/debt.dart';
 import '../../../domain/ledger/balance_calculator.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/reports/reports.dart';
-import '../../../shared/widgets/account_icon.dart';
 import '../../../shared/widgets/charts.dart';
+import '../../../shared/widgets/credit_card_face.dart';
+import '../../../shared/widgets/entity_avatar.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
@@ -224,7 +225,7 @@ class HomePage extends ConsumerWidget {
                               ),
                       );
                       return ListTile(
-                        leading: Icon(accountIcon(b.account.kind)),
+                        leading: EntityAvatar.of(b.account),
                         title: Text(b.account.name),
                         subtitle: slots.subtitle,
                         trailing: slots.trailing,
@@ -234,58 +235,37 @@ class HomePage extends ConsumerWidget {
                   ),
                 if (active.isEmpty)
                   const ListTile(title: Text('No hay cuentas activas')),
-              ]),
+              ], indent: RowDivider.avatarIndent),
             ),
           ),
           if (cards.isNotEmpty) ...[
             const SizedBox(height: 24),
             const _SectionHeader(title: 'Tarjetas de crédito'),
-            Card(
-              child: Column(
-                children: withDividers([
-                  for (final c in cards)
-                    Builder(
-                      builder: (context) {
-                        final slots = amountSlots(
-                          context,
-                          subtitle: Text(
-                            c.debt.isZero
-                                ? 'Sin deuda'
-                                : c.suggestedPayment(today).isZero
-                                ? 'Nada que pagar en este corte'
-                                : hidden
-                                ? 'Pagar al ${DateLabels.short(c.nextDue(today), today: today)}'
-                                : 'Pagar ${MoneyFormatter.format(c.suggestedPayment(today))} '
-                                      'al ${DateLabels.short(c.nextDue(today), today: today)}',
-                          ),
-                          amount: hidden
-                              ? _MaskedAmount(
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium,
-                                )
-                              : MoneyText(
-                                  c.debt,
-                                  tone: c.debt.isZero
-                                      ? MoneyTone.neutral
-                                      : MoneyTone.debt,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium,
-                                ),
-                        );
-                        return ListTile(
-                          leading: const Icon(Icons.credit_card),
-                          title: Text(c.account.name),
-                          subtitle: slots.subtitle,
-                          trailing: slots.trailing,
-                          onTap: () => context.go(Routes.card(c.account.id)),
-                        );
-                      },
-                    ),
-                ]),
+            for (final (i, c) in cards.indexed) ...[
+              SizedBox(height: i == 0 ? 4 : 12),
+              Padding(
+                // El mismo margen que las demás tarjetas.
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Pressable(
+                  scale: 0.98,
+                  child: CreditCardFace(
+                    name: c.account.name,
+                    look: c.account.look,
+                    color: c.account.color,
+                    amount: hidden ? const _MaskedAmount() : MoneyText(c.debt),
+                    detail: c.debt.isZero
+                        ? 'Sin deuda'
+                        : c.suggestedPayment(today).isZero
+                        ? 'Nada que pagar en este corte'
+                        : hidden
+                        ? 'Pagar al ${DateLabels.short(c.nextDue(today), today: today)}'
+                        : 'Pagar ${MoneyFormatter.format(c.suggestedPayment(today))} '
+                              'al ${DateLabels.short(c.nextDue(today), today: today)}',
+                    onTap: () => context.go(Routes.card(c.account.id)),
+                  ),
+                ),
               ),
-            ),
+            ],
           ],
           const SizedBox(height: 24),
           _SectionHeader(

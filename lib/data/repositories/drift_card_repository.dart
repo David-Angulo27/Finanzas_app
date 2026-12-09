@@ -9,6 +9,7 @@ import '../../domain/cards/card_cycle.dart';
 import '../../domain/cards/card_rules.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/errors.dart';
+import '../../domain/institutions/account_look.dart';
 import '../../domain/ledger/transaction.dart';
 import '../database/app_database.dart';
 import 'drift_ledger_repository.dart';
@@ -221,6 +222,13 @@ final class DriftCardRepository implements CardRepository {
             openingDate: input.openingDate,
             institution: Value(cleanOptional(input.institution)),
             sortOrder: Value(maxOrder.read<int>('m') + 1),
+          ).withLook(
+            input.look ??
+                AccountLook.detected(
+                  name: name,
+                  institution: input.institution,
+                  isCard: true,
+                ),
           ),
         );
     await _db
@@ -266,18 +274,20 @@ final class DriftCardRepository implements CardRepository {
           }
         }
         final now = DateTime.now();
+        final changes = AccountTableCompanion(
+          name: Value(name),
+          currencyCode: Value(input.currencyCode),
+          openingBalance: Value(-input.currentDebt.minor),
+          openingDate: Value(input.openingDate),
+          institution: Value(cleanOptional(input.institution)),
+          updatedAt: Value(now),
+        );
         await (_db.update(
           _db.accountTable,
-        )..where((a) => a.id.equals(cardId))).write(
-          AccountTableCompanion(
-            name: Value(name),
-            currencyCode: Value(input.currencyCode),
-            openingBalance: Value(-input.currentDebt.minor),
-            openingDate: Value(input.openingDate),
-            institution: Value(cleanOptional(input.institution)),
-            updatedAt: Value(now),
-          ),
-        );
+        )..where((a) => a.id.equals(cardId))).write(switch (input.look) {
+          null => changes,
+          final look => changes.withLook(look),
+        });
         // Cambiar los días de corte/pago no mueve las cuotas ya calculadas:
         // reflejan lo que el banco programó al momento de la compra.
         await (_db.update(

@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 9-dic-2026, rediseño de la interfaz (D62).
+> Última actualización: 9-dic-2026, identidad de cuentas y tarjetas sin marcas de terceros (D63).
 
 ## Resumen
 
@@ -9,8 +9,8 @@
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
-| Esquema de base de datos | v8 (`recurring_rules.priority`, D61) |
-| Pruebas | 503, todas pasan; `flutter analyze` sin avisos |
+| Esquema de base de datos | v9 (entidad y color de las cuentas, D63) |
+| Pruebas | 557, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D62 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D63 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -106,6 +106,12 @@ Modo claro en blanco y grises (sin crema), barra inferior en isla, transiciones 
 Informes en verde y rojo, conteo y flecha en la tarjeta verde del inicio, y ruleta de gastos al tocar la dona.
 El bloqueo, la presentación, la bienvenida y el logo conservan su aspecto (tema congelado). Capturas con datos
 inventados: `flutter test tool/interface_preview_test.dart --dart-define=OUT=<carpeta>` (opcional `W`, `H`, `DARK`).
+
+## Identidad de cuentas y tarjetas (D63)
+
+Círculos con iniciales o íconos genéricos y 12 colores propios; tarjetas de crédito a color en Inicio; la app
+reconoce la entidad al escribir el nombre y siempre se puede cambiar. Sin logos de terceros, con aviso legal en
+Ajustes › Acerca de. Modo demo para las capturas de la tienda y [lista para Google Play](STORE_CHECKLIST.md).
 
 ## Pendientes y limitaciones abiertas
 

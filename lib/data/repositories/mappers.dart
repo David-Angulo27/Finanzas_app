@@ -1,9 +1,13 @@
+import 'package:drift/drift.dart' show Value;
+
 import '../../core/money/money.dart';
 import '../../domain/accounts/account.dart';
 import '../../domain/accounts/debit_card.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/debts/debt.dart';
 import '../../domain/errors.dart';
+import '../../domain/institutions/account_look.dart';
+import '../../domain/institutions/institution.dart';
 import '../database/app_database.dart';
 
 /// Conversión entre filas de Drift y modelos del dominio.
@@ -16,8 +20,28 @@ extension AccountRowMapper on AccountRow {
     openingBalance: Money(openingBalance, currencyCode),
     openingDate: openingDate,
     institution: institution,
+    look: AccountLook(
+      institutionId: institutionId,
+      initials: initials,
+      color: LookColor.parse(colorToken),
+      network: CardNetwork.parse(networkId),
+      institutionManual: institutionManual,
+      colorManual: colorManual,
+    ),
     isArchived: archivedAt != null,
     sortOrder: sortOrder,
+  );
+}
+
+/// Columnas de cómo se ve una cuenta.
+extension AccountLookColumns on AccountTableCompanion {
+  AccountTableCompanion withLook(AccountLook look) => copyWith(
+    institutionId: Value(look.institutionId),
+    initials: Value(look.initials),
+    colorToken: Value(look.color?.name),
+    networkId: Value(look.network?.name),
+    institutionManual: Value(look.institutionManual),
+    colorManual: Value(look.colorManual),
   );
 }
 

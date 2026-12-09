@@ -629,6 +629,27 @@ tocar la dona del inicio). Reemplaza la paleta clara de D50 y los colores de gr�
   Gira con inercia y siempre se detiene centrada en una porción. Las mismas porciones de la dona (3 + "Otros").
 - `cupertino_ui` pasa a dependencia directa (ya venía con `material_ui`) para la transición de pantallas.
 
+## D63 — Identidad propia de cuentas y tarjetas, sin marcas de terceros
+Cada cuenta y tarjeta tiene un círculo con iniciales (o un ícono genérico) y un color de la app. Nunca logos,
+ni formas, tipografías o colores exactos de una marca: no hay licencia, y Google Play retira apps que sugieren
+una afiliación que no existe. Los nombres de las entidades y franquicias van solo como texto.
+- **Punto de partida**: el pedido suponía que la app ya mostraba logos, pero no tenía ninguno. Fue una
+  función nueva, no una limpieza.
+- **Catálogo y detección** (`lib/domain/institutions/`): constante en el código y Dart puro, sin paquetes.
+  Solo corre en los formularios (300 ms después de escribir) y en la migración; las listas leen lo guardado.
+- **Detección prudente**: los errores de escritura solo se corrigen desde 5 letras (con 4, "David" parecía
+  "davi") y las palabras corrientes ("popular", "dale", "bogota") preguntan en vez de suponer. La elección a
+  mano siempre gana, y lo que el usuario ya había escrito en "Banco o entidad" cuenta como elegido a mano.
+- **Nu y PayPal sin iniciales**: "NU" y "PP" son sus propios logos; usan el ícono genérico.
+- **Colores** (`look_palette.dart`): seis de los doce propuestos no llegaban a 4,5:1 con texto blanco y se
+  oscurecieron. Hay una prueba de contraste. La banda decorativa se aleja del color del texto por lo mismo.
+- **Esquema v9**: columnas en `accounts`, en una sola transacción; no toca nombres ni saldos. Las copias
+  antiguas pasan por la misma migración al restaurarse.
+- **Modo demo** (`lib/main_demo.dart`): otro punto de entrada, con entidades ficticias y todo en memoria. La
+  app publicada sale de `main.dart`, que no lo importa (hay una prueba).
+- **No se hizo**: la cuenta "destacada" (no existía y competía con la tarjeta verde). La "G" de Google se
+  queda en el inicio de sesión; el ícono de Drive pasó a uno genérico.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

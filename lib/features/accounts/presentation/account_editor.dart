@@ -13,7 +13,10 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/accounts/account.dart';
+import '../../../domain/institutions/account_look.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../institutions/look_controller.dart';
+import '../../institutions/presentation/look_section.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
 
 Future<void> showAccountEditor(
@@ -39,7 +42,13 @@ class AccountEditor extends ConsumerStatefulWidget {
 class _AccountEditorState extends ConsumerState<AccountEditor> {
   late final Account? _account = widget.existing?.account;
   late final _name = TextEditingController(text: _account?.name);
-  late final _institution = TextEditingController(text: _account?.institution);
+  late final _look = LookController(
+    _name,
+    LookDraft.from(
+      _account?.look ?? const AccountLook(),
+      institutionName: _account?.institution,
+    ),
+  );
   late final _opening = TextEditingController(
     text: _account == null || _account.openingBalance.isZero
         ? ''
@@ -58,8 +67,8 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
 
   @override
   void dispose() {
+    _look.dispose();
     _name.dispose();
-    _institution.dispose();
     _opening.dispose();
     super.dispose();
   }
@@ -73,13 +82,16 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
       setState(() => _error = 'El saldo inicial no es un importe válido.');
       return;
     }
+    _look.flush();
+    final isCash = _kind == AccountKind.cash;
     final input = AccountInput(
       name: _name.text,
       kind: _kind,
       currencyCode: _currencyCode,
       openingBalance: opening,
       openingDate: _openingDate,
-      institution: _institution.text,
+      institution: _look.value.institutionName(isCash: isCash),
+      look: _look.value.toLook(_name.text, isCash: isCash),
     );
     await _run(() async {
       final repo = ref.read(accountRepositoryProvider);
@@ -192,8 +204,10 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
               decoration: const InputDecoration(
                 labelText: 'Nombre',
                 hintText: 'Bancolombia, Nequi…',
+                helperText: 'Nunca se guarda el número de la cuenta.',
               ),
             ),
+            const SizedBox(height: 8),
             DropdownButtonFormField<AccountKind>(
               borderRadius: BorderRadius.circular(AppRadii.field),
               isExpanded: true,
@@ -211,15 +225,7 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
               },
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _institution,
-              maxLength: 60,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Banco o entidad (opcional)',
-                helperText: 'Nunca se guarda el número de la cuenta.',
-              ),
-            ),
+            LookSection(controller: _look, kind: _kind),
             const SizedBox(height: 4),
             DropdownButtonFormField<String>(
               borderRadius: BorderRadius.circular(AppRadii.field),
