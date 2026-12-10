@@ -77,14 +77,17 @@ Future<DateTime?> showSoftDatePicker({
   required DateTime firstDate,
   required DateTime lastDate,
   String? helpText,
-}) => showDatePicker(
-  context: context,
-  initialDate: initialDate,
-  firstDate: firstDate,
-  lastDate: lastDate,
-  helpText: helpText,
-  builder: (_, child) => _GrowIn(fade: true, child: child!),
-);
+}) {
+  _closeKeyboard();
+  return showDatePicker(
+    context: context,
+    initialDate: initialDate,
+    firstDate: firstDate,
+    lastDate: lastDate,
+    helpText: helpText,
+    builder: (_, child) => _GrowIn(fade: true, child: child!),
+  );
+}
 
 /// El selector de rango de fechas, con la misma entrada.
 Future<DateTimeRange?> showSoftDateRangePicker({
@@ -92,13 +95,20 @@ Future<DateTimeRange?> showSoftDateRangePicker({
   required DateTime firstDate,
   required DateTime lastDate,
   DateTimeRange? initialDateRange,
-}) => showDateRangePicker(
-  context: context,
-  firstDate: firstDate,
-  lastDate: lastDate,
-  initialDateRange: initialDateRange,
-  builder: (_, child) => _GrowIn(fade: true, child: child!),
-);
+}) {
+  _closeKeyboard();
+  return showDateRangePicker(
+    context: context,
+    firstDate: firstDate,
+    lastDate: lastDate,
+    initialDateRange: initialDateRange,
+    builder: (_, child) => _GrowIn(fade: true, child: child!),
+  );
+}
+
+/// Suelta el campo que se estaba escribiendo: si no, al cerrar el calendario
+/// recupera el foco y el teclado vuelve a abrirse.
+void _closeKeyboard() => FocusManager.instance.primaryFocus?.unfocus();
 
 /// Crece de 92 % a 100 % con la animación de su ruta.
 class _GrowIn extends StatefulWidget {

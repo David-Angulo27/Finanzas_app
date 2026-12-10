@@ -195,6 +195,33 @@ void main() {
     expect(find.text(r'$671.978'), findsWidgets);
   });
 
+  testWidgets('elegir la fecha del pago no vuelve a abrir el teclado', (
+    tester,
+  ) async {
+    await createLoan();
+    await pumpHome(tester);
+    await openLoan(tester);
+    await tester.tap(find.byKey(const Key('loan-pay')));
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.byKey(const Key('loan-payment-amount')));
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tester.tap(find.byIcon(Icons.calendar_today_outlined).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(DatePickerDialog),
+            matching: find.byType(TextButton),
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsNothing);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
   testWidgets('pagar de más explica el problema', (tester) async {
     await createLoan();
     await pumpHome(tester);

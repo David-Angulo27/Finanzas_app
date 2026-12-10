@@ -8,9 +8,9 @@
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. Préstamos de libre inversión (D68) terminados, probados en el teléfono y en `main`. Sigue: dos arreglos pequeños guardados en la rama local `arreglos/prestamos` |
+| Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. Préstamos de libre inversión (D68) terminados, probados en el teléfono y en `main`. Sigue: lo que pida el usuario |
 | Esquema de base de datos | v13 (préstamos del banco, D68) |
-| Pruebas | 940, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 942, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -164,8 +164,6 @@ cuentas en esa moneda. Las cuotas calculadas pueden variar unos pesos frente al 
 
 ## Pendientes y limitaciones abiertas
 
-- Dos arreglos hechos en la rama local `arreglos/prestamos`, sin unir (D68): al pagar una cuota atrasada dice "vence" en
-  vez de "venció", y al elegir una fecha se vuelve a abrir el teclado.
 - iOS ya lleva la moneda de ícono (D65), pero conserva el arranque anterior a D64 (solo Android por ahora).
 - Si se compila en otro PC hay que volver a poner `google-services.json` en `android/app/` (descargarlo de
   la consola de Firebase); sin él, "Continuar con Google" avisa que no está disponible.

@@ -110,6 +110,29 @@ void main() {
     expect(find.text(r'$12.000'), findsWidgets); // −8.000 + 20.000
   });
 
+  testWidgets('elegir la fecha no vuelve a abrir el teclado', (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.text('Registrar'));
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.byKey(const Key('amount')));
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tester.tap(find.byIcon(Icons.calendar_today_outlined).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(DatePickerDialog),
+            matching: find.byType(TextButton),
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsNothing);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
   testWidgets('el saldo oculto sigue oculto al desplazarse y al reabrir', (
     tester,
   ) async {
