@@ -296,6 +296,9 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   desde otra app) un SMS del banco y la app lee el valor, el comercio, la fecha y la tarjeta.
 - **Nada se registra solo**: cada movimiento se confirma, se corrige o se descarta. Se pueden confirmar varios.
 - **Últimos 4 dígitos** opcionales en cuentas y tarjetas, para saber de cuál es cada mensaje.
+- **Detección automática**: lee los avisos de Google Wallet y de las apps de mensajes (Ajustes › Captura
+  automática). Empieza apagada y explica el permiso antes de pedirlo.
+- El mismo pago por SMS y por Wallet queda como uno solo, y avisa si ya se había anotado a mano.
 - La app recuerda la categoría de un comercio si se le pide. El texto de los mensajes no se guarda.
 
 ## Pendientes conocidos

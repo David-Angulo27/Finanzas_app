@@ -13,6 +13,7 @@ import '../data/backup/backup_restorer.dart';
 import '../data/backup/backup_service.dart';
 import '../data/database/app_database.dart';
 import '../data/io/attachment_picker.dart';
+import '../data/io/capture_bridge.dart';
 import '../data/io/file_picker.dart';
 import '../data/io/file_sharer.dart';
 import '../data/io/guarded_io.dart';
@@ -204,6 +205,11 @@ final filePickerProvider = Provider<FilePicker>(
     const SystemFilePicker(),
     ref.watch(externalActivityProvider),
   ),
+);
+
+/// Notificaciones de otras apps (D66).
+final captureBridgeProvider = Provider<CaptureBridge>(
+  (ref) => SystemCaptureBridge(),
 );
 
 /// Texto compartido desde otra app.

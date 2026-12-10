@@ -10,6 +10,22 @@
       "pattern": "^{merchant}\\n{amount}\\s+(?:con|with)\\s+[^\\n]{2,40}"
     },
     {
+      "id": "wallet-importe",
+      "issuer": "Google Wallet",
+      "type": "expense",
+      "version": 1,
+      "sources": ["googleWallet"],
+      "pattern": "^{merchant}\\n{amount}"
+    },
+    {
+      "id": "wallet-tarjeta",
+      "issuer": "Google Wallet",
+      "type": "expense",
+      "version": 1,
+      "sources": ["googleWallet"],
+      "pattern": "^{merchant}\\n[^\\n]{2,40}\\d{4}[^\\n\\d$]{1,12}{amount}"
+    },
+    {
       "id": "pago-tarjeta",
       "issuer": "Bancos de Colombia",
       "type": "cardPayment",

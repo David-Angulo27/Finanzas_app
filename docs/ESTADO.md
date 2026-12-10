@@ -1,16 +1,16 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 9-dic-2026, captura automática de gastos: fases 1 y 2 de 7 (D66).
+> Última actualización: 9-dic-2026, captura automática de gastos: fases 1 a 3 de 7 (D66).
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | Captura automática (D66), fase 3: notificaciones de otras apps. Va en la rama `feature/captura-gastos` |
+| Próximo paso | Captura automática (D66), fase 4: conciliar con los recurrentes. Va en la rama `feature/captura-gastos` |
 | Esquema de base de datos | v10 (captura automática, D66) |
-| Pruebas | 649, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 666, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -128,9 +128,11 @@ arranque nativo, y pantalla de bloqueo estilo iPhone. Solo Android.
 ## Captura automática de gastos (D66, en construcción)
 
 SMS del banco y Google Wallet → bandeja violeta **Movimientos detectados** → el usuario confirma. Diseño y
-estado por fase en [CAPTURA.md](CAPTURA.md). Hechas la 1 (lector y esquema v10) y la 2 (bandeja, pegar y
-compartir un mensaje, 4 dígitos por cuenta). Faltan: 3 leer notificaciones, 4 conciliar con recurrentes,
-5 avisos y campana, 6 bienvenida, 7 IA del teléfono.
+estado por fase en [CAPTURA.md](CAPTURA.md). Hechas la 1 (lector y esquema v10), la 2 (bandeja, pegar y
+compartir un mensaje, 4 dígitos por cuenta) y la 3 (notificaciones, permiso y duplicados). Faltan: 4 conciliar
+con recurrentes, 5 avisos y campana, 6 bienvenida, 7 IA del teléfono.
+
+- La fase 3 falta probarla en el teléfono con avisos reales: con la app abierta, cerrada y tras reiniciar.
 
 - Las plantillas de los bancos son aproximadas: hay que ajustarlas con mensajes reales (cambiándoles nombres,
   números y valores antes de guardarlos: el repositorio es público).

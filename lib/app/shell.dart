@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/capture/capture_providers.dart';
 import '../features/capture/presentation/capture_actions.dart';
 import '../shared/widgets/dialogs.dart';
 import 'account.dart';
@@ -52,6 +53,8 @@ class _AppShellState extends ConsumerState<AppShell>
     if (state != AppLifecycleState.resumed) return;
     unawaited(_runDailyTasks());
     unawaited(_readSharedText());
+    // El permiso se pudo quitar en los ajustes del teléfono.
+    ref.invalidate(capturePermissionProvider);
   }
 
   /// Un mensaje compartido desde otra app se abre para leerlo (D66). Espera a

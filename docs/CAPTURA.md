@@ -63,6 +63,39 @@ pasa dinero a efectivo y el pago de una tarjeta baja una deuda. Contarlos como g
 el canal `finanzas/capture` cuando la app ya está lista. Se entrega una sola vez y no se lee hasta que el usuario
 toca "Leer mensaje". Es una pantalla aparte para que Android no abra la app dos veces.
 
+## Notificaciones de otras apps (Android)
+
+```
+CaptureListenerService → CaptureHub (memoria) → Dart: captureSyncProvider (app abierta)
+                                              → Dart: captureMain (app cerrada, sin pantalla)
+```
+
+- `CaptureListenerService` mira **qué app** publicó la notificación antes de tocar su contenido. Solo sigue con
+  Google Wallet y las apps de mensajes elegidas; las demás se ignoran sin leerlas.
+- `CaptureHub` guarda el mensaje **en memoria**. Con la app cerrada arranca Dart sin pantalla unos segundos
+  (`lib/app/background_capture.dart`), que lo lee, guarda los campos y se apaga. Por eso nunca hace falta dejar
+  el texto escrito para después. Sin sondeos.
+- Con la app cerrada no se crea ni se migra la base de datos: si hace falta, el mensaje se pierde.
+- `CaptureSettings` es una copia de los ajustes para el servicio; la app la actualiza sola
+  (`captureSyncProvider`). Los ajustes verdaderos están en `capture_preferences`.
+- El permiso ("Acceso a notificaciones") se explica antes de pedirlo. Si se quita, avisan Ajustes, Captura
+  automática y la bandeja.
+
+### Duplicados (`capture_dedupe.dart`)
+
+- **Entre fuentes:** mismo importe, hasta 10 minutos y sin datos que se contradigan (4 dígitos, comercio) → un
+  solo movimiento con las dos fuentes. Vale también si el primero ya se confirmó o descartó.
+- **De la misma fuente:** son dos pagos, porque el banco sí puede cobrar dos veces; salvo que sea exactamente el
+  mismo mensaje.
+- **Contra lo anotado a mano:** hasta dos días de diferencia. Pregunta "Es el mismo" o "Es otro" antes de dejar
+  confirmar.
+
+### Lectura directa de SMS (apagada)
+
+Google Play solo permite `RECEIVE_SMS` con aprobación. Por eso el permiso **no está** en la app normal; entra
+solo al compilar con `--android-project-arg=directSms=true` (carpeta `android/app/src/directSms/`), y además hay
+que encenderlo en Captura automática. Qué declarar está en el README.
+
 ## Plantillas
 
 En `assets/capture/plantillas.json`. Cada una tiene `id`, `issuer` (emisor), `type`, `version`, `pattern` y, si
@@ -95,7 +128,7 @@ privado de Android. Los pendientes viajan en las copias de seguridad como cualqu
 |---|---|---|
 | 1 | Colores, modelo de datos (esquema v10), lector por capas 0-2 | ✅ |
 | 2 | Bandeja, pegar y compartir un mensaje | ✅ |
-| 3 | Notificaciones de otras apps, permiso, duplicados | pendiente |
+| 3 | Notificaciones de otras apps, permiso, duplicados | ✅ programada; falta probarla con avisos reales |
 | 4 | Conciliación con recurrentes | pendiente |
 | 5 | Avisos, campana, Notificaciones, Captura automática, copia semanal | pendiente |
 | 6 | Pantalla de bienvenida | pendiente |

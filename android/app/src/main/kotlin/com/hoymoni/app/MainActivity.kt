@@ -12,6 +12,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.view.WindowManager
+import androidx.core.app.ActivityCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -46,6 +47,8 @@ class MainActivity : FlutterFragmentActivity() {
     private var copyToCache = false
     private var photoFile: File? = null
     private var saveSource: File? = null
+    private var capture: MethodChannel? = null
+    private var pendingPermission: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -103,16 +106,66 @@ class MainActivity : FlutterFragmentActivity() {
             }
     }
 
-    /// Canal "finanzas/capture" (D66): entrega, una sola vez, el mensaje que
-    /// se compartió desde otra app.
+    /// Canal "finanzas/capture" (D66):
+    /// - takeSharedText: el mensaje que se compartió desde otra app.
+    /// - takeCaptures: los mensajes que llegaron con la app abierta.
+    /// - listen: qué apps escuchar.
+    /// - isAllowed / openPermission: acceso a las notificaciones.
+    /// - canReadSms / askSms: lectura directa de SMS, solo si se compiló así.
     private fun configureCapture(flutterEngine: FlutterEngine) {
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/capture")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "takeSharedText" -> result.success(SharedText.take())
-                    else -> result.notImplemented()
+        val channel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            CaptureHub.CHANNEL,
+        )
+        capture = channel
+        CaptureHub.app = channel
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "takeSharedText" -> result.success(SharedText.take())
+                "takeCaptures" -> result.success(CaptureHub.take())
+                "listen" -> {
+                    CaptureSettings.save(
+                        this,
+                        call.argument<List<String>>(CaptureSettings.WALLET).orEmpty(),
+                        call.argument<List<String>>(CaptureSettings.SMS).orEmpty(),
+                        call.argument<Boolean>("directSms") ?: false,
+                    )
+                    result.success(null)
                 }
+                "canReadSms" -> result.success(CaptureSettings.canReadSms(this))
+                "askSms" -> {
+                    ActivityCompat.requestPermissions(
+                        this, arrayOf(CaptureSettings.SMS_PERMISSION), CAPTURE_SMS,
+                    )
+                    result.success(null)
+                }
+                "isAllowed" -> result.success(CaptureSettings.isAllowed(this))
+                "openPermission" -> openCapturePermission(result)
+                else -> result.notImplemented()
             }
+        }
+    }
+
+    /// Se espera a que la persona vuelva, para que el regreso no pida el PIN.
+    private fun openCapturePermission(result: MethodChannel.Result) {
+        pendingPermission?.success(null)
+        pendingPermission = null
+        for (screen in CaptureSettings.permissionScreens(this)) {
+            try {
+                startActivityForResult(screen, CAPTURE_PERMISSION)
+                pendingPermission = result
+                return
+            } catch (e: ActivityNotFoundException) {
+                continue
+            }
+        }
+        result.error("unavailable", "No hay una app para hacer esto", null)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        // Sin la app, los mensajes se leen aparte (CaptureHub).
+        if (CaptureHub.app === capture) CaptureHub.app = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     /// "Subir a Drive" con la copia. Se espera a que la persona vuelva de
@@ -163,6 +216,11 @@ class MainActivity : FlutterFragmentActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == CAPTURE_PERMISSION) {
+            pendingPermission?.success(null)
+            pendingPermission = null
+            return
+        }
         if (requestCode !in setOf(PICK_FILE, TAKE_PHOTO, SAVE_DRIVE, SAVE_FILE)) return
         val result = pending ?: return
         pending = null
@@ -340,6 +398,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     companion object {
         private const val PICK_FILE = 4201
+        private const val CAPTURE_PERMISSION = 4210
+        private const val CAPTURE_SMS = 4211
         private const val TAKE_PHOTO = 4202
         private const val SAVE_DRIVE = 4203
         private const val SAVE_FILE = 4204

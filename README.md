@@ -86,6 +86,18 @@ flutter test
 - [Decisiones técnicas](docs/DECISIONES.md)
 - [Entorno de desarrollo](docs/DESARROLLO.md)
 
+### Captura automática y Google Play
+
+La app detecta pagos leyendo **notificaciones** (el usuario da el acceso). La lectura directa de SMS
+(`RECEIVE_SMS`) está apagada y no va en la app normal. Para publicarla así habría que, en Play Console:
+
+1. **Contenido de la app → Permisos sensibles → SMS y registro de llamadas:** declarar `RECEIVE_SMS` con el uso
+   *"gestión financiera basada en SMS"* como función principal, y un video que la muestre.
+2. **Seguridad de los datos:** información financiera y mensajes, procesados solo en el dispositivo, sin compartir.
+3. **Política de privacidad** publicada que lo explique, y un aviso dentro de la app antes de pedir el permiso.
+
+Google puede rechazarlo; por eso la vía principal son las notificaciones.
+
 ## Privacidad
 
 Los mensajes del banco que se pegan o comparten se leen en el teléfono; su texto no se guarda ni se envía.

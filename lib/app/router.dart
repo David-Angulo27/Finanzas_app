@@ -6,6 +6,7 @@ import '../features/account/presentation/welcome_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
 import '../features/backup/presentation/backup_page.dart';
 import '../features/budgets/presentation/budgets_page.dart';
+import '../features/capture/presentation/auto_capture_page.dart';
 import '../features/capture/presentation/detected_page.dart';
 import '../features/cards/presentation/card_detail_page.dart';
 import '../features/categories/presentation/categories_page.dart';
@@ -46,6 +47,7 @@ abstract final class Routes {
   static const categories = '/ajustes/categorias';
   static const security = '/ajustes/seguridad';
   static const backups = '/ajustes/copias';
+  static const capture = '/ajustes/captura';
 }
 
 /// Router de la app. Si el recorrido inicial no se ha completado, el
@@ -185,6 +187,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'seguridad',
                     builder: (_, _) => const SecurityPage(),
+                  ),
+                  GoRoute(
+                    path: 'captura',
+                    builder: (_, _) => const AutoCapturePage(),
                   ),
                   GoRoute(
                     path: 'copias',

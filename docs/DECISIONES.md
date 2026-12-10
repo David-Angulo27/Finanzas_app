@@ -703,6 +703,9 @@ Pedido del usuario, en 7 fases; diseño y estado en [CAPTURA.md](CAPTURA.md).
 - **Esquema v10 con todas las tablas de la captura de una vez**, para no migrar en cada fase.
 - **Las sugerencias no se guardan**: se calculan al mostrar, así un pendiente mejora solo cuando el usuario
   pone los 4 dígitos de una cuenta o enseña un comercio.
+- **Con la app cerrada, Dart arranca sin pantalla** para leer cada mensaje. La alternativa era dejarlo escrito
+  hasta abrir la app, pero el texto no se puede guardar.
+- **El permiso de SMS no va en la app normal**, ni apagado: solo con declararlo, Google Play exige aprobarlo.
 - **Pegar también es la vía de iOS**, que no deja leer SMS ni notificaciones.
 - **Violeta propio** (`CaptureColors`) y "Google Wallet" solo como texto, sin su logo.
 

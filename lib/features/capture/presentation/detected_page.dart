@@ -9,12 +9,14 @@ import '../../../app/theme/finance_colors.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
+import '../../../core/money/money_formatter.dart';
 import '../../../domain/capture/capture.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../capture_providers.dart';
+import 'auto_capture_page.dart';
 import 'capture_actions.dart';
 import 'capture_widgets.dart';
 
@@ -124,6 +126,7 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
                     ),
                   ),
                   const SizedBox(height: 4),
+                  const _CaptureStatus(),
                   if (sure.length > 1)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -148,6 +151,46 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
   }
 }
 
+/// Invita a encender la captura, o avisa que se quitó el permiso.
+class _CaptureStatus extends ConsumerWidget {
+  const _CaptureStatus();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prefs = ref.watch(capturePreferencesProvider).value;
+    final supported = ref.watch(captureBridgeProvider).isSupported;
+    if (prefs == null || !supported) return const SizedBox.shrink();
+    final missing =
+        prefs.isEnabled && ref.watch(capturePermissionProvider).value == false;
+    if (prefs.isEnabled && !missing) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (missing)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4),
+            child: _Warning(
+              'La captura automática está encendida, pero le falta el permiso.',
+            ),
+          ),
+        TextButton.icon(
+          onPressed: () => unawaited(
+            missing
+                ? showCapturePermission(context)
+                : Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AutoCapturePage(),
+                    ),
+                  ),
+          ),
+          icon: const Icon(Icons.bolt_outlined, size: 18),
+          label: Text(missing ? 'Dar el permiso' : 'Detectarlos solos'),
+        ),
+      ],
+    );
+  }
+}
+
 /// "Hoy, 20:15".
 String _when(BuildContext context, WidgetRef ref, DateTime at) {
   final day = DateLabels.short(LocalDate.fromDateTime(at), today: ref.today);
@@ -156,6 +199,13 @@ String _when(BuildContext context, WidgetRef ref, DateTime at) {
       '${at.minute.toString().padLeft(2, '0')}';
   return '$day, $time';
 }
+
+/// "Almuerzo, ayer, $45.900".
+String _describe(TransactionView t, WidgetRef ref) => [
+  t.description ?? t.categoryName ?? t.type.label,
+  DateLabels.short(t.date, today: ref.today).toLowerCase(),
+  MoneyFormatter.format(t.amount),
+].join(', ');
 
 class _DetectedCard extends ConsumerWidget {
   const _DetectedCard(this.item, {super.key});
@@ -251,30 +301,49 @@ class _DetectedCard extends ConsumerWidget {
               )
             else if (t.confidence == CaptureConfidence.low)
               const _Warning('No lo leímos bien: revísalo antes de confirmar.'),
+            if (item.duplicate case final known?)
+              _Warning(
+                'Ya tienes un ${t.type.label.toLowerCase()} parecido '
+                'registrado: ${_describe(known, ref)}.',
+              ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                CaptureButton(
-                  label: ready ? 'Confirmar' : 'Completar',
-                  onPressed: () =>
-                      unawaited(confirmDetected(context, ref, item)),
-                ),
-                if (ready)
-                  OutlinedButton(
-                    onPressed: () =>
-                        unawaited(reviewDetected(context, ref, item)),
-                    child: const Text('Editar'),
-                  ),
-                IconButton(
-                  tooltip: 'Descartar',
-                  onPressed: () =>
-                      unawaited(discardDetected(context, ref, item)),
-                  icon: const Icon(Icons.delete_outline),
-                ),
-              ],
+              // Primero hay que decir si es el mismo, para no repetirlo.
+              children: item.duplicate != null
+                  ? [
+                      OutlinedButton(
+                        onPressed: () =>
+                            unawaited(discardDetected(context, ref, item)),
+                        child: const Text('Es el mismo'),
+                      ),
+                      OutlinedButton(
+                        onPressed: () =>
+                            unawaited(keepDetected(context, ref, item)),
+                        child: const Text('Es otro'),
+                      ),
+                    ]
+                  : [
+                      CaptureButton(
+                        label: ready ? 'Confirmar' : 'Completar',
+                        onPressed: () =>
+                            unawaited(confirmDetected(context, ref, item)),
+                      ),
+                      if (ready)
+                        OutlinedButton(
+                          onPressed: () =>
+                              unawaited(reviewDetected(context, ref, item)),
+                          child: const Text('Editar'),
+                        ),
+                      IconButton(
+                        tooltip: 'Descartar',
+                        onPressed: () =>
+                            unawaited(discardDetected(context, ref, item)),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ],
             ),
           ],
         ),

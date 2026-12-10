@@ -3,6 +3,8 @@ import 'package:drift/drift.dart';
 import '../../core/ids.dart';
 import '../../core/money/money.dart';
 import '../../domain/capture/capture.dart';
+import '../../domain/capture/capture_dedupe.dart';
+import '../../domain/capture/capture_pipeline.dart';
 import '../../domain/errors.dart';
 import '../../domain/ledger/transaction.dart';
 import '../database/app_database.dart';
@@ -36,8 +38,13 @@ final class DriftDetectedRepository implements DetectedRepository {
           .map((rows) => [for (final r in rows) _toDomain(r)]);
 
   @override
-  Future<String> add(ExtractedTransaction extracted) => _db.transaction(
+  Future<AddedCapture> add(ExtractedTransaction extracted) => _db.transaction(
     () async {
+      final known = await _sameAs(extracted);
+      if (known != null) {
+        await _merge(known, extracted);
+        return (id: known.id, isNew: false);
+      }
       final id = newId();
       final currency =
           extracted.amount?.currencyCode ??
@@ -63,9 +70,76 @@ final class DriftDetectedRepository implements DetectedRepository {
               maskedSnippet: Value(extracted.maskedSnippet),
             ),
           );
-      return id;
+      return (id: id, isNew: true);
     },
   );
+
+  /// El mismo pago, ya detectado; también si ya se confirmó o descartó, para
+  /// que el segundo aviso no lo reviva.
+  Future<DetectedTransaction?> _sameAs(ExtractedTransaction e) async {
+    final amount = e.amount;
+    if (amount == null) return null;
+    final rows =
+        await (_db.select(_table)..where(
+              (t) =>
+                  t.amount.equals(amount.minor) &
+                  t.currencyCode.equals(amount.currencyCode),
+            ))
+            .get();
+    return CaptureDedupe.sameAs(e, rows.map(_toDomain));
+  }
+
+  /// Suma la fuente y completa lo que faltaba.
+  Future<void> _merge(DetectedTransaction k, ExtractedTransaction e) async {
+    if (k.sources.contains(e.source)) return;
+    var changes = DetectedTransactionTableCompanion(
+      sources: Value({...k.sources, e.source}),
+      // La hora del SMS: las apps de mensajes lo vuelven a mostrar, y así se
+      // reconoce que es el mismo.
+      receivedAt: e.source == CaptureSource.sms
+          ? Value(e.receivedAt)
+          : const Value.absent(),
+      updatedAt: Value(DateTime.now()),
+    );
+    if (k.isPending) {
+      final last4 = k.last4 ?? e.last4;
+      final key = k.merchantKey ?? e.merchantKey;
+      final better = e.confidence.index > k.confidence.index;
+      changes = changes.copyWith(
+        merchant: Value(k.merchant ?? e.merchant),
+        merchantKey: Value(key),
+        last4: Value(last4),
+        fingerprint: Value(
+          CapturePipeline.fingerprintOf(
+            type: k.type,
+            amount: k.amount,
+            last4: last4,
+            merchantKey: key,
+          ),
+        ),
+        confidence: better ? Value(e.confidence) : const Value.absent(),
+        layer: better ? Value(e.layer) : const Value.absent(),
+        templateId: better ? Value(e.templateId) : const Value.absent(),
+        maskedSnippet: better ? Value(e.maskedSnippet) : const Value.absent(),
+      );
+    }
+    await (_db.update(_table)..where((t) => t.id.equals(k.id))).write(changes);
+  }
+
+  @override
+  Future<void> dismissDuplicate(String id) =>
+      (_db.update(_table)..where((t) => t.id.equals(id))).write(
+        DetectedTransactionTableCompanion(
+          duplicateDismissed: const Value(true),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+
+  @override
+  Stream<Set<String>> watchRecordedIds() =>
+      (_db.select(_table)..where((t) => t.transactionId.isNotNull()))
+          .watch()
+          .map((rows) => {for (final r in rows) r.transactionId!});
 
   @override
   Future<String> confirm(String id, TransactionDraft draft, DateTime now) =>
@@ -145,6 +219,9 @@ final class DriftDetectedRepository implements DetectedRepository {
     ];
     return (_db.delete(_table)..where((t) => t.id.isIn(old))).go();
   }
+
+  @override
+  void refresh() => _db.markTablesUpdated([_table]);
 
   @override
   Future<int> deleteUnconfirmed() =>

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../domain/capture/capture_settings.dart';
 import '../../domain/capture/merchant_catalog.dart';
+import '../../domain/errors.dart';
 import '../database/app_database.dart';
 
 final class DriftCaptureSettingsRepository
@@ -20,11 +21,52 @@ final class DriftCaptureSettingsRepository
           isEnabled: r.isEnabled,
           smsEnabled: r.smsEnabled,
           walletEnabled: r.walletEnabled,
+          directSms: r.directSmsEnabled,
+          smsApps: switch (r.packages) {
+            null => ListenedApps.smsNames.keys.toSet(),
+            final apps => {
+              for (final a in apps.split(','))
+                if (a.isNotEmpty) a,
+            },
+          },
           inboxFirstSeenAt: r.inboxFirstSeenAt,
           inboxOpenedAt: r.inboxOpenedAt,
           introSeenAt: r.introSeenAt,
         ),
       );
+
+  Future<void> _write(CapturePreferencesTableCompanion changes) =>
+      (_db.update(_prefs)..where((p) => p.id.equals(1))).write(
+        changes.copyWith(updatedAt: Value(DateTime.now())),
+      );
+
+  @override
+  Future<void> setEnabled({required bool enabled}) =>
+      _write(CapturePreferencesTableCompanion(isEnabled: Value(enabled)));
+
+  @override
+  Future<void> setSmsEnabled({required bool enabled}) =>
+      _write(CapturePreferencesTableCompanion(smsEnabled: Value(enabled)));
+
+  @override
+  Future<void> setWalletEnabled({required bool enabled}) =>
+      _write(CapturePreferencesTableCompanion(walletEnabled: Value(enabled)));
+
+  @override
+  Future<void> setDirectSms({required bool enabled}) => _write(
+    CapturePreferencesTableCompanion(directSmsEnabled: Value(enabled)),
+  );
+
+  @override
+  Future<void> setSmsApps(Set<String> apps) {
+    final known = ListenedApps.smsNames.keys;
+    if (apps.any((a) => !known.contains(a) && !ListenedApps.isValid(a))) {
+      throw const DomainException('No parece el nombre interno de una app.');
+    }
+    return _write(
+      CapturePreferencesTableCompanion(packages: Value(apps.join(','))),
+    );
+  }
 
   @override
   Future<void> markInboxSeen(DateTime now) =>

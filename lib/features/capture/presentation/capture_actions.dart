@@ -10,7 +10,6 @@ import '../../../core/local_date.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/capture/capture.dart';
-import '../../../domain/capture/capture_pipeline.dart';
 import '../../../domain/capture/capture_text.dart';
 import '../../../domain/capture/merchant_catalog.dart';
 import '../../../domain/ledger/transaction.dart';
@@ -121,6 +120,21 @@ Future<void> reviewDetected(
         accountId: accountId,
       ),
     );
+  } on Object catch (e) {
+    if (context.mounted) showErrorSnack(context, e);
+  }
+}
+
+/// "Es otro": no es lo que ya había registrado.
+Future<void> keepDetected(
+  BuildContext context,
+  WidgetRef ref,
+  InboxItem item,
+) async {
+  try {
+    await ref
+        .read(detectedRepositoryProvider)
+        .dismissDuplicate(item.transaction.id);
   } on Object catch (e) {
     if (context.mounted) showErrorSnack(context, e);
   }
@@ -262,13 +276,15 @@ class _PasteSheetState extends ConsumerState<_PasteSheet> {
     });
     String? problem;
     try {
-      final dropped = await ref.read(captureIntakeProvider).paste(_text.text);
-      problem = switch (dropped) {
-        null => null,
-        DropReason.sensitive =>
+      final result = await ref.read(captureIntakeProvider).paste(_text.text);
+      problem = switch (result) {
+        CaptureResult.added => null,
+        CaptureResult.alreadyThere =>
+          'Ese pago ya se había detectado: no se repitió.',
+        CaptureResult.sensitive =>
           'Parece un código, una clave o un pago rechazado: no se guardó '
               'nada.',
-        DropReason.notATransaction =>
+        CaptureResult.notATransaction =>
           'No encontramos un movimiento de dinero en ese mensaje.',
       };
     } on Object catch (e) {

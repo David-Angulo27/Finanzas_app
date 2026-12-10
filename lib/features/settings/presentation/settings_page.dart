@@ -14,6 +14,7 @@ import '../../../domain/profile/user_profile.dart';
 import '../../../shared/widgets/list_divider.dart';
 import '../../account/presentation/account_section.dart';
 import '../../account/presentation/erase_data.dart';
+import '../../capture/presentation/auto_capture_page.dart';
 import '../../profile/presentation/avatar_view.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -77,6 +78,9 @@ class SettingsPage extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go(Routes.recurring),
           ),
+          const Divider(),
+          const _SectionTitle('Captura automática'),
+          const CaptureSettingsTile(),
           const Divider(),
           const _SectionTitle('Notificaciones'),
           SwitchListTile(

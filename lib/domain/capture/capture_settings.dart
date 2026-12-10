@@ -1,4 +1,25 @@
+import 'capture.dart';
 import 'merchant_catalog.dart';
+
+/// Apps que se escuchan. Ninguna otra: ni siquiera se mira su contenido.
+abstract final class ListenedApps {
+  static const wallet = 'com.google.android.apps.walletnfcrel';
+
+  /// La app de mensajes predeterminada del teléfono, sea cual sea.
+  static const phoneDefault = 'default';
+
+  /// Las de mensajes que vienen de fábrica.
+  static const smsNames = {
+    phoneDefault: 'La app de mensajes del teléfono',
+    'com.google.android.apps.messaging': 'Mensajes de Google',
+    'com.samsung.android.messaging': 'Mensajes de Samsung',
+  };
+
+  static final _id = RegExp(r'^[A-Za-z]\w*(?:\.[A-Za-z]\w*)+$');
+
+  /// ¿Parece el nombre interno de una app?
+  static bool isValid(String id) => id.length <= 120 && _id.hasMatch(id);
+}
 
 /// Ajustes de la captura automática.
 final class CapturePreferences {
@@ -6,6 +27,8 @@ final class CapturePreferences {
     this.isEnabled = false,
     this.smsEnabled = true,
     this.walletEnabled = true,
+    this.smsApps = const {},
+    this.directSms = false,
     this.inboxFirstSeenAt,
     this.inboxOpenedAt,
     this.introSeenAt,
@@ -15,10 +38,29 @@ final class CapturePreferences {
   final bool smsEnabled;
   final bool walletEnabled;
 
+  /// Apps de mensajes elegidas (ver [ListenedApps]).
+  final Set<String> smsApps;
+
+  /// Leer los SMS directamente (solo en compilaciones que lo permiten).
+  final bool directSms;
+
   /// Cuándo se mostró la bandeja por primera vez y cuándo se abrió.
   final DateTime? inboxFirstSeenAt;
   final DateTime? inboxOpenedAt;
   final DateTime? introSeenAt;
+
+  /// Qué apps debe escuchar el teléfono.
+  Set<String> get listenedWallet =>
+      isEnabled && walletEnabled ? const {ListenedApps.wallet} : const {};
+  Set<String> get listenedSms => isEnabled && smsEnabled ? smsApps : const {};
+  bool get readsSms => isEnabled && smsEnabled && directSms;
+
+  /// ¿Se aceptan mensajes de esa fuente? Lo pegado a mano, siempre.
+  bool accepts(CaptureSource source) => switch (source) {
+    CaptureSource.manual => true,
+    CaptureSource.sms => isEnabled && smsEnabled,
+    CaptureSource.googleWallet => isEnabled && walletEnabled,
+  };
 
   static const newLabelDuration = Duration(days: 7);
 
@@ -32,6 +74,16 @@ final class CapturePreferences {
 
 abstract interface class CaptureSettingsRepository {
   Stream<CapturePreferences> watchPreferences();
+
+  Future<void> setEnabled({required bool enabled});
+
+  Future<void> setSmsEnabled({required bool enabled});
+
+  Future<void> setWalletEnabled({required bool enabled});
+
+  Future<void> setSmsApps(Set<String> apps);
+
+  Future<void> setDirectSms({required bool enabled});
 
   /// La bandeja se vio en Inicio. Solo cuenta la primera vez.
   Future<void> markInboxSeen(DateTime now);

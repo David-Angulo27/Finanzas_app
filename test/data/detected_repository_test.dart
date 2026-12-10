@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Variable;
+import 'package:drift/native.dart';
+import 'package:finanzas_app/app/background_capture.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
@@ -12,11 +14,13 @@ import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/capture/capture.dart';
 import 'package:finanzas_app/domain/capture/capture_pipeline.dart';
+import 'package:finanzas_app/domain/capture/capture_settings.dart';
 import 'package:finanzas_app/domain/capture/merchant_catalog.dart';
 import 'package:finanzas_app/domain/capture/parser_template.dart';
 import 'package:finanzas_app/domain/errors.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import '../helpers/test_database.dart';
 
@@ -34,11 +38,15 @@ void main() {
     ),
   );
 
-  ExtractedTransaction extract(String text) => (pipeline.read(
+  ExtractedTransaction extract(
+    String text, {
+    int minute = 0,
+    CaptureSource source = CaptureSource.sms,
+  }) => (pipeline.read(
     RawCapture(
-      source: CaptureSource.sms,
+      source: source,
       text: text,
-      receivedAt: now,
+      receivedAt: now.add(Duration(minutes: minute)),
       sender: '85540',
     ),
   ) as CaptureExtracted).transaction;
@@ -48,6 +56,9 @@ void main() {
       '20:15.';
   const unclear =
       r'Banco Xyz informa pago por $80.000. Saldo $1.234.567. Cta 98765432101';
+
+  Future<String> put(ExtractedTransaction e) async =>
+      (await detected.add(e)).id;
 
   ExpenseDraft expense(int amount) => ExpenseDraft(
     date: LocalDate(2026, 12, 9),
@@ -85,8 +96,8 @@ void main() {
 
   test('un pendiente no altera ningún saldo ni registra movimientos', () async {
     final before = await accounts.watchBalances().first;
-    final id = await detected.add(extract(purchase));
-    await detected.add(extract(unclear));
+    final id = await put(extract(purchase));
+    await put(extract(unclear));
     await detected.discard(id, now);
     await detected.restore(id);
 
@@ -104,7 +115,7 @@ void main() {
   test(
     'confirmar registra una sola vez y solo entonces cambia el saldo',
     () async {
-      final id = await detected.add(extract(unclear));
+      final id = await put(extract(unclear));
       expect(await balance(), Money.major(1000000, 'COP'));
 
       final transactionId = await detected.confirm(id, expense(80000), now);
@@ -125,7 +136,7 @@ void main() {
   );
 
   test('si el registro falla, el movimiento sigue en la bandeja', () async {
-    final id = await detected.add(extract(purchase));
+    final id = await put(extract(purchase));
     final wrong = ExpenseDraft(
       date: LocalDate(2026, 12, 9),
       amount: Money.major(10, 'USD'),
@@ -136,7 +147,7 @@ void main() {
     expect((await detected.watchPending().first).single.id, id);
 
     // Al confirmar varios, un fallo los deja todos sin registrar.
-    final ok = await detected.add(extract(purchase));
+    final ok = await put(extract(purchase, minute: 1));
     await expectLater(
       detected.confirmAll({ok: expense(100), id: wrong}, now),
       throwsA(anything),
@@ -147,6 +158,82 @@ void main() {
 
     await detected.confirmAll({ok: expense(100), id: expense(200)}, now);
     expect(await transactions(), 2);
+  });
+
+  test('el mismo pago por dos fuentes se une y se completa', () async {
+    final first = await detected.add(
+      extract('Rappi\n\$45.900', source: CaptureSource.googleWallet),
+    );
+    expect(first.isNew, isTrue);
+    final second = await detected.add(extract(purchase, minute: 1));
+    expect(second, (id: first.id, isNew: false));
+    final t = (await detected.watchPending().first).single;
+    expect(t.sources, {CaptureSource.googleWallet, CaptureSource.sms});
+    expect(t.merchant, 'Rappi');
+    expect(t.last4, '1234', reason: 'lo que faltaba');
+    expect(t.confidence, CaptureConfidence.high);
+
+    // El mismo mensaje otra vez (la app de mensajes lo vuelve a mostrar).
+    final again = await detected.add(extract(purchase, minute: 1));
+    expect(again.isNew, isFalse);
+    expect(await detected.watchPending().first, hasLength(1));
+  });
+
+  test('el segundo aviso no revive lo confirmado ni lo descartado', () async {
+    final id = await put(extract(purchase));
+    await detected.confirm(id, expense(45900), now);
+    final late = await detected.add(
+      extract('Rappi\n\$45.900', source: CaptureSource.googleWallet),
+    );
+    expect(late, (id: id, isNew: false));
+    expect(await detected.watchPending().first, isEmpty);
+    expect(await transactions(), 1);
+    expect(await detected.watchRecordedIds().first, hasLength(1));
+  });
+
+  test('qué apps se escuchan', () async {
+    final settings = DriftCaptureSettingsRepository(db);
+    Future<CapturePreferences> prefs() => settings.watchPreferences().first;
+    // Apagada, ninguna.
+    expect((await prefs()).listenedWallet, isEmpty);
+    expect((await prefs()).listenedSms, isEmpty);
+    expect((await prefs()).accepts(CaptureSource.sms), isFalse);
+    expect((await prefs()).accepts(CaptureSource.manual), isTrue);
+
+    await settings.setEnabled(enabled: true);
+    expect((await prefs()).listenedWallet, {ListenedApps.wallet});
+    expect((await prefs()).listenedSms, ListenedApps.smsNames.keys.toSet());
+    expect((await prefs()).readsSms, isFalse);
+
+    await settings.setSmsApps({'com.miapp.sms'});
+    expect((await prefs()).listenedSms, {'com.miapp.sms'});
+    await settings.setSmsApps({});
+    expect((await prefs()).listenedSms, isEmpty);
+    for (final bad in ['whatsapp', 'com.a,com.b', 'com..x', '*']) {
+      expect(
+        () => settings.setSmsApps({bad}),
+        throwsA(isA<DomainException>()),
+        reason: bad,
+      );
+    }
+    await settings.setWalletEnabled(enabled: false);
+    expect((await prefs()).accepts(CaptureSource.googleWallet), isFalse);
+  });
+
+  test('con la app cerrada solo se usa una base lista', () async {
+    final dir = Directory.systemTemp.createTempSync('captura');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/finanzas.sqlite');
+    expect(await isDatabaseReady(file), isFalse);
+    final real = AppDatabase(NativeDatabase(file));
+    await real.customSelect('SELECT 1').get();
+    await real.close();
+    expect(await isDatabaseReady(file), isTrue);
+
+    // Una versión anterior: la actualiza la app, no el lector.
+    final old = sqlite3.open(file.path)..userVersion = 9;
+    old.close();
+    expect(await isDatabaseReady(file), isFalse);
   });
 
   test('los 4 dígitos se guardan, se cambian y se quitan', () async {
@@ -202,7 +289,7 @@ void main() {
   );
 
   test('guarda los campos leídos, con las horas del teléfono', () async {
-    await detected.add(extract(purchase));
+    await put(extract(purchase));
     final t = (await detected.watchPending().first).single;
     expect(t.amount, Money.major(45900, 'COP'));
     expect(t.merchant, 'RAPPI');
@@ -217,7 +304,7 @@ void main() {
 
   test('el texto original no queda en ninguna tabla', () async {
     for (final text in [purchase, unclear]) {
-      await detected.add(extract(text));
+      await put(extract(text));
     }
     final tables = await db
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -240,7 +327,7 @@ void main() {
   });
 
   test('se descarta, se restaura y a los 30 días se borra', () async {
-    final id = await detected.add(extract(unclear));
+    final id = await put(extract(unclear));
     await detected.discard(id, now);
     expect(await detected.watchPending().first, isEmpty);
     final gone = (await detected.watchDiscarded().first).single;
@@ -260,9 +347,9 @@ void main() {
   });
 
   test('borrar lo no confirmado conserva lo confirmado', () async {
-    final kept = await detected.add(extract(purchase));
-    await detected.add(extract(unclear));
-    final discarded = await detected.add(extract(unclear));
+    final kept = await put(extract(purchase));
+    await put(extract(unclear));
+    final discarded = await put(extract(unclear, minute: 1));
     await detected.discard(discarded, now);
     await db.customStatement(
       "UPDATE detected_transactions SET status = 'confirmed' WHERE id = ?",

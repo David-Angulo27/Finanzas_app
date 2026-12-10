@@ -79,7 +79,8 @@ final class RawCapture {
 abstract interface class TransactionSource {
   Set<CaptureSource> get provides;
 
-  Stream<RawCapture> get captures;
+  /// Los mensajes que esperan, una sola vez cada uno.
+  Future<List<RawCapture>> take();
 }
 
 /// Lo que el lector entendió de un mensaje. No afecta ningún saldo.
@@ -189,6 +190,10 @@ final class DetectedTransaction {
   bool get isPending => status == DetectedStatus.pending;
 }
 
+/// Qué pasó con un movimiento leído: si ya estaba (el mismo pago por otra
+/// fuente), `isNew` es falso e `id` es el que ya había.
+typedef AddedCapture = ({String id, bool isNew});
+
 /// Cuánto se guarda un movimiento descartado antes de borrarse.
 const discardedRetention = Duration(days: 30);
 
@@ -199,8 +204,9 @@ abstract interface class DetectedRepository {
   /// Descartados que aún se pueden restaurar.
   Stream<List<DetectedTransaction>> watchDiscarded();
 
-  /// Deja [extracted] en la bandeja. No registra ningún gasto.
-  Future<String> add(ExtractedTransaction extracted);
+  /// Deja [extracted] en la bandeja, o lo une al que ya había si es el mismo
+  /// pago (`CaptureDedupe`). No registra ningún gasto.
+  Future<AddedCapture> add(ExtractedTransaction extracted);
 
   /// Registra [draft] y saca el movimiento de la bandeja, todo o nada. Es lo
   /// único que afecta un saldo. Devuelve la operación registrada.
@@ -211,10 +217,20 @@ abstract interface class DetectedRepository {
 
   Future<void> discard(String id, DateTime now);
 
+  /// "Es otro": no es el movimiento que el usuario ya había registrado.
+  Future<void> dismissDuplicate(String id);
+
+  /// Operaciones que nacieron de un movimiento detectado.
+  Stream<Set<String>> watchRecordedIds();
+
   Future<void> restore(String id);
 
   /// Borra los descartados hace más de [discardedRetention].
   Future<int> purgeDiscarded(DateTime now);
+
+  /// La bandeja cambió por detrás (se leyó un mensaje con la app cerrada):
+  /// hay que volver a consultarla.
+  void refresh();
 
   /// "Borrar todos los movimientos detectados no confirmados".
   Future<int> deleteUnconfirmed();

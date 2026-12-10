@@ -71,7 +71,12 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open(Future<File> Function() file) => AppDatabase(
     driftDatabase(
       name: 'finanzas',
-      native: DriftNativeOptions(databasePath: () async => (await file()).path),
+      native: DriftNativeOptions(
+        databasePath: () async => (await file()).path,
+        // La captura con la app cerrada (D66) puede coincidir un instante con
+        // la app abriéndose: que una espere a la otra en vez de fallar.
+        setup: (db) => db.execute('PRAGMA busy_timeout = 5000'),
+      ),
     ),
   );
 
