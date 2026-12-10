@@ -6,10 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
 import '../../../app/theme/app_shapes.dart';
-import '../../../app/theme/frozen_theme.dart';
 import '../../../domain/security/security.dart';
 import '../../../shared/widgets/dialogs.dart';
-import 'pin_pad.dart';
+import 'pin_entry.dart';
 
 /// Ajustes › Seguridad: PIN, huella, bloqueo al salir y ocultar contenido.
 class SecurityPage extends ConsumerStatefulWidget {
@@ -187,37 +186,61 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
 }
 
 /// Pide un PIN nuevo dos veces. Devuelve el PIN o `null` si se cancela.
-Future<String?> createPin(BuildContext context) => Navigator.of(context).push(
-  FrozenRoute<String>(
-    builder: (_) => const _AboveIsland(child: _CreatePinPage()),
-  ),
-);
+Future<String?> createPin(BuildContext context) =>
+    _open<String>(context, const _CreatePinPage());
 
 /// Pide el PIN actual. `true` si es correcto (cuenta como intento: los
 /// fallos se suman a los del desbloqueo).
 Future<bool> checkCurrentPin(BuildContext context) async =>
-    await Navigator.of(context).push(
-      FrozenRoute<bool>(
-        builder: (_) => const _AboveIsland(child: _CheckPinPage()),
-      ),
-    ) ??
-    false;
+    await _open<bool>(context, const _CheckPinPage()) ?? false;
 
-/// Los teclados de PIN conservan su lugar de siempre: encima de la barra de
-/// navegación, no por debajo de la isla.
-class _AboveIsland extends StatelessWidget {
-  const _AboveIsland({required this.child});
+/// A pantalla completa, por encima de la isla de navegación.
+Future<T?> _open<T>(BuildContext context, Widget page) => Navigator.of(
+  context,
+  rootNavigator: true,
+).push(MaterialPageRoute<T>(builder: (_) => page));
 
-  final Widget child;
+/// Moneda, título y una ayuda: el mismo encabezado del bloqueo, sin
+/// resplandor.
+class _PinHeader extends StatelessWidget {
+  const _PinHeader({required this.title, this.hint});
+
+  final String title;
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
-    final system = MediaQueryData.fromView(View.of(context)).viewPadding.bottom;
-    // Fuera de las pestañas (recorrido inicial) no hay isla.
-    if (MediaQuery.paddingOf(context).bottom <= system) return child;
-    return ColoredBox(
-      color: Theme.of(context).colorScheme.surface,
-      child: SafeArea(top: false, child: child),
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        children: [
+          Image.asset(
+            'assets/brand/logo.png',
+            width: 56,
+            height: 56,
+            filterQuality: FilterQuality.medium,
+            excludeFromSemantics: true,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            key: const Key('pin-title'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge,
+          ),
+          if (hint case final hint?) ...[
+            const SizedBox(height: 4),
+            Text(
+              hint,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -233,7 +256,7 @@ class _CreatePinPageState extends State<_CreatePinPage> {
   String? _first;
   String? _error;
 
-  Future<void> _submit(String pin) async {
+  Future<bool> _submit(String pin) async {
     final first = _first;
     if (first == null) {
       final error = PinRules.validate(pin);
@@ -241,56 +264,37 @@ class _CreatePinPageState extends State<_CreatePinPage> {
         _error = error;
         if (error == null) _first = pin;
       });
-      return;
+      return error == null;
     }
     if (pin == first) {
       Navigator.of(context).pop(pin);
-      return;
+      return true;
     }
     setState(() {
       _first = null;
       _error = 'Los PIN no coinciden. Empieza de nuevo.';
     });
+    return false;
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final confirming = _first != null;
     return Scaffold(
       appBar: AppBar(title: const Text('PIN')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Text(
-                confirming ? 'Repite el PIN' : 'Crea un PIN de 4 a 6 dígitos',
-                key: const Key('pin-title'),
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                confirming ? ' ' : 'Evita números repetidos o consecutivos.',
-                style: theme.textTheme.bodySmall,
-              ),
-              const SizedBox(height: 24),
-              PinPad(
-                key: ValueKey(confirming),
-                length: _first?.length,
-                onSubmit: _submit,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                _error ?? '',
-                key: const Key('pin-error'),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            ],
+      body: SafeArea(
+        top: false,
+        child: PinEntry(
+          header: _PinHeader(
+            title: confirming
+                ? 'Repite el PIN'
+                : 'Crea un PIN de 4 a 6 dígitos',
+            hint: confirming ? ' ' : 'Evita números repetidos o consecutivos.',
           ),
+          length: _first?.length,
+          onSubmit: _submit,
+          message: _error,
+          messageKey: const Key('pin-error'),
         ),
       ),
     );
@@ -307,12 +311,13 @@ class _CheckPinPage extends ConsumerStatefulWidget {
 class _CheckPinPageState extends ConsumerState<_CheckPinPage> {
   String? _error;
 
-  Future<void> _submit(String pin) async {
+  Future<bool> _submit(String pin) async {
     final result = await ref.read(appLockProvider.notifier).submitPin(pin);
-    if (!mounted) return;
+    if (!mounted) return result is PinAccepted;
     switch (result) {
       case PinAccepted():
         Navigator.of(context).pop(true);
+        return true;
       case PinRejected():
         setState(() => _error = 'PIN incorrecto.');
       case PinMustWait(:final remaining):
@@ -321,36 +326,21 @@ class _CheckPinPageState extends ConsumerState<_CheckPinPage> {
               'Demasiados intentos. Espera ${remaining.inSeconds + 1} s.',
         );
     }
+    return false;
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final length = ref.watch(
-      appLockProvider.select((s) => s.settings.pinLength),
-    );
-    return Scaffold(
-      appBar: AppBar(title: const Text('PIN actual')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Text('Ingresa tu PIN actual', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 24),
-              PinPad(length: length, onSubmit: _submit),
-              const SizedBox(height: 16),
-              Text(
-                _error ?? '',
-                key: const Key('pin-error'),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            ],
-          ),
-        ),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('PIN actual')),
+    body: SafeArea(
+      top: false,
+      child: PinEntry(
+        header: const _PinHeader(title: 'Ingresa tu PIN actual'),
+        length: ref.watch(appLockProvider.select((s) => s.settings.pinLength)),
+        onSubmit: _submit,
+        message: _error,
+        messageKey: const Key('pin-error'),
       ),
-    );
-  }
+    ),
+  );
 }

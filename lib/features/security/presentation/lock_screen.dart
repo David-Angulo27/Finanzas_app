@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,11 +8,11 @@ import '../../../app/account.dart';
 import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
 import '../../../app/home_entrance.dart';
-import '../../../app/theme/frozen_theme.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/palette.dart';
 import '../../../domain/security/security.dart';
 import '../../../shared/widgets/dialogs.dart';
-import 'lock_pad.dart';
+import 'pin_entry.dart';
 
 /// Muestra la app (o la pantalla de bloqueo encima, sin desmontarla: lo que
 /// estaba a medio escribir se conserva) y avisa al bloqueo cuando la app
@@ -92,9 +91,9 @@ class _LockGateState extends ConsumerState<LockGate>
         // Hasta saber si está bloqueada y cómo entró (cuenta), no se pinta
         // ninguna pantalla: así no se ve un instante la equivocada.
         if (status == LockStatus.loading || !accountLoaded)
-          ColoredBox(
-            color: Theme.of(context).colorScheme.surface,
-            child: const SizedBox.expand(),
+          const ColoredBox(
+            color: AppPalette.brandNight,
+            child: SizedBox.expand(),
           ),
         // Navegador propio: da a la pantalla de bloqueo un Overlay (para
         // tooltips) y dónde abrir diálogos, ya que está por encima del
@@ -220,7 +219,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
     // Siempre oscura, con cualquier tema de la app.
     return Theme(
-      data: FrozenTheme.of(Brightness.dark),
+      data: AppTheme.dark(),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
@@ -231,67 +230,36 @@ class _LockScreenState extends ConsumerState<LockScreen> {
           key: const Key('lock-screen'),
           backgroundColor: AppPalette.brandNight,
           body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final keySize = _keySize(constraints.biggest);
-                return SingleChildScrollView(
-                  // El resplandor llega hasta detrás de la barra de estado.
-                  clipBehavior: Clip.none,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth: constraints.maxWidth,
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        Column(
-                          children: [
-                            const _GlowingCoin(),
-                            const SizedBox(height: 18),
-                            _Header(email: email),
-                            const SizedBox(height: 18),
-                          ],
-                        ),
-                        LockPad(
-                          // Con bloqueo siempre hay un largo guardado.
-                          length: lock.settings.pinLength ?? PinRules.minLength,
-                          keySize: keySize,
-                          enabled: !waiting,
-                          onSubmit: _submit,
-                          message: _Message(message),
-                          biometrics: lock.biometricsAvailable
-                              ? IconButton(
-                                  key: const Key('lock-biometrics'),
-                                  iconSize: 34,
-                                  color: AppPalette.white,
-                                  tooltip: 'Usar huella o rostro',
-                                  onPressed: _biometrics,
-                                  icon: const Icon(Icons.fingerprint),
-                                )
-                              : null,
-                        ),
-                        Builder(builder: _forgotButton),
-                      ],
-                    ),
-                  ),
-                );
-              },
+            child: PinEntry(
+              header: Column(
+                children: [
+                  const _GlowingCoin(),
+                  const SizedBox(height: 18),
+                  _Header(email: email),
+                ],
+              ),
+              // Con bloqueo siempre hay un largo guardado.
+              length: lock.settings.pinLength ?? PinRules.minLength,
+              enabled: !waiting,
+              onSubmit: _submit,
+              message: message,
+              messageKey: const Key('lock-message'),
+              biometrics: lock.biometricsAvailable
+                  ? IconButton(
+                      key: const Key('lock-biometrics'),
+                      iconSize: 34,
+                      color: AppPalette.white,
+                      tooltip: 'Usar huella o rostro',
+                      onPressed: _biometrics,
+                      icon: const Icon(Icons.fingerprint),
+                    )
+                  : null,
+              footer: Builder(builder: _forgotButton),
             ),
           ),
         ),
       ),
     );
-  }
-
-  /// 78 como en iPhone; menos si la pantalla es baja o angosta. Si aun así
-  /// no cabe (letra muy grande, apaisado), se puede deslizar.
-  static double _keySize(Size space) {
-    // Teclas a lo ancho: 3 y dos espacios de 0,3; a lo alto: 4 y tres de 0,2.
-    final byWidth = (space.width - 48) / 3.6;
-    // 280: lo demás (moneda, textos, círculos y mensaje).
-    final byHeight = (space.height - 280) / 4.6;
-    return math.max(52, math.min(78, math.min(byWidth, byHeight)));
   }
 
   Widget _forgotButton(BuildContext context) => TextButton(
@@ -389,35 +357,6 @@ class _Header extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-/// Error o espera. Guarda su lugar para que el teclado no salte al aparecer.
-class _Message extends StatelessWidget {
-  const _Message(this.message);
-
-  final String? message;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
-        child: Center(
-          heightFactor: 1,
-          child: Text(
-            message ?? '',
-            key: const Key('lock-message'),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.error,
-            ),
-          ),
-        ),
       ),
     );
   }

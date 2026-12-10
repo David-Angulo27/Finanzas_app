@@ -5,27 +5,29 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/palette.dart';
+import '../../../domain/security/security.dart';
 
-/// Círculos y teclado de la pantalla de bloqueo (D64), estilo iPhone. El de
-/// Ajustes para crear o cambiar el PIN sigue siendo `PinPad`.
+/// Círculos y teclado estilo iPhone de todas las pantallas de PIN (D64,
+/// D65): bloqueo, verificar, crear y confirmar. Teclado propio porque el del
+/// sistema podría guardar lo escrito.
 ///
-/// Igual que `PinPad` con longitud fija: teclado propio (el del sistema
-/// podría guardar lo escrito) y el PIN se envía solo al completar [length]
-/// dígitos.
+/// Con [length] el PIN se envía solo al completar esos dígitos; sin él
+/// admite de [PinRules.minLength] a [PinRules.maxLength] y se envía con
+/// "Continuar" (crear un PIN). Los colores salen del tema: claros u oscuros.
 class LockPad extends StatefulWidget {
   const LockPad({
-    required this.length,
     required this.onSubmit,
     required this.keySize,
+    this.length,
     this.enabled = true,
     this.message,
     this.biometrics,
     super.key,
   });
 
-  final int length;
+  final int? length;
 
-  /// Recibe el PIN escrito; devuelve si era el correcto.
+  /// Recibe el PIN escrito; devuelve si sirvió (si no, se sacude).
   final Future<bool> Function(String pin) onSubmit;
 
   /// Diámetro de las teclas.
@@ -57,6 +59,7 @@ class _LockPadState extends State<LockPad> with SingleTickerProviderStateMixin {
   bool _busy = false;
 
   bool get _enabled => widget.enabled && !_busy;
+  int get _max => widget.length ?? PinRules.maxLength;
 
   @override
   void dispose() {
@@ -83,7 +86,7 @@ class _LockPadState extends State<LockPad> with SingleTickerProviderStateMixin {
   }
 
   void _type(String digit) {
-    if (!_enabled || _pin.length >= widget.length) return;
+    if (!_enabled || _pin.length >= _max) return;
     // Escribir corta la sacudida: los círculos vuelven a contar desde cero.
     _shake.value = 0;
     unawaited(HapticFeedback.lightImpact());
@@ -101,6 +104,8 @@ class _LockPadState extends State<LockPad> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final size = widget.keySize;
     final gap = LockPad.gapFor(size);
+    final dots = widget.length ?? math.max(PinRules.minLength, _pin.length);
+    final canContinue = _enabled && _pin.length >= PinRules.minLength;
 
     Widget key(String digit, [String? letters]) => _DigitKey(
       key: Key('pin-key-$digit'),
@@ -125,17 +130,17 @@ class _LockPadState extends State<LockPad> with SingleTickerProviderStateMixin {
       mainAxisSize: MainAxisSize.min,
       children: [
         Semantics(
-          label: '${_pin.length} de ${widget.length} dígitos',
+          label: '${_pin.length} de ${widget.length ?? 'hasta $_max'} dígitos',
           liveRegion: true,
           child: AnimatedBuilder(
             animation: _shake,
             builder: (context, _) {
               final t = _shake.value;
               // Mientras se sacuden siguen llenos; después se vacían.
-              final filled = _shake.isAnimating ? widget.length : _pin.length;
+              final filled = _shake.isAnimating ? dots : _pin.length;
               return Transform.translate(
                 offset: Offset(math.sin(t * math.pi * 6) * 14 * (1 - t), 0),
-                child: _Dots(length: widget.length, filled: filled),
+                child: _Dots(length: dots, filled: filled),
               );
             },
           ),
@@ -159,10 +164,25 @@ class _LockPadState extends State<LockPad> with SingleTickerProviderStateMixin {
             onTap: _enabled && _pin.isNotEmpty ? _delete : null,
           ),
         ),
+        if (widget.length == null) ...[
+          const SizedBox(height: 16),
+          FilledButton(
+            key: const Key('pin-continue'),
+            onPressed: canContinue ? _submit : null,
+            style: FilledButton.styleFrom(minimumSize: const Size(180, 52)),
+            child: const Text('Continuar'),
+          ),
+        ],
       ],
     );
   }
 }
+
+/// Blanco en oscuro y casi negro en claro.
+Color _foreground(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? AppPalette.white
+    : AppPalette.ink;
 
 /// Un círculo por dígito: vacíos con borde gris, llenos al escribir.
 class _Dots extends StatelessWidget {
@@ -192,9 +212,10 @@ class _Dots extends StatelessWidget {
                 height: LockPad.dotSize,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppPalette.white.withValues(alpha: 0.92 * t),
+                  color: _foreground(context).withValues(alpha: 0.92 * t),
                   border: Border.all(
-                    color: AppPalette.white.withValues(alpha: 0.5 + 0.42 * t),
+                    color: _foreground(context)
+                        .withValues(alpha: 0.5 + 0.42 * t),
                     width: 1.4,
                   ),
                 ),
@@ -245,7 +266,7 @@ class _DigitKey extends StatelessWidget {
             Text(
               digit,
               style: TextStyle(
-                color: AppPalette.white,
+                color: _foreground(context),
                 fontSize: size * 0.42,
                 height: 1.1,
               ),
@@ -254,7 +275,7 @@ class _DigitKey extends StatelessWidget {
               Text(
                 letters,
                 style: TextStyle(
-                  color: AppPalette.white,
+                  color: _foreground(context),
                   fontSize: size * 0.13,
                   height: 1.1,
                   letterSpacing: 2,
@@ -296,6 +317,7 @@ class _PressableCircleState extends State<_PressableCircle> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -316,7 +338,9 @@ class _PressableCircleState extends State<_PressableCircle> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppPalette.white.withValues(alpha: _pressed ? 0.42 : 0.15),
+            color: _foreground(context).withValues(
+              alpha: dark ? (_pressed ? 0.42 : 0.15) : (_pressed ? 0.26 : 0.07),
+            ),
           ),
           child: AnimatedOpacity(
             duration: const Duration(milliseconds: 120),
@@ -342,8 +366,8 @@ class _DeleteKey extends StatelessWidget {
       style: TextButton.styleFrom(
         shape: const CircleBorder(),
         padding: EdgeInsets.zero,
-        foregroundColor: AppPalette.white,
-        disabledForegroundColor: AppPalette.white.withValues(alpha: 0.4),
+        foregroundColor: _foreground(context),
+        disabledForegroundColor: _foreground(context).withValues(alpha: 0.4),
       ),
       onPressed: onTap,
       child: const FittedBox(
