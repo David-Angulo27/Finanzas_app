@@ -221,6 +221,7 @@ final class DriftCardRepository implements CardRepository {
             openingBalance: Value(-input.currentDebt.minor),
             openingDate: input.openingDate,
             institution: Value(cleanOptional(input.institution)),
+            lastDigits: Value(cleanLastDigits(input.lastDigits)),
             sortOrder: Value(maxOrder.read<int>('m') + 1),
           ).withLook(
             input.look ??
@@ -280,6 +281,7 @@ final class DriftCardRepository implements CardRepository {
           openingBalance: Value(-input.currentDebt.minor),
           openingDate: Value(input.openingDate),
           institution: Value(cleanOptional(input.institution)),
+          lastDigits: Value(cleanLastDigits(input.lastDigits)),
           updatedAt: Value(now),
         );
         await (_db.update(

@@ -692,6 +692,20 @@ Pedido del usuario, con 4 personajes hechos por él en Blender (`.glb`, 290 KB e
   "quitar animaciones" todo queda quieto. El movimiento en reposo se apaga en las pruebas (`idleMotionProvider`).
 - **Ícono en iOS**: la moneda reemplazó al logo anterior, el último lugar donde quedaba (sin compilar).
 
+## D66 — Captura de gastos por SMS y Google Wallet (en construcción)
+Pedido del usuario, en 7 fases; diseño y estado en [CAPTURA.md](CAPTURA.md).
+- **Nada se registra solo:** lo detectado espera en una bandeja propia y solo al confirmarlo toca un saldo.
+- **El texto del mensaje no se guarda.** Si no se leyó bien queda un fragmento tapado (sin saldos ni números
+  largos), que se borra al confirmar o descartar. La tabla no va cifrada porque la base tampoco lo está.
+- **Un retiro y el pago de una tarjeta no son gastos**, aunque la lista de palabras del pedido los incluía: por
+  las reglas de la app, contarlos como gasto duplicaría lo gastado. Son tipos aparte.
+- **SMS personales y publicidad se ignoran:** sin una plantilla, un SMS solo se lee si parece de un banco.
+- **Esquema v10 con todas las tablas de la captura de una vez**, para no migrar en cada fase.
+- **Las sugerencias no se guardan**: se calculan al mostrar, así un pendiente mejora solo cuando el usuario
+  pone los 4 dígitos de una cuenta o enseña un comercio.
+- **Pegar también es la vía de iOS**, que no deja leer SMS ni notificaciones.
+- **Violeta propio** (`CaptureColors`) y "Google Wallet" solo como texto, sin su logo.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

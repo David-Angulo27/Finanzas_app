@@ -15,6 +15,7 @@ import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/institutions/account_look.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/form_fields.dart';
 import '../../institutions/look_controller.dart';
 import '../../institutions/presentation/look_section.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
@@ -54,6 +55,7 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
         ? ''
         : MoneyFormatter.format(_account.openingBalance, withSymbol: false),
   );
+  late final _digits = TextEditingController(text: _account?.lastDigits);
   late AccountKind _kind = _account?.kind ?? AccountKind.bank;
   late String _currencyCode =
       _account?.currencyCode ??
@@ -70,6 +72,7 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
     _look.dispose();
     _name.dispose();
     _opening.dispose();
+    _digits.dispose();
     super.dispose();
   }
 
@@ -91,6 +94,7 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
       openingBalance: opening,
       openingDate: _openingDate,
       institution: _look.value.institutionName(isCash: isCash),
+      lastDigits: isCash ? null : _digits.text,
       look: _look.value.toLook(_name.text, isCash: isCash),
     );
     await _run(() async {
@@ -227,6 +231,10 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
             const SizedBox(height: 12),
             LookSection(controller: _look, kind: _kind),
             const SizedBox(height: 4),
+            if (_kind != AccountKind.cash) ...[
+              LastDigitsField(_digits, key: const Key('account-digits')),
+              const SizedBox(height: 8),
+            ],
             DropdownButtonFormField<String>(
               borderRadius: BorderRadius.circular(AppRadii.field),
               isExpanded: true,

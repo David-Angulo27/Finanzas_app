@@ -122,6 +122,14 @@ features/home/.../spending_wheel      ruleta de gastos del inicio
 tool/interface_preview_test.dart      capturas de las pantallas con datos inventados
 ```
 
+## Captura automática (D66)
+
+```
+domain/capture/                           lector de SMS y notificaciones por capas (ver CAPTURA.md)
+assets/capture/plantillas.json            formatos de mensajes de bancos
+app/theme/capture_colors                  violeta propio de la captura
+```
+
 ## Identidad de cuentas y tarjetas (D63)
 
 ```

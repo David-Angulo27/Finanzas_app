@@ -484,4 +484,75 @@ void main() {
 
     await db.close();
   });
+
+  test('v9 → v10 agrega la captura sin tocar cuentas, saldos ni recurrentes '
+      '(D66)', () async {
+    final schema = await verifier.schemaAt(9);
+    const at = "'2026-12-09T10:00:00', '2026-12-09T10:00:00'";
+    schema.rawDatabase
+      ..execute(
+        "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+      )
+      ..execute(
+        'INSERT INTO user_profile (id, main_currency_code, theme_preference, '
+        'onboarding_completed, notifications_enabled, created_at, updated_at) '
+        "VALUES (1, 'COP', 'system', 1, 0, $at)",
+      )
+      ..execute(
+        'INSERT INTO accounts (id, name, kind, currency_code, '
+        'opening_balance, opening_date, initials, color_token, sort_order, '
+        "created_at, updated_at) VALUES ('bank', 'Banco', 'bank', 'COP', "
+        "500000000, '2026-11-01', 'BA', 'sol', 0, $at)",
+      )
+      ..execute(
+        'INSERT INTO categories (id, name, kind, emoji, sort_order, '
+        "created_at, updated_at) VALUES ('fun', 'Ocio', 'expense', '🎬', 0, "
+        '$at)',
+      )
+      ..execute(
+        'INSERT INTO recurring_rules (id, type, amount, currency_code, '
+        'account_id, category_id, description, frequency, start_date, '
+        'next_date, is_automatic, priority, created_at, updated_at) VALUES '
+        "('r1', 'expense', 4500000, 'COP', 'bank', 'fun', 'Netflix', "
+        "'monthly', '2026-11-12', '2026-12-12', 0, 'flexible', $at)",
+      )
+      ..execute(
+        'INSERT INTO transactions (id, type, date, category_id, '
+        "created_at, updated_at) VALUES ('t1', 'expense', '2026-12-01', "
+        "'fun', $at)",
+      )
+      ..execute(
+        'INSERT INTO entries (id, transaction_id, account_id, amount, '
+        "currency_code) VALUES ('e1', 't1', 'bank', -2500000, 'COP')",
+      );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 10);
+
+    final account = await db.select(db.accountTable).getSingle();
+    expect(account.openingBalance, 500000000);
+    expect(account.colorToken, 'sol');
+    expect(account.lastDigits, equals(null));
+    expect((await db.select(db.entryTable).getSingle()).amount, -2500000);
+    final rule = await db.select(db.recurringRuleTable).getSingle();
+    expect(rule.description, 'Netflix');
+    expect(rule.priority, RecurringPriority.flexible);
+    expect(
+      (await db.select(db.userProfileTable).getSingle()).notificationsEnabled,
+      isFalse,
+    );
+
+    // Los ajustes nuevos quedan creados, y la captura apagada.
+    expect(
+      (await db.select(db.capturePreferencesTable).getSingle()).isEnabled,
+      isFalse,
+    );
+    expect(
+      (await db.select(db.notificationPreferencesTable).getSingle()).backup,
+      isTrue,
+    );
+    expect(await db.select(db.detectedTransactionTable).get(), isEmpty);
+
+    await db.close();
+  });
 }

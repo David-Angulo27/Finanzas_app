@@ -47,6 +47,7 @@ Qué se hizo en cada etapa: **[Historial por fases](docs/HISTORIAL.md)**.
 | Arranque sin carga infinita y recordatorio de copia | D59 | ✅ |
 | Eliminar la cuenta y borrar todos los datos | D60 | ✅ |
 | Marca nueva: ícono, animación de entrada y bloqueo | D64 | ✅ |
+| Captura de gastos por SMS y Google Wallet (bandeja "Movimientos detectados") | D66 | en construcción |
 
 ## Requisitos
 
@@ -86,6 +87,8 @@ flutter test
 - [Entorno de desarrollo](docs/DESARROLLO.md)
 
 ## Privacidad
+
+Los mensajes del banco que se pegan o comparten se leen en el teléfono; su texto no se guarda ni se envía.
 
 Este repositorio es público. **Nunca** contiene bases de datos, backups, exportaciones ni datos financieros reales:
 `.gitignore` los excluye. La app no se conecta a bancos ni guarda números de tarjeta, contraseñas o credenciales.

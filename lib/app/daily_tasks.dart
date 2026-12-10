@@ -26,6 +26,10 @@ final class DailyTasks {
     final recurring = await _ref
         .read(recurringRepositoryProvider)
         .generateAutomatic(today);
+    // Lo descartado en la bandeja se borra a los 30 días (D66).
+    await _ref
+        .read(detectedRepositoryProvider)
+        .purgeDiscarded(_ref.read(clockProvider).now());
     return (fees: fees, recurring: recurring);
   }
 

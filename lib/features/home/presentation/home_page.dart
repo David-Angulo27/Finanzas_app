@@ -31,6 +31,7 @@ import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/pressable.dart';
 import '../../budgets/presentation/budgets_page.dart';
+import '../../capture/presentation/inbox_card.dart';
 import '../../debts/presentation/people_page.dart';
 import '../../profile/presentation/avatar_view.dart';
 import '../../recurring/presentation/recurring_page.dart';
@@ -143,6 +144,8 @@ class HomePage extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           const _QuickActions(),
+          const SizedBox(height: 20),
+          const CaptureInboxCard(),
           const SizedBox(height: 24),
           _SectionHeader(
             title: 'Mis finanzas',

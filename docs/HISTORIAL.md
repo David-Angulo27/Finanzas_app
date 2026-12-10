@@ -291,6 +291,13 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **Recorrido inicial** a color: se desliza, y un mismo avatar acompaña los diez pasos.
 - La moneda reemplaza el último ícono viejo (iOS).
 
+### Captura automática de gastos (D66, en construcción)
+- **Movimientos detectados**: una bandeja violeta en Inicio, aparte de "Por confirmar". Se pega (o se comparte
+  desde otra app) un SMS del banco y la app lee el valor, el comercio, la fecha y la tarjeta.
+- **Nada se registra solo**: cada movimiento se confirma, se corrige o se descarta. Se pueden confirmar varios.
+- **Últimos 4 dígitos** opcionales en cuentas y tarjetas, para saber de cuál es cada mensaje.
+- La app recuerda la categoría de un comercio si se le pide. El texto de los mensajes no se guarda.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - conversión de moneda en las operaciones;

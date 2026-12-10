@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_shapes.dart';
+import 'capture_colors.dart';
 import 'finance_colors.dart';
 import 'palette.dart';
 import 'soft_transitions.dart';
@@ -52,6 +53,7 @@ abstract final class AppTheme {
       outlineVariant: AppPalette.mistLine,
     ),
     FinanceColors.light,
+    CaptureColors.light,
     AppPalette.veilLight,
   );
 
@@ -82,6 +84,7 @@ abstract final class AppTheme {
       outlineVariant: AppPalette.nightLine,
     ),
     FinanceColors.dark,
+    CaptureColors.dark,
     AppPalette.veilDark,
   );
 
@@ -89,6 +92,7 @@ abstract final class AppTheme {
   static ThemeData _build(
     ColorScheme scheme,
     FinanceColors finance,
+    CaptureColors capture,
     Color veil,
   ) {
     final dark = scheme.brightness == Brightness.dark;
@@ -121,7 +125,7 @@ abstract final class AppTheme {
     final theme = ThemeData(
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
-      extensions: [finance],
+      extensions: [finance, capture],
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: SoftPageTransitionsBuilder(),

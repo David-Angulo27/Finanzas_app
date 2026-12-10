@@ -126,6 +126,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bancolombia'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('reconcile')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('reconcile')));
     await settleBackgroundTasks(tester);
 

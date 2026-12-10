@@ -12,6 +12,7 @@ void main() {
   test('ningún archivo de la app tiene nombre de una marca', () {
     const forbidden = [
       'mastercard', 'visa', 'amex', 'diners', 'contactless', 'bancolombia', //
+      'wallet', 'gpay', 'googlepay', //
       'nequi', 'nubank', 'daviplata', 'davivienda', 'bbva',
     ];
     for (final folder in ['assets', 'lib', 'android/app/src', 'ios/Runner']) {
@@ -25,12 +26,10 @@ void main() {
   });
 
   test('las únicas imágenes incluidas son las de Hoymoni', () {
-    // La animación de entrada también es de Hoymoni,
-    // y los avatares, hechos para la app.
-    final images = files('assets').where(
-      (f) =>
-          !f.path.endsWith('hoymoni_splash.json') && !f.path.endsWith('.glb'),
-    );
+    // Aparte: la animación de entrada (de Hoymoni), los avatares (hechos
+    // para la app) y los formatos de mensajes (texto).
+    final images = files('assets')
+        .where((f) => !f.path.endsWith('.json') && !f.path.endsWith('.glb'));
     expect(images.map((f) => f.uri.pathSegments.last), ['logo.png']);
   });
 

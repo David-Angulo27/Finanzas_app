@@ -61,6 +61,7 @@ final class DriftAccountRepository implements AccountRepository {
             openingBalance: Value(input.openingBalance.minor),
             openingDate: input.openingDate,
             institution: Value(cleanOptional(input.institution)),
+            lastDigits: Value(cleanLastDigits(input.lastDigits)),
             sortOrder: Value(maxOrder + 1),
           ).withLook(
             input.look ??
@@ -108,6 +109,7 @@ final class DriftAccountRepository implements AccountRepository {
         openingBalance: Value(input.openingBalance.minor),
         openingDate: Value(input.openingDate),
         institution: Value(cleanOptional(input.institution)),
+        lastDigits: Value(cleanLastDigits(input.lastDigits)),
         updatedAt: Value(DateTime.now()),
       );
       await (_db.update(_db.accountTable)..where((t) => t.id.equals(id))).write(

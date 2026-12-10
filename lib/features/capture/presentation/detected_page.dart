@@ -1,0 +1,385 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/di.dart';
+import '../../../app/theme/capture_colors.dart';
+import '../../../app/theme/finance_colors.dart';
+import '../../../app/theme/soft_transitions.dart';
+import '../../../core/date_labels.dart';
+import '../../../core/local_date.dart';
+import '../../../domain/capture/capture.dart';
+import '../../../domain/ledger/transaction.dart';
+import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/money_text.dart';
+import '../../../shared/widgets/page_insets.dart';
+import '../capture_providers.dart';
+import 'capture_actions.dart';
+import 'capture_widgets.dart';
+
+/// Bandeja "Movimientos detectados": lo que llegó por SMS, Google Wallet o
+/// pegado a mano, a la espera de que el usuario lo confirme.
+class DetectedPage extends ConsumerStatefulWidget {
+  const DetectedPage({super.key});
+
+  @override
+  ConsumerState<DetectedPage> createState() => _DetectedPageState();
+}
+
+class _DetectedPageState extends ConsumerState<DetectedPage> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      ref
+          .read(captureSettingsRepositoryProvider)
+          .markInboxOpened(ref.read(clockProvider).now()),
+    );
+  }
+
+  Future<void> _deleteAll() async {
+    final ok = await confirmAction(
+      context,
+      title: '¿Borrar lo no confirmado?',
+      message:
+          'Se borrarán todos los movimientos detectados que no has '
+          'confirmado, también los descartados. Lo que ya registraste no '
+          'cambia.',
+      confirmLabel: 'Borrar',
+      destructive: true,
+    );
+    if (!ok) return;
+    try {
+      await ref.read(detectedRepositoryProvider).deleteUnconfirmed();
+    } on Object catch (e) {
+      if (mounted) showErrorSnack(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = CaptureColors.of(context);
+    final theme = Theme.of(context);
+    final items = ref.watch(captureInboxProvider);
+    final sure = [
+      for (final i in items)
+        if (i.isSure) i,
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Movimientos detectados'),
+        actions: [
+          PopupMenuButton<VoidCallback>(
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: () => unawaited(_showDiscarded(context)),
+                child: const Text('Ver descartados'),
+              ),
+              PopupMenuItem(
+                value: () => unawaited(_deleteAll()),
+                child: const Text('Borrar lo no confirmado'),
+              ),
+            ],
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: colors.accent,
+        foregroundColor: colors.onAccent,
+        onPressed: () => unawaited(showPasteMessage(context)),
+        icon: const Icon(Icons.content_paste),
+        label: const Text('Pegar mensaje'),
+      ),
+      body: ListView(
+        padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)),
+        children: [
+          CaptureContainer(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                    child: Text(
+                      items.isEmpty ? 'Nada por revisar' : 'Por revisar',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colors.textStrong,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      items.isEmpty
+                          ? 'Copia un SMS de tu banco y toca "Pegar mensaje": '
+                                'leeremos el valor, el comercio y la tarjeta.'
+                          : 'Nada de esto cuenta en tus saldos hasta que lo '
+                                'confirmes.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.textSoft,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  if (sure.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: CaptureButton(
+                        label: 'Confirmar los ${sure.length} más seguros',
+                        icon: Icons.done_all,
+                        onPressed: () =>
+                            unawaited(confirmSeveral(context, ref, sure)),
+                      ),
+                    ),
+                  for (final item in items) ...[
+                    const SizedBox(height: 10),
+                    _DetectedCard(item, key: ValueKey(item.transaction.id)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Hoy, 20:15".
+String _when(BuildContext context, WidgetRef ref, DateTime at) {
+  final day = DateLabels.short(LocalDate.fromDateTime(at), today: ref.today);
+  final time =
+      '${at.hour.toString().padLeft(2, '0')}:'
+      '${at.minute.toString().padLeft(2, '0')}';
+  return '$day, $time';
+}
+
+class _DetectedCard extends ConsumerWidget {
+  const _DetectedCard(this.item, {super.key});
+
+  final InboxItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final t = item.transaction;
+    final suggested = item.suggestion;
+    final ready = suggested.draft != null;
+    final soft = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final hasCategory =
+        t.type == DetectedType.expense || t.type == DetectedType.income;
+    final destination = suggested.draft is TransferDraft ? ' → Efectivo' : '';
+    final account = suggested.account;
+
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: theme.colorScheme.surface,
+        shape: theme.cardTheme.shape ?? const RoundedRectangleBorder(),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final s in t.sources) CaptureSourceTag(s),
+                Text(
+                  'Confianza ${t.confidence.label.toLowerCase()}',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            // Con letra grande el importe baja de renglón.
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                children: [
+                  Text(
+                    t.merchant ?? t.type.label,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  if (t.amount case final amount?)
+                    MoneyText(
+                      t.type == DetectedType.expense ? -amount : amount,
+                      tone: hasCategory ? MoneyTone.signed : MoneyTone.neutral,
+                      showPlus: t.type == DetectedType.income,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                ],
+              ),
+            ),
+            Text(
+              '${t.type.label} · ${_when(context, ref, t.occurredAt)}',
+              style: soft,
+            ),
+            const SizedBox(height: 8),
+            _Detail(
+              icon: Icons.account_balance_wallet_outlined,
+              text: account == null
+                  ? t.last4 == null
+                        ? 'Cuenta sin asignar'
+                        : 'Cuenta sin asignar · termina en ${t.last4}'
+                  : '${suggested.debitCard?.label ?? account.name}'
+                        '$destination',
+            ),
+            if (hasCategory)
+              _Detail(
+                icon: Icons.category_outlined,
+                text: switch (suggested.category) {
+                  null => 'Sin categoría',
+                  final c => '${c.emoji} ${c.name}',
+                },
+              ),
+            if (t.amount == null)
+              const _Warning(
+                'No pudimos leer el importe: complétalo antes de '
+                'confirmar.',
+              )
+            else if (t.confidence == CaptureConfidence.low)
+              const _Warning('No lo leímos bien: revísalo antes de confirmar.'),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                CaptureButton(
+                  label: ready ? 'Confirmar' : 'Completar',
+                  onPressed: () =>
+                      unawaited(confirmDetected(context, ref, item)),
+                ),
+                if (ready)
+                  OutlinedButton(
+                    onPressed: () =>
+                        unawaited(reviewDetected(context, ref, item)),
+                    child: const Text('Editar'),
+                  ),
+                IconButton(
+                  tooltip: 'Descartar',
+                  onPressed: () =>
+                      unawaited(discardDetected(context, ref, item)),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Detail extends StatelessWidget {
+  const _Detail({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Row(
+      children: [
+        Icon(
+          icon,
+          size: 18,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
+}
+
+/// Aviso: con el color de advertencia de siempre, no en violeta.
+class _Warning extends StatelessWidget {
+  const _Warning(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = FinanceColors.of(context).warning;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.warning_amber_rounded, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text, style: TextStyle(color: color)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _showDiscarded(BuildContext context) => showSoftSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  builder: (_) => const _DiscardedSheet(),
+);
+
+class _DiscardedSheet extends ConsumerWidget {
+  const _DiscardedSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final items = ref.watch(discardedCapturesProvider).value ?? const [];
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text('Descartados', style: theme.textTheme.titleLarge),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: Text(
+            items.isEmpty
+                ? 'No has descartado ninguno en los últimos 30 días.'
+                : 'Se borran solos a los 30 días.',
+            style: theme.textTheme.bodyMedium,
+          ),
+        ),
+        for (final t in items)
+          ListTile(
+            title: Text(t.merchant ?? t.type.label),
+            subtitle: Text(_when(context, ref, t.occurredAt)),
+            leading: t.amount == null ? null : MoneyText(t.amount!),
+            trailing: TextButton(
+              onPressed: () async {
+                try {
+                  await ref.read(detectedRepositoryProvider).restore(t.id);
+                } on Object catch (e) {
+                  if (context.mounted) showErrorSnack(context, e);
+                }
+              },
+              child: const Text('Restaurar'),
+            ),
+          ),
+      ],
+    );
+  }
+}

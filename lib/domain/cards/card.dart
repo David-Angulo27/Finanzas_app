@@ -126,12 +126,14 @@ final class CardInput {
     required this.statementDay,
     required this.dueDay,
     this.institution,
+    this.lastDigits,
     this.look,
     this.fee,
   });
 
   final String name;
   final String? institution;
+  final String? lastDigits;
 
   /// Igual que `AccountInput.look`.
   final AccountLook? look;

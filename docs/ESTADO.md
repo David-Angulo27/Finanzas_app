@@ -1,16 +1,16 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 9-dic-2026, avatares 3D, PIN unificado y recorrido a color (D65).
+> Última actualización: 9-dic-2026, captura automática de gastos: fases 1 y 2 de 7 (D66).
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
-| Esquema de base de datos | v9 (entidad y color de las cuentas, D63) |
-| Pruebas | 586, todas pasan; `flutter analyze` sin avisos |
+| Próximo paso | Captura automática (D66), fase 3: notificaciones de otras apps. Va en la rama `feature/captura-gastos` |
+| Esquema de base de datos | v10 (captura automática, D66) |
+| Pruebas | 649, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D65 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D66 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -124,6 +124,18 @@ arranque nativo, y pantalla de bloqueo estilo iPhone. Solo Android.
   recorrido. Los avatares de antes pasan solos al más parecido.
 - Todas las pantallas de PIN con el mismo teclado: blancas en modo claro, oscuras en oscuro.
 - Recorrido inicial a color, deslizable y con un avatar que acompaña, gira, salta y saluda.
+
+## Captura automática de gastos (D66, en construcción)
+
+SMS del banco y Google Wallet → bandeja violeta **Movimientos detectados** → el usuario confirma. Diseño y
+estado por fase en [CAPTURA.md](CAPTURA.md). Hechas la 1 (lector y esquema v10) y la 2 (bandeja, pegar y
+compartir un mensaje, 4 dígitos por cuenta). Faltan: 3 leer notificaciones, 4 conciliar con recurrentes,
+5 avisos y campana, 6 bienvenida, 7 IA del teléfono.
+
+- Las plantillas de los bancos son aproximadas: hay que ajustarlas con mensajes reales (cambiándoles nombres,
+  números y valores antes de guardarlos: el repositorio es público).
+- `dart run build_runner build` necesita `--force-jit` en este PC: el Control de aplicaciones de Windows bloquea
+  el modo normal.
 
 ## Pendientes y limitaciones abiertas
 

@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "templates": [
+    {
+      "id": "wallet-notificacion",
+      "issuer": "Google Wallet",
+      "type": "expense",
+      "version": 1,
+      "sources": ["googleWallet"],
+      "pattern": "^{merchant}\\n{amount}\\s+(?:con|with)\\s+[^\\n]{2,40}"
+    },
+    {
+      "id": "pago-tarjeta",
+      "issuer": "Bancos de Colombia",
+      "type": "cardPayment",
+      "version": 1,
+      "pattern": "(?:recibimos|recibido|registramos)\\s+(?:tu|su|el|un)\\s+(?:pago|abono)\\s+(?:de|por)\\s+(?:valor\\s+de\\s+)?{amount}[^\\n]{0,40}\\btarjeta"
+    },
+    {
+      "id": "pago-tarjeta-propia",
+      "issuer": "Bancos de Colombia",
+      "type": "cardPayment",
+      "version": 1,
+      "pattern": "(?:pagaste|abonaste)\\s+{amount}\\s+(?:a|de)\\s+(?:tu|la)\\s+tarjeta\\s+de\\s+cr[eé]dito"
+    },
+    {
+      "id": "nomina",
+      "issuer": "Bancos de Colombia",
+      "type": "income",
+      "version": 1,
+      "pattern": "recibiste\\s+(?:un\\s+)?pago\\s+de\\s+n[oó]mina\\s+de\\s+{merchant}\\s+por\\s+{amount}"
+    },
+    {
+      "id": "recibiste-transferencia",
+      "issuer": "Bancos de Colombia",
+      "type": "income",
+      "version": 1,
+      "pattern": "recibiste\\s+(?:una?\\s+(?:transferencia|pago|consignaci[oó]n|abono|env[ií]o)\\s+(?:de|por)\\s+)?{amount}\\s+de\\s+{merchant}{end}"
+    },
+    {
+      "id": "recibiste",
+      "issuer": "Bancos de Colombia",
+      "type": "income",
+      "version": 1,
+      "pattern": "recibiste\\s+(?:una?\\s+(?:transferencia|pago|consignaci[oó]n|abono|env[ií]o)\\s+(?:de|por)\\s+)?{amount}"
+    },
+    {
+      "id": "billetera-te-envio",
+      "issuer": "Nequi y billeteras",
+      "type": "income",
+      "version": 1,
+      "pattern": "(?:^|[:.]\\s){merchant}\\s+te\\s+(?:envi[oó]|transfiri[oó]|consign[oó]|mand[oó])\\s+{amount}"
+    },
+    {
+      "id": "compraste-en",
+      "issuer": "Bancolombia y otros",
+      "type": "expense",
+      "version": 1,
+      "pattern": "(?:compraste|pagaste|hiciste\\s+una\\s+compra\\s+(?:de|por)|realizaste\\s+una\\s+compra\\s+(?:de|por))\\s+{amount}\\s+(?:en|a)\\s+{merchant}{end}"
+    },
+    {
+      "id": "compra-por-en",
+      "issuer": "Bancolombia, BBVA, Davivienda y otros",
+      "type": "expense",
+      "version": 1,
+      "pattern": "(?:compra|transacci[oó]n|consumo)\\s+(?:aprobad[oa]\\s+|exitos[oa]\\s+|realizad[oa]\\s+|internacional\\s+|efectuada\\s+)?(?:por|de)\\s+(?:valor\\s+de\\s+)?{amount}\\s+en\\s+{merchant}{end}"
+    },
+    {
+      "id": "compra-lugar",
+      "issuer": "Davivienda y otros",
+      "type": "expense",
+      "version": 1,
+      "pattern": "compra[^\\n]{0,60}?(?:por|valor)[^\\n\\d$]{0,12}{amount}[^\\n]{0,60}?(?:lugar|establecimiento|comercio)(?:\\s+de\\s+transacci[oó]n)?:?\\s+{merchant}{end}"
+    },
+    {
+      "id": "transferiste-a",
+      "issuer": "Bancolombia y otros",
+      "type": "expense",
+      "version": 1,
+      "pattern": "(?:transferiste|enviaste|pasaste|mandaste)\\s+{amount}[^\\n]{0,60}?\\s+a\\s+(?!las\\b|la\\s+cuenta){merchant}{end}"
+    },
+    {
+      "id": "transferiste",
+      "issuer": "Bancolombia y otros",
+      "type": "expense",
+      "version": 1,
+      "pattern": "(?:transferiste|enviaste|pasaste|mandaste)\\s+{amount}"
+    },
+    {
+      "id": "retiraste-en",
+      "issuer": "Bancos de Colombia",
+      "type": "withdrawal",
+      "version": 1,
+      "pattern": "(?:retiraste|retiro|avance)\\s+(?:por\\s+|de\\s+)?(?:valor\\s+de\\s+)?{amount}\\s+en\\s+{merchant}{end}"
+    },
+    {
+      "id": "retiraste",
+      "issuer": "Bancos de Colombia",
+      "type": "withdrawal",
+      "version": 1,
+      "pattern": "(?:retiraste|retiro|avance)\\s+(?:por\\s+|de\\s+)?(?:valor\\s+de\\s+)?{amount}"
+    }
+  ]
+}

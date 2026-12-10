@@ -64,6 +64,14 @@ abstract final class AppPalette {
   static const meadow = Color(0xFF8FC43E); // ref: fin del degradado
   static const nightInk = Color(0xFF0E2A06); // derivado: texto sobre neón
 
+  // Captura automática (D66): violeta propio, pedido por el usuario.
+  static const indigo = Color(0xFF534AB7);
+  static const indigoDeep = Color(0xFF3C3489);
+  static const indigoNight = Color(0xFF26215C);
+  static const lilac = Color(0xFFAFA9EC);
+  static const lilacSoft = Color(0xFFCECBF6);
+  static const lilacMist = Color(0xFFEEEDFE);
+
   // Punto medio del degradado de la tarjeta del saldo (blanco encima ≥ 5,3:1).
   static const heroMidLight = Color(0xFF2E7A22); // derivado
   static const heroMidDark = Color(0xFF1F6A1C); // derivado

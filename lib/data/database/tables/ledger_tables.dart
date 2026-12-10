@@ -23,6 +23,13 @@ class AccountTable extends Table with AuditColumns {
   TextColumn get openingDate => text().map(const LocalDateConverter())();
   TextColumn get institution => text().withLength(max: 60).nullable()();
 
+  /// Últimos 4 dígitos (v10), para reconocerla en un SMS. Nunca el número
+  /// completo.
+  TextColumn get lastDigits => text().nullable().customConstraint(
+    'NULL CHECK (last_digits IS NULL OR '
+    "last_digits GLOB '[0-9][0-9][0-9][0-9]')",
+  )();
+
   /// Cómo se ve (v9, D63): claves del catálogo y de la paleta, nunca logos.
   TextColumn get institutionId => text().nullable()();
   TextColumn get initials => text().nullable()();

@@ -6,6 +6,7 @@ import '../features/account/presentation/welcome_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
 import '../features/backup/presentation/backup_page.dart';
 import '../features/budgets/presentation/budgets_page.dart';
+import '../features/capture/presentation/detected_page.dart';
 import '../features/cards/presentation/card_detail_page.dart';
 import '../features/categories/presentation/categories_page.dart';
 import '../features/data_grid/presentation/data_grid_page.dart';
@@ -32,6 +33,7 @@ abstract final class Routes {
   static String card(String id) => '/inicio/tarjetas/$id';
   static const budgets = '/inicio/presupuestos';
   static const recurring = '/inicio/recurrentes';
+  static const detected = '/inicio/detectados';
   // La misma pantalla de Categorías de Ajustes, abierta desde Inicio sin
   // cambiar de pestaña.
   static const homeCategories = '/inicio/categorias';
@@ -117,6 +119,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'recurrentes',
                     builder: (_, _) => const RecurringPage(),
+                  ),
+                  GoRoute(
+                    path: 'detectados',
+                    builder: (_, _) => const DetectedPage(),
                   ),
                   GoRoute(
                     path: 'categorias',

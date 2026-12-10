@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_shapes.dart';
@@ -50,6 +51,29 @@ class AccountDropdown extends StatelessWidget {
       onChanged: onChanged,
     );
   }
+}
+
+/// Últimos 4 dígitos de una cuenta o tarjeta. Sirven para saber de cuál es
+/// un movimiento detectado.
+class LastDigitsField extends StatelessWidget {
+  const LastDigitsField(this.controller, {super.key});
+
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    keyboardType: TextInputType.number,
+    maxLength: 4,
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    decoration: const InputDecoration(
+      labelText: 'Últimos 4 dígitos (opcional)',
+      helperText:
+          'Para reconocerla en los mensajes del banco. Nunca escribas el '
+          'número completo.',
+      helperMaxLines: 2,
+    ),
+  );
 }
 
 /// Campo de importe en una moneda (solo enteros en unidad mínima).

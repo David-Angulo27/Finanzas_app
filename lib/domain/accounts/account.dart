@@ -1,5 +1,6 @@
 import '../../core/local_date.dart';
 import '../../core/money/money.dart';
+import '../errors.dart';
 import '../institutions/account_look.dart';
 import '../institutions/institution.dart';
 
@@ -73,6 +74,7 @@ final class Account {
     required this.openingBalance,
     required this.openingDate,
     this.institution,
+    this.lastDigits,
     this.look = const AccountLook(),
     this.isArchived = false,
     this.sortOrder = 0,
@@ -90,6 +92,9 @@ final class Account {
 
   /// Banco o entidad (opcional). Nunca se guarda el número de cuenta.
   final String? institution;
+
+  /// Últimos 4 dígitos (opcional), para reconocerla en un SMS.
+  final String? lastDigits;
 
   /// Entidad, iniciales y color con los que se muestra (D63).
   final AccountLook look;
@@ -123,6 +128,7 @@ final class AccountInput {
     required this.openingBalance,
     required this.openingDate,
     this.institution,
+    this.lastDigits,
     this.look,
   });
 
@@ -132,10 +138,24 @@ final class AccountInput {
   final Money openingBalance;
   final LocalDate openingDate;
   final String? institution;
+  final String? lastDigits;
 
   /// `null` = al crear, el que corresponda al nombre; al editar, el que ya
   /// tenía.
   final AccountLook? look;
+}
+
+/// Los últimos 4 dígitos de una cuenta o tarjeta, limpios; `null` si no se
+/// escribieron. Nunca se acepta el número completo.
+String? cleanLastDigits(String? raw) {
+  final digits = raw?.trim() ?? '';
+  if (digits.isEmpty) return null;
+  if (!RegExp(r'^\d{4}$').hasMatch(digits)) {
+    throw const DomainException(
+      'Escribe solo los últimos 4 dígitos (nunca el número completo).',
+    );
+  }
+  return digits;
 }
 
 abstract interface class AccountRepository {

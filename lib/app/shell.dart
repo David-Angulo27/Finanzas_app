@@ -4,11 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/capture/presentation/capture_actions.dart';
 import '../shared/widgets/dialogs.dart';
+import 'account.dart';
 import 'daily_tasks.dart';
 import 'data_restore.dart';
 import 'di.dart';
 import 'floating_nav_bar.dart';
+import 'router.dart';
 
 /// Estructura principal con navegación inferior. Cada pestaña conserva su
 /// propio estado y su pila de navegación.
@@ -33,6 +36,7 @@ class _AppShellState extends ConsumerState<AppShell>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPendingNotice();
       unawaited(_runDailyTasks());
+      unawaited(_readSharedText());
     });
   }
 
@@ -45,7 +49,26 @@ class _AppShellState extends ConsumerState<AppShell>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_runDailyTasks());
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(_runDailyTasks());
+    unawaited(_readSharedText());
+  }
+
+  /// Un mensaje compartido desde otra app se abre para leerlo (D66). Espera a
+  /// que terminen de cargar el perfil y la cuenta: antes, esta pantalla puede
+  /// cambiarse por el recorrido inicial y el mensaje se perdería.
+  Future<void> _readSharedText() async {
+    final profile = ref.read(profileProvider).value;
+    final account = ref.read(accountProvider);
+    if (!(profile?.onboardingCompleted ?? false) ||
+        !account.loaded ||
+        account.needsWelcome) {
+      return;
+    }
+    final text = await ref.read(sharedTextProvider).take();
+    if (text == null || !mounted) return;
+    ref.read(routerProvider).go(Routes.detected);
+    await showPasteMessage(context, text: text);
   }
 
   /// Mensaje pendiente (por ejemplo, el resultado de restaurar una copia).
@@ -104,6 +127,8 @@ class _AppShellState extends ConsumerState<AppShell>
       ..watch(cardsProvider)
       ..watch(budgetsProvider)
       ..watch(recurringRulesProvider)
+      ..listen(profileProvider, (_, _) => unawaited(_readSharedText()))
+      ..listen(accountProvider, (_, _) => unawaited(_readSharedText()))
       ..listen(transactionsProvider, (_, _) => _scheduleSync())
       ..listen(recurringRulesProvider, (_, _) => _scheduleSync())
       ..listen(budgetsProvider, (_, _) => _scheduleSync())

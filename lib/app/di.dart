@@ -16,15 +16,18 @@ import '../data/io/attachment_picker.dart';
 import '../data/io/file_picker.dart';
 import '../data/io/file_sharer.dart';
 import '../data/io/guarded_io.dart';
+import '../data/io/shared_text.dart';
 import '../data/notifications/drift_notification_log.dart';
 import '../data/notifications/local_notification_scheduler.dart';
 import '../data/repositories/drift_account_repository.dart';
 import '../data/repositories/drift_attachment_repository.dart';
 import '../data/repositories/drift_budget_repository.dart';
+import '../data/repositories/drift_capture_settings_repository.dart';
 import '../data/repositories/drift_card_repository.dart';
 import '../data/repositories/drift_category_repository.dart';
 import '../data/repositories/drift_debit_card_repository.dart';
 import '../data/repositories/drift_debt_repository.dart';
+import '../data/repositories/drift_detected_repository.dart';
 import '../data/repositories/drift_import_repository.dart';
 import '../data/repositories/drift_ledger_repository.dart';
 import '../data/repositories/drift_profile_repository.dart';
@@ -37,6 +40,8 @@ import '../domain/accounts/account.dart';
 import '../domain/accounts/debit_card.dart';
 import '../domain/attachments/attachment.dart';
 import '../domain/budgets/budget.dart';
+import '../domain/capture/capture.dart';
+import '../domain/capture/capture_settings.dart';
 import '../domain/cards/card.dart';
 import '../domain/categories/category.dart';
 import '../domain/debts/debt.dart';
@@ -172,6 +177,18 @@ final recurringRepositoryProvider = Provider<RecurringRepository>(
   ),
 );
 
+/// Movimientos detectados en SMS y notificaciones (D66).
+final detectedRepositoryProvider = Provider<DetectedRepository>(
+  (ref) => DriftDetectedRepository(
+    ref.watch(databaseProvider),
+    ref.watch(ledgerRepositoryProvider),
+  ),
+);
+
+final captureSettingsRepositoryProvider = Provider<CaptureSettingsRepository>(
+  (ref) => DriftCaptureSettingsRepository(ref.watch(databaseProvider)),
+);
+
 final notificationLogProvider = Provider<NotificationLog>(
   (ref) => DriftNotificationLog(ref.watch(databaseProvider)),
 );
@@ -187,6 +204,11 @@ final filePickerProvider = Provider<FilePicker>(
     const SystemFilePicker(),
     ref.watch(externalActivityProvider),
   ),
+);
+
+/// Texto compartido desde otra app.
+final sharedTextProvider = Provider<SharedTextInbox>(
+  (ref) => const SystemSharedTextInbox(),
 );
 
 /// Cámara y selector de comprobantes. Las pruebas lo sustituyen.

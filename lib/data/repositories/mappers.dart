@@ -20,6 +20,7 @@ extension AccountRowMapper on AccountRow {
     openingBalance: Money(openingBalance, currencyCode),
     openingDate: openingDate,
     institution: institution,
+    lastDigits: lastDigits,
     look: AccountLook(
       institutionId: institutionId,
       initials: initials,

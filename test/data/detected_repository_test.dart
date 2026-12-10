@@ -1,0 +1,292 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Variable;
+import 'package:finanzas_app/core/local_date.dart';
+import 'package:finanzas_app/core/money/money.dart';
+import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_capture_settings_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_detected_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
+import 'package:finanzas_app/domain/accounts/account.dart';
+import 'package:finanzas_app/domain/capture/capture.dart';
+import 'package:finanzas_app/domain/capture/capture_pipeline.dart';
+import 'package:finanzas_app/domain/capture/merchant_catalog.dart';
+import 'package:finanzas_app/domain/capture/parser_template.dart';
+import 'package:finanzas_app/domain/errors.dart';
+import 'package:finanzas_app/domain/ledger/transaction.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/test_database.dart';
+
+void main() {
+  late AppDatabase db;
+  late DriftDetectedRepository detected;
+  late DriftAccountRepository accounts;
+  late String bank;
+  late String food;
+  final now = DateTime(2026, 12, 9, 20, 16);
+  final pipeline = CapturePipeline(
+    templates: TemplateSet.parse(
+      File('assets/capture/plantillas.json').readAsStringSync(),
+      origin: TemplateOrigin.base,
+    ),
+  );
+
+  ExtractedTransaction extract(String text) => (pipeline.read(
+    RawCapture(
+      source: CaptureSource.sms,
+      text: text,
+      receivedAt: now,
+      sender: '85540',
+    ),
+  ) as CaptureExtracted).transaction;
+
+  const purchase =
+      r'Banco: Compraste $45.900 en RAPPI con tu T.Cred *1234 el 09/12/2026 '
+      '20:15.';
+  const unclear =
+      r'Banco Xyz informa pago por $80.000. Saldo $1.234.567. Cta 98765432101';
+
+  ExpenseDraft expense(int amount) => ExpenseDraft(
+    date: LocalDate(2026, 12, 9),
+    amount: Money.major(amount, 'COP'),
+    accountId: bank,
+    categoryId: food,
+  );
+
+  Future<Money> balance() async => (await accounts.watchBalances().first)
+      .firstWhere((b) => b.account.id == bank)
+      .balance;
+
+  Future<int> transactions() async =>
+      (await db.select(db.transactionTable).get()).length;
+
+  setUp(() async {
+    db = createTestDatabase();
+    detected = DriftDetectedRepository(db, DriftLedgerRepository(db));
+    accounts = DriftAccountRepository(db);
+    bank = await accounts.create(
+      AccountInput(
+        name: 'Ahorros',
+        kind: AccountKind.savings,
+        currencyCode: 'COP',
+        openingBalance: Money.major(1000000, 'COP'),
+        openingDate: LocalDate(2026, 1, 1),
+        lastDigits: '5678',
+      ),
+    );
+    food = (await DriftCategoryRepository(
+      db,
+    ).watchAll().first).firstWhere((c) => c.name == 'Alimentación').id;
+  });
+  tearDown(() => db.close());
+
+  test('un pendiente no altera ningún saldo ni registra movimientos', () async {
+    final before = await accounts.watchBalances().first;
+    final id = await detected.add(extract(purchase));
+    await detected.add(extract(unclear));
+    await detected.discard(id, now);
+    await detected.restore(id);
+
+    final after = await accounts.watchBalances().first;
+    expect(
+      [for (final b in after) (b.account.id, b.balance)],
+      [for (final b in before) (b.account.id, b.balance)],
+    );
+    for (final table in ['transactions', 'entries']) {
+      final n = await db.customSelect('SELECT COUNT(*) AS n FROM $table').get();
+      expect(n.single.read<int>('n'), 0, reason: table);
+    }
+  });
+
+  test(
+    'confirmar registra una sola vez y solo entonces cambia el saldo',
+    () async {
+      final id = await detected.add(extract(unclear));
+      expect(await balance(), Money.major(1000000, 'COP'));
+
+      final transactionId = await detected.confirm(id, expense(80000), now);
+      expect(await balance(), Money.major(920000, 'COP'));
+      expect(await detected.watchPending().first, isEmpty);
+      final row = await db.select(db.detectedTransactionTable).getSingle();
+      expect(row.status, DetectedStatus.confirmed);
+      expect(row.transactionId, transactionId);
+      expect(row.maskedSnippet, null, reason: 'el fragmento ya no hace falta');
+
+      // Un segundo toque, o uno desde una notificación, no lo repite.
+      await expectLater(
+        detected.confirm(id, expense(80000), now),
+        throwsA(isA<DomainException>()),
+      );
+      expect(await transactions(), 1);
+    },
+  );
+
+  test('si el registro falla, el movimiento sigue en la bandeja', () async {
+    final id = await detected.add(extract(purchase));
+    final wrong = ExpenseDraft(
+      date: LocalDate(2026, 12, 9),
+      amount: Money.major(10, 'USD'),
+      accountId: bank,
+      categoryId: food,
+    );
+    await expectLater(detected.confirm(id, wrong, now), throwsA(anything));
+    expect((await detected.watchPending().first).single.id, id);
+
+    // Al confirmar varios, un fallo los deja todos sin registrar.
+    final ok = await detected.add(extract(purchase));
+    await expectLater(
+      detected.confirmAll({ok: expense(100), id: wrong}, now),
+      throwsA(anything),
+    );
+    expect(await detected.watchPending().first, hasLength(2));
+    expect(await transactions(), 0);
+    expect(await balance(), Money.major(1000000, 'COP'));
+
+    await detected.confirmAll({ok: expense(100), id: expense(200)}, now);
+    expect(await transactions(), 2);
+  });
+
+  test('los 4 dígitos se guardan, se cambian y se quitan', () async {
+    Future<String?> digits() async => (await accounts.watchBalances().first)
+        .firstWhere((b) => b.account.id == bank)
+        .account
+        .lastDigits;
+    AccountInput input(String? digits) => AccountInput(
+      name: 'Ahorros',
+      kind: AccountKind.savings,
+      currencyCode: 'COP',
+      openingBalance: Money.major(1000000, 'COP'),
+      openingDate: LocalDate(2026, 1, 1),
+      lastDigits: digits,
+    );
+    expect(await digits(), '5678');
+    await accounts.update(bank, input('4321'));
+    expect(await digits(), '4321');
+    await expectLater(
+      accounts.update(bank, input('4111111111111111')),
+      throwsA(isA<DomainException>()),
+    );
+    await accounts.update(bank, input(''));
+    expect(await digits(), null);
+  });
+
+  test('recordar un comercio reemplaza lo que tenía', () async {
+    final settings = DriftCaptureSettingsRepository(db);
+    await settings.saveMerchantRule(
+      MerchantRule(merchantKey: 'rappi', name: 'RAPPI', categoryId: food),
+    );
+    await settings.saveMerchantRule(
+      MerchantRule(merchantKey: 'rappi', name: 'Rappi', accountId: bank),
+    );
+    final rule = (await settings.watchMerchantRules().first).single;
+    expect((rule.name, rule.categoryId, rule.accountId), ('Rappi', null, bank));
+    await settings.deleteMerchantRule('rappi');
+    expect(await settings.watchMerchantRules().first, isEmpty);
+  });
+
+  test(
+    'la bandeja recuerda solo la primera vez que se vio y se abrió',
+    () async {
+      final settings = DriftCaptureSettingsRepository(db);
+      final later = now.add(const Duration(days: 3));
+      await settings.markInboxSeen(now);
+      await settings.markInboxSeen(later);
+      await settings.markInboxOpened(later);
+      final prefs = await settings.watchPreferences().first;
+      expect(prefs.inboxFirstSeenAt?.toLocal(), now);
+      expect(prefs.inboxOpenedAt?.toLocal(), later);
+    },
+  );
+
+  test('guarda los campos leídos, con las horas del teléfono', () async {
+    await detected.add(extract(purchase));
+    final t = (await detected.watchPending().first).single;
+    expect(t.amount, Money.major(45900, 'COP'));
+    expect(t.merchant, 'RAPPI');
+    expect(t.last4, '1234');
+    expect(t.sources, {CaptureSource.sms});
+    expect(t.status, DetectedStatus.pending);
+    expect(t.occurredAt, DateTime(2026, 12, 9, 20, 15));
+    expect(t.receivedAt, now);
+    expect(t.maskedSnippet, null);
+    expect(t.dismissedRuleIds, isEmpty);
+  });
+
+  test('el texto original no queda en ninguna tabla', () async {
+    for (final text in [purchase, unclear]) {
+      await detected.add(extract(text));
+    }
+    final tables = await db
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get();
+    for (final table in tables) {
+      final name = table.read<String>('name');
+      for (final row in await db.customSelect('SELECT * FROM "$name"').get()) {
+        final stored = row.data.values.join('|');
+        for (final secret in [
+          purchase,
+          unclear,
+          '1.234.567',
+          '98765432101',
+          'Compraste',
+        ]) {
+          expect(stored, isNot(contains(secret)), reason: name);
+        }
+      }
+    }
+  });
+
+  test('se descarta, se restaura y a los 30 días se borra', () async {
+    final id = await detected.add(extract(unclear));
+    await detected.discard(id, now);
+    expect(await detected.watchPending().first, isEmpty);
+    final gone = (await detected.watchDiscarded().first).single;
+    expect(gone.maskedSnippet, null, reason: 'el fragmento ya no hace falta');
+    await expectLater(
+      detected.discard(id, now),
+      throwsA(isA<DomainException>()),
+    );
+
+    await detected.restore(id);
+    expect((await detected.watchPending().first).single.id, id);
+
+    await detected.discard(id, now);
+    expect(await detected.purgeDiscarded(now.add(const Duration(days: 29))), 0);
+    expect(await detected.purgeDiscarded(now.add(const Duration(days: 31))), 1);
+    expect(await detected.watchDiscarded().first, isEmpty);
+  });
+
+  test('borrar lo no confirmado conserva lo confirmado', () async {
+    final kept = await detected.add(extract(purchase));
+    await detected.add(extract(unclear));
+    final discarded = await detected.add(extract(unclear));
+    await detected.discard(discarded, now);
+    await db.customStatement(
+      "UPDATE detected_transactions SET status = 'confirmed' WHERE id = ?",
+      [kept],
+    );
+    expect(await detected.deleteUnconfirmed(), 2);
+    final rows = await db.select(db.detectedTransactionTable).get();
+    expect(rows.single.id, kept);
+  });
+
+  test('la captura empieza apagada y solo caben 4 dígitos', () async {
+    final prefs = await db.select(db.capturePreferencesTable).getSingle();
+    expect(prefs.isEnabled, isFalse);
+    expect(prefs.directSmsEnabled, isFalse);
+    final notify = await db.select(db.notificationPreferencesTable).getSingle();
+    expect((notify.backupWeekday, notify.backupMinute), (7, 19 * 60));
+
+    Future<int> setDigits(String digits) => db.customUpdate(
+      'UPDATE accounts SET last_digits = ?',
+      variables: [Variable.withString(digits)],
+    );
+    await setDigits('1234');
+    for (final bad in ['4111111111111234', '123', '12a4']) {
+      await expectLater(setDigits(bad), throwsA(anything), reason: bad);
+    }
+  });
+}

@@ -49,6 +49,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        configureCapture(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/files")
             .setMethodCallHandler { call, result ->
                 if (call.method !in setOf(
@@ -99,6 +100,18 @@ class MainActivity : FlutterFragmentActivity() {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
                 result.success(null)
+            }
+    }
+
+    /// Canal "finanzas/capture" (D66): entrega, una sola vez, el mensaje que
+    /// se compartió desde otra app.
+    private fun configureCapture(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/capture")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "takeSharedText" -> result.success(SharedText.take())
+                    else -> result.notImplemented()
+                }
             }
     }
 

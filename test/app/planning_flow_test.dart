@@ -96,6 +96,7 @@ void main() {
       contains(DateTime(2026, 12, 20, 9)),
     );
 
+    await showOnHome(tester, find.text('Arriendo'));
     await tester.tap(find.text('Arriendo'));
     await tester.pumpAndSettle();
     await tester.enterText(

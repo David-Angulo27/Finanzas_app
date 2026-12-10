@@ -8,6 +8,8 @@ import '../../core/ids.dart';
 import '../../core/local_date.dart';
 import '../../core/money/currency.dart';
 import '../../domain/accounts/account.dart';
+import '../../domain/capture/capture.dart';
+import '../../domain/capture/parser_template.dart';
 import '../../domain/cards/card.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/institutions/account_look.dart';
@@ -16,6 +18,7 @@ import '../../domain/profile/user_profile.dart';
 import '../../domain/recurring/recurring.dart';
 import 'app_database.steps.dart';
 import 'converters.dart';
+import 'tables/capture_tables.dart';
 import 'tables/card_tables.dart';
 import 'tables/currencies_table.dart';
 import 'tables/ledger_tables.dart';
@@ -51,6 +54,13 @@ part 'app_database.g.dart';
     DebtDetailsTable,
     SharedExpensePartTable,
     AttachmentTable,
+    DetectedTransactionTable,
+    ParserTemplateTable,
+    KeywordRuleTable,
+    MerchantRuleTable,
+    RecurringAliasTable,
+    CapturePreferencesTable,
+    NotificationPreferencesTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -79,12 +89,13 @@ class AppDatabase extends _$AppDatabase {
   ///     comprobantes y planes de cuotas anteriores a la app.
   /// v8: recurrentes esenciales o flexibles (D61).
   /// v9: entidad, color y franquicia de cuentas y tarjetas (D63).
+  /// v10: movimientos detectados en SMS y notificaciones (D66).
   @override
   int get schemaVersion => currentSchemaVersion;
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 9;
+  static const currentSchemaVersion = 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -98,6 +109,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createAll();
         await _seedCurrenciesAndProfile();
         await _seedLedgerDefaults();
+        await _seedCapturePreferences();
         await customStatement('PRAGMA user_version = $currentSchemaVersion');
       });
     },
@@ -197,6 +209,20 @@ class AppDatabase extends _$AppDatabase {
         await fillMissingLooks();
         await customStatement('PRAGMA user_version = 9');
       }),
+      // D66: movimientos detectados. Todo o nada, como la anterior.
+      from9To10: (m, schema) => transaction(() async {
+        await m.addColumn(schema.accounts, schema.accounts.lastDigits);
+        await m.createTable(schema.detectedTransactions);
+        await m.createIndex(schema.idxDetectedStatus);
+        await m.createTable(schema.parserTemplates);
+        await m.createTable(schema.keywordRules);
+        await m.createTable(schema.merchantRules);
+        await m.createTable(schema.recurringAliases);
+        await m.createTable(schema.capturePreferences);
+        await m.createTable(schema.notificationPreferences);
+        await _seedCapturePreferences();
+        await customStatement('PRAGMA user_version = 10');
+      }),
     ),
     beforeOpen: (details) async {
       // SQLite no aplica claves foráneas a menos que se active en cada conexión.
@@ -280,6 +306,14 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
     });
+  }
+
+  /// Ajustes de captura y de notificaciones con sus valores de fábrica: la
+  /// captura empieza apagada.
+  Future<void> _seedCapturePreferences() async {
+    for (final table in ['capture_preferences', 'notification_preferences']) {
+      await customStatement('INSERT INTO $table (id) VALUES (1)');
+    }
   }
 
   /// Cuenta "Efectivo" y categorías iniciales, para poder registrar el primer

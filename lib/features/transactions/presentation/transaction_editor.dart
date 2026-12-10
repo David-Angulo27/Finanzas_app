@@ -28,6 +28,31 @@ import '../../reconciliation/presentation/adjustment_sheet.dart';
 import 'refund_sheet.dart';
 import 'transaction_actions.dart';
 
+/// Valores iniciales de un registro nuevo (p. ej. un movimiento detectado).
+/// Lo que sea nulo toma el valor de siempre.
+final class TransactionSeed {
+  const TransactionSeed({
+    this.amount,
+    this.date,
+    this.description,
+    this.accountId,
+    this.toAccountId,
+    this.debitCardId,
+    this.categoryId,
+  });
+
+  final Money? amount;
+  final LocalDate? date;
+  final String? description;
+  final String? accountId;
+  final String? toAccountId;
+  final String? debitCardId;
+  final String? categoryId;
+}
+
+/// Guarda el movimiento en lugar del registro normal.
+typedef RecordTransaction = Future<void> Function(TransactionDraft draft);
+
 /// Abre el registro rápido. Con [existing], edita ese movimiento (las
 /// devoluciones, ajustes y movimientos de deudas tienen su propio panel).
 Future<void> showTransactionEditor(
@@ -35,6 +60,8 @@ Future<void> showTransactionEditor(
   TransactionView? existing,
   TransactionType initialType = TransactionType.expense,
   String? initialAccountId,
+  TransactionSeed? seed,
+  RecordTransaction? onRecord,
 }) async {
   if (existing != null && !existing.type.usesGeneralEditor) {
     return showSpecialTransactionEditor(context, existing);
@@ -50,6 +77,8 @@ Future<void> showTransactionEditor(
       existing: existing,
       initialType: initialType,
       initialAccountId: initialAccountId,
+      seed: seed,
+      onRecord: onRecord,
     ),
   );
   if (result != null) {
@@ -82,6 +111,8 @@ class TransactionEditor extends ConsumerStatefulWidget {
     this.existing,
     this.initialType = TransactionType.expense,
     this.initialAccountId,
+    this.seed,
+    this.onRecord,
     super.key,
   });
 
@@ -90,6 +121,8 @@ class TransactionEditor extends ConsumerStatefulWidget {
 
   /// Cuenta preseleccionada al crear (si es válida para el tipo).
   final String? initialAccountId;
+  final TransactionSeed? seed;
+  final RecordTransaction? onRecord;
 
   @override
   ConsumerState<TransactionEditor> createState() => _TransactionEditorState();
@@ -123,6 +156,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
       if (_accountOptions(forDestination: false).any((a) => a.id == initial)) {
         _selectAccount(initial);
       }
+      if (widget.seed case final seed?) _applySeed(seed);
       return;
     }
     _type = original.type;
@@ -205,6 +239,38 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     _categoryId = categories.any((c) => c.id == last?.categoryId)
         ? last?.categoryId
         : null;
+  }
+
+  void _applySeed(TransactionSeed seed) {
+    bool valid(String? id, {required bool forDestination}) =>
+        _accountOptions(forDestination: forDestination).any((a) => a.id == id);
+
+    final income = _type == TransactionType.income;
+    if (valid(seed.accountId, forDestination: income)) {
+      _accountId = seed.accountId;
+      _debitCardId = seed.debitCardId;
+    } else {
+      _accountId ??= _accountOptions(forDestination: income).firstOrNull?.id;
+    }
+    if (valid(seed.toAccountId, forDestination: true)) {
+      _toAccountId = seed.toAccountId;
+    }
+    // Un retiro pasa a efectivo, no a la misma cuenta.
+    if (_type == TransactionType.transfer &&
+        (_toAccountId == null || _toAccountId == _accountId)) {
+      _toAccountId = _accountOptions(forDestination: true)
+          .where((a) => a.id != _accountId)
+          .firstOrNull
+          ?.id;
+    }
+    _date = seed.date ?? _date;
+    _description.text = seed.description ?? '';
+    _categoryId = seed.categoryId ?? _categoryId;
+    // En otra moneda el número diría otra cosa: mejor que lo escriba.
+    if (seed.amount case final amount?
+        when amount.currencyCode == _currency.code) {
+      _amount.text = MoneyFormatter.format(amount, withSymbol: false);
+    }
   }
 
   /// Cuentas válidas para el rol indicado. Incluye la cuenta original aunque
@@ -382,6 +448,8 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     try {
       if (_isEditing) {
         await repo.update(widget.existing!.id, draft);
+      } else if (widget.onRecord case final record?) {
+        await record(draft);
       } else {
         await repo.record(draft);
       }
@@ -572,7 +640,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                   TextField(
                     key: const Key('amount'),
                     controller: _amount,
-                    autofocus: !_isEditing,
+                    autofocus: !_isEditing && _amount.text.isEmpty,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
@@ -775,7 +843,9 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       ),
                       const SizedBox(width: 12),
                     ],
-                    if (!_isEditing && _type == TransactionType.expense) ...[
+                    if (!_isEditing &&
+                        widget.onRecord == null &&
+                        _type == TransactionType.expense) ...[
                       IconButton.outlined(
                         key: const Key('split-button'),
                         tooltip: 'Dividir con otras personas',
@@ -787,7 +857,13 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                     Expanded(
                       child: FilledButton(
                         onPressed: _saving ? null : () => unawaited(_save()),
-                        child: Text(_isEditing ? 'Guardar cambios' : 'Guardar'),
+                        child: Text(
+                          _isEditing
+                              ? 'Guardar cambios'
+                              : widget.onRecord != null
+                              ? 'Confirmar'
+                              : 'Guardar',
+                        ),
                       ),
                     ),
                   ],

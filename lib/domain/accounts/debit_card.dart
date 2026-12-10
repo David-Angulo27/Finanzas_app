@@ -46,8 +46,6 @@ final class DebitCardInput {
 abstract final class DebitCardRules {
   static const maxNameLength = 40;
 
-  static final _fourDigits = RegExp(r'^\d{4}$');
-
   /// Normaliza y valida. Devuelve el nombre y los dígitos limpios.
   ///
   /// [keepsArchivedAccount]: al editar una tarjeta sin cambiarle la cuenta,
@@ -66,14 +64,7 @@ abstract final class DebitCardRules {
         'El nombre de la tarjeta admite hasta $maxNameLength caracteres.',
       );
     }
-    final digits = input.lastDigits?.trim();
-    final lastDigits = digits == null || digits.isEmpty ? null : digits;
-    if (lastDigits != null && !_fourDigits.hasMatch(lastDigits)) {
-      throw const DomainException(
-        'Escribe solo los últimos 4 dígitos de la tarjeta (nunca el número '
-        'completo).',
-      );
-    }
+    final lastDigits = cleanLastDigits(input.lastDigits);
     if (account == null) {
       throw const DomainException('Selecciona la cuenta de la tarjeta.');
     }

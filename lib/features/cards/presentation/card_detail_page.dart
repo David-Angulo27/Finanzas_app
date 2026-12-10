@@ -9,6 +9,7 @@ import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
+import '../../../domain/accounts/debit_card.dart';
 import '../../../domain/cards/card.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/large_text.dart';
@@ -56,7 +57,9 @@ class CardDetailPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(card.account.name),
+        title: Text(
+          DebitCard.labelFor(card.account.name, card.account.lastDigits),
+        ),
         actions: [
           if (!archived)
             IconButton(

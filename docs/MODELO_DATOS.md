@@ -23,6 +23,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 7 | 7 | `reconciliations`, `people`, `debt_details`, `shared_expense_parts`, `attachments`; `transactions.refund_of_id`; `installment_plans.transaction_id` opcional + `description`, `purchase_date`, `prior_paid_count` |
 | 8 | D61 | `recurring_rules.priority` (`essential` / `flexible`, por defecto `essential`) |
 | 9 | D63 | `accounts`: `institution_id`, `initials`, `color_token`, `network_id`, `institution_manual`, `color_manual`; la migración los llena según el nombre y la entidad de cada cuenta |
+| 10 | D66 | `detected_transactions`, `parser_templates`, `keyword_rules`, `merchant_rules`, `recurring_aliases`, `capture_preferences`, `notification_preferences`; `accounts.last_digits` |
 
 ## Tablas de la versión 1
 
@@ -259,6 +260,45 @@ El archivo **no** está en la base de datos: la copia de seguridad actual (solo 
 D41). Columnas nuevas, solo para esos planes: `description`, `purchase_date`, `prior_paid_count` (cuotas
 pagadas antes de empezar). Como SQLite no cambia la nulabilidad de una columna, la migración reconstruye la
 tabla (`TableMigration`) conservando sus filas e ids.
+
+## Tablas de la versión 10 (captura automática, D66)
+
+Columna nueva: `accounts.last_digits` (TEXT?, exactamente 4 dígitos con CHECK; **nunca** el número completo).
+
+### `detected_transactions` (bandeja "Movimientos detectados")
+No tiene partidas ni afecta saldos; al confirmar se crea una operación normal (`transaction_id`). La cuenta, la
+categoría, el recurrente y el duplicado **sugeridos no se guardan**: se calculan al mostrarlos, así cambian solos
+si el usuario corrige una cuenta o enseña un comercio.
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TEXT PK | |
+| sources | TEXT | `sms`, `googleWallet`, `manual`, separadas por coma |
+| type | TEXT | `expense`, `income`, `withdrawal`, `cardPayment` |
+| amount | INTEGER? | `> 0`; nulo si no se pudo leer |
+| currency_code | TEXT FK | |
+| merchant, merchant_key | TEXT? | como venía (máx. 60, sin números largos) y su forma para comparar |
+| last4 | TEXT? | 4 dígitos |
+| occurred_at, received_at | DATETIME | |
+| confidence | TEXT | `low`, `medium`, `high` |
+| layer | TEXT | `template`, `generic`, `deviceAi`, `learned` |
+| template_id | TEXT? | |
+| fingerprint | TEXT | para reconocer el mismo pago por dos fuentes |
+| status | TEXT | `pending`, `confirmed`, `discarded`, `linkedToRecurring` (índice) |
+| recurring_rule_id?, recurring_occurrence? | TEXT FK SET NULL, TEXT | recurrente con el que se vinculó, y de qué fecha |
+| dismissed_rule_ids | TEXT | recurrentes que el usuario dijo que no eran |
+| duplicate_dismissed | BOOL | el usuario dijo que no es uno que ya registró |
+| transaction_id? | TEXT FK SET NULL | operación registrada al confirmar |
+| masked_snippet | TEXT? | fragmento tapado (máx. 160), solo con confianza baja |
+| resolved_at | DATETIME? | cuándo se confirmó o descartó |
+
+### Las demás
+- `parser_templates`: plantillas descargadas o enseñadas (`id` + `origin` PK, `definition` en JSON). Las de la
+  app están en `assets/capture/plantillas.json`.
+- `keyword_rules`: palabras clave propias, o de la app pero apagadas (`word` PK).
+- `merchant_rules`: qué categoría y cuenta recordar de un comercio (`merchant_key` PK).
+- `recurring_aliases`: otros nombres con los que llega el cobro de un recurrente (CASCADE con la regla).
+- `capture_preferences` (una fila): captura encendida, fuentes, apps escuchadas, tolerancias. Empieza apagada.
+- `notification_preferences` (una fila): qué avisos quiere el usuario y cuándo recordar la copia.
 
 ## Modelo planificado (Fases 8+)
 

@@ -17,6 +17,7 @@ import '../../../domain/cards/card.dart';
 import '../../../domain/cards/card_cycle.dart';
 import '../../../domain/institutions/account_look.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import '../../institutions/look_controller.dart';
 import '../../institutions/presentation/look_section.dart';
@@ -50,6 +51,7 @@ class _CardEditorState extends ConsumerState<CardEditor> {
       institutionName: _card?.account.institution,
     ),
   );
+  late final _digits = TextEditingController(text: _card?.account.lastDigits);
   late final _limit = TextEditingController(
     text: _card == null
         ? ''
@@ -98,6 +100,7 @@ class _CardEditorState extends ConsumerState<CardEditor> {
     _look.dispose();
     _name.dispose();
     _limit.dispose();
+    _digits.dispose();
     _debt.dispose();
     _fee.dispose();
     super.dispose();
@@ -129,6 +132,7 @@ class _CardEditorState extends ConsumerState<CardEditor> {
     final input = CardInput(
       name: _name.text,
       institution: _look.value.institutionName(),
+      lastDigits: _digits.text,
       look: _look.value.toLook(_name.text, isCard: true),
       currencyCode: _currencyCode,
       creditLimit: limit!,
@@ -297,6 +301,8 @@ class _CardEditorState extends ConsumerState<CardEditor> {
         ),
         const SizedBox(height: 4),
         LookSection(controller: _look, kind: AccountKind.creditCard),
+        const SizedBox(height: 4),
+        LastDigitsField(_digits, key: const Key('card-digits')),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           borderRadius: BorderRadius.circular(AppRadii.field),

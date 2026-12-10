@@ -1,0 +1,102 @@
+# Captura automática de movimientos (D66)
+
+Detecta gastos e ingresos en SMS bancarios y en notificaciones de Google Wallet, y los deja en la bandeja
+**Movimientos detectados**. Se construye por fases; el estado está al final.
+
+## Reglas que no se negocian
+
+1. **Nada se descuenta solo.** Un movimiento detectado no toca saldos, presupuestos ni informes hasta que el
+   usuario lo confirma.
+2. **Dos bandejas que no se mezclan:** "por confirmar" de los recurrentes (la de siempre) y "Movimientos
+   detectados".
+3. **El texto del mensaje no se guarda ni sale del teléfono.** Vive en memoria mientras se lee (`RawCapture`,
+   cuyo `toString` no lo muestra). Solo se guardan los campos leídos.
+4. **Sin logos de Google** ni su combinación de colores: "Google Wallet" aparece solo como texto.
+
+## Recorrido de un mensaje
+
+```
+TransactionSource → RawCapture → CapturePipeline → ExtractedTransaction → bandeja (DetectedTransaction)
+```
+
+Todo en `lib/domain/capture/` (Dart puro):
+
+| Capa | Qué hace | Archivo |
+|---|---|---|
+| 0 | Descarta códigos, claves y pagos rechazados, sin guardar nada | `capture_text.dart` |
+| 1 | Plantillas: primero las enseñadas, luego las descargadas, luego las de la app | `parser_template.dart` |
+| 2 | Palabras clave y reglas generales | `generic_extractor.dart`, `field_finders.dart` |
+| 3 | IA del teléfono, si la hay (fase 7) | — |
+| 4 | "Enséñale a la app" (fase 7) | — |
+
+En la capa 2, un SMS solo interesa si parece de un banco (código corto, nombre de una entidad, palabras como
+"tarjeta" o "cuenta"): los mensajes personales y la publicidad se ignoran. Lo pegado a mano siempre se intenta
+leer.
+
+### Confianza
+
+- **Alta:** una plantilla leyó importe y comercio, y hay 4 dígitos (o viene de Google Wallet).
+- **Media:** plantilla sin alguno de esos datos, o reglas generales con importe y comercio.
+- **Baja:** el resto. Solo aquí se guarda un fragmento del mensaje, ya tapado: sin saldos, números largos,
+  enlaces ni correos. Se borra al confirmar o descartar.
+
+### Tipos
+
+Gasto, ingreso, **retiro** y **pago de tarjeta**. Los dos últimos no son gastos (reglas de la app): un retiro
+pasa dinero a efectivo y el pago de una tarjeta baja una deuda. Contarlos como gasto duplicaría lo gastado.
+
+## La bandeja
+
+`lib/features/capture/`. La tarjeta violeta de Inicio abre `/inicio/detectados`.
+
+- **Sugerencias** (`capture_suggester.dart`): la cuenta sale de los últimos 4 dígitos de las cuentas y tarjetas;
+  la categoría, de lo que el usuario pidió recordar del comercio y luego de una lista de comercios comunes
+  (`merchant_catalog.dart`). Se calculan al mostrar, no se guardan. Si dos cuentas tienen los mismos dígitos no
+  se adivina.
+- **Confirmar** registra la operación y cierra el movimiento en la misma transacción: si algo falla, sigue en
+  la bandeja, y no se puede confirmar dos veces. Si falta un dato, el botón dice "Completar" y abre el
+  registro de siempre ya lleno.
+- **Confirmar varios**: solo los de confianza alta y completos, con un resumen antes.
+- **Descartar**: 30 días en "Descartados"; luego se borran solos al abrir la app.
+
+**Compartir** (Android): `ShareActivity` recibe el texto, lo deja en memoria y abre la app; `AppShell` lo toma por
+el canal `finanzas/capture` cuando la app ya está lista. Se entrega una sola vez y no se lee hasta que el usuario
+toca "Leer mensaje". Es una pantalla aparte para que Android no abra la app dos veces.
+
+## Plantillas
+
+En `assets/capture/plantillas.json`. Cada una tiene `id`, `issuer` (emisor), `type`, `version`, `pattern` y, si
+hace falta, `sources` (de qué fuente) y `match` (texto que debe aparecer en el remitente o en el mensaje).
+
+El patrón es una expresión regular con los grupos `amount`, `merchant`, `last4` y `date`. Atajos:
+`{amount}`, `{merchant}`, `{last4}` y `{end}` (dónde termina un comercio). Si el patrón no captura los 4 dígitos
+o la fecha, se buscan en el resto del mensaje. Se valida al cargarla: largo máximo y sin repeticiones anidadas,
+que podrían trabar el teléfono.
+
+Los formatos incluidos son aproximados, hasta que el usuario traiga mensajes reales. **Nunca** subir un mensaje
+real sin cambiarle nombres, números y valores: el repositorio es público.
+
+## Agregar una fuente (finanzas abiertas)
+
+El Decreto 368 de 2026 abre la puerta a consultar los movimientos directamente al banco. Para sumarlo:
+
+1. Una clase `OpenFinanceSource` que implemente `TransactionSource` y un valor nuevo en `CaptureSource`.
+2. Si entrega campos ya separados, crea `ExtractedTransaction` sin pasar por el lector.
+3. Nada más cambia: cae en la misma bandeja, con la misma búsqueda de duplicados y la misma confirmación.
+
+## Privacidad y copias
+
+La base de datos no está cifrada (SQLite normal), así que esta tabla tampoco: la protege el almacenamiento
+privado de Android. Los pendientes viajan en las copias de seguridad como cualquier otro dato.
+
+## Estado
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 1 | Colores, modelo de datos (esquema v10), lector por capas 0-2 | ✅ |
+| 2 | Bandeja, pegar y compartir un mensaje | ✅ |
+| 3 | Notificaciones de otras apps, permiso, duplicados | pendiente |
+| 4 | Conciliación con recurrentes | pendiente |
+| 5 | Avisos, campana, Notificaciones, Captura automática, copia semanal | pendiente |
+| 6 | Pantalla de bienvenida | pendiente |
+| 7 | IA del teléfono y "Enséñale a la app" | pendiente |
