@@ -666,4 +666,37 @@ void main() {
 
     await db.close();
   });
+
+  test('v12 → v13 agrega los préstamos sin tocar lo demás (D68)', () async {
+    final schema = await verifier.schemaAt(12);
+    const at = "'2026-12-10T10:00:00', '2026-12-10T10:00:00'";
+    schema.rawDatabase
+      ..execute(
+        "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+      )
+      ..execute(
+        'INSERT INTO accounts (id, name, kind, currency_code, '
+        'opening_balance, opening_date, sort_order, created_at, updated_at) '
+        "VALUES ('banco', 'Bancolombia', 'bank', 'COP', 50000000, "
+        "'2026-11-01', 0, $at)",
+      )
+      ..execute(
+        'INSERT INTO transactions (id, type, date, created_at, updated_at) '
+        "VALUES ('t1', 'adjustment', '2026-11-02', $at)",
+      )
+      ..execute(
+        'INSERT INTO entries (id, transaction_id, account_id, amount, '
+        "currency_code) VALUES ('e1', 't1', 'banco', -1000000, 'COP')",
+      );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 13);
+
+    expect((await db.select(db.accountTable).getSingle()).name, 'Bancolombia');
+    expect((await db.select(db.entryTable).getSingle()).amount, -1000000);
+    expect(await db.select(db.loanDetailsTable).get(), isEmpty);
+    expect(await db.select(db.loanPaymentTable).get(), isEmpty);
+
+    await db.close();
+  });
 }

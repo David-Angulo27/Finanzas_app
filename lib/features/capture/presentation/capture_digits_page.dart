@@ -47,7 +47,7 @@ class CaptureDigitsPage extends ConsumerWidget {
             if (!b.account.isArchived &&
                 b.account.kind != AccountKind.cash &&
                 b.account.kind != AccountKind.creditCard &&
-                !b.account.kind.isPersonDebt) ...[
+                !b.account.kind.isInternal) ...[
               ListTile(
                 leading: EntityAvatar.of(b.account),
                 title: Text(b.account.name),

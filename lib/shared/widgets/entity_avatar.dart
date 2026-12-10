@@ -65,6 +65,8 @@ class EntityAvatar extends StatelessWidget {
     AccountKind.cash => Icons.payments_outlined,
     AccountKind.wallet => Icons.account_balance_wallet_outlined,
     AccountKind.creditCard when institution == null => Icons.credit_card,
+    AccountKind.bankLoan when institution == null =>
+      Icons.request_quote_outlined,
     _ when institution?.kind == InstitutionKind.wallet =>
       Icons.account_balance_wallet_outlined,
     _ => Icons.account_balance_outlined,

@@ -116,6 +116,7 @@ abstract final class CaptureDedupe {
         DetectedType.expense =>
           recorded == TransactionType.expense ||
               recorded == TransactionType.sharedExpense ||
+              recorded == TransactionType.bankLoanPayment ||
               recorded == TransactionType.cardFee,
         DetectedType.income => recorded == TransactionType.income,
         DetectedType.withdrawal => recorded == TransactionType.transfer,

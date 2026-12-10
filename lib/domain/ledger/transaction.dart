@@ -40,7 +40,15 @@ enum TransactionType {
 
   /// Gasto dividido entre varias personas. Solo MI parte es gasto; las
   /// partes de los demás son deudas (me deben, o le debo a quien pagó).
-  sharedExpense('Gasto compartido');
+  sharedExpense('Gasto compartido'),
+
+  /// Dinero que prestó un banco (D68): entra a una cuenta y sube la deuda
+  /// del préstamo. No es un ingreso.
+  bankLoan('Préstamo recibido'),
+
+  /// Cuota de un préstamo del banco (D68): el capital baja la deuda y solo
+  /// los intereses y el seguro son gasto.
+  bankLoanPayment('Cuota de préstamo');
 
   const TransactionType(this.label);
 
@@ -50,14 +58,24 @@ enum TransactionType {
   /// Los demás tienen su propio panel (devolución, ajuste, deudas).
   bool get usesGeneralEditor => switch (this) {
     income || expense || transfer || cardPayment || cardFee => true,
-    refund || adjustment || loan || debtPayment || sharedExpense => false,
+    refund ||
+    adjustment ||
+    loan ||
+    debtPayment ||
+    sharedExpense ||
+    bankLoan ||
+    bankLoanPayment => false,
   };
 
   /// Mueve dinero entre cuentas propias o deudas: no es ingreso ni gasto.
   bool get isMove => switch (this) {
-    transfer || cardPayment || loan || debtPayment => true,
+    transfer || cardPayment || loan || debtPayment || bankLoan => true,
     _ => false,
   };
+
+  /// Se muestra con el importe que se movió, sin signo: no es un gasto, o
+  /// solo lo es una parte.
+  bool get showsPlainAmount => isMove || this == bankLoanPayment;
 }
 
 /// Partida: el efecto de una operación sobre una cuenta.
@@ -385,6 +403,57 @@ final class SharedExpenseDraft extends TransactionDraft {
   );
 }
 
+/// Dinero que prestó un banco: entra a [accountId] y se debe en [loanId].
+final class BankLoanDraft extends TransactionDraft {
+  const BankLoanDraft({
+    required super.date,
+    required super.amount,
+    required this.accountId,
+    required this.loanId,
+    super.description,
+  });
+
+  final String accountId;
+
+  /// La cuenta del préstamo.
+  final String loanId;
+
+  @override
+  TransactionType get type => TransactionType.bankLoan;
+}
+
+/// Pago de un préstamo del banco. [amount] es todo lo que sale de la
+/// cuenta; lo que no es [interest] ni [insurance] baja la deuda.
+final class LoanPaymentDraft extends TransactionDraft {
+  const LoanPaymentDraft({
+    required super.date,
+    required super.amount,
+    required this.fromAccountId,
+    required this.loanId,
+    required this.interest,
+    required this.insurance,
+    required this.categoryId,
+    super.description,
+    super.debitCardId,
+  });
+
+  final String fromAccountId;
+  final String loanId;
+  final Money interest;
+  final Money insurance;
+
+  /// Categoría de los intereses y el seguro.
+  final String categoryId;
+
+  Money get capital => amount - interest - insurance;
+
+  @override
+  TransactionType get type => TransactionType.bankLoanPayment;
+}
+
+/// Cómo se repartió el pago de un préstamo.
+typedef LoanSplit = ({String loanId, Money interest, Money insurance});
+
 final class CardFeeDraft extends TransactionDraft {
   const CardFeeDraft({
     required super.date,
@@ -424,6 +493,7 @@ final class TransactionView {
     this.refundOfId,
     this.refunded,
     this.sharedParts,
+    this.loanSplit,
   });
 
   final String id;
@@ -472,6 +542,9 @@ final class TransactionView {
   /// En un gasto compartido: las partes (incluida la mía).
   final List<SharedPart>? sharedParts;
 
+  /// En la cuota de un préstamo: qué parte es gasto.
+  final LoanSplit? loanSplit;
+
   /// En un gasto compartido: el total de la cuenta.
   Money? get sharedTotal => sharedParts?.fold<Money>(
     Money.zero(currencyCode),
@@ -485,7 +558,8 @@ final class TransactionView {
   /// que recibe en ingresos, la de origen en transferencias y pagos.
   TransactionLine get mainLine => switch (type) {
     TransactionType.income ||
-    TransactionType.refund => destination ?? lines.first,
+    TransactionType.refund ||
+    TransactionType.bankLoan => destination ?? lines.first,
     TransactionType.adjustment => lines.first,
     TransactionType.loan || TransactionType.debtPayment =>
       lines.where((l) => !l.isPersonDebt).firstOrNull ?? lines.first,
@@ -511,7 +585,9 @@ final class TransactionView {
     TransactionType.transfer ||
     TransactionType.cardPayment ||
     TransactionType.loan ||
-    TransactionType.debtPayment =>
+    TransactionType.debtPayment ||
+    TransactionType.bankLoan ||
+    TransactionType.bankLoanPayment =>
       '${debitCardLabel ?? source?.accountName ?? '?'} → '
           '${destination?.accountName ?? '?'}',
     _ => 'Pagado con ${debitCardLabel ?? mainLine.accountName}',
@@ -531,7 +607,9 @@ final class TransactionView {
     TransactionType.transfer ||
     TransactionType.cardPayment ||
     TransactionType.loan ||
-    TransactionType.debtPayment => mainLine.amount.abs(),
+    TransactionType.debtPayment ||
+    TransactionType.bankLoan ||
+    TransactionType.bankLoanPayment => mainLine.amount.abs(),
     _ => effect.abs(),
   };
 
@@ -624,6 +702,24 @@ final class TransactionView {
       accountId: mainLine.accountId,
       debtId: debtLine!.accountId,
       description: description,
+    ),
+    TransactionType.bankLoan => BankLoanDraft(
+      date: date,
+      amount: amount,
+      accountId: destination!.accountId,
+      loanId: source!.accountId,
+      description: description,
+    ),
+    TransactionType.bankLoanPayment => LoanPaymentDraft(
+      date: date,
+      amount: amount,
+      fromAccountId: source!.accountId,
+      loanId: loanSplit!.loanId,
+      interest: loanSplit!.interest,
+      insurance: loanSplit!.insurance,
+      categoryId: categoryId!,
+      description: description,
+      debitCardId: debitCardId,
     ),
     TransactionType.sharedExpense => () {
       final parts = sharedParts ?? const <SharedPart>[];
@@ -781,6 +877,34 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         debtId: debtId,
         description: text,
       ),
+      BankLoanDraft(:final accountId, :final loanId) => BankLoanDraft(
+        date: d,
+        amount: a == this.amount
+            ? a
+            : throw const DomainException(
+                'El valor de un préstamo se cambia desde el préstamo.',
+              ),
+        accountId: accountId,
+        loanId: loanId,
+        description: text,
+      ),
+      final LoanPaymentDraft p => LoanPaymentDraft(
+        date: d,
+        // Hay que decir cuánto de la cuota son intereses.
+        amount: a == p.amount
+            ? a
+            : throw const DomainException(
+                'El valor de una cuota se cambia con "Editar todo", para '
+                'repartirlo entre intereses y capital.',
+              ),
+        fromAccountId: p.fromAccountId,
+        loanId: p.loanId,
+        interest: p.interest,
+        insurance: p.insurance,
+        categoryId: categoryId ?? p.categoryId,
+        description: text,
+        debitCardId: debitCardId,
+      ),
       final SharedExpenseDraft s => () {
         // El importe se reparte entre las partes: se cambia desde el gasto
         // compartido, no con una edición rápida.
@@ -877,6 +1001,24 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       accountId: accountId,
       debtId: debtId,
       description: description,
+    ),
+    BankLoanDraft(:final loanId) => BankLoanDraft(
+      date: date,
+      amount: amount,
+      accountId: accountId,
+      loanId: loanId,
+      description: description,
+    ),
+    final LoanPaymentDraft p => LoanPaymentDraft(
+      date: date,
+      amount: amount,
+      fromAccountId: accountId,
+      loanId: p.loanId,
+      interest: p.interest,
+      insurance: p.insurance,
+      categoryId: p.categoryId,
+      description: description,
+      debitCardId: debitCardId,
     ),
     final SharedExpenseDraft s =>
       s.paidByMe

@@ -70,7 +70,13 @@ class _LookSectionState extends State<LookSection> {
                   look: look,
                   color: color,
                 ),
-                title: Text(typed.isEmpty ? 'Tu cuenta' : typed),
+                title: Text(
+                  typed.isNotEmpty
+                      ? typed
+                      : widget.kind == AccountKind.bankLoan
+                      ? 'Tu préstamo'
+                      : 'Tu cuenta',
+                ),
                 subtitle: Text(widget.kind.label),
               ),
             ),

@@ -84,7 +84,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
           in ref.watch(accountBalancesProvider).value ??
               const <AccountBalance>[])
         // Las deudas con personas tienen su propia pantalla.
-        if (!b.account.kind.isPersonDebt) b.account,
+        if (!b.account.kind.isInternal) b.account,
     ];
     final categories =
         ref.watch(categoriesProvider).value ?? const <Category>[];

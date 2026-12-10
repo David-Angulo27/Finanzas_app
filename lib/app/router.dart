@@ -13,6 +13,7 @@ import '../features/categories/presentation/categories_page.dart';
 import '../features/data_grid/presentation/data_grid_page.dart';
 import '../features/debts/presentation/people_page.dart';
 import '../features/home/presentation/home_page.dart';
+import '../features/loans/presentation/loan_detail_page.dart';
 import '../features/notifications/presentation/notifications_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/rates/presentation/saved_rates_page.dart';
@@ -34,6 +35,7 @@ abstract final class Routes {
   static const home = '/inicio';
   static const accounts = '/inicio/cuentas';
   static String card(String id) => '/inicio/tarjetas/$id';
+  static String loan(String id) => '/inicio/prestamos/$id';
   static const budgets = '/inicio/presupuestos';
   static const recurring = '/inicio/recurrentes';
   static const detected = '/inicio/detectados';
@@ -159,6 +161,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'tarjetas/:id',
                     builder: (_, state) =>
                         CardDetailPage(cardId: state.pathParameters['id']!),
+                  ),
+                  GoRoute(
+                    path: 'prestamos/:id',
+                    builder: (_, state) =>
+                        LoanDetailPage(loanId: state.pathParameters['id']!),
                   ),
                 ],
               ),

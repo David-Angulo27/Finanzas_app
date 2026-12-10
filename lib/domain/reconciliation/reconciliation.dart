@@ -56,19 +56,19 @@ final class ReconciliationInput {
 }
 
 abstract final class ReconciliationRules {
-  /// Cuentas que se concilian: dinero disponible y tarjetas de crédito.
+  /// Cuentas que se concilian: dinero disponible, tarjetas de crédito y
+  /// préstamos.
   static bool canReconcile(Account account) =>
-      account.group == AccountGroup.available ||
-      account.kind == AccountKind.creditCard;
+      account.group == AccountGroup.available || account.kind.isBankDebt;
 
   /// El banco muestra la deuda de una tarjeta como un número positivo; en la
   /// app, la deuda es el saldo negativo de la tarjeta.
   static Money balanceFromStatement(Account account, Money statement) =>
-      account.kind == AccountKind.creditCard ? -statement : statement;
+      account.kind.isBankDebt ? -statement : statement;
 
   /// Inverso de [balanceFromStatement]: lo que se le muestra al usuario.
   static Money statementFromBalance(Account account, Money balance) =>
-      account.kind == AccountKind.creditCard ? -balance : balance;
+      account.kind.isBankDebt ? -balance : balance;
 
   /// Saldo de la cuenta al final de [date]: saldo inicial + partidas de
   /// operaciones con fecha hasta [date] (incluida).
@@ -97,8 +97,8 @@ abstract final class ReconciliationRules {
   }) {
     if (!canReconcile(account)) {
       throw DomainException(
-        'Solo se concilian cuentas de dinero disponible y tarjetas de '
-        'crédito ("${account.name}" es ${account.kind.label.toLowerCase()}).',
+        'Solo se concilian cuentas de dinero disponible, tarjetas de '
+        'crédito y préstamos ("${account.name}" es ${account.kind.label.toLowerCase()}).',
       );
     }
     if (realBalance.currencyCode != account.currencyCode) {

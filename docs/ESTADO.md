@@ -1,16 +1,16 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 10-dic-2026, divisas, tasas e intereses en las cuotas (D67).
+> Última actualización: 10-dic-2026, préstamos de libre inversión (D68, fase 2).
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. En curso: préstamos de libre inversión (D68) en la rama `feature/prestamos`; hecha la fase 1 de 3 |
-| Esquema de base de datos | v12 (cuotas esenciales o flexibles, D68) |
-| Pruebas | 848, todas pasan; `flutter analyze` sin avisos |
+| Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. En curso: préstamos de libre inversión (D68) en la rama `feature/prestamos`; hechas las fases 1 y 2 de 3 |
+| Esquema de base de datos | v13 (préstamos del banco, D68) |
+| Pruebas | 913, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -154,8 +154,12 @@ usadas quedan en Ajustes › Tasas guardadas. Nada de esto usa internet.
 ## Préstamos y cuotas en Recurrentes (D68, en curso)
 
 1. ✅ Compras a cuotas en Recurrentes, esenciales o flexibles; "Compromisos al mes" con la explicación abajo.
-2. ⬜ Préstamos de libre inversión: crear, pagar cuotas (capital, interés y seguro) y verlos en Inicio.
+2. ✅ Préstamos de libre inversión: se crean en Cuentas › Agregar préstamo (nuevos o ya empezados), la app calcula la
+   cuota y reparte cada pago en capital, intereses y seguro. Salen en Inicio y tienen su pantalla con el plan de pagos.
 3. ⬜ Préstamos en Recurrentes (también esenciales o flexibles), avisos, abonos a capital e informes.
+
+Limitaciones de los préstamos: solo tasa y cuota fijas (ni UVR ni tasa variable), en la moneda principal y pagados desde
+cuentas en esa moneda. Las cuotas calculadas pueden variar unos pesos frente al banco: se corrigen al pagar o conciliando.
 
 ## Pendientes y limitaciones abiertas
 

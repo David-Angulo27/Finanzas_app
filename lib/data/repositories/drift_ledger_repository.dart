@@ -47,6 +47,8 @@ final class DriftLedgerRepository implements LedgerRepository {
         '  t.original_amount, t.original_currency, t.exchange_rate, '
         '  ip.interest_rate, ip.interest_basis, ip.interest_from, '
         '  ip.note AS plan_note, '
+        '  lp.loan_id, lp.interest AS loan_interest, '
+        '  lp.insurance AS loan_insurance, '
         '  (SELECT SUM(re.amount) FROM transactions r '
         '   JOIN entries re ON re.transaction_id = r.id '
         '   WHERE r.refund_of_id = t.id AND r.deleted_at IS NULL) AS refunded, '
@@ -65,6 +67,7 @@ final class DriftLedgerRepository implements LedgerRepository {
         'LEFT JOIN categories c ON c.id = t.category_id '
         'LEFT JOIN debit_cards d ON d.id = t.debit_card_id '
         'LEFT JOIN installment_plans ip ON ip.transaction_id = t.id '
+        'LEFT JOIN loan_payments lp ON lp.transaction_id = t.id '
         'WHERE t.deleted_at IS NULL '
         'ORDER BY t.date DESC, t.created_at DESC, t.id DESC, e.amount ASC',
         readsFrom: {
@@ -74,6 +77,7 @@ final class DriftLedgerRepository implements LedgerRepository {
           _db.categoryTable,
           _db.installmentPlanTable,
           _db.installmentTable,
+          _db.loanPaymentTable,
           _db.debitCardTable,
           _db.sharedExpensePartTable,
           _db.personTable,
@@ -160,6 +164,20 @@ final class DriftLedgerRepository implements LedgerRepository {
             recurringRuleId: r.readNullable<String>('recurring_rule_id'),
             refundOfId: r.readNullable<String>('refund_of_id'),
             sharedParts: sharedParts[id],
+            loanSplit: switch (r.readNullable<String>('loan_id')) {
+              null => null,
+              final loanId => (
+                loanId: loanId,
+                interest: Money(
+                  r.read<int>('loan_interest'),
+                  r.read<String>('currency_code'),
+                ),
+                insurance: Money(
+                  r.read<int>('loan_insurance'),
+                  r.read<String>('currency_code'),
+                ),
+              ),
+            },
             refunded: switch (r.readNullable<int>('refunded')) {
               null => null,
               final minor => Money(minor, r.read<String>('currency_code')),
@@ -247,6 +265,7 @@ final class DriftLedgerRepository implements LedgerRepository {
       await _createPlan(id, draft);
     }
     if (draft is SharedExpenseDraft) await _writeParts(id, draft);
+    if (draft is LoanPaymentDraft) await _writeLoanSplit(id, draft);
     await _checkDebtBalances(entries.map((e) => e.accountId));
     return id;
   }
@@ -396,6 +415,23 @@ final class DriftLedgerRepository implements LedgerRepository {
     }
   }
 
+  /// Préstamo del banco al que pertenece el movimiento.
+  static String? _loanOf(TransactionDraft draft) => switch (draft) {
+    BankLoanDraft(:final loanId) || LoanPaymentDraft(:final loanId) => loanId,
+    _ => null,
+  };
+
+  Future<void> _writeLoanSplit(String txId, LoanPaymentDraft d) => _db
+      .into(_db.loanPaymentTable)
+      .insertOnConflictUpdate(
+        LoanPaymentTableCompanion.insert(
+          transactionId: txId,
+          loanId: d.loanId,
+          interest: d.interest.minor,
+          insurance: Value(d.insurance.minor),
+        ),
+      );
+
   static String? _refundOf(TransactionDraft draft) => switch (draft) {
     RefundDraft(:final originalId) => originalId,
     _ => null,
@@ -409,6 +445,13 @@ final class DriftLedgerRepository implements LedgerRepository {
         throw const DomainException(
           'Un gasto compartido no puede cambiar de tipo. Elimínalo y '
           'regístralo de nuevo.',
+        );
+      }
+      if (_loanOf(previous) != _loanOf(input) ||
+          (_loanOf(input) != null && previous.type != input.type)) {
+        throw const DomainException(
+          'Un movimiento de un préstamo no puede cambiar de préstamo ni de '
+          'tipo. Elimínalo y regístralo de nuevo.',
         );
       }
       final draft = input is SharedExpenseDraft
@@ -452,6 +495,7 @@ final class DriftLedgerRepository implements LedgerRepository {
       await _syncPlan(id, previous, draft);
       await _syncPaymentLinks(id, previous, draft);
       if (draft is SharedExpenseDraft) await _writeParts(id, draft);
+      if (draft is LoanPaymentDraft) await _writeLoanSplit(id, draft);
       await _checkDebtBalances({
         ...LedgerRules.accountsOf(previous),
         ...entries.map((e) => e.accountId),
@@ -480,7 +524,8 @@ final class DriftLedgerRepository implements LedgerRepository {
   }
 
   /// Ninguna deuda con una persona puede cambiar de sentido: "me deben" no
-  /// baja de cero y "debo" tampoco (pagar de más se rechaza).
+  /// baja de cero y "debo" tampoco (pagar de más se rechaza). Un préstamo
+  /// del banco, igual.
   Future<void> _checkDebtBalances(Iterable<String> accountIds) async {
     final ids = accountIds.toSet().toList();
     if (ids.isEmpty) return;
@@ -492,11 +537,13 @@ final class DriftLedgerRepository implements LedgerRepository {
           '   JOIN transactions t ON t.id = e.transaction_id '
           '   WHERE e.account_id = a.id AND t.deleted_at IS NULL), 0) '
           '  AS balance '
-          'FROM accounts a WHERE a.id IN ($placeholders) AND a.kind IN (?, ?)',
+          'FROM accounts a WHERE a.id IN ($placeholders) '
+          'AND a.kind IN (?, ?, ?)',
           variables: [
             for (final id in ids) Variable.withString(id),
             Variable.withString(AccountKind.personReceivable.name),
             Variable.withString(AccountKind.personPayable.name),
+            Variable.withString(AccountKind.bankLoan.name),
           ],
         )
         .get();
@@ -640,6 +687,19 @@ final class DriftLedgerRepository implements LedgerRepository {
     if (refunds.read<int>('n') > 0) {
       throw const DomainException(
         'Este gasto tiene devoluciones registradas. Elimínalas primero.',
+      );
+    }
+    final disbursement = await _db
+        .customSelect(
+          'SELECT EXISTS(SELECT 1 FROM loan_details '
+          'WHERE disbursement_id = ?) AS used',
+          variables: [Variable.withString(id)],
+        )
+        .getSingle();
+    if (disbursement.read<bool>('used')) {
+      throw const DomainException(
+        'Este movimiento es el dinero de un préstamo. Si lo registraste por '
+        'error, elimina el préstamo desde su pantalla.',
       );
     }
     await _setDeleted(id, DateTime.now());
@@ -833,6 +893,10 @@ final class DriftLedgerRepository implements LedgerRepository {
     final plan = await (_db.select(
       _db.installmentPlanTable,
     )..where((p) => p.transactionId.equals(id))).getSingleOrNull();
+    final loan = await (_db.select(
+      _db.loanPaymentTable,
+    )..where((p) => p.transactionId.equals(id))).getSingleOrNull();
+    final currency = entries.first.readTable(_db.entryTable).currencyCode;
     return TransactionView(
       id: tx.id,
       type: tx.type,
@@ -842,6 +906,13 @@ final class DriftLedgerRepository implements LedgerRepository {
       debitCardId: tx.debitCardId,
       refundOfId: tx.refundOfId,
       sharedParts: (await _sharedParts(id))[id],
+      loanSplit: loan == null
+          ? null
+          : (
+              loanId: loan.loanId,
+              interest: Money(loan.interest, currency),
+              insurance: Money(loan.insurance, currency),
+            ),
       installmentCount: _countOrNull(count.read<int>('n')),
       terms: plan?.terms,
       original: originalMoney(tx.originalAmount, tx.originalCurrency),

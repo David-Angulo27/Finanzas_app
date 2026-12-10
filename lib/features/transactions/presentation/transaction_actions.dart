@@ -34,6 +34,9 @@ String deleteConsequences(TransactionView tx) {
           'ajuste, y su conciliación quedará marcada como descuadrada.',
     TransactionType.loan || TransactionType.debtPayment =>
       'La cuenta y la deuda con la persona volverán a como estaban.',
+    TransactionType.bankLoanPayment =>
+      'La cuenta y lo que debes del préstamo volverán a como estaban, y esa '
+          'cuota quedará pendiente.',
     TransactionType.sharedExpense =>
       'Se quitarán también las deudas que creó con cada persona (si alguien '
           'ya pagó su parte, primero elimina ese pago).',
@@ -175,6 +178,11 @@ Future<void> showQuickEdit(
 
   final original = tx.toDraft();
   switch (action) {
+    // El valor de una cuota hay que repartirlo: se cambia en su panel.
+    case _QuickAction.amount
+        when tx.type == TransactionType.bankLoan ||
+            tx.type == TransactionType.bankLoanPayment:
+      await showTransactionEditor(context, existing: tx);
     case _QuickAction.amount:
       final amount = await askAmount(context, tx.amount);
       if (amount == null || amount == tx.amount || !context.mounted) return;

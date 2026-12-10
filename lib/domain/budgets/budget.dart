@@ -92,6 +92,8 @@ abstract final class BudgetRules {
     TransactionType.cardFee,
     TransactionType.refund,
     TransactionType.sharedExpense,
+    // Solo sus intereses y seguro.
+    TransactionType.bankLoanPayment,
   };
 
   static void validate(BudgetInput input, Category? category) {

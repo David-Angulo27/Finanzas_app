@@ -26,10 +26,12 @@ class TransactionTile extends StatelessWidget {
     // Transferencias, pagos de tarjeta y préstamos mueven dinero entre
     // cuentas propias o deudas: no son ingreso ni gasto, se muestran sin
     // signo ni color.
-    final isMove = tx.type.isMove;
+    final isMove = tx.type.showsPlainAmount;
     final title = switch (tx.type) {
       TransactionType.refund || TransactionType.adjustment =>
         tx.type.label + (tx.description == null ? '' : ': ${tx.description}'),
+      // Su categoría es solo la de los intereses.
+      TransactionType.bankLoanPayment => tx.description ?? tx.type.label,
       _ => tx.description ?? tx.categoryName ?? tx.type.label,
     };
     // "Pagado con …" / "Recibido en …" / "Origen → destino".
@@ -43,6 +45,9 @@ class TransactionTile extends StatelessWidget {
       // usuario recuerda.
       if (tx.original case final original?) MoneyFormatter.format(original),
       tx.moneyTrail,
+      if (tx.loanSplit case final split?)
+        '${MoneyFormatter.format(split.interest + split.insurance)} de '
+            'intereses',
       if (tx.installmentCount != null) '${tx.installmentCount} cuotas',
       if (tx.sharedTotal case final total?)
         'Tu parte de ${MoneyFormatter.format(total)} entre '
@@ -56,6 +61,8 @@ class TransactionTile extends StatelessWidget {
     ].join(' · ');
     final icon = switch (tx.type) {
       TransactionType.cardPayment => Icons.credit_score_outlined,
+      TransactionType.bankLoan ||
+      TransactionType.bankLoanPayment => Icons.account_balance_outlined,
       TransactionType.adjustment => Icons.tune,
       TransactionType.loan ||
       TransactionType.debtPayment => Icons.handshake_outlined,

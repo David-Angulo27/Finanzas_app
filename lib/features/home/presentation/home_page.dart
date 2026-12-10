@@ -12,6 +12,7 @@ import '../../../app/router.dart';
 import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/finance_colors.dart';
 import '../../../core/date_labels.dart';
+import '../../../core/local_date.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/year_month.dart';
@@ -21,6 +22,7 @@ import '../../../domain/budgets/budget.dart';
 import '../../../domain/debts/debt.dart';
 import '../../../domain/ledger/balance_calculator.dart';
 import '../../../domain/ledger/transaction.dart';
+import '../../../domain/loans/loan.dart';
 import '../../../domain/reports/reports.dart';
 import '../../../shared/widgets/charts.dart';
 import '../../../shared/widgets/credit_card_face.dart';
@@ -33,6 +35,7 @@ import '../../../shared/widgets/pressable.dart';
 import '../../budgets/presentation/budgets_page.dart';
 import '../../capture/presentation/inbox_card.dart';
 import '../../debts/presentation/people_page.dart';
+import '../../loans/presentation/loan_detail_page.dart';
 import '../../notifications/presentation/notification_bell.dart';
 import '../../profile/presentation/avatar_view.dart';
 import '../../recurring/presentation/recurring_page.dart';
@@ -64,11 +67,14 @@ class HomePage extends ConsumerWidget {
           (b) =>
               !b.account.isArchived &&
               b.account.kind != AccountKind.creditCard &&
-              !b.account.kind.isPersonDebt,
+              !b.account.kind.isInternal,
         )
         .toList();
     final cards = (ref.watch(cardsProvider).value ?? const [])
         .where((c) => !c.account.isArchived)
+        .toList();
+    final loans = (ref.watch(loansProvider).value ?? const <Loan>[])
+        .where((l) => !l.account.isArchived && !l.isPaidOff)
         .toList();
     // Grupos que se muestran: los que tienen alguna cuenta en la moneda
     // principal (aunque su saldo sea cero) o saldo distinto de cero.
@@ -285,6 +291,18 @@ class HomePage extends ConsumerWidget {
                 ),
               ),
             ],
+          ],
+          if (loans.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            const _SectionHeader(title: 'Préstamos'),
+            Card(
+              child: Column(
+                children: withDividers([
+                  for (final l in loans)
+                    _LoanTile(loan: l, today: today, hidden: hidden),
+                ], indent: RowDivider.avatarIndent),
+              ),
+            ),
           ],
           const SizedBox(height: 24),
           _SectionHeader(
@@ -1034,6 +1052,63 @@ class _Figure extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Préstamo en Inicio: lo que falta, cuánto va pagado y la próxima cuota.
+class _LoanTile extends StatelessWidget {
+  const _LoanTile({
+    required this.loan,
+    required this.today,
+    required this.hidden,
+  });
+
+  final Loan loan;
+  final LocalDate today;
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = FinanceColors.of(context);
+    final slots = amountSlots(
+      context,
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            loanNextLabel(loan, today, withAmount: !hidden),
+            style: loan.isOverdue(today)
+                ? TextStyle(color: colors.warning)
+                : null,
+          ),
+          const SizedBox(height: 6),
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: loan.progress,
+              minHeight: 4,
+              borderRadius: BorderRadius.circular(2),
+              color: colors.income,
+            ),
+          ),
+        ],
+      ),
+      amount: hidden
+          ? _MaskedAmount(style: theme.textTheme.titleMedium)
+          : MoneyText(
+              loan.pending,
+              tone: MoneyTone.debt,
+              style: theme.textTheme.titleMedium,
+            ),
+    );
+    return ListTile(
+      key: Key('home-loan-${loan.id}'),
+      leading: EntityAvatar.of(loan.account),
+      title: Text(loan.name),
+      subtitle: slots.subtitle,
+      trailing: slots.trailing,
+      onTap: () => context.go(Routes.loan(loan.id)),
     );
   }
 }

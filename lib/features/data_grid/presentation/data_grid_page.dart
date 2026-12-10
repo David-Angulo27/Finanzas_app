@@ -428,9 +428,7 @@ class _Row extends StatelessWidget {
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurfaceVariant,
     );
-    final isMove =
-        tx.type == TransactionType.transfer ||
-        tx.type == TransactionType.cardPayment;
+    final isMove = tx.type.showsPlainAmount;
 
     Widget text(String? value) => Text(
       value ?? '—',

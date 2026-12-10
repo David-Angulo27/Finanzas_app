@@ -304,6 +304,22 @@ Las tarjetas de crédito y las deudas no entran en ningún grupo del disponible.
 - Saldada = pendiente cero; vencida = pendiente y pasó su vencimiento. Totales por persona y moneda (neto).
 - Las cuentas internas de deudas no aparecen en listas de cuentas, filtros ni importación.
 
+### Préstamos del banco (`LoanRules`, D68)
+- Un préstamo es una cuenta de deuda (`bankLoan`). Lo que se debe es **solo capital** y se deriva, como en una tarjeta.
+- **Recibir el dinero** (`bankLoan`): entra a una cuenta y sube la deuda por lo mismo. No es ingreso. Si ya se venía
+  pagando, o el dinero no llegó a una cuenta de la app, lo que se debe es el saldo inicial.
+- **Pagar una cuota** (`bankLoanPayment`): de la cuenta sale todo; la deuda baja por el capital. **Solo los intereses y
+  el seguro son gasto** (en "Intereses y comisiones"): el capital es dinero que ya era prestado. Cuota de $400.000 con
+  $150.000 de intereses y $10.000 de seguro → banco −400.000, préstamo +240.000, gasto $160.000.
+- **Cuota fija** = P · i / (1 − (1 + i)^−n), en enteros y al peso, más el seguro. La tasa E.A. se pasa a mensual (no se
+  divide entre 12). Se puede cambiar por la del banco, siempre que alcance para los intereses y el seguro del mes.
+- **Plan de pagos**: no se guarda. Interés = lo que se debe × tasa del mes; capital = cuota − seguro − interés; la última
+  cuota paga lo que falte. Cuotas pagadas = las de antes de la app + las registradas sin eliminar. Vencen el mismo día de
+  cada mes (o el último, si no existe).
+- La app propone el reparto y el usuario lo corrige con su extracto. Nunca se paga más capital del que se debe.
+- El dinero recibido no se elimina suelto: se elimina el préstamo, si no tiene pagos. Con pagos, se archiva.
+- Se concilia como una tarjeta: se escribe la deuda del extracto y la diferencia queda como ajuste.
+
 ### Gastos compartidos (§23)
 - Un gasto (`sharedExpense`) con un total, una categoría y partes por persona (incluida la mía, que puede
   ser cero si pagué por otros). Las partes suman **exactamente** el total; cada persona una sola vez y con
@@ -338,8 +354,8 @@ Todo se calcula en `ReportRules` (`lib/domain/reports/`) a partir de los movimie
 que el resto de la app. Cada informe es de **una moneda** (se elige si hay varias); nunca se suman monedas.
 
 - **Qué es ingreso y qué es gasto**: ingreso = operaciones de ingreso. Gasto = gastos y cargos de tarjeta,
-  menos devoluciones (D38), más solo **mi parte** de los gastos compartidos (D40). Transferencias, pagos de
-  tarjeta, préstamos, pagos de deuda y ajustes no son ninguno de los dos. Mismo criterio que presupuestos y
+  menos devoluciones (D38), más solo **mi parte** de los gastos compartidos (D40) y los intereses y el seguro
+  de las cuotas de préstamos (D68). Transferencias, pagos de tarjeta, préstamos, pagos de deuda y ajustes no son ninguno de los dos. Mismo criterio que presupuestos y
   totales del historial.
 - **Períodos**: este mes, 3, 6 o 12 meses, o el año actual; siempre meses completos que terminan en el mes
   actual. Los meses sin movimientos salen en cero.
@@ -355,7 +371,8 @@ que el resto de la app. Cada informe es de **una moneda** (se elige si hay varia
   que más cambiaron (importe y porcentaje; sin porcentaje si el mes anterior fue cero).
 - **Evolución del saldo y de la deuda**: al cierre de cada mes (el actual, hasta hoy) = saldo inicial de las
   cuentas que ya existían + partidas hasta ese día; es la misma derivación de siempre, no un saldo guardado.
-  Saldo = efectivo, bancos y billeteras. Deuda = tarjetas de crédito + lo que debo a personas, en positivo.
+  Saldo = efectivo, bancos y billeteras. Deuda = tarjetas de crédito + préstamos + lo que debo a personas, en
+  positivo.
   Los meses en que no existía ninguna cuenta del grupo no se muestran (no es lo mismo que cero). Mínimo 6
   meses aunque el período sea más corto.
 - **Presupuestos**: estado del último mes del período (`BudgetRules`).
@@ -405,6 +422,8 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Recurrentes sin duplicados, automáticos, borrar conserva movimientos; registro de avisos | `test/data/planning_repository_test.dart` |
 | Cobro detectado que parece un recurrente; un solo gasto | `test/domain/capture/recurring_matcher_test.dart`, `test/data/detected_repository_test.dart`, `test/app/recurring_match_flow_test.dart` |
 | Confirmar recurrente desde Inicio; aviso de presupuesto una sola vez | `test/app/planning_flow_test.dart` |
+| Préstamos: cuota, plan de pagos, reparto, qué es gasto | `test/domain/loan_rules_test.dart` |
+| Préstamos: crear, pagar, corregir, eliminar, conciliar | `test/data/loan_repository_test.dart`, `test/app/loan_flow_test.dart` |
 | Totales de recurrentes esenciales y flexibles, equivalente mensual, cuotas de manejo, monedas | `test/domain/recurring_totals_rules_test.dart` |
 | Reactivar una regla pausada, cambiar esencial/flexible, cuotas y cuota de manejo en Recurrentes | `test/app/recurring_flow_test.dart` |
 | Migración v3 → v4 conserva datos y activa notificaciones | `test/drift/app_database/migration_test.dart` |

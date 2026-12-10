@@ -208,10 +208,10 @@ abstract final class LedgerRules {
       case AdjustmentDraft(:final accountId, :final increase):
         final account = _account(accounts, accountId, previous, 'a ajustar');
         if (account.group != AccountGroup.available &&
-            account.kind != AccountKind.creditCard) {
+            !account.kind.isBankDebt) {
           throw DomainException(
-            'Solo se ajustan cuentas de dinero disponible y tarjetas de '
-            'crédito ("${account.name}" es '
+            'Solo se ajustan cuentas de dinero disponible, tarjetas de '
+            'crédito y préstamos ("${account.name}" es '
             '${account.kind.label.toLowerCase()}).',
           );
         }
@@ -246,6 +246,57 @@ abstract final class LedgerRules {
             amount: owedToMe ? -draft.amount : draft.amount,
           ),
           Entry(accountId: debt.id, amount: owedToMe ? lent : -lent),
+        ];
+
+      case BankLoanDraft(:final accountId, :final loanId):
+        final (account, loan) = _loanPair(
+          draft,
+          accounts,
+          accountId,
+          loanId,
+          previous,
+        );
+        // Suma cero: lo que prestan no es un ingreso, hay que devolverlo.
+        return [
+          Entry(accountId: account.id, amount: draft.amount),
+          Entry(accountId: loan.id, amount: -draft.amount),
+        ];
+
+      case final LoanPaymentDraft p:
+        final (account, loan) = _loanPair(
+          p,
+          accounts,
+          p.fromAccountId,
+          p.loanId,
+          previous,
+        );
+        _category(categories, p.categoryId, CategoryKind.expense, previous);
+        for (final m in [p.interest, p.insurance]) {
+          if (m.currencyCode != p.amount.currencyCode) {
+            throw const DomainException(
+              'Los intereses y el seguro deben estar en la moneda del '
+              'préstamo.',
+            );
+          }
+          if (m.isNegative) {
+            throw const DomainException(
+              'Los intereses y el seguro no pueden ser negativos.',
+            );
+          }
+        }
+        if (p.capital.isNegative) {
+          throw DomainException(
+            'Los intereses y el seguro suman '
+            '${MoneyFormatter.format(p.interest + p.insurance)}: es más de '
+            'lo que pagaste.',
+          );
+        }
+        // De la cuenta sale todo; la deuda baja solo por el capital. La
+        // diferencia son los intereses y el seguro: eso es el gasto.
+        return [
+          Entry(accountId: account.id, amount: -p.amount),
+          if (p.capital.isPositive)
+            Entry(accountId: loan.id, amount: p.capital),
         ];
 
       case final SharedExpenseDraft s:
@@ -423,6 +474,13 @@ abstract final class LedgerRules {
     required AccountKind kind,
     required Money balance,
   }) {
+    if (kind == AccountKind.bankLoan && balance.isPositive) {
+      throw DomainException(
+        'Con este cambio habrías pagado ${MoneyFormatter.format(balance)} '
+        'más de capital de lo que debes en "$name". Revisa el valor o los '
+        'pagos de ese préstamo.',
+      );
+    }
     final flipped = switch (kind) {
       AccountKind.personReceivable => balance.isNegative,
       AccountKind.personPayable => balance.isPositive,
@@ -461,6 +519,36 @@ abstract final class LedgerRules {
     return (account, debt);
   }
 
+  /// Cuenta de dinero disponible y préstamo del banco, en la misma moneda.
+  static (Account, Account) _loanPair(
+    TransactionDraft draft,
+    Map<String, Account> accounts,
+    String accountId,
+    String loanId,
+    TransactionDraft? previous,
+  ) {
+    final loan = accounts[loanId];
+    if (loan == null || loan.kind != AccountKind.bankLoan) {
+      throw const DomainException('Selecciona un préstamo válido.');
+    }
+    final account = _account(accounts, accountId, previous, '');
+    if (account.group != AccountGroup.available) {
+      throw DomainException(
+        'El dinero de un préstamo entra o sale de una cuenta de dinero '
+        'disponible ("${account.name}" es '
+        '${account.kind.label.toLowerCase()}).',
+      );
+    }
+    _sameCurrency(draft, account);
+    if (loan.currencyCode != account.currencyCode) {
+      throw DomainException(
+        'El préstamo está en ${loan.currencyCode}: elige una cuenta en esa '
+        'moneda.',
+      );
+    }
+    return (account, loan);
+  }
+
   /// La tarjeta débito es solo el medio de pago: debe ser de la cuenta de
   /// la que sale el dinero.
   static void _debitCard(
@@ -477,9 +565,11 @@ abstract final class LedgerRules {
       CardPaymentDraft(:final fromAccountId) => fromAccountId,
       LoanDraft(:final accountId) => accountId,
       DebtPaymentDraft(:final accountId) => accountId,
+      LoanPaymentDraft(:final fromAccountId) => fromAccountId,
       SharedExpenseDraft(:final paidByAccountId?) => paidByAccountId,
       SharedExpenseDraft() ||
       IncomeDraft() ||
+      BankLoanDraft() ||
       CardFeeDraft() ||
       RefundDraft() ||
       AdjustmentDraft() => throw DomainException(
@@ -630,6 +720,11 @@ abstract final class LedgerRules {
     AdjustmentDraft(:final accountId) => [accountId],
     LoanDraft(:final accountId, :final debtId) => [accountId, debtId],
     DebtPaymentDraft(:final accountId, :final debtId) => [accountId, debtId],
+    BankLoanDraft(:final accountId, :final loanId) => [accountId, loanId],
+    LoanPaymentDraft(:final fromAccountId, :final loanId) => [
+      fromAccountId,
+      loanId,
+    ],
     SharedExpenseDraft(
       :final paidByAccountId,
       :final payerDebtId,
@@ -644,12 +739,14 @@ abstract final class LedgerRules {
     ExpenseDraft(:final categoryId) => categoryId,
     CardFeeDraft(:final categoryId) => categoryId,
     SharedExpenseDraft(:final categoryId) => categoryId,
+    LoanPaymentDraft(:final categoryId) => categoryId,
     // La devolución hereda la categoría del gasto (la fija el repositorio).
     TransferDraft() ||
     CardPaymentDraft() ||
     RefundDraft() ||
     AdjustmentDraft() ||
     LoanDraft() ||
+    BankLoanDraft() ||
     DebtPaymentDraft() => null,
   };
 }

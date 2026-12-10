@@ -58,7 +58,8 @@ abstract final class TransactionExport {
         t.mainLine.accountName,
         switch (t.type) {
           TransactionType.transfer ||
-          TransactionType.cardPayment => t.destination?.accountName ?? '',
+          TransactionType.cardPayment ||
+          TransactionType.bankLoanPayment => t.destination?.accountName ?? '',
           _ => '',
         },
         t.debitCardLabel ?? '',

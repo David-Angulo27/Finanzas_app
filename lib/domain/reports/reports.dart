@@ -157,7 +157,7 @@ enum BalanceSeries {
   /// Dinero disponible (efectivo, bancos, billeteras).
   available,
 
-  /// Lo que debo (tarjetas y deudas con personas), en positivo.
+  /// Lo que debo (tarjetas, préstamos y deudas con personas), en positivo.
   debt,
 }
 
@@ -172,6 +172,8 @@ abstract final class ReportRules {
     TransactionType.expense ||
     TransactionType.cardFee ||
     TransactionType.sharedExpense ||
+    // De una cuota, solo los intereses y el seguro.
+    TransactionType.bankLoanPayment ||
     TransactionType.refund => -t.effect,
     _ => null,
   };

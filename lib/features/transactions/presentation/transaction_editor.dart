@@ -27,6 +27,7 @@ import '../../attachments/presentation/attachments_section.dart';
 import '../../categories/presentation/categories_page.dart';
 import '../../debts/presentation/debt_sheets.dart';
 import '../../debts/presentation/shared_expense_sheet.dart';
+import '../../loans/presentation/loan_payment_sheet.dart';
 import '../../rates/presentation/currency_fields.dart';
 import '../../rates/presentation/terms_fields.dart';
 import '../../reconciliation/presentation/adjustment_sheet.dart';
@@ -59,7 +60,8 @@ final class TransactionSeed {
 typedef RecordTransaction = Future<void> Function(TransactionDraft draft);
 
 /// Abre el registro rápido. Con [existing], edita ese movimiento (las
-/// devoluciones, ajustes y movimientos de deudas tienen su propio panel).
+/// devoluciones, ajustes y movimientos de deudas y préstamos tienen su
+/// propio panel).
 Future<void> showTransactionEditor(
   BuildContext context, {
   TransactionView? existing,
@@ -104,6 +106,8 @@ Future<void> showSpecialTransactionEditor(
   TransactionType.adjustment => showAdjustmentSheet(context, tx),
   TransactionType.loan ||
   TransactionType.debtPayment => showDebtMovementSheet(context, existing: tx),
+  TransactionType.bankLoan ||
+  TransactionType.bankLoanPayment => showLoanMovement(context, tx),
   TransactionType.sharedExpense => showSharedExpenseSheet(
     context,
     existing: tx,
@@ -198,6 +202,8 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
           AdjustmentDraft() ||
           LoanDraft() ||
           DebtPaymentDraft() ||
+          BankLoanDraft() ||
+          LoanPaymentDraft() ||
           SharedExpenseDraft():
         break;
     }

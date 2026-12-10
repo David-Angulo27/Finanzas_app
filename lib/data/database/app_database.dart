@@ -15,6 +15,7 @@ import '../../domain/cards/installment_terms.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/institutions/account_look.dart';
 import '../../domain/ledger/transaction.dart';
+import '../../domain/loans/loan.dart';
 import '../../domain/profile/user_profile.dart';
 import '../../domain/recurring/recurring.dart';
 import 'app_database.steps.dart';
@@ -23,6 +24,7 @@ import 'tables/capture_tables.dart';
 import 'tables/card_tables.dart';
 import 'tables/currencies_table.dart';
 import 'tables/ledger_tables.dart';
+import 'tables/loan_tables.dart';
 import 'tables/people_tables.dart';
 import 'tables/planning_tables.dart';
 import 'tables/rate_tables.dart';
@@ -65,6 +67,8 @@ part 'app_database.g.dart';
     NotificationPreferencesTable,
     ExchangeRateTable,
     InterestRateTable,
+    LoanDetailsTable,
+    LoanPaymentTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -100,12 +104,14 @@ class AppDatabase extends _$AppDatabase {
   /// v9: entidad, color y franquicia de cuentas y tarjetas (D63).
   /// v10: movimientos detectados en SMS y notificaciones (D66).
   /// v11: otras monedas, intereses de las cuotas y tasas guardadas (D67).
+  /// v12: compras a cuotas esenciales o flexibles (D68).
+  /// v13: préstamos del banco (D68).
   @override
   int get schemaVersion => currentSchemaVersion;
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 12;
+  static const currentSchemaVersion = 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -276,6 +282,13 @@ class AppDatabase extends _$AppDatabase {
           schema.installmentPlans.priority,
         );
         await customStatement('PRAGMA user_version = 12');
+      }),
+      // D68: préstamos del banco. Solo tablas nuevas.
+      from12To13: (m, schema) => transaction(() async {
+        await m.createTable(schema.loanDetails);
+        await m.createTable(schema.loanPayments);
+        await m.createIndex(schema.idxLoanPaymentsLoan);
+        await customStatement('PRAGMA user_version = 13');
       }),
     ),
     beforeOpen: (details) async {

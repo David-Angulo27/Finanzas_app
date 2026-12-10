@@ -43,7 +43,7 @@ abstract final class CaptureSuggester {
   }) {
     final usable = [
       for (final a in accounts)
-        if (!a.isArchived && !a.kind.isPersonDebt) a,
+        if (!a.isArchived && !a.kind.isInternal) a,
     ];
     final key = t.merchantKey;
     final rule = key == null ? null : MerchantRule.find(rules, key);

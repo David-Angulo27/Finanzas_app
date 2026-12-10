@@ -14,6 +14,7 @@ import '../../domain/institutions/account_look.dart';
 import '../../domain/ledger/transaction.dart';
 import '../../domain/recurring/recurring.dart';
 import '../database/app_database.dart';
+import 'charge_category.dart';
 import 'drift_ledger_repository.dart';
 import 'drift_rates_repository.dart';
 import 'mappers.dart';
@@ -368,7 +369,10 @@ final class DriftCardRepository implements CardRepository {
               date: draft.date,
               amount: interest,
               cardId: draft.cardId,
-              categoryId: await _chargeCategoryId(DefaultCategories.interest),
+              categoryId: await chargeCategoryId(
+                _db,
+                DefaultCategories.interest,
+              ),
               description: 'Intereses de cuotas',
             ),
           );
@@ -560,7 +564,7 @@ final class DriftCardRepository implements CardRepository {
         .get();
     if (cards.isEmpty) return 0;
 
-    final categoryId = await _chargeCategoryId(DefaultCategories.cardFee);
+    final categoryId = await chargeCategoryId(_db, DefaultCategories.cardFee);
     var generated = 0;
     for (final c in cards) {
       final cardId = c.read<String>('account_id');
@@ -595,44 +599,6 @@ final class DriftCardRepository implements CardRepository {
     }
     return generated;
   });
-
-  /// Categoría "Cuota de manejo" o "Intereses y comisiones". Si el usuario la
-  /// borró se vuelve a crear, y si la desactivó se reactiva: estos cargos la
-  /// necesitan.
-  Future<String> _chargeCategoryId(String name) async {
-    final row = await _db
-        .customSelect(
-          'SELECT id, archived_at FROM categories '
-          'WHERE kind = ? AND lower(name) = lower(?)',
-          variables: [
-            Variable.withString(CategoryKind.expense.name),
-            Variable.withString(name),
-          ],
-        )
-        .getSingleOrNull();
-    if (row != null) {
-      final id = row.read<String>('id');
-      if (row.readNullable<String>('archived_at') != null) {
-        await (_db.update(_db.categoryTable)..where((c) => c.id.equals(id)))
-            .write(const CategoryTableCompanion(archivedAt: Value(null)));
-      }
-      return id;
-    }
-    final id = newId();
-    await _db
-        .into(_db.categoryTable)
-        .insert(
-          CategoryTableCompanion.insert(
-            id: id,
-            name: name,
-            kind: CategoryKind.expense,
-            emoji: DefaultCategories.expense
-                .firstWhere((c) => c.$1 == name, orElse: () => (name, '💳'))
-                .$2,
-          ),
-        );
-    return id;
-  }
 
   Future<void> _checkUniqueName(String name, {String? exceptId}) async {
     final rows = await _db

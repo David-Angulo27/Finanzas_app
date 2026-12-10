@@ -34,6 +34,7 @@ import '../data/repositories/drift_debt_repository.dart';
 import '../data/repositories/drift_detected_repository.dart';
 import '../data/repositories/drift_import_repository.dart';
 import '../data/repositories/drift_ledger_repository.dart';
+import '../data/repositories/drift_loan_repository.dart';
 import '../data/repositories/drift_profile_repository.dart';
 import '../data/repositories/drift_rates_repository.dart';
 import '../data/repositories/drift_reconciliation_repository.dart';
@@ -54,6 +55,7 @@ import '../domain/debts/debt.dart';
 import '../domain/import/import_batch.dart';
 import '../domain/ledger/balance_calculator.dart';
 import '../domain/ledger/transaction.dart';
+import '../domain/loans/loan.dart';
 import '../domain/profile/user_profile.dart';
 import '../domain/rates/saved_rates.dart';
 import '../domain/reconciliation/reconciliation.dart';
@@ -155,6 +157,13 @@ final importRepositoryProvider = Provider<ImportRepository>(
 
 final cardRepositoryProvider = Provider<CardRepository>(
   (ref) => DriftCardRepository(
+    ref.watch(databaseProvider),
+    ref.watch(ledgerRepositoryProvider),
+  ),
+);
+
+final loanRepositoryProvider = Provider<LoanRepository>(
+  (ref) => DriftLoanRepository(
     ref.watch(databaseProvider),
     ref.watch(ledgerRepositoryProvider),
   ),
@@ -396,6 +405,11 @@ final transactionsProvider = StreamProvider<List<TransactionView>>(
 
 final cardsProvider = StreamProvider<List<CardSummary>>(
   (ref) => ref.watch(cardRepositoryProvider).watchCards(),
+);
+
+/// Préstamos del banco, los archivados al final.
+final loansProvider = StreamProvider<List<Loan>>(
+  (ref) => ref.watch(loanRepositoryProvider).watchLoans(),
 );
 
 /// Compras a cuotas de una tarjeta.

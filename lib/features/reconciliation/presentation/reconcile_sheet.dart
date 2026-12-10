@@ -62,7 +62,7 @@ class _ReconcileSheetState extends ConsumerState<_ReconcileSheet> {
   bool _saving = false;
 
   Account get _account => widget.account;
-  bool get _isCard => _account.kind == AccountKind.creditCard;
+  bool get _isDebt => _account.kind.isBankDebt;
 
   @override
   void initState() {
@@ -99,7 +99,7 @@ class _ReconcileSheetState extends ConsumerState<_ReconcileSheet> {
     final real = _realBalance;
     if (real == null) {
       setState(
-        () => _error = _isCard
+        () => _error = _isDebt
             ? 'Escribe la deuda que muestra el extracto.'
             : 'Escribe el saldo real.',
       );
@@ -182,7 +182,7 @@ class _ReconcileSheetState extends ConsumerState<_ReconcileSheet> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(
-            _isCard
+            _isDebt
                 ? 'Deuda en la app al ${DateLabels.short(_date, today: today)}'
                 : 'Saldo en la app al ${DateLabels.short(_date, today: today)}',
           ),
@@ -196,7 +196,7 @@ class _ReconcileSheetState extends ConsumerState<_ReconcileSheet> {
           key: const Key('real-balance'),
           controller: _real,
           currency: Money.zero(_account.currencyCode).currency,
-          label: _isCard ? 'Deuda según el extracto' : 'Saldo real (banco)',
+          label: _isDebt ? 'Deuda según el extracto' : 'Saldo real (banco)',
           autofocus: true,
           onChanged: (_) => setState(() {}),
         ),

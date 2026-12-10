@@ -14,6 +14,7 @@ import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../cards/presentation/card_editor.dart';
+import '../../loans/presentation/loan_editor.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
 import 'account_editor.dart';
 import 'debit_card_editor.dart';
@@ -39,8 +40,11 @@ class AccountsPage extends ConsumerWidget {
     );
     bool isCard(AccountBalance b) => b.account.kind == AccountKind.creditCard;
     final active = balances
-        .where((b) => !b.account.isArchived && !isCard(b))
+        .where((b) => !b.account.isArchived && !b.account.kind.isBankDebt)
         .toList();
+    final loans = balances.where(
+      (b) => !b.account.isArchived && b.account.kind == AccountKind.bankLoan,
+    );
     final cards = balances.where((b) => !b.account.isArchived && isCard(b));
     final archived = balances.where((b) => b.account.isArchived).toList();
 
@@ -88,6 +92,29 @@ class AccountsPage extends ConsumerWidget {
               if (id != null && context.mounted) context.go(Routes.card(id));
             }()),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: Text(
+              'Préstamos del banco',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+          ...withDividers([
+            for (final b in loans)
+              _AccountTile(b, reconciled: reconciledLabel(b.account)),
+          ], indent: RowDivider.avatarIndent),
+          ListTile(
+            key: const Key('add-loan'),
+            leading: const Icon(Icons.request_quote_outlined),
+            title: const Text('Agregar préstamo'),
+            subtitle: const Text('De libre inversión, con cuota fija'),
+            onTap: () => unawaited(() async {
+              final result = await showLoanEditor(context);
+              if (result != null && context.mounted) {
+                context.go(Routes.loan(result.id));
+              }
+            }()),
+          ),
           if (archived.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
@@ -110,7 +137,7 @@ class AccountsPage extends ConsumerWidget {
 }
 
 class _AccountTile extends StatelessWidget {
-  // Las tarjetas abren su propia pantalla (cupo, cuotas, pagos).
+  // Las tarjetas y los préstamos abren su propia pantalla.
   const _AccountTile(this.balance, {this.reconciled});
 
   final AccountBalance balance;
@@ -147,9 +174,11 @@ class _AccountTile extends StatelessWidget {
       subtitle: slots.subtitle,
       trailing: slots.trailing,
       enabled: true,
-      onTap: a.kind == AccountKind.creditCard
-          ? () => context.go(Routes.card(a.id))
-          : () => unawaited(showAccountEditor(context, existing: balance)),
+      onTap: switch (a.kind) {
+        AccountKind.creditCard => () => context.go(Routes.card(a.id)),
+        AccountKind.bankLoan => () => context.go(Routes.loan(a.id)),
+        _ => () => unawaited(showAccountEditor(context, existing: balance)),
+      },
     );
   }
 }

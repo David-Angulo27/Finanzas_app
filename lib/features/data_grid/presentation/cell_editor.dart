@@ -53,6 +53,12 @@ Future<void> editCell(
         'Fecha: ${DateLabels.short(date, today: today)}',
       );
 
+    // El valor de una cuota hay que repartirlo: se cambia en su panel.
+    case TableColumn.amount
+        when tx.type == TransactionType.bankLoan ||
+            tx.type == TransactionType.bankLoanPayment:
+      await fullEditor();
+
     case TableColumn.amount:
       final amount = await askAmount(context, tx.amount);
       if (amount == null || amount == tx.amount || !context.mounted) return;
@@ -185,7 +191,7 @@ Future<_PaymentChoice?> _pickPaymentMethod(
     for (final b
         in ref.read(accountBalancesProvider).value ?? const <AccountBalance>[])
       if (!b.account.isArchived &&
-          !b.account.kind.isPersonDebt &&
+          !b.account.kind.isInternal &&
           b.account.currencyCode == tx.currencyCode)
         b.account,
   ];

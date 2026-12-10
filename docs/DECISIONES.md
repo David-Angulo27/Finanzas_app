@@ -757,6 +757,12 @@ puede conocer sin internet.
   nuevos con compras ya contadas.
 - **Esenciales por defecto:** son deudas, pero el usuario decide.
 - **Se paga desde la tarjeta**, no desde Recurrentes: un pago suele cubrir varias cuotas a la vez.
+- **Un préstamo es una cuenta de deuda**, como las tarjetas: así suma solo en lo que se debe, en la evolución de la deuda
+  y en las copias, y su saldo no puede descuadrarse.
+- **La cuota no es un gasto completo.** Contarla entera inflaría el gasto del mes: el capital es dinero que ya se había
+  recibido prestado (y lo que se compró con él ya contó). Gasto son los intereses y el seguro.
+- **El plan de pagos se calcula, no se guarda:** si se corrige una cuota o se concilia, se ajusta solo.
+- **Se dejaron listas en v13 las columnas de la fase 3** (esencial o flexible, abonos) para no migrar dos veces.
 
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el

@@ -223,12 +223,14 @@ final class TransactionSummary {
         case TransactionType.refund:
           expense[code] = expense[code]! - tx.amount;
         // Solo mi parte es gasto (el resto es lo que me deben o debo).
-        case TransactionType.sharedExpense:
+        // De una cuota de préstamo, solo los intereses y el seguro.
+        case TransactionType.sharedExpense || TransactionType.bankLoanPayment:
           expense[code] = expense[code]! - tx.effect;
         case TransactionType.transfer ||
             TransactionType.cardPayment ||
             TransactionType.adjustment ||
             TransactionType.loan ||
+            TransactionType.bankLoan ||
             TransactionType.debtPayment:
           break;
       }

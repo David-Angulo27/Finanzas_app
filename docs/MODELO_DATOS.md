@@ -26,6 +26,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 10 | D66 | `detected_transactions`, `parser_templates`, `keyword_rules`, `merchant_rules`, `recurring_aliases`, `capture_preferences`, `notification_preferences`; `accounts.last_digits` |
 | 11 | D67 | `exchange_rates`, `interest_rates`; `transactions` y `recurring_rules`: `original_amount`, `original_currency`, `exchange_rate`; `installment_plans`: `interest_rate`, `interest_basis`, `interest_from`, `note`; `installments.interest_transaction_id` |
 | 12 | D68 | `installment_plans.priority` (`essential` / `flexible`, por defecto `essential`) |
+| 13 | D68 | `loan_details`, `loan_payments` (préstamos del banco) |
 
 ## Tablas de la versión 1
 
@@ -56,7 +57,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 |---|---|---|
 | id | TEXT PK | UUID v7 |
 | name | TEXT | 1–60, único sin distinguir mayúsculas |
-| kind | TEXT | `cash`, `bank`, `savings`, `checking`, `wallet` (+ `creditCard`, `personPayable`, `personReceivable` reservados) |
+| kind | TEXT | `cash`, `bank`, `savings`, `checking`, `wallet` (+ `creditCard`, `personPayable`, `personReceivable`, `bankLoan`, que se crean en sus pantallas) |
 | currency_code | TEXT FK → currencies | no cambia si la cuenta tiene movimientos |
 | opening_balance | INTEGER | unidad mínima; el saldo actual se **deriva** |
 | opening_date | TEXT | `yyyy-MM-dd` |
@@ -314,6 +315,33 @@ si el usuario corrige una cuenta o enseña un comercio.
   `last_used_at`; única por pareja y valor.
 - `interest_rates`: historial de tasas de interés. `value` (partes por millón), `basis`, `note`, `last_used_at`;
   única por valor y base.
+
+## Tablas de la versión 13 (préstamos, D68)
+
+Un préstamo es una cuenta `bankLoan`; lo que se debe **no se guarda**, es su saldo.
+
+### `loan_details` (condiciones)
+| Columna | Tipo | Notas |
+|---|---|---|
+| account_id | TEXT PK FK → accounts | CASCADE |
+| principal | INTEGER | lo que prestó el banco |
+| interest_rate, interest_basis | INTEGER?, TEXT? | partes por millón y `monthly` / `annual`; nulas = sin intereses |
+| term_count | INTEGER | número de cuotas |
+| installment | INTEGER | cuota completa, con seguro |
+| insurance | INTEGER | seguro de cada cuota |
+| first_due | TEXT | vence la primera cuota sin pagar al crearlo |
+| prior_paid_count | INTEGER | cuotas pagadas antes de la app |
+| priority | TEXT | `essential` / `flexible` (fase 3) |
+| disbursement_id | TEXT? FK → transactions | movimiento con el que entró el dinero |
+
+### `loan_payments` (cómo se repartió un pago)
+| Columna | Tipo | Notas |
+|---|---|---|
+| transaction_id | TEXT PK FK → transactions | CASCADE |
+| loan_id | TEXT FK → accounts | CASCADE |
+| interest, insurance | INTEGER | lo demás es capital |
+| kind | TEXT | `installment` / `extra` (abono, fase 3) |
+| new_installment | INTEGER? | cuota desde un abono (fase 3) |
 
 Ver [Reglas financieras](REGLAS_FINANCIERAS.md) para cómo las partidas (`entries`) representan cada operación.
 

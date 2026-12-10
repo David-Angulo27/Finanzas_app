@@ -147,7 +147,7 @@ class _MerchantRuleSheetState extends ConsumerState<_MerchantRuleSheet> {
           in ref.watch(accountBalancesProvider).value ??
               const <AccountBalance>[])
         if (b.account.id == _accountId ||
-            (!b.account.isArchived && !b.account.kind.isPersonDebt))
+            (!b.account.isArchived && !b.account.kind.isInternal))
           b.account,
     ];
     return SheetForm(

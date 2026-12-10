@@ -9,7 +9,7 @@ enum AccountGroup {
   /// Dinero que realmente es del usuario (efectivo, bancos, billeteras).
   available,
 
-  /// Dinero que el usuario debe (tarjetas, deudas con personas).
+  /// Dinero que el usuario debe (tarjetas, préstamos, deudas con personas).
   debt,
 
   /// Dinero que le deben al usuario.
@@ -39,7 +39,10 @@ enum AccountKind {
   wallet('Billetera digital', AccountGroup.available),
   creditCard('Tarjeta de crédito', AccountGroup.debt),
   personPayable('Dinero que debo', AccountGroup.debt),
-  personReceivable('Dinero que me deben', AccountGroup.receivable);
+  personReceivable('Dinero que me deben', AccountGroup.receivable),
+
+  /// Préstamo de un banco (D68): su saldo es lo que se debe, en negativo.
+  bankLoan('Préstamo', AccountGroup.debt);
 
   const AccountKind(this.label, this.group);
 
@@ -54,7 +57,7 @@ enum AccountKind {
     cash => MoneyBucket.cash,
     bank || savings || checking => MoneyBucket.banks,
     wallet => MoneyBucket.wallets,
-    creditCard || personPayable || personReceivable => null,
+    creditCard || personPayable || personReceivable || bankLoan => null,
   };
 
   /// Cuentas que pueden tener tarjetas débito.
@@ -63,6 +66,13 @@ enum AccountKind {
   /// Deuda con una persona (Fase 7): cada deuda es una cuenta interna que no
   /// aparece en la lista de cuentas, sino en "Personas y deudas".
   bool get isPersonDebt => this == personPayable || this == personReceivable;
+
+  /// Deuda con un banco: el extracto la muestra como un número positivo.
+  bool get isBankDebt => this == creditCard || this == bankLoan;
+
+  /// No se elige para pagar ni recibir, ni sale en la lista de cuentas:
+  /// tiene su propia pantalla.
+  bool get isInternal => isPersonDebt || this == bankLoan;
 }
 
 final class Account {

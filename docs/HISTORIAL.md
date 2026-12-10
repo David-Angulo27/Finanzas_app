@@ -316,6 +316,8 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 ### Préstamos y cuotas en Recurrentes (D68)
 - **Compras a cuotas en Recurrentes**: salen solas con su próxima cuota y se marcan como esenciales o flexibles. El
   recuadro de arriba pasa a ser "Compromisos al mes".
+- **Préstamos de libre inversión**: nuevos o ya empezados. Con el valor, la tasa y el plazo, la app calcula la cuota (o
+  se escribe la del banco), muestra el plan de pagos y, al pagar, separa lo que baja la deuda de lo que es gasto.
 - **Escribir números**: en tasas, dólares y euros el punto del teclado vale como coma (en pesos sigue siendo de miles), y
   al corregir una cifra el cursor se queda en su sitio.
 
