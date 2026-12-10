@@ -188,6 +188,12 @@ void main() {
     await tester.tap(find.text('Ajustes'));
     await work(tester);
     await tester.scrollUntilVisible(find.text('Copias de seguridad'), 200);
+    // La isla de navegación tapa lo de abajo.
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Copias de seguridad')),
+      alignment: 0.5,
+    );
+    await work(tester);
     await tester.tap(find.text('Copias de seguridad'));
     await work(tester);
     expect(

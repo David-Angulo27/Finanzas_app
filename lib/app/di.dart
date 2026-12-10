@@ -19,6 +19,7 @@ import '../data/io/file_sharer.dart';
 import '../data/io/guarded_io.dart';
 import '../data/io/shared_text.dart';
 import '../data/notifications/drift_notification_log.dart';
+import '../data/notifications/drift_notification_preferences.dart';
 import '../data/notifications/local_notification_scheduler.dart';
 import '../data/repositories/drift_account_repository.dart';
 import '../data/repositories/drift_attachment_repository.dart';
@@ -52,6 +53,7 @@ import '../domain/ledger/transaction.dart';
 import '../domain/profile/user_profile.dart';
 import '../domain/reconciliation/reconciliation.dart';
 import '../domain/recurring/recurring.dart';
+import '../domain/reminders/notification_preferences.dart';
 import '../domain/reminders/reminder_planner.dart';
 
 /// Proveedores de infraestructura. Las pruebas los sustituyen con
@@ -194,9 +196,21 @@ final notificationLogProvider = Provider<NotificationLog>(
   (ref) => DriftNotificationLog(ref.watch(databaseProvider)),
 );
 
+/// Qué notificaciones quiere el usuario.
+final notificationPreferencesRepositoryProvider =
+    Provider<NotificationPreferencesRepository>(
+      (ref) => DriftNotificationPreferences(ref.watch(databaseProvider)),
+    );
+
 /// Notificaciones del sistema. Las pruebas lo sustituyen por uno falso.
 final notificationSchedulerProvider = Provider<NotificationScheduler>(
   (ref) => LocalNotificationScheduler(),
+);
+
+/// ¿El teléfono deja a la app mostrar notificaciones? Se vuelve a mirar al
+/// volver a la app.
+final notificationsAllowedProvider = FutureProvider<bool>(
+  (ref) => ref.watch(notificationSchedulerProvider).isAllowed(),
 );
 
 /// Selector de archivos del sistema. Las pruebas lo sustituyen.
@@ -385,6 +399,10 @@ final debtsProvider = StreamProvider<List<Debt>>(
 /// Conciliaciones, de la más reciente a la más antigua.
 final reconciliationsProvider = StreamProvider<List<Reconciliation>>(
   (ref) => ref.watch(reconciliationRepositoryProvider).watchAll(),
+);
+
+final notificationPreferencesProvider = StreamProvider<NotificationPreferences>(
+  (ref) => ref.watch(notificationPreferencesRepositoryProvider).watch(),
 );
 
 final budgetsProvider = StreamProvider<List<Budget>>(

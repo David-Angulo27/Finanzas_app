@@ -6,9 +6,9 @@ import '../../../core/local_date.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/capture/capture.dart';
+import '../../../domain/capture/capture_inbox.dart';
 import '../../../domain/capture/recurring_matcher.dart';
 import '../../../shared/widgets/sheet_form.dart';
-import '../capture_providers.dart';
 import 'capture_widgets.dart';
 
 /// El recurrente que es y el importe que se registra.

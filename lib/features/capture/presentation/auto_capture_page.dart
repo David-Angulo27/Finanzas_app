@@ -16,7 +16,10 @@ import '../../../domain/capture/recurring_matcher.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../capture_providers.dart';
+import 'capture_digits_page.dart';
 import 'capture_widgets.dart';
+import 'capture_words_page.dart';
+import 'merchant_rules_page.dart';
 
 /// Aviso obligatorio (D66): su nombre solo aparece como texto.
 const googleWalletNotice =
@@ -25,10 +28,15 @@ const googleWalletNotice =
 
 /// Enciende la captura. Si falta el permiso, primero explica para qué es.
 Future<void> enableCapture(BuildContext context, WidgetRef ref) async {
+  final profiles = ref.read(profileRepositoryProvider);
+  final scheduler = ref.read(notificationSchedulerProvider);
   try {
     await ref.read(captureSettingsRepositoryProvider).setEnabled(enabled: true);
     final allowed = await ref.read(captureBridgeProvider).isAllowed();
     if (!allowed && context.mounted) await showCapturePermission(context);
+    // Para avisar de cada movimiento.
+    final profile = await profiles.get();
+    if (profile.notificationsEnabled) await scheduler.requestPermission();
   } on Object catch (e) {
     if (context.mounted) showErrorSnack(context, e);
   }
@@ -216,6 +224,36 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
           const Divider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text('Cómo los reconoce', style: theme.textTheme.titleSmall),
+          ),
+          _PageTile(
+            icon: Icons.pin_outlined,
+            title: 'Últimos 4 dígitos',
+            subtitle: 'De qué cuenta o tarjeta salió',
+            page: (_) => const CaptureDigitsPage(),
+          ),
+          _PageTile(
+            icon: Icons.storefront_outlined,
+            title: 'Comercios que recuerda',
+            subtitle: 'Su categoría y su cuenta',
+            page: (_) => const MerchantRulesPage(),
+          ),
+          _PageTile(
+            icon: Icons.text_fields,
+            title: 'Formatos y palabras clave',
+            subtitle: 'Cómo lee los mensajes',
+            page: (_) => const CaptureWordsPage(),
+          ),
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: const Text('Notificaciones'),
+            subtitle: const Text('Cuándo te avisa'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go(Routes.notifications),
+          ),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
               'Reconocer tus recurrentes',
               style: theme.textTheme.titleSmall,
@@ -259,6 +297,31 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
       ),
     );
   }
+}
+
+class _PageTile extends StatelessWidget {
+  const _PageTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.page,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final WidgetBuilder page;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(icon),
+    title: Text(title),
+    subtitle: Text(subtitle),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () => unawaited(
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: page)),
+    ),
+  );
 }
 
 class _ToleranceTile extends StatelessWidget {

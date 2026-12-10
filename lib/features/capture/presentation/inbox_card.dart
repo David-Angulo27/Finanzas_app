@@ -8,6 +8,7 @@ import '../../../app/di.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/capture_colors.dart';
+import '../../../domain/capture/capture_inbox.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../capture_providers.dart';
 import 'capture_widgets.dart';

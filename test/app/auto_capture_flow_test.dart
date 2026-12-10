@@ -12,6 +12,7 @@ import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/capture/capture.dart';
 import 'package:finanzas_app/domain/capture/capture_settings.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
+import 'package:finanzas_app/features/capture/presentation/auto_capture_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -112,7 +113,18 @@ void main() {
     await openInbox(tester);
     await tester.tap(find.text('Detectarlos solos'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('marca de Google LLC'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('marca de Google LLC'),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(AutoCapturePage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.drag(find.byType(AutoCapturePage), const Offset(0, 3000));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('capture-enabled')));
     await tester.pumpAndSettle();
 

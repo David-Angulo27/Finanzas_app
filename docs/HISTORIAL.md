@@ -242,7 +242,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 
 ### Arranque sin carga infinita y recordatorio de copia (D59)
 - **Si la base falla, se ve de inmediato** (antes ~40 s de reintentos silenciosos) con un botón Reintentar.
-- **Inicio recuerda hacer copia**: desde 10 movimientos sin ninguna copia, o si la última tiene 30 días;
+- **Inicio recuerda hacer copia**: desde 10 movimientos sin ninguna copia, o si la última tiene 30 días (7 desde D66);
   "Más tarde" lo oculta 7 días.
 
 ### Eliminar la cuenta y borrar todos los datos (D60)

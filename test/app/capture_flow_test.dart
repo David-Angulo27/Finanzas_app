@@ -165,7 +165,7 @@ void main() {
       'Hola, ¿cómo vas?',
     );
     await tester.tap(find.text('Leer mensaje'));
-    await tester.pumpAndSettle();
+    await settleBackgroundTasks(tester);
     expect(find.textContaining('No encontramos un movimiento'), findsOneWidget);
     expect(await count('detected_transactions'), 0);
   });

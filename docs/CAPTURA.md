@@ -112,6 +112,30 @@ compra parecería un recurrente. En uno semanal el margen baja a 3 días, para n
 - **Hay uno anterior sin confirmar:** primero hay que registrarlo u omitirlo, porque un recurrente solo lleva la
   cuenta de su próxima fecha.
 
+### Avisos (`capture_notice.dart`, `CaptureNotices.kt`)
+
+Dart decide si se avisa y con qué palabras; Kotlin solo muestra la notificación. Cada clase tiene su canal de
+Android, para poder apagarla también desde el teléfono.
+
+| Canal | Cuándo | "Confirmar" |
+|---|---|---|
+| `captura_sms`, `captura_wallet` | un movimiento nuevo | solo con confianza alta, completo y sin preguntas |
+| `captura_match` | parece un recurrente o un duplicado | no |
+| `captura_unreadable` | no se leyó bien | no |
+
+- **"Confirmar"** pide desbloquear el teléfono y no abre la app: el toque pasa por `CaptureHub`, que lo registra
+  con la app abierta o con Dart sin pantalla. Se vuelve a revisar en ese momento; si algo cambió, no registra
+  nada y dice "No se confirmó". Tocarlo dos veces registra uno solo.
+- **"Revisar"** (o tocar el aviso) abre ese pendiente, con borde violeta.
+- Dos o más se agrupan. Lo que sale de la bandeja pierde su aviso. Pegar un mensaje no avisa.
+- Con el teléfono bloqueado se oculta el valor, si así está puesto en los ajustes de Android.
+- **Apagar un aviso no apaga la captura.** Sin los de coincidencias queda el aviso normal, sin "Confirmar".
+
+### Configurar (Ajustes → Captura automática)
+
+Fuentes y permiso, apps de mensajes, últimos 4 dígitos, comercios que recuerda (cambiar u olvidar) y palabras
+clave (apagar las de la app o agregar propias). El lector toma los ajustes al leer cada mensaje.
+
 ### Lectura directa de SMS (apagada)
 
 Google Play solo permite `RECEIVE_SMS` con aprobación. Por eso el permiso **no está** en la app normal; entra
@@ -152,6 +176,6 @@ privado de Android. Los pendientes viajan en las copias de seguridad como cualqu
 | 2 | Bandeja, pegar y compartir un mensaje | ✅ |
 | 3 | Notificaciones de otras apps, permiso, duplicados | ✅ |
 | 4 | Conciliación con recurrentes | ✅ |
-| 5 | Avisos, campana, Notificaciones, Captura automática, copia semanal | pendiente |
+| 5 | Avisos, campana, Notificaciones, Captura automática, copia semanal | ✅ |
 | 6 | Pantalla de bienvenida | pendiente |
 | 7 | IA del teléfono y "Enséñale a la app" | pendiente |

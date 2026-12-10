@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/capture_colors.dart';
 import '../../../app/theme/finance_colors.dart';
 import '../../../app/theme/soft_transitions.dart';
@@ -11,6 +12,7 @@ import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/capture/capture.dart';
+import '../../../domain/capture/capture_inbox.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/money_text.dart';
@@ -24,13 +26,38 @@ import 'recurring_match_sheet.dart';
 /// Bandeja "Movimientos detectados": lo que llegó por SMS, Google Wallet o
 /// pegado a mano, a la espera de que el usuario lo confirme.
 class DetectedPage extends ConsumerStatefulWidget {
-  const DetectedPage({super.key});
+  const DetectedPage({this.focusId, super.key});
+
+  /// El pendiente que hay que mostrar al abrir (el del aviso que se tocó).
+  final String? focusId;
 
   @override
   ConsumerState<DetectedPage> createState() => _DetectedPageState();
 }
 
 class _DetectedPageState extends ConsumerState<DetectedPage> {
+  final _focus = GlobalKey();
+  late String? _toShow = widget.focusId;
+
+  @override
+  void didUpdateWidget(DetectedPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.focusId != oldWidget.focusId) _toShow = widget.focusId;
+  }
+
+  /// Baja hasta el pendiente en cuanto esté en la lista, una sola vez.
+  void _showFocused(List<InboxItem> items) {
+    if (_toShow == null || items.every((i) => i.transaction.id != _toShow)) {
+      return;
+    }
+    _toShow = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _focus.currentContext;
+      if (target == null || !target.mounted) return;
+      unawaited(Scrollable.ensureVisible(target, duration: AppMotion.duration));
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -65,6 +92,7 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
     final colors = CaptureColors.of(context);
     final theme = Theme.of(context);
     final items = ref.watch(captureInboxProvider);
+    _showFocused(items);
     final sure = [
       for (final i in items)
         if (i.isSure) i,
@@ -140,7 +168,10 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
                     ),
                   for (final item in items) ...[
                     const SizedBox(height: 10),
-                    _DetectedCard(item, key: ValueKey(item.transaction.id)),
+                    if (item.transaction.id == widget.focusId)
+                      _DetectedCard(item, highlighted: true, key: _focus)
+                    else
+                      _DetectedCard(item, key: ValueKey(item.transaction.id)),
                   ],
                 ],
               ),
@@ -209,9 +240,12 @@ String _describe(TransactionView t, WidgetRef ref) => [
 ].join(', ');
 
 class _DetectedCard extends ConsumerWidget {
-  const _DetectedCard(this.item, {super.key});
+  const _DetectedCard(this.item, {this.highlighted = false, super.key});
 
   final InboxItem item;
+
+  /// Con borde violeta: es el del aviso que se tocó.
+  final bool highlighted;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -232,7 +266,15 @@ class _DetectedCard extends ConsumerWidget {
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: theme.colorScheme.surface,
-        shape: theme.cardTheme.shape ?? const RoundedRectangleBorder(),
+        shape: highlighted
+            ? RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                side: BorderSide(
+                  color: CaptureColors.of(context).accent,
+                  width: 2,
+                ),
+              )
+            : theme.cardTheme.shape ?? const RoundedRectangleBorder(),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),

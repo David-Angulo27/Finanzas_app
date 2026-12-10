@@ -13,6 +13,7 @@ import '../features/categories/presentation/categories_page.dart';
 import '../features/data_grid/presentation/data_grid_page.dart';
 import '../features/debts/presentation/people_page.dart';
 import '../features/home/presentation/home_page.dart';
+import '../features/notifications/presentation/notifications_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/recurring/presentation/recurring_page.dart';
 import '../features/reports/presentation/reports_page.dart';
@@ -35,9 +36,14 @@ abstract final class Routes {
   static const budgets = '/inicio/presupuestos';
   static const recurring = '/inicio/recurrentes';
   static const detected = '/inicio/detectados';
-  // La misma pantalla de Categorías de Ajustes, abierta desde Inicio sin
-  // cambiar de pestaña.
+
+  /// La bandeja, con el pendiente [id] a la vista.
+  static String detectedItem(String id) =>
+      Uri(path: detected, queryParameters: {'id': id}).toString();
+  // Las mismas pantallas de Ajustes, abiertas desde Inicio sin cambiar de
+  // pestaña.
   static const homeCategories = '/inicio/categorias';
+  static const homeNotifications = '/inicio/notificaciones';
   static const people = '/inicio/personas';
   static String person(String id) => '/inicio/personas/$id';
   static const transactions = '/movimientos';
@@ -48,6 +54,7 @@ abstract final class Routes {
   static const security = '/ajustes/seguridad';
   static const backups = '/ajustes/copias';
   static const capture = '/ajustes/captura';
+  static const notifications = '/ajustes/notificaciones';
 }
 
 /// Router de la app. Si el recorrido inicial no se ha completado, el
@@ -124,7 +131,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'detectados',
-                    builder: (_, _) => const DetectedPage(),
+                    builder: (_, state) =>
+                        DetectedPage(focusId: state.uri.queryParameters['id']),
+                  ),
+                  GoRoute(
+                    path: 'notificaciones',
+                    builder: (_, _) => const NotificationsPage(),
                   ),
                   GoRoute(
                     path: 'categorias',
@@ -191,6 +203,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'captura',
                     builder: (_, _) => const AutoCapturePage(),
+                  ),
+                  GoRoute(
+                    path: 'notificaciones',
+                    builder: (_, _) => const NotificationsPage(),
                   ),
                   GoRoute(
                     path: 'copias',

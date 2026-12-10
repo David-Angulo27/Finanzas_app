@@ -39,6 +39,9 @@ object CaptureHub {
     private val handler = Handler(Looper.getMainLooper())
     private val pending = ArrayDeque<Captured>()
 
+    /// Movimientos confirmados desde su aviso.
+    private val confirmed = LinkedHashSet<String>()
+
     /// Huellas (no textos) de lo último que llegó: las apps de mensajes
     /// vuelven a publicar la misma notificación varias veces.
     private val seen = LinkedHashSet<Int>()
@@ -55,6 +58,14 @@ object CaptureHub {
         pending.addLast(message)
         deliver(context.applicationContext)
     }
+
+    fun confirm(context: Context, id: String) {
+        confirmed.add(id)
+        deliver(context.applicationContext)
+    }
+
+    fun takeConfirmations(): List<String> =
+        confirmed.toList().also { confirmed.clear() }
 
     /// Entrega lo pendiente, una sola vez.
     fun take(): List<Map<String, Any?>> =
@@ -78,8 +89,10 @@ object CaptureHub {
             background = engine
             MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL)
                 .setMethodCallHandler { call, result ->
+                    if (CaptureNotices.handle(context, call, result)) return@setMethodCallHandler
                     when (call.method) {
                         "takeCaptures" -> result.success(take())
+                        "takeConfirmations" -> result.success(takeConfirmations())
                         "finished" -> {
                             result.success(null)
                             handler.post { stopBackground(context, engine) }
@@ -90,12 +103,25 @@ object CaptureHub {
             engine.dartExecutor.executeDartEntrypoint(
                 DartExecutor.DartEntrypoint(loader.findAppBundlePath(), "captureMain"),
             )
-            handler.postDelayed({ stopBackground(context, engine) }, TIMEOUT)
+            handler.postDelayed({ giveUp(context, engine) }, TIMEOUT)
         } catch (e: Exception) {
             // Sin poder leerlo, se pierde: no se guarda para después.
             background = null
-            pending.clear()
+            forget()
         }
+    }
+
+    /// No respondió a tiempo: lo pendiente se pierde, para no reintentarlo sin
+    /// fin.
+    private fun giveUp(context: Context, engine: FlutterEngine) {
+        if (background !== engine) return
+        forget()
+        stopBackground(context, engine)
+    }
+
+    private fun forget() {
+        pending.clear()
+        confirmed.clear()
     }
 
     private fun stopBackground(context: Context, engine: FlutterEngine) {
@@ -104,6 +130,6 @@ object CaptureHub {
         engine.destroy()
         // La app pudo abrirse mientras tanto: que muestre lo nuevo.
         app?.invokeMethod("changed", null)
-        if (pending.isNotEmpty()) deliver(context)
+        if (pending.isNotEmpty() || confirmed.isNotEmpty()) deliver(context)
     }
 }

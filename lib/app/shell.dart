@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/reminders/reminder_planner.dart';
 import '../features/capture/capture_providers.dart';
 import '../features/capture/presentation/capture_actions.dart';
 import '../shared/widgets/dialogs.dart';
@@ -29,6 +30,7 @@ class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
   StatefulNavigationShell get navigationShell => widget.navigationShell;
   Timer? _syncDebounce;
+  StreamSubscription<ReminderKind>? _reminderTaps;
 
   @override
   void initState() {
@@ -37,7 +39,11 @@ class _AppShellState extends ConsumerState<AppShell>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPendingNotice();
       unawaited(_runDailyTasks());
-      unawaited(_readSharedText());
+      unawaited(_readIncoming());
+      _reminderTaps = ref
+          .read(notificationSchedulerProvider)
+          .taps
+          .listen(_openReminder);
     });
   }
 
@@ -45,6 +51,7 @@ class _AppShellState extends ConsumerState<AppShell>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _syncDebounce?.cancel();
+    unawaited(_reminderTaps?.cancel());
     super.dispose();
   }
 
@@ -52,15 +59,18 @@ class _AppShellState extends ConsumerState<AppShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     unawaited(_runDailyTasks());
-    unawaited(_readSharedText());
-    // El permiso se pudo quitar en los ajustes del teléfono.
-    ref.invalidate(capturePermissionProvider);
+    unawaited(_readIncoming());
+    // Los permisos se pudieron quitar en los ajustes del teléfono.
+    ref
+      ..invalidate(capturePermissionProvider)
+      ..invalidate(notificationsAllowedProvider);
   }
 
-  /// Un mensaje compartido desde otra app se abre para leerlo (D66). Espera a
-  /// que terminen de cargar el perfil y la cuenta: antes, esta pantalla puede
-  /// cambiarse por el recorrido inicial y el mensaje se perdería.
-  Future<void> _readSharedText() async {
+  /// Un mensaje compartido desde otra app se abre para leerlo, y el aviso de
+  /// un movimiento detectado abre ese pendiente (D66). Espera a que terminen
+  /// de cargar el perfil y la cuenta: antes, esta pantalla puede cambiarse
+  /// por el recorrido inicial y se perderían.
+  Future<void> _readIncoming() async {
     final profile = ref.read(profileProvider).value;
     final account = ref.read(accountProvider);
     if (!(profile?.onboardingCompleted ?? false) ||
@@ -68,11 +78,32 @@ class _AppShellState extends ConsumerState<AppShell>
         account.needsWelcome) {
       return;
     }
+    final bridge = ref.read(captureBridgeProvider);
+    final detected = await bridge.takeOpened();
+    if (!mounted) return;
+    if (detected != null) {
+      ref
+          .read(routerProvider)
+          .go(
+            detected.isEmpty ? Routes.detected : Routes.detectedItem(detected),
+          );
+      await bridge.closeNotice(detected);
+      if (!mounted) return;
+    }
     final text = await ref.read(sharedTextProvider).take();
     if (text == null || !mounted) return;
     ref.read(routerProvider).go(Routes.detected);
     await showPasteMessage(context, text: text);
   }
+
+  /// El usuario tocó un recordatorio.
+  void _openReminder(ReminderKind kind) =>
+      ref.read(routerProvider).go(switch (kind) {
+        ReminderKind.recurring => Routes.recurring,
+        ReminderKind.card => Routes.home,
+        ReminderKind.backup => Routes.backups,
+        ReminderKind.budget => Routes.budgets,
+      });
 
   /// Mensaje pendiente (por ejemplo, el resultado de restaurar una copia).
   void _showPendingNotice() {
@@ -130,8 +161,8 @@ class _AppShellState extends ConsumerState<AppShell>
       ..watch(cardsProvider)
       ..watch(budgetsProvider)
       ..watch(recurringRulesProvider)
-      ..listen(profileProvider, (_, _) => unawaited(_readSharedText()))
-      ..listen(accountProvider, (_, _) => unawaited(_readSharedText()))
+      ..listen(profileProvider, (_, _) => unawaited(_readIncoming()))
+      ..listen(accountProvider, (_, _) => unawaited(_readIncoming()))
       ..listen(transactionsProvider, (_, _) => _scheduleSync())
       ..listen(recurringRulesProvider, (_, _) => _scheduleSync())
       ..listen(budgetsProvider, (_, _) => _scheduleSync())

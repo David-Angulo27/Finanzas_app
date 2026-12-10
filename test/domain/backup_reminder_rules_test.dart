@@ -26,13 +26,13 @@ void main() {
       expect(due(movements: 10), BackupReminderReason.neverBackedUp);
     });
 
-    test('con copia, se pide cuando tiene 30 días o más', () {
+    test('con copia, se pide cuando tiene 7 días o más', () {
       expect(
-        due(lastBackup: now.subtract(const Duration(days: 29, hours: 23))),
+        due(lastBackup: now.subtract(const Duration(days: 6, hours: 23))),
         isNull,
       );
       expect(
-        due(lastBackup: now.subtract(const Duration(days: 30))),
+        due(lastBackup: now.subtract(const Duration(days: 7))),
         BackupReminderReason.outdated,
       );
     });

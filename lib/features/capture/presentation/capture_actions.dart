@@ -10,6 +10,7 @@ import '../../../core/local_date.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/capture/capture.dart';
+import '../../../domain/capture/capture_inbox.dart';
 import '../../../domain/capture/capture_text.dart';
 import '../../../domain/capture/merchant_catalog.dart';
 import '../../../domain/capture/recurring_matcher.dart';

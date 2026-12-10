@@ -1,4 +1,5 @@
 import 'capture.dart';
+import 'generic_extractor.dart';
 import 'merchant_catalog.dart';
 import 'recurring_matcher.dart';
 
@@ -102,6 +103,14 @@ abstract interface class CaptureSettingsRepository {
   Future<void> saveMerchantRule(MerchantRule rule);
 
   Future<void> deleteMerchantRule(String merchantKey);
+
+  /// Palabras clave propias, o de la app pero apagadas.
+  Stream<List<CaptureKeyword>> watchKeywords();
+
+  /// Agrega una palabra o reemplaza la que había igual.
+  Future<void> saveKeyword(CaptureKeyword keyword);
+
+  Future<void> deleteKeyword(String word);
 
   Future<void> setTolerance(RecurringTolerance tolerance);
 

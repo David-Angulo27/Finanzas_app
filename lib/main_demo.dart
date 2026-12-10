@@ -85,6 +85,15 @@ final class _NoNotifications implements NotificationScheduler {
   Future<bool> requestPermission() async => false;
 
   @override
+  Future<bool> isAllowed() async => true;
+
+  @override
+  Future<void> openSettings() async {}
+
+  @override
+  Stream<ReminderKind> get taps => const Stream.empty();
+
+  @override
   Future<void> replaceScheduled(List<Reminder> reminders) async {}
 
   @override

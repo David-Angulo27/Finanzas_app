@@ -4,10 +4,11 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import '../../domain/capture/capture.dart';
+import '../../domain/capture/capture_notice.dart';
 
 /// Lo que pasa en el teléfono con la captura.
 enum CaptureSignal {
-  /// Hay mensajes nuevos por leer.
+  /// Hay mensajes nuevos por leer, o se tocó "Confirmar" en un aviso.
   captured,
 
   /// Se leyeron con la app cerrada: la bandeja cambió por detrás.
@@ -41,6 +42,29 @@ abstract interface class CaptureBridge implements TransactionSource {
 
   /// Pide el permiso para leer SMS.
   Future<void> askSms();
+
+  /// Muestra el aviso de un movimiento. Con [onlyIfShown], solo lo corrige si
+  /// sigue a la vista.
+  Future<void> showNotice(CaptureNotice notice, {bool onlyIfShown = false});
+
+  /// Quita el aviso del movimiento [id]. Con [title], deja en su lugar uno que
+  /// dice qué pasó, y que se va solo a menos que [stays].
+  Future<void> closeNotice(
+    String id, {
+    String? title,
+    String? body,
+    bool stays = false,
+  });
+
+  /// Quita los avisos de los movimientos que ya no están en la bandeja.
+  Future<void> keepNotices(Set<String> ids);
+
+  /// Movimientos que el usuario confirmó desde su aviso, una sola vez.
+  Future<List<String>> takeConfirmations();
+
+  /// El movimiento cuyo aviso se tocó para abrir la app, una sola vez. Vacío:
+  /// el resumen de varios.
+  Future<String?> takeOpened();
 
   /// Con la app cerrada: ya se leyó todo.
   Future<void> finished();
@@ -114,6 +138,42 @@ final class SystemCaptureBridge implements CaptureBridge {
 
   @override
   Future<void> askSms() => _call<void>('askSms');
+
+  @override
+  Future<void> showNotice(CaptureNotice notice, {bool onlyIfShown = false}) =>
+      _call<void>('showNotice', {
+        'id': notice.id,
+        'kind': notice.kind.name,
+        'title': notice.title,
+        'body': notice.body,
+        'confirm': notice.canConfirm,
+        'onlyIfShown': onlyIfShown,
+      });
+
+  @override
+  Future<void> closeNotice(
+    String id, {
+    String? title,
+    String? body,
+    bool stays = false,
+  }) => _call<void>('closeNotice', {
+    'id': id,
+    'title': title,
+    'body': body,
+    'stays': stays,
+  });
+
+  @override
+  Future<void> keepNotices(Set<String> ids) =>
+      _call<void>('keepNotices', {'ids': ids.toList()});
+
+  @override
+  Future<List<String>> takeConfirmations() async =>
+      (await _call<List<Object?>>('takeConfirmations'))?.cast<String>() ??
+      const [];
+
+  @override
+  Future<String?> takeOpened() => _call<String>('takeOpened');
 
   @override
   Future<void> finished() => _call<void>('finished');

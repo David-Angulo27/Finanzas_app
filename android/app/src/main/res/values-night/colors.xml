@@ -2,4 +2,6 @@
 <resources>
     <!-- Detrás de la app ya abierta (modo oscuro). -->
     <color name="app_background">#131413</color>
+    <!-- Captura automática (D66): el violeta de CaptureColors.accent. -->
+    <color name="capture_accent">#AFA9EC</color>
 </resources>

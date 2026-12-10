@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/database/app_database.dart';
+import '../features/capture/capture_notifier.dart';
 import '../features/capture/capture_providers.dart';
 import 'di.dart';
 
@@ -20,12 +21,17 @@ Future<void> runBackgroundCapture() async {
     final file = await container.read(appPathsProvider).databaseFile();
     if (await isDatabaseReady(file)) {
       await container.read(captureIntakeProvider).receiveFrom(bridge);
+      await container.read(captureNotifierProvider).confirmTapped();
       await container.read(databaseProvider).close();
     }
   } on Object catch (e) {
     // Solo el tipo: el mensaje del error podría traer datos.
     debugPrint('No se pudo leer lo capturado: ${e.runtimeType}');
   } finally {
+    // Lo que no se pudo atender se pierde: si quedara pendiente, Android
+    // arrancaría esto otra vez, sin parar.
+    await bridge.take();
+    await bridge.takeConfirmations();
     container.dispose();
     await bridge.finished();
   }

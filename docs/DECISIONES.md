@@ -565,7 +565,7 @@ Preparación para publicar: dos riesgos de perder o no poder ver los datos.
   de los datos actuales, y con la base sin abrir no se puede.
 - **Recordatorio de copia en Inicio** (`BackupReminder`, en `lib/domain/backup/`): los datos viven solo en el
   teléfono. Sin movimientos, nunca; sin ninguna copia, desde 10 movimientos (antes estorbaría al empezar);
-  con copia, cuando tiene 30 días o más. "Más tarde" lo oculta 7 días. La fecha de la última copia y la del
+  con copia, cuando tiene 7 días o más (30 hasta D66). "Más tarde" lo oculta 7 días. La fecha de la última copia y la del
   aplazamiento van en el almacenamiento seguro (no en la base: no viajan en las copias ni se restauran).
   Restaurar no cuenta como copia.
 
@@ -710,6 +710,12 @@ Pedido del usuario, en 7 fases; diseño y estado en [CAPTURA.md](CAPTURA.md).
   cada compra parecida. Si el nombre es otro, se exige casi el mismo importe y día.
 - **Al vincularlo se usa la cuenta del mensaje**, no la del recurrente: es la que de verdad pagó.
 - **Pegar también es la vía de iOS**, que no deja leer SMS ni notificaciones.
+- **Los avisos de la captura son nativos** (Kotlin), no del plugin de los recordatorios: "Confirmar" debe
+  funcionar con la app cerrada y con un solo dueño de la base de datos a la vez.
+- **"Confirmar" desde el aviso pide desbloquear** y vuelve a revisar el movimiento: registra plata.
+- **La copia se recuerda cada semana** (domingo 7:00 p. m., se puede cambiar), repetida por Android para que
+  sobreviva a reinicios. La tarjeta de Inicio baja de 30 a 7 días y el mismo interruptor apaga las dos.
+- **Un interruptor general** (el de siempre, `notificationsEnabled`) y uno por clase de aviso.
 - **Violeta propio** (`CaptureColors`) y "Google Wallet" solo como texto, sin su logo.
 
 ## Pendientes de decidir (en su fase)

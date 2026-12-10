@@ -37,6 +37,14 @@ final class CaptureKeyword {
     CaptureKeyword('te envio', DetectedType.income),
   ];
 
+  static final _letters = RegExp(r'^[a-z][a-z ]*[a-z]$');
+
+  /// Cómo se guarda: en minúsculas y sin tildes. `null` si no sirve.
+  static String? clean(String word) {
+    final w = CaptureText.fold(word.trim()).replaceAll(RegExp(r'\s+'), ' ');
+    return w.length < 3 || w.length > 40 || !_letters.hasMatch(w) ? null : w;
+  }
+
   /// Las de la app más las del usuario; las suyas mandan.
   static List<CaptureKeyword> merge(Iterable<CaptureKeyword> own) {
     final all = {

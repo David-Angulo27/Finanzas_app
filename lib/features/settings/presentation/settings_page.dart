@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/daily_tasks.dart';
 import '../../../app/di.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/app_shapes.dart';
@@ -82,26 +81,17 @@ class SettingsPage extends ConsumerWidget {
           const _SectionTitle('Captura automática'),
           const CaptureSettingsTile(),
           const Divider(),
-          const _SectionTitle('Notificaciones'),
-          SwitchListTile(
-            secondary: const Icon(Icons.notifications_outlined),
-            title: const Text('Recordatorios y avisos'),
-            subtitle: const Text(
-              'Recurrentes por confirmar, pagos de tarjeta y presupuestos. '
-              'Se generan en el teléfono; nada sale de él.',
+          const _SectionTitle('Avisos'),
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: const Text('Notificaciones'),
+            subtitle: Text(
+              profile.notificationsEnabled
+                  ? 'Qué avisos quieres y cuándo'
+                  : 'Apagadas',
             ),
-            isThreeLine: true,
-            value: profile.notificationsEnabled,
-            onChanged: (v) => unawaited(() async {
-              await repo.setNotificationsEnabled(enabled: v);
-              final tasks = ref.read(dailyTasksProvider);
-              if (v) {
-                await ref
-                    .read(notificationSchedulerProvider)
-                    .requestPermission();
-              }
-              await tasks.syncNotifications();
-            }()),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go(Routes.notifications),
           ),
           const Divider(),
           const _SectionTitle('Datos y seguridad'),

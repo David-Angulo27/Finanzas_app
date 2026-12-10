@@ -44,6 +44,7 @@ Future<void> eraseAllData(
 
   try {
     await container.read(notificationSchedulerProvider).cancelScheduled();
+    await container.read(captureBridgeProvider).keepNotices(const {});
   } on Object {
     // Sin permiso de notificaciones no hay nada programado.
   }

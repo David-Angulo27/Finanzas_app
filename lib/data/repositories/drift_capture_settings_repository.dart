@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/capture/capture_settings.dart';
+import '../../domain/capture/generic_extractor.dart';
 import '../../domain/capture/merchant_catalog.dart';
 import '../../domain/capture/merchant_names.dart';
 import '../../domain/capture/recurring_matcher.dart';
@@ -14,6 +15,7 @@ final class DriftCaptureSettingsRepository
   final AppDatabase _db;
 
   $CapturePreferencesTableTable get _prefs => _db.capturePreferencesTable;
+  $KeywordRuleTableTable get _keywords => _db.keywordRuleTable;
   $MerchantRuleTableTable get _rules => _db.merchantRuleTable;
   $RecurringAliasTableTable get _aliases => _db.recurringAliasTable;
 
@@ -120,6 +122,41 @@ final class DriftCaptureSettingsRepository
   Future<void> deleteMerchantRule(String merchantKey) => (_db.delete(
     _rules,
   )..where((r) => r.merchantKey.equals(merchantKey))).go();
+
+  @override
+  Stream<List<CaptureKeyword>> watchKeywords() =>
+      (_db.select(
+        _keywords,
+      )..orderBy([(k) => OrderingTerm.asc(k.word)])).watch().map(
+        (rows) => [
+          for (final r in rows)
+            CaptureKeyword(r.word, r.type, isActive: r.isActive),
+        ],
+      );
+
+  @override
+  Future<void> saveKeyword(CaptureKeyword keyword) async {
+    final word = CaptureKeyword.clean(keyword.word);
+    if (word == null) {
+      throw const DomainException(
+        'Escribe una palabra de al menos 3 letras, sin símbolos.',
+      );
+    }
+    await _db
+        .into(_keywords)
+        .insertOnConflictUpdate(
+          KeywordRuleTableCompanion.insert(
+            word: word,
+            type: keyword.type,
+            isActive: Value(keyword.isActive),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+  }
+
+  @override
+  Future<void> deleteKeyword(String word) =>
+      (_db.delete(_keywords)..where((k) => k.word.equals(word))).go();
 
   @override
   Future<void> setTolerance(RecurringTolerance tolerance) => _write(

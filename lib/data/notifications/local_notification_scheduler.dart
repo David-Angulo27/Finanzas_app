@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -17,18 +20,36 @@ final class LocalNotificationScheduler implements NotificationScheduler {
   final FlutterLocalNotificationsPlugin _plugin;
   Future<void>? _ready;
 
-  static const _channelReminders = AndroidNotificationDetails(
-    'reminders',
-    'Recordatorios',
-    channelDescription: 'Pagos recurrentes y fechas de pago de tarjetas',
-    importance: Importance.defaultImportance,
+  /// Un canal por clase de aviso, para poder apagarlo también desde los
+  /// ajustes del teléfono.
+  static const _channels = {
+    ReminderKind.recurring: AndroidNotificationDetails(
+      'recurring',
+      'Recurrentes por confirmar',
+      channelDescription: 'Lo que se repite y hay que confirmar',
+    ),
+    ReminderKind.card: AndroidNotificationDetails(
+      'reminders',
+      'Pagos de tarjetas',
+      channelDescription: 'Cuando se acerca la fecha de pago',
+    ),
+    ReminderKind.backup: AndroidNotificationDetails(
+      'backup',
+      'Copia de seguridad',
+      channelDescription: 'Recordatorio semanal',
+    ),
+    ReminderKind.budget: AndroidNotificationDetails(
+      'budget_alerts',
+      'Avisos de presupuesto',
+      channelDescription: 'Cuando llegas al límite de un presupuesto',
+      importance: Importance.high,
+    ),
+  };
+
+  late final _taps = StreamController<ReminderKind>.broadcast(
+    onListen: () => unawaited(_readLaunch()),
   );
-  static const _channelAlerts = AndroidNotificationDetails(
-    'budget_alerts',
-    'Avisos de presupuesto',
-    channelDescription: 'Cuando llegas al límite de un presupuesto',
-    importance: Importance.high,
-  );
+  bool _launchRead = false;
 
   /// Ids de avisos inmediatos: lejos de los ids de recordatorios (1, 2, 3…).
   static const _alertIdBase = 1 << 20;
@@ -44,6 +65,7 @@ final class LocalNotificationScheduler implements NotificationScheduler {
           requestSoundPermission: false,
         ),
       ),
+      onDidReceiveNotificationResponse: (r) => _tapped(r.payload),
     );
   }();
 
@@ -51,6 +73,41 @@ final class LocalNotificationScheduler implements NotificationScheduler {
       .resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin
       >();
+
+  void _tapped(String? payload) {
+    final kind = ReminderKind.values.asNameMap()[payload];
+    if (kind != null) _taps.add(kind);
+  }
+
+  /// ¿La app se abrió tocando un aviso?
+  Future<void> _readLaunch() async {
+    if (_launchRead) return;
+    _launchRead = true;
+    try {
+      await _init();
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp ?? false) {
+        _tapped(launch?.notificationResponse?.payload);
+      }
+    } on Object catch (e) {
+      debugPrint('No se pudo leer el aviso que abrió la app: $e');
+    }
+  }
+
+  @override
+  Stream<ReminderKind> get taps => _taps.stream;
+
+  @override
+  Future<bool> isAllowed() async {
+    await _init();
+    return await _android?.areNotificationsEnabled() ?? true;
+  }
+
+  @override
+  Future<void> openSettings() async {
+    await _init();
+    await _android?.openAppNotificationSettings();
+  }
 
   @override
   Future<bool> requestPermission() async {
@@ -77,10 +134,12 @@ final class LocalNotificationScheduler implements NotificationScheduler {
         title: r.title,
         body: r.body,
         scheduledDate: tz.TZDateTime.from(r.at.toUtc(), tz.UTC),
-        notificationDetails: const NotificationDetails(
-          android: _channelReminders,
-        ),
+        notificationDetails: NotificationDetails(android: _channels[r.kind]),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: r.repeatsWeekly
+            ? DateTimeComponents.dayOfWeekAndTime
+            : null,
+        payload: r.kind.name,
       );
     }
   }
@@ -92,7 +151,10 @@ final class LocalNotificationScheduler implements NotificationScheduler {
       id: _alertIdBase + (alert.key.hashCode & 0xFFFFF),
       title: alert.title,
       body: alert.body,
-      notificationDetails: const NotificationDetails(android: _channelAlerts),
+      notificationDetails: NotificationDetails(
+        android: _channels[ReminderKind.budget],
+      ),
+      payload: ReminderKind.budget.name,
     );
   }
 

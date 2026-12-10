@@ -3,20 +3,29 @@ import '../../core/money/money_formatter.dart';
 import '../budgets/budget.dart';
 import '../cards/card.dart';
 import '../recurring/recurring.dart';
+import 'notification_preferences.dart';
+
+/// De qué es un aviso: decide su canal de Android y qué abre al tocarlo.
+enum ReminderKind { recurring, card, backup, budget }
 
 /// Notificación local programada para una fecha y hora.
 final class Reminder {
   const Reminder({
     required this.id,
     required this.at,
+    required this.kind,
     required this.title,
     required this.body,
   });
 
   final int id;
   final DateTime at;
+  final ReminderKind kind;
   final String title;
   final String body;
+
+  /// Se repite solo, aunque la app no se vuelva a abrir.
+  bool get repeatsWeekly => kind == ReminderKind.backup;
 
   @override
   String toString() => '$at · $title · $body';
@@ -54,14 +63,21 @@ abstract final class ReminderPlanner {
     required DateTime now,
     required Iterable<RecurringRule> rules,
     required Iterable<CardSummary> cards,
+    NotificationPreferences preferences = const NotificationPreferences(),
+    bool remindBackup = false,
   }) {
     final today = LocalDate.fromDateTime(now);
     final horizon = today.addDays(horizonDays);
-    final drafts = <({DateTime at, String title, String body})>[];
+    final drafts =
+        <({DateTime at, ReminderKind kind, String title, String body})>[];
+    if (!preferences.recurring) rules = const [];
+    if (!preferences.other) cards = const [];
 
-    void add(LocalDate day, String title, String body) {
+    void add(LocalDate day, ReminderKind kind, String title, String body) {
       final at = _at(day);
-      if (at.isAfter(now)) drafts.add((at: at, title: title, body: body));
+      if (at.isAfter(now)) {
+        drafts.add((at: at, kind: kind, title: title, body: body));
+      }
     }
 
     // Recurrentes por confirmar que ya vencieron: un solo aviso.
@@ -70,6 +86,7 @@ abstract final class ReminderPlanner {
       final next = _at(today).isAfter(now) ? today : today.addDays(1);
       add(
         next,
+        ReminderKind.recurring,
         overdue == 1
             ? 'Tienes 1 movimiento recurrente por confirmar'
             : 'Tienes $overdue movimientos recurrentes por confirmar',
@@ -84,6 +101,7 @@ abstract final class ReminderPlanner {
         if (d.isBefore(today)) continue;
         add(
           d,
+          ReminderKind.recurring,
           '${r.type.label} pendiente: ${r.title}',
           '${MoneyFormatter.format(r.amount)} · Toca para confirmarlo.',
         );
@@ -99,20 +117,39 @@ abstract final class ReminderPlanner {
       final value = MoneyFormatter.format(amount);
       add(
         due.addDays(-cardNoticeDays),
+        ReminderKind.card,
         'Tu tarjeta ${c.account.name} vence en $cardNoticeDays días',
         'Pago sugerido: $value.',
       );
       add(
         due,
+        ReminderKind.card,
         'Hoy vence el pago de ${c.account.name}',
         'Pago sugerido: $value.',
       );
     }
 
+    if (preferences.backup && remindBackup) {
+      drafts.add((
+        at: preferences.nextBackupReminder(now),
+        kind: ReminderKind.backup,
+        title: 'Haz tu copia de seguridad',
+        body:
+            'Tus datos solo están en este teléfono. Guarda una copia para no '
+            'perderlos.',
+      ));
+    }
+
     drafts.sort((a, b) => a.at.compareTo(b.at));
     return [
       for (final (i, d) in drafts.indexed)
-        Reminder(id: i + 1, at: d.at, title: d.title, body: d.body),
+        Reminder(
+          id: i + 1,
+          at: d.at,
+          kind: d.kind,
+          title: d.title,
+          body: d.body,
+        ),
     ];
   }
 
@@ -155,6 +192,15 @@ abstract final class ReminderPlanner {
 abstract interface class NotificationScheduler {
   /// Pide permiso al usuario (Android 13+). Devuelve si quedó concedido.
   Future<bool> requestPermission();
+
+  /// ¿El teléfono deja a la app mostrar notificaciones?
+  Future<bool> isAllowed();
+
+  /// Abre los ajustes de notificaciones de la app en el teléfono.
+  Future<void> openSettings();
+
+  /// Avisos que el usuario toca, también el que abrió la app.
+  Stream<ReminderKind> get taps;
 
   /// Reemplaza TODOS los recordatorios programados por [reminders].
   Future<void> replaceScheduled(List<Reminder> reminders);

@@ -27,7 +27,10 @@ import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/profile/user_profile.dart';
 import 'package:finanzas_app/domain/recurring/recurring.dart';
 import 'package:finanzas_app/features/capture/presentation/auto_capture_page.dart';
+import 'package:finanzas_app/features/capture/presentation/capture_digits_page.dart';
+import 'package:finanzas_app/features/capture/presentation/capture_words_page.dart';
 import 'package:finanzas_app/features/capture/presentation/detected_page.dart';
+import 'package:finanzas_app/features/notifications/presentation/notifications_page.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -207,6 +210,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await shot('00-campana');
     final inbox = find.byKey(const Key('capture-inbox'));
     while (inbox.hitTestable().evaluate().isEmpty) {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
@@ -238,6 +242,15 @@ void main() {
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
     await tester.pumpAndSettle();
     await shot('06-ajustes');
+    for (final (name, page) in const [
+      ('07-notificaciones', NotificationsPage()),
+      ('08-digitos', CaptureDigitsPage()),
+      ('09-palabras', CaptureWordsPage()),
+    ]) {
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => page)));
+      await settleBackgroundTasks(tester);
+      await shot(name);
+    }
     debugDisableShadows = true;
   });
 }

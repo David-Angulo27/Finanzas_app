@@ -33,6 +33,7 @@ import '../../../shared/widgets/pressable.dart';
 import '../../budgets/presentation/budgets_page.dart';
 import '../../capture/presentation/inbox_card.dart';
 import '../../debts/presentation/people_page.dart';
+import '../../notifications/presentation/notification_bell.dart';
 import '../../profile/presentation/avatar_view.dart';
 import '../../recurring/presentation/recurring_page.dart';
 import '../../transactions/presentation/transaction_actions.dart';
@@ -89,7 +90,12 @@ class HomePage extends ConsumerWidget {
     // El ojo de la tarjeta del saldo oculta también los saldos de las cuentas
     // y las deudas de las tarjetas.
     final hidden = ref.watch(hiddenAmountsProvider);
-    final backupReason = backupDates == null
+    final wantsBackupReminder =
+        ref.watch(
+          notificationPreferencesProvider.select((p) => p.value?.backup),
+        ) ??
+        false;
+    final backupReason = backupDates == null || !wantsBackupReminder
         ? null
         : BackupReminder.due(
             movementCount: allTxs.length,
@@ -103,8 +109,9 @@ class HomePage extends ConsumerWidget {
         titleSpacing: 16,
         title: const _Brand(),
         actions: [
+          const NotificationBell(),
           Padding(
-            padding: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsets.only(left: 4, right: 16),
             child: AvatarView(
               avatarKey: profile?.avatarKey,
               displayName: name,

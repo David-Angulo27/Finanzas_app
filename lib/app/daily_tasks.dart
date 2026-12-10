@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/year_month.dart';
+import '../domain/backup/backup_reminder.dart';
 import '../domain/budgets/budget.dart';
 import '../domain/reminders/reminder_planner.dart';
 import 'di.dart';
@@ -44,11 +45,26 @@ final class DailyTasks {
         await scheduler.cancelScheduled();
         return;
       }
+      final preferences = await _ref
+          .read(notificationPreferencesRepositoryProvider)
+          .watch()
+          .first;
+      final transactions = await _ref
+          .read(ledgerRepositoryProvider)
+          .watchTransactions()
+          .first;
       final now = _ref.read(clockProvider).now();
       final reminders = ReminderPlanner.plan(
         now: now,
         rules: await _ref.read(recurringRepositoryProvider).watchRules().first,
         cards: await _ref.read(cardRepositoryProvider).watchCards().first,
+        preferences: preferences,
+        remindBackup: BackupReminder.isWorthIt(
+          movementCount: transactions.length,
+          lastBackup: await _ref
+              .read(securityRepositoryProvider)
+              .lastBackupAt(),
+        ),
       );
 
       final categories = await _ref
@@ -58,17 +74,13 @@ final class DailyTasks {
       final statuses = BudgetRules.statuses(
         budgets: await _ref.read(budgetRepositoryProvider).watchAll().first,
         categories: {for (final c in categories) c.id: c},
-        transactions: await _ref
-            .read(ledgerRepositoryProvider)
-            .watchTransactions()
-            .first,
+        transactions: transactions,
         month: YearMonth.of(todayOf(_ref)),
       );
       final log = _ref.read(notificationLogProvider);
-      final alerts = ReminderPlanner.budgetAlerts(
-        statuses,
-        await log.sentKeys(),
-      );
+      final alerts = preferences.other
+          ? ReminderPlanner.budgetAlerts(statuses, await log.sentKeys())
+          : const <OneTimeAlert>[];
 
       if (reminders.isEmpty && alerts.isEmpty) {
         await scheduler.cancelScheduled();

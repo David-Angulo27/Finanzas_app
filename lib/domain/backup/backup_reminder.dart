@@ -15,7 +15,7 @@ enum BackupReminderReason {
 
 abstract final class BackupReminder {
   /// Antigüedad a partir de la cual una copia se considera vieja.
-  static const maxAge = Duration(days: 30);
+  static const maxAge = Duration(days: 7);
 
   /// Cuánto se oculta el aviso al tocar "Más tarde".
   static const snooze = Duration(days: 7);
@@ -23,6 +23,14 @@ abstract final class BackupReminder {
   /// Movimientos registrados antes de pedir la primera copia: con menos,
   /// no hay casi nada que perder y el aviso solo estorbaría al empezar.
   static const minMovementsForFirst = 10;
+
+  /// ¿Hay algo que valga la pena guardar en una copia?
+  static bool isWorthIt({
+    required int movementCount,
+    required DateTime? lastBackup,
+  }) =>
+      movementCount > 0 &&
+      (lastBackup != null || movementCount >= minMovementsForFirst);
 
   /// `null` si no hay que recordar nada.
   ///
@@ -36,13 +44,11 @@ abstract final class BackupReminder {
     required DateTime? snoozedUntil,
     required DateTime now,
   }) {
-    if (movementCount <= 0) return null;
-    if (snoozedUntil != null && now.isBefore(snoozedUntil)) return null;
-    if (lastBackup == null) {
-      return movementCount >= minMovementsForFirst
-          ? BackupReminderReason.neverBackedUp
-          : null;
+    if (!isWorthIt(movementCount: movementCount, lastBackup: lastBackup)) {
+      return null;
     }
+    if (snoozedUntil != null && now.isBefore(snoozedUntil)) return null;
+    if (lastBackup == null) return BackupReminderReason.neverBackedUp;
     return now.difference(lastBackup) >= maxAge
         ? BackupReminderReason.outdated
         : null;

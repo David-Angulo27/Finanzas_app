@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.view.WindowManager
@@ -49,6 +50,16 @@ class MainActivity : FlutterFragmentActivity() {
     private var saveSource: File? = null
     private var capture: MethodChannel? = null
     private var pendingPermission: MethodChannel.Result? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) CaptureNotices.readOpened(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        CaptureNotices.readOpened(intent)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -110,6 +121,8 @@ class MainActivity : FlutterFragmentActivity() {
     /// - takeSharedText: el mensaje que se compartió desde otra app.
     /// - takeCaptures: los mensajes que llegaron con la app abierta.
     /// - listen: qué apps escuchar.
+    /// - showNotice, closeNotice, keepNotices, takeConfirmations, takeOpened:
+    ///   los avisos de lo detectado (CaptureNotices).
     /// - isAllowed / openPermission: acceso a las notificaciones.
     /// - canReadSms / askSms: lectura directa de SMS, solo si se compiló así.
     private fun configureCapture(flutterEngine: FlutterEngine) {
@@ -120,10 +133,17 @@ class MainActivity : FlutterFragmentActivity() {
         capture = channel
         CaptureHub.app = channel
         channel.setMethodCallHandler { call, result ->
+            if (CaptureNotices.handle(this, call, result)) return@setMethodCallHandler
             when (call.method) {
                 "takeSharedText" -> result.success(SharedText.take())
                 "takeCaptures" -> result.success(CaptureHub.take())
+                "takeConfirmations" -> result.success(CaptureHub.takeConfirmations())
                 "listen" -> {
+                    if (call.argument<List<String>>(CaptureSettings.WALLET).orEmpty().isNotEmpty() ||
+                        call.argument<List<String>>(CaptureSettings.SMS).orEmpty().isNotEmpty()
+                    ) {
+                        CaptureNotices.createChannels(this)
+                    }
                     CaptureSettings.save(
                         this,
                         call.argument<List<String>>(CaptureSettings.WALLET).orEmpty(),

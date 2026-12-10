@@ -8,6 +8,7 @@ import 'package:finanzas_app/domain/categories/category.dart';
 import 'package:finanzas_app/domain/errors.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/recurring/recurring.dart';
+import 'package:finanzas_app/domain/reminders/notification_preferences.dart';
 import 'package:finanzas_app/domain/reminders/reminder_planner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -438,6 +439,46 @@ void main() {
         DateTime(2026, 12, 15, 9),
       ]);
       expect(reminders.first.body, contains(r'$500.000'));
+    });
+
+    test('cada clase de aviso se puede apagar', () {
+      Set<ReminderKind> kinds(
+        NotificationPreferences preferences, {
+        bool remindBackup = true,
+      }) => {
+        for (final r in ReminderPlanner.plan(
+          now: morning,
+          rules: [rule(start: d(2026, 12, 1))],
+          cards: [card(-500000)],
+          preferences: preferences,
+          remindBackup: remindBackup,
+        ))
+          r.kind,
+      };
+      const recurring = ReminderKind.recurring;
+      const payment = ReminderKind.card;
+      const backup = ReminderKind.backup;
+      expect(kinds(const NotificationPreferences()), {
+        recurring,
+        payment,
+        backup,
+      });
+      expect(kinds(const NotificationPreferences(), remindBackup: false), {
+        recurring,
+        payment,
+      }, reason: 'sin nada que guardar no se recuerda la copia');
+      expect(kinds(const NotificationPreferences(recurring: false)), {
+        payment,
+        backup,
+      });
+      expect(kinds(const NotificationPreferences(other: false)), {
+        recurring,
+        backup,
+      });
+      expect(kinds(const NotificationPreferences(backup: false)), {
+        recurring,
+        payment,
+      });
     });
 
     test('nunca programa en el pasado; ids únicos y en orden', () {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:finanzas_app/data/io/capture_bridge.dart';
 import 'package:finanzas_app/domain/capture/capture.dart';
+import 'package:finanzas_app/domain/capture/capture_notice.dart';
 
 /// Notificaciones de mentira.
 class FakeCaptureBridge implements CaptureBridge {
@@ -67,6 +68,58 @@ class FakeCaptureBridge implements CaptureBridge {
 
   @override
   Future<void> askSms() async {}
+
+  /// Avisos a la vista, y los que dicen qué pasó al confirmar.
+  final notices = <String, CaptureNotice>{};
+  final results = <String>[];
+  final _confirmations = <String>[];
+
+  /// El aviso que se tocó para abrir la app.
+  String? openedNotice;
+
+  /// El usuario toca "Confirmar" en el aviso [id].
+  void tapConfirm(String id) {
+    _confirmations.add(id);
+    _signals.add(CaptureSignal.captured);
+  }
+
+  @override
+  Future<void> showNotice(
+    CaptureNotice notice, {
+    bool onlyIfShown = false,
+  }) async {
+    if (onlyIfShown && !notices.containsKey(notice.id)) return;
+    notices[notice.id] = notice;
+  }
+
+  @override
+  Future<void> closeNotice(
+    String id, {
+    String? title,
+    String? body,
+    bool stays = false,
+  }) async {
+    notices.remove(id);
+    if (title != null) results.add([title, ?body].join(': '));
+  }
+
+  @override
+  Future<void> keepNotices(Set<String> ids) async =>
+      notices.removeWhere((id, _) => !ids.contains(id));
+
+  @override
+  Future<List<String>> takeConfirmations() async {
+    final ids = [..._confirmations];
+    _confirmations.clear();
+    return ids;
+  }
+
+  @override
+  Future<String?> takeOpened() async {
+    final id = openedNotice;
+    openedNotice = null;
+    return id;
+  }
 
   @override
   Future<void> finished() async {}

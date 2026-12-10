@@ -1,16 +1,16 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 10-dic-2026, captura automática de gastos: fases 1 a 4 de 7 (D66).
+> Última actualización: 10-dic-2026, captura automática de gastos: fases 1 a 5 de 7 (D66).
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | Captura automática (D66), fase 5: avisos, campana y copia semanal. Va en la rama `feature/captura-gastos` |
+| Próximo paso | Captura automática (D66), fase 6: pantalla de bienvenida. Va en la rama `feature/captura-gastos` |
 | Esquema de base de datos | v10 (captura automática, D66) |
-| Pruebas | 691, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 717, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -129,8 +129,9 @@ arranque nativo, y pantalla de bloqueo estilo iPhone. Solo Android.
 
 SMS del banco y Google Wallet → bandeja violeta **Movimientos detectados** → el usuario confirma. Diseño y
 estado por fase en [CAPTURA.md](CAPTURA.md). Hechas la 1 (lector y esquema v10), la 2 (bandeja, pegar y
-compartir un mensaje, 4 dígitos por cuenta), la 3 (notificaciones, permiso y duplicados) y la 4 (conciliar con
-recurrentes). Faltan: 5 avisos y campana, 6 bienvenida, 7 IA del teléfono.
+compartir un mensaje, 4 dígitos por cuenta), la 3 (notificaciones, permiso y duplicados), la 4 (conciliar con
+recurrentes) y la 5 (avisos, campana, pantalla Notificaciones y copia semanal). Faltan: 6 bienvenida, 7 IA del
+teléfono.
 
 - Las plantillas de los bancos son aproximadas: hay que ajustarlas con mensajes reales (cambiándoles nombres,
   números y valores antes de guardarlos: el repositorio es público).
