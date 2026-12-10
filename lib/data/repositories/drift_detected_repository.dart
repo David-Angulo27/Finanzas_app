@@ -6,6 +6,7 @@ import '../../core/money/money.dart';
 import '../../domain/capture/capture.dart';
 import '../../domain/capture/capture_dedupe.dart';
 import '../../domain/capture/capture_pipeline.dart';
+import '../../domain/capture/merchant_names.dart';
 import '../../domain/errors.dart';
 import '../../domain/ledger/transaction.dart';
 import '../database/app_database.dart';
@@ -126,6 +127,67 @@ final class DriftDetectedRepository implements DetectedRepository {
       );
     }
     await (_db.update(_table)..where((t) => t.id.equals(k.id))).write(changes);
+  }
+
+  @override
+  Future<void> improve(String id, ImprovedReading reading) =>
+      _db.transaction(() async {
+        final row = await (_db.select(
+          _table,
+        )..where((t) => t.id.equals(id))).getSingleOrNull();
+        // Pudo confirmarse o borrarse mientras tanto.
+        if (row == null || row.status != DetectedStatus.pending) return;
+        final known = _toDomain(row);
+        final amount = reading.amount ?? known.amount;
+        final merchant = reading.merchant ?? known.merchant;
+        final last4 = reading.last4 ?? known.last4;
+        final key = merchant == null ? null : MerchantNames.normalize(merchant);
+        final merchantKey = key == null || key.isEmpty ? null : key;
+        final confidence = amount == null || merchant == null
+            ? CaptureConfidence.low
+            : reading.layer == ExtractionLayer.learned && last4 != null
+            ? CaptureConfidence.high
+            : CaptureConfidence.medium;
+        await _changeStatus(
+          id,
+          from: DetectedStatus.pending,
+          DetectedTransactionTableCompanion(
+            type: Value(reading.type),
+            amount: Value(amount?.minor),
+            currencyCode: Value(amount?.currencyCode ?? row.currencyCode),
+            merchant: Value(merchant),
+            merchantKey: Value(merchantKey),
+            last4: Value(last4),
+            confidence: Value(confidence),
+            layer: Value(reading.layer),
+            templateId: Value(reading.templateId),
+            fingerprint: Value(
+              CapturePipeline.fingerprintOf(
+                type: reading.type,
+                amount: amount,
+                last4: last4,
+                merchantKey: merchantKey,
+              ),
+            ),
+            maskedSnippet: confidence == CaptureConfidence.low
+                ? const Value.absent()
+                : const Value(null),
+          ),
+        );
+      });
+
+  @override
+  Future<Map<ExtractionLayer, int>> countByLayer() async {
+    final count = _table.id.count();
+    final rows =
+        await (_db.selectOnly(_table)
+              ..addColumns([_table.layer, count])
+              ..groupBy([_table.layer]))
+            .get();
+    return {
+      for (final r in rows)
+        r.readWithConverter(_table.layer)!: r.read(count) ?? 0,
+    };
   }
 
   @override

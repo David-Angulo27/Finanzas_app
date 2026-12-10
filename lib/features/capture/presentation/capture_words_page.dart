@@ -12,6 +12,7 @@ import '../../../domain/capture/parser_template.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../capture_providers.dart';
+import '../template_updater.dart';
 
 /// Los pagos de tarjeta no salen de una sola palabra.
 const _types = [
@@ -24,6 +25,25 @@ const _types = [
 /// mensaje.
 class CaptureWordsPage extends ConsumerWidget {
   const CaptureWordsPage({super.key});
+
+  Future<void> _forget(
+    BuildContext context,
+    WidgetRef ref,
+    ParserTemplate template,
+  ) async {
+    final repo = ref.read(captureSettingsRepositoryProvider);
+    final ok = await confirmAction(
+      context,
+      title: '¿Olvidar este formato?',
+      message:
+          'Los próximos mensajes de ${template.issuer} como ese se leerán '
+          'como antes. Lo que ya registraste no cambia.',
+      confirmLabel: 'Olvidar',
+      destructive: true,
+    );
+    if (!ok || !context.mounted) return;
+    await _run(context, () => repo.deleteLearnedTemplate(template.id));
+  }
 
   Future<void> _run(
     BuildContext context,
@@ -47,8 +67,19 @@ class CaptureWordsPage extends ConsumerWidget {
       for (final k in CaptureKeyword.defaults) k.word: k,
       for (final k in own) k.word: k,
     }.values;
-    final templates =
-        ref.watch(captureTemplatesProvider).value ?? const <ParserTemplate>[];
+    final saved =
+        ref.watch(savedTemplatesProvider).value ?? const <ParserTemplate>[];
+    final learned = [
+      for (final t in saved)
+        if (t.origin == TemplateOrigin.learned) t,
+    ];
+    final templates = [
+      for (final t in TemplateSet.merge([
+        ...saved,
+        ...?ref.watch(captureTemplatesProvider).value,
+      ]))
+        if (t.origin != TemplateOrigin.learned) t,
+    ];
     final issuers = <String, int>{};
     for (final t in templates) {
       issuers[t.issuer] = (issuers[t.issuer] ?? 0) + 1;
@@ -130,6 +161,45 @@ class CaptureWordsPage extends ConsumerWidget {
               title: Text(issuer),
               trailing: Text(count == 1 ? '1 formato' : '$count formatos'),
             ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => unawaited(
+                _run(context, () async {
+                  await ref.read(templateUpdaterProvider).update();
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Formatos actualizados')),
+                  );
+                }),
+              ),
+              icon: const Icon(Icons.download_outlined, size: 18),
+              label: const Text('Buscar formatos nuevos'),
+            ),
+          ),
+          Text(
+            'Solo se descargan: nada tuyo se envía.',
+            style: theme.textTheme.bodySmall,
+          ),
+          if (learned.isNotEmpty) ...[
+            const Divider(height: 32),
+            Text(
+              'Formatos que le enseñaste',
+              style: theme.textTheme.titleMedium,
+            ),
+            for (final t in learned)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.school_outlined),
+                title: Text(t.issuer),
+                subtitle: Text(t.type.label),
+                trailing: IconButton(
+                  tooltip: 'Olvidar',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => unawaited(_forget(context, ref, t)),
+                ),
+              ),
+          ],
         ],
       ),
     );

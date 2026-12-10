@@ -80,4 +80,9 @@ dependencies {
     // Temas AppCompat: la huella (local_auth) falla en Android 8 o anterior
     // sin ellos.
     implementation("androidx.appcompat:appcompat:1.7.1")
+    // IA del propio teléfono (D66, capa 3). Pide Android 8; DeviceAi.kt la usa
+    // solo si lo hay. Ver también AndroidManifest.xml (sin telemetría).
+    implementation("com.google.mlkit:genai-prompt:1.0.0")
+    implementation("com.google.mlkit:genai-common:1.0.0")
+    implementation("com.google.mlkit:common:18.11.1")
 }

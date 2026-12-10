@@ -127,6 +127,8 @@ tool/interface_preview_test.dart      capturas de las pantallas con datos invent
 ```
 domain/capture/                           lector de SMS y notificaciones por capas (ver CAPTURA.md)
 assets/capture/plantillas.json            formatos de mensajes de bancos
+features/capture/capture_ai               IA del teléfono (canal finanzas/ai, DeviceAi.kt)
+features/capture/template_updater         descarga de formatos nuevos
 app/theme/capture_colors                  violeta propio de la captura
 ```
 

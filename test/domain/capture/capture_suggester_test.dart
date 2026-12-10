@@ -78,12 +78,14 @@ void main() {
     DetectedTransaction t, {
     List<Account>? accounts,
     List<MerchantRule> rules = const [],
+    Map<String, String> ai = const {},
   }) => CaptureSuggester.suggest(
     t,
     accounts: accounts ?? [cash, bank, card],
     debitCards: const [debit],
     categories: [food, fun, work],
     rules: rules,
+    aiCategories: ai,
   );
 
   test('la cuenta sale de los últimos 4 dígitos', () {
@@ -127,6 +129,15 @@ void main() {
       suggest(detected(last4: null), rules: const [rule]).account?.id,
       'bank',
     );
+
+    // La IA del teléfono, solo si nadie más la sabe.
+    const ai = {'rappi': 'fun', 'ferreteria x': 'fun', 'cine x': 'work'};
+    expect(suggest(detected(), ai: ai).category?.id, 'food');
+    expect(
+      suggest(detected(merchant: 'FERRETERIA X'), ai: ai).category?.id,
+      'fun',
+    );
+    expect(suggest(detected(merchant: 'CINE X'), ai: ai).category, null);
   });
 
   test('comercios comunes', () {

@@ -1,16 +1,16 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 10-dic-2026, captura automática de gastos: fases 1 a 6 de 7 (D66).
+> Última actualización: 10-dic-2026, captura automática de gastos: las 7 fases (D66).
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | Captura automática (D66), fase 7: IA del teléfono y "Enséñale a la app". Va en la rama `feature/captura-gastos` |
+| Próximo paso | Captura automática (D66) terminada en la rama `feature/captura-gastos`: probar la fase 7 en el teléfono, unirla a `main` y subirla (con permiso del usuario) |
 | Esquema de base de datos | v10 (captura automática, D66) |
-| Pruebas | 728, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 754, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -125,13 +125,18 @@ arranque nativo, y pantalla de bloqueo estilo iPhone. Solo Android.
 - Todas las pantallas de PIN con el mismo teclado: blancas en modo claro, oscuras en oscuro.
 - Recorrido inicial a color, deslizable y con un avatar que acompaña, gira, salta y saluda.
 
-## Captura automática de gastos (D66, en construcción)
+## Captura automática de gastos (D66)
 
 SMS del banco y Google Wallet → bandeja violeta **Movimientos detectados** → el usuario confirma. Diseño y
-estado por fase en [CAPTURA.md](CAPTURA.md). Hechas la 1 (lector y esquema v10), la 2 (bandeja, pegar y
+estado por fase en [CAPTURA.md](CAPTURA.md). Hechas las 7 fases: la 1 (lector y esquema v10), la 2 (bandeja, pegar y
 compartir un mensaje, 4 dígitos por cuenta), la 3 (notificaciones, permiso y duplicados), la 4 (conciliar con
-recurrentes), la 5 (avisos, campana, pantalla Notificaciones y copia semanal) y la 6 (bienvenida y novedad).
-Falta la 7: IA del teléfono y "Enséñale a la app".
+recurrentes), la 5 (avisos, campana, pantalla Notificaciones y copia semanal), la 6 (bienvenida y novedad) y la
+7 (IA del teléfono, "Enseñar formato", plantillas descargables y diagnóstico).
+
+- Las plantillas se descargan de la rama `main` de GitHub: hasta unir esta rama, el archivo no existe allá y
+  "Buscar formatos nuevos" dice que no pudo.
+- La IA del teléfono (Gemini Nano) **no se ha probado en un teléfono real que la tenga**; sin ella la app funciona
+  igual.
 
 - Las plantillas de los bancos son aproximadas: hay que ajustarlas con mensajes reales (cambiándoles nombres,
   números y valores antes de guardarlos: el repositorio es público).

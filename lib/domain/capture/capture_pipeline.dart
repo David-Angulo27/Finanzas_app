@@ -2,6 +2,7 @@ import '../../core/money/currency.dart';
 import '../../core/money/money.dart';
 import 'capture.dart';
 import 'capture_text.dart';
+import 'device_ai.dart';
 import 'field_finders.dart';
 import 'generic_extractor.dart';
 import 'merchant_names.dart';
@@ -56,6 +57,30 @@ final class CapturePipeline {
     return _fromTemplates(raw, text) ??
         _fromRules(raw, text) ??
         const CaptureDropped(DropReason.notATransaction);
+  }
+
+  /// Suma lo que leyó la IA del teléfono (capa 3) a lo que ya se sabía de
+  /// [raw]: lo leído por reglas manda, menos el tipo.
+  ExtractedTransaction withAi(
+    RawCapture raw,
+    AiReading ai, {
+    ExtractedTransaction? known,
+  }) {
+    final amount = known?.amount ?? ai.amount;
+    final merchant = known?.merchant ?? ai.merchant;
+    return _build(
+      raw,
+      CaptureText.clean(raw.text),
+      type: ai.type,
+      amount: amount,
+      merchant: merchant,
+      last4: known?.last4 ?? ai.last4,
+      layer: ExtractionLayer.deviceAi,
+      // Nunca alta: la IA se puede equivocar.
+      confidence: amount != null && merchant != null
+          ? CaptureConfidence.medium
+          : CaptureConfidence.low,
+    ).transaction;
   }
 
   CaptureOutcome? _fromTemplates(RawCapture raw, String text) {

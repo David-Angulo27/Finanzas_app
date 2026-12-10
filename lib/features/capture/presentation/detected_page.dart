@@ -17,6 +17,7 @@ import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../capture_ai.dart';
 import '../capture_providers.dart';
 import 'auto_capture_page.dart';
 import 'capture_actions.dart';
@@ -65,6 +66,12 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
       ref
           .read(captureSettingsRepositoryProvider)
           .markInboxOpened(ref.read(clockProvider).now()),
+    );
+    // Lo que no se entendió, o no tiene categoría.
+    ref.listenManual(
+      captureInboxProvider,
+      (_, items) => unawaited(ref.read(captureAiProvider).review(items)),
+      fireImmediately: true,
     );
   }
 
@@ -420,6 +427,14 @@ class _DetectedCard extends ConsumerWidget {
                           onPressed: () =>
                               unawaited(reviewDetected(context, ref, item)),
                           child: const Text('Editar'),
+                        ),
+                      if (t.confidence == CaptureConfidence.low &&
+                          t.maskedSnippet != null)
+                        TextButton.icon(
+                          onPressed: () =>
+                              unawaited(teachDetected(context, ref, item)),
+                          icon: const Icon(Icons.school_outlined, size: 18),
+                          label: const Text('Enseñar formato'),
                         ),
                       IconButton(
                         tooltip: 'Descartar',

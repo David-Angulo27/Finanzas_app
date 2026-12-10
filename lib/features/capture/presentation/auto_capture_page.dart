@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,10 +13,13 @@ import '../../../app/theme/capture_colors.dart';
 import '../../../app/theme/finance_colors.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../domain/capture/capture_settings.dart';
+import '../../../domain/capture/device_ai.dart';
 import '../../../domain/capture/recurring_matcher.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../capture_ai.dart';
 import '../capture_providers.dart';
+import 'capture_debug_page.dart';
 import 'capture_digits_page.dart';
 import 'capture_widgets.dart';
 import 'capture_words_page.dart';
@@ -244,6 +248,14 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
             subtitle: 'Cómo lee los mensajes',
             page: (_) => const CaptureWordsPage(),
           ),
+          const _DeviceAiTile(),
+          if (!kReleaseMode)
+            _PageTile(
+              icon: Icons.bug_report_outlined,
+              title: 'Diagnóstico',
+              subtitle: 'Solo en compilaciones de desarrollo',
+              page: (_) => const CaptureDebugPage(),
+            ),
           ListTile(
             leading: const Icon(Icons.notifications_outlined),
             title: const Text('Notificaciones'),
@@ -295,6 +307,37 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// La IA del teléfono. No aparece en los que no la tienen.
+class _DeviceAiTile extends ConsumerWidget {
+  const _DeviceAiTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(deviceAiStatusProvider).value;
+    if (status == null || status == DeviceAiStatus.unavailable) {
+      return const SizedBox.shrink();
+    }
+    final canDownload = status == DeviceAiStatus.downloadable;
+    return ListTile(
+      leading: const Icon(Icons.memory),
+      title: const Text('Inteligencia del teléfono'),
+      subtitle: Text(switch (status) {
+        DeviceAiStatus.ready =>
+          'Ayuda con los mensajes difíciles, sin sacarlos del teléfono',
+        DeviceAiStatus.downloading => 'Se está descargando',
+        _ => 'Toca para descargarla: pesa bastante, mejor con wifi',
+      }),
+      trailing: canDownload ? const Icon(Icons.download_outlined) : null,
+      onTap: canDownload
+          ? () async {
+              await ref.read(deviceAiProvider).download();
+              ref.invalidate(deviceAiStatusProvider);
+            }
+          : null,
     );
   }
 }

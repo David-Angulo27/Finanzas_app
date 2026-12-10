@@ -16,6 +16,7 @@ import '../../domain/capture/generic_extractor.dart';
 import '../../domain/capture/merchant_catalog.dart';
 import '../../domain/capture/parser_template.dart';
 import '../../domain/capture/recurring_matcher.dart';
+import 'capture_ai.dart';
 import 'capture_notifier.dart';
 
 /// Los formatos de mensaje que vienen con la app.
@@ -24,6 +25,11 @@ final captureTemplatesProvider = FutureProvider<List<ParserTemplate>>(
     await rootBundle.loadString('assets/capture/plantillas.json', cache: false),
     origin: TemplateOrigin.base,
   ),
+);
+
+/// Los que el usuario enseñó y los descargados.
+final savedTemplatesProvider = StreamProvider<List<ParserTemplate>>(
+  (ref) => ref.watch(captureSettingsRepositoryProvider).watchTemplates(),
 );
 
 final capturePreferencesProvider = StreamProvider<CapturePreferences>(
@@ -143,6 +149,7 @@ final captureInboxProvider = Provider<List<InboxItem>>((ref) {
           capturePreferencesProvider.select((p) => p.value?.tolerance),
         ) ??
         const RecurringTolerance(),
+    aiCategories: ref.watch(aiCategoriesProvider),
   );
 });
 
@@ -234,21 +241,47 @@ final class CaptureIntake {
   /// El lector, con los ajustes de este momento. No es un provider que los
   /// observe: con la app cerrada nadie lo mira, y Riverpod lo pausaría.
   Future<CapturePipeline> _pipeline() async {
-    final (templates, keywords, profile) = await (
+    final settings = _ref.read(captureSettingsRepositoryProvider);
+    final (templates, saved, keywords, profile) = await (
       _ref.read(captureTemplatesProvider.future),
-      _ref.read(captureSettingsRepositoryProvider).watchKeywords().first,
+      settings.watchTemplates().first,
+      settings.watchKeywords().first,
       _ref.read(profileRepositoryProvider).get(),
     ).wait;
     return CapturePipeline(
-      templates: templates,
+      templates: [...saved, ...templates],
       keywords: keywords,
       mainCurrency: Currencies.byCode(profile.mainCurrencyCode),
     );
   }
 
+  /// Lo que no se leyó bien se intenta con la IA del teléfono. Nunca lo
+  /// sensible, ni un mensaje que no parece de dinero, salvo que el usuario lo
+  /// haya pegado: podría ser personal.
+  Future<CaptureOutcome> _withAi(
+    CapturePipeline pipeline,
+    RawCapture raw,
+    CaptureOutcome outcome,
+  ) async {
+    final known = switch (outcome) {
+      CaptureExtracted(:final transaction) => transaction,
+      CaptureDropped() => null,
+    };
+    final wanted = known != null
+        ? known.confidence == CaptureConfidence.low
+        : raw.source == CaptureSource.manual &&
+              (outcome as CaptureDropped).reason == DropReason.notATransaction;
+    if (!wanted) return outcome;
+    final ai = await _ref
+        .read(captureAiProvider)
+        .read(raw.text, pipeline.mainCurrency);
+    if (ai == null || (known == null && ai.amount == null)) return outcome;
+    return CaptureExtracted(pipeline.withAi(raw, ai, known: known));
+  }
+
   Future<CaptureResult> _receive(RawCapture raw) async {
     final pipeline = await _pipeline();
-    switch (pipeline.read(raw)) {
+    switch (await _withAi(pipeline, raw, pipeline.read(raw))) {
       case CaptureDropped(reason: DropReason.sensitive):
         return CaptureResult.sensitive;
       case CaptureDropped(reason: DropReason.notATransaction):

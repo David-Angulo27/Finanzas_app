@@ -14,10 +14,12 @@ import '../data/backup/backup_service.dart';
 import '../data/database/app_database.dart';
 import '../data/io/attachment_picker.dart';
 import '../data/io/capture_bridge.dart';
+import '../data/io/device_ai.dart';
 import '../data/io/file_picker.dart';
 import '../data/io/file_sharer.dart';
 import '../data/io/guarded_io.dart';
 import '../data/io/shared_text.dart';
+import '../data/io/template_download.dart';
 import '../data/notifications/drift_notification_log.dart';
 import '../data/notifications/drift_notification_preferences.dart';
 import '../data/notifications/local_notification_scheduler.dart';
@@ -44,6 +46,7 @@ import '../domain/attachments/attachment.dart';
 import '../domain/budgets/budget.dart';
 import '../domain/capture/capture.dart';
 import '../domain/capture/capture_settings.dart';
+import '../domain/capture/device_ai.dart';
 import '../domain/cards/card.dart';
 import '../domain/categories/category.dart';
 import '../domain/debts/debt.dart';
@@ -224,6 +227,14 @@ final filePickerProvider = Provider<FilePicker>(
 /// Notificaciones de otras apps (D66).
 final captureBridgeProvider = Provider<CaptureBridge>(
   (ref) => SystemCaptureBridge(),
+);
+
+/// La IA del propio teléfono, si la trae (D66).
+final deviceAiProvider = Provider<DeviceAi>((ref) => const SystemDeviceAi());
+
+/// Formatos de mensajes nuevos (D66). Las pruebas lo sustituyen.
+final templateDownloadProvider = Provider<TemplateDownload>(
+  (ref) => const HttpTemplateDownload(),
 );
 
 /// Texto compartido desde otra app.

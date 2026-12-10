@@ -50,6 +50,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var saveSource: File? = null
     private var capture: MethodChannel? = null
     private var pendingPermission: MethodChannel.Result? = null
+    private var ai: DeviceAi? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,6 +65,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         configureCapture(flutterEngine)
+        ai = DeviceAi(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/files")
             .setMethodCallHandler { call, result ->
                 if (call.method !in setOf(
@@ -185,6 +187,8 @@ class MainActivity : FlutterFragmentActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         // Sin la app, los mensajes se leen aparte (CaptureHub).
         if (CaptureHub.app === capture) CaptureHub.app = null
+        ai?.close()
+        ai = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

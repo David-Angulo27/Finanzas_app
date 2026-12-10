@@ -480,6 +480,112 @@ void main() {
     });
   });
 
+  group('Enseñar formato', () {
+    ParserTemplate template(String id, {required TemplateOrigin origin}) =>
+        ParserTemplate.fromJson({
+          'id': id,
+          'issuer': 'Banco Azul',
+          'type': 'expense',
+          'version': 1,
+          'pattern': 'compra {amount} en {merchant}{end}',
+        }, origin: origin);
+
+    test('completa el pendiente sin tocar ningún saldo', () async {
+      final id = await put(extract(unclear));
+      final before = (await detected.watchPending().first).single;
+      expect(before.confidence, CaptureConfidence.low);
+      expect(before.maskedSnippet, isNotNull);
+
+      await detected.improve(id, (
+        type: DetectedType.expense,
+        amount: null,
+        merchant: 'RAPPI',
+        last4: null,
+        layer: ExtractionLayer.deviceAi,
+        templateId: null,
+      ));
+      var t = (await detected.watchPending().first).single;
+      // Lo que no se leyó de nuevo se deja como estaba.
+      expect(t.amount, Money.major(80000, 'COP'));
+      expect(t.merchantKey, 'rappi');
+      expect(t.confidence, CaptureConfidence.medium);
+      expect(t.maskedSnippet, isNull);
+
+      await detected.improve(id, (
+        type: DetectedType.expense,
+        amount: Money.major(81000, 'COP'),
+        merchant: 'RAPPI',
+        last4: '5678',
+        layer: ExtractionLayer.learned,
+        templateId: 'propia-1',
+      ));
+      t = (await detected.watchPending().first).single;
+      expect(t.amount, Money.major(81000, 'COP'));
+      expect(t.confidence, CaptureConfidence.high);
+      expect(await detected.countByLayer(), {ExtractionLayer.learned: 1});
+      expect(await balance(), Money.major(1000000, 'COP'));
+      expect(await transactions(), 0);
+    });
+
+    test('lo ya revisado no cambia', () async {
+      final id = await put(extract(unclear));
+      await detected.confirm(id, expense(80000), now);
+      await detected.improve(id, (
+        type: DetectedType.income,
+        amount: Money.major(1, 'COP'),
+        merchant: 'X',
+        last4: null,
+        layer: ExtractionLayer.deviceAi,
+        templateId: null,
+      ));
+      final row = await db.select(db.detectedTransactionTable).getSingle();
+      expect((row.type, row.amount), (DetectedType.expense, 8000000));
+    });
+
+    test('se guardan, se olvidan y conviven con los descargados', () async {
+      final settings = DriftCaptureSettingsRepository(db);
+      await settings.saveLearnedTemplate(
+        template('propia-1', origin: TemplateOrigin.learned),
+      );
+      expect(await settings.downloadedAt(), isNull);
+      await settings.replaceDownloaded([
+        template('a', origin: TemplateOrigin.remote),
+        template('b', origin: TemplateOrigin.remote),
+      ]);
+      await settings.replaceDownloaded([
+        template('b', origin: TemplateOrigin.remote),
+      ]);
+      expect(await settings.downloadedAt(), isNotNull);
+      Future<Set<String>> ids() async => {
+        for (final t in await settings.watchTemplates().first)
+          '${t.origin.name} ${t.id}',
+      };
+      expect(await ids(), {'learned propia-1', 'remote b'});
+      await settings.deleteLearnedTemplate('b');
+      await settings.deleteLearnedTemplate('propia-1');
+      expect(await ids(), {'remote b'});
+    });
+
+    test('uno dañado no estorba a los demás', () async {
+      final settings = DriftCaptureSettingsRepository(db);
+      await settings.saveLearnedTemplate(
+        template('propia-1', origin: TemplateOrigin.learned),
+      );
+      for (final bad in ['{', '{"id":"x"}', '[]']) {
+        await db.customInsert(
+          'INSERT OR REPLACE INTO parser_templates '
+          "(id, issuer, origin, version, definition) VALUES ('x', 'X', "
+          "'remote', 1, ?)",
+          variables: [Variable.withString(bad)],
+        );
+        expect(
+          [for (final t in await settings.watchTemplates().first) t.id],
+          ['propia-1'],
+        );
+      }
+    });
+  });
+
   test('la captura empieza apagada y solo caben 4 dígitos', () async {
     final prefs = await db.select(db.capturePreferencesTable).getSingle();
     expect(prefs.isEnabled, isFalse);

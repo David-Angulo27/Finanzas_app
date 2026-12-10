@@ -1,6 +1,7 @@
 import 'capture.dart';
 import 'generic_extractor.dart';
 import 'merchant_catalog.dart';
+import 'parser_template.dart';
 import 'recurring_matcher.dart';
 
 /// Apps que se escuchan. Ninguna otra: ni siquiera se mira su contenido.
@@ -116,6 +117,19 @@ abstract interface class CaptureSettingsRepository {
   Future<void> saveKeyword(CaptureKeyword keyword);
 
   Future<void> deleteKeyword(String word);
+
+  /// Los formatos enseñados (del más nuevo al más viejo) y los descargados.
+  Stream<List<ParserTemplate>> watchTemplates();
+
+  Future<void> saveLearnedTemplate(ParserTemplate template);
+
+  Future<void> deleteLearnedTemplate(String id);
+
+  /// Cambia todos los descargados por [templates], todo o nada.
+  Future<void> replaceDownloaded(List<ParserTemplate> templates);
+
+  /// Cuándo se descargaron por última vez.
+  Future<DateTime?> downloadedAt();
 
   Future<void> setTolerance(RecurringTolerance tolerance);
 

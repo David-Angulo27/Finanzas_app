@@ -1,7 +1,7 @@
 # Captura automática de movimientos (D66)
 
 Detecta gastos e ingresos en SMS bancarios y en notificaciones de Google Wallet, y los deja en la bandeja
-**Movimientos detectados**. Se construye por fases; el estado está al final.
+**Movimientos detectados**. Se construyó en 7 fases; el estado está al final.
 
 ## Reglas que no se negocian
 
@@ -26,8 +26,8 @@ Todo en `lib/domain/capture/` (Dart puro):
 | 0 | Descarta códigos, claves y pagos rechazados, sin guardar nada | `capture_text.dart` |
 | 1 | Plantillas: primero las enseñadas, luego las descargadas, luego las de la app | `parser_template.dart` |
 | 2 | Palabras clave y reglas generales | `generic_extractor.dart`, `field_finders.dart` |
-| 3 | IA del teléfono, si la hay (fase 7) | — |
-| 4 | "Enséñale a la app" (fase 7) | — |
+| 3 | IA del teléfono, si la hay | `device_ai.dart` |
+| 4 | "Enséñale a la app": crea plantillas para la capa 1 | `template_teacher.dart` |
 
 En la capa 2, un SMS solo interesa si parece de un banco (código corto, nombre de una entidad, palabras como
 "tarjeta" o "cuenta"): los mensajes personales y la publicidad se ignoran. Lo pegado a mano siempre se intenta
@@ -36,7 +36,7 @@ leer.
 ### Confianza
 
 - **Alta:** una plantilla leyó importe y comercio, y hay 4 dígitos (o viene de Google Wallet).
-- **Media:** plantilla sin alguno de esos datos, o reglas generales con importe y comercio.
+- **Media:** plantilla sin alguno de esos datos, o reglas generales o IA con importe y comercio.
 - **Baja:** el resto. Solo aquí se guarda un fragmento del mensaje, ya tapado: sin saldos, números largos,
   enlaces ni correos. Se borra al confirmar o descartar.
 
@@ -162,6 +162,46 @@ El patrón es una expresión regular con los grupos `amount`, `merchant`, `last4
 o la fecha, se buscan en el resto del mensaje. Se valida al cargarla: largo máximo y sin repeticiones anidadas,
 que podrían trabar el teléfono.
 
+**Descargadas** (`template_updater.dart`): el mismo archivo, desde la rama `main` del repositorio. Una vez por
+semana si la captura está encendida, o con "Buscar formatos nuevos". La petición no lleva ningún dato. Si algo
+falla o una sola plantilla está mal se rechaza todo y sirven las que había. De un mismo `id` manda la `version`
+mayor: **para corregir una plantilla hay que subirle la versión**.
+
+### Enseñar un formato
+
+En un pendiente de confianza baja, o al pegar un mensaje que no se entendió, aparece "Enseñar formato". El
+usuario toca cuál es el valor (obligatorio), el comercio y los 4 dígitos.
+
+- La plantilla guarda **solo las palabras que rodean cada dato**, no el mensaje; los números de alrededor se
+  vuelven "un número".
+- Antes de guardarla se prueba: tiene que leer justo lo que se señaló.
+- Si el mensaje nombra al emisor, la plantilla solo vale para los que también lo nombren; y solo para la fuente
+  de donde llegó.
+- Desde la bandeja se enseña con el fragmento tapado. Si el valor quedó tapado se aprende dónde va, y ese
+  pendiente se completa a mano.
+- Se olvidan en Formatos y palabras clave. La capa 0 siempre va primero.
+
+## IA del teléfono (capa 3)
+
+Gemini Nano por ML Kit (`DeviceAi.kt`), en los pocos teléfonos Android que lo traen. Nunca un modelo en la nube.
+
+- **Cuándo:** confianza baja, o un mensaje pegado que no se entendió. Nunca lo sensible, ni un SMS que no parece de
+  un banco. Android no lo permite en segundo plano: lo que llega con la app cerrada se repasa al abrir la bandeja,
+  con el fragmento tapado. También sugiere la categoría de un comercio que nadie conoce (se olvida al cerrar).
+- **Qué se le cree:** un JSON con justo las claves pedidas y solo los datos que de verdad están en el mensaje. Se le
+  muestra tapado. Nunca queda con confianza alta.
+- **Android 7:** la librería pide Android 8; se declara `overrideLibrary` y `DeviceAi.kt` no la toca en los
+  anteriores.
+- **Sin telemetría:** la librería envía estadísticas de uso a Google. El manifiesto quita el componente que las
+  envía (`TransportBackendDiscovery`) y el que la arranca al abrir la app. **No quitar esas líneas.**
+
+## Diagnóstico
+
+Captura automática → Diagnóstico: mensajes por capa y plantillas por origen, sin textos. Solo en compilaciones de
+desarrollo.
+
+## Formatos incluidos
+
 Los formatos incluidos son aproximados, hasta que el usuario traiga mensajes reales. **Nunca** subir un mensaje
 real sin cambiarle nombres, números y valores: el repositorio es público.
 
@@ -188,4 +228,4 @@ privado de Android. Los pendientes viajan en las copias de seguridad como cualqu
 | 4 | Conciliación con recurrentes | ✅ |
 | 5 | Avisos, campana, Notificaciones, Captura automática, copia semanal | ✅ |
 | 6 | Pantalla de bienvenida | ✅ |
-| 7 | IA del teléfono y "Enséñale a la app" | pendiente |
+| 7 | IA del teléfono, "Enséñale a la app", plantillas descargables, diagnóstico | ✅ |

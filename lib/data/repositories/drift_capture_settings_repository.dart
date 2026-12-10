@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../../domain/capture/capture_settings.dart';
 import '../../domain/capture/generic_extractor.dart';
 import '../../domain/capture/merchant_catalog.dart';
 import '../../domain/capture/merchant_names.dart';
+import '../../domain/capture/parser_template.dart';
 import '../../domain/capture/recurring_matcher.dart';
 import '../../domain/errors.dart';
 import '../database/app_database.dart';
@@ -17,6 +20,7 @@ final class DriftCaptureSettingsRepository
   $CapturePreferencesTableTable get _prefs => _db.capturePreferencesTable;
   $KeywordRuleTableTable get _keywords => _db.keywordRuleTable;
   $MerchantRuleTableTable get _rules => _db.merchantRuleTable;
+  $ParserTemplateTableTable get _templates => _db.parserTemplateTable;
   $RecurringAliasTableTable get _aliases => _db.recurringAliasTable;
 
   @override
@@ -163,6 +167,75 @@ final class DriftCaptureSettingsRepository
   @override
   Future<void> deleteKeyword(String word) =>
       (_db.delete(_keywords)..where((k) => k.word.equals(word))).go();
+
+  @override
+  Stream<List<ParserTemplate>> watchTemplates() =>
+      (_db.select(_templates)..orderBy([
+            // Entre dos enseñados, manda el último.
+            (t) => OrderingTerm.desc(t.createdAt),
+            (t) => OrderingTerm.desc(t.id),
+          ]))
+          .watch()
+          .map((rows) => [for (final r in rows) ?_template(r)]);
+
+  /// Si uno se dañó, se ignora: los demás siguen sirviendo.
+  static ParserTemplate? _template(ParserTemplateRow row) {
+    try {
+      final json = jsonDecode(row.definition);
+      return json is Map<String, Object?>
+          ? ParserTemplate.fromJson(json, origin: row.origin)
+          : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static ParserTemplateTableCompanion _templateRow(ParserTemplate t) =>
+      ParserTemplateTableCompanion.insert(
+        id: t.id,
+        issuer: t.issuer,
+        origin: t.origin,
+        version: t.version,
+        definition: jsonEncode(t.toJson()),
+      );
+
+  @override
+  Future<void> saveLearnedTemplate(ParserTemplate template) {
+    if (template.origin != TemplateOrigin.learned) {
+      throw ArgumentError.value(template.origin, 'template');
+    }
+    return _db.into(_templates).insertOnConflictUpdate(_templateRow(template));
+  }
+
+  @override
+  Future<void> deleteLearnedTemplate(String id) =>
+      (_db.delete(_templates)..where(
+            (t) =>
+                t.id.equals(id) & t.origin.equalsValue(TemplateOrigin.learned),
+          ))
+          .go();
+
+  @override
+  Future<void> replaceDownloaded(List<ParserTemplate> templates) =>
+      _db.transaction(() async {
+        await (_db.delete(
+          _templates,
+        )..where((t) => t.origin.equalsValue(TemplateOrigin.remote))).go();
+        await _db.batch(
+          (b) => b.insertAll(_templates, templates.map(_templateRow)),
+        );
+      });
+
+  @override
+  Future<DateTime?> downloadedAt() async {
+    final last = _templates.createdAt.max();
+    final row =
+        await (_db.selectOnly(_templates)
+              ..addColumns([last])
+              ..where(_templates.origin.equalsValue(TemplateOrigin.remote)))
+            .getSingle();
+    return row.read(last)?.toLocal();
+  }
 
   @override
   Future<void> setTolerance(RecurringTolerance tolerance) => _write(

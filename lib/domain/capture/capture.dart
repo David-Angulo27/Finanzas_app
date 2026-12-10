@@ -197,6 +197,15 @@ typedef AddedCapture = ({String id, bool isNew});
 /// Cuánto se guarda un movimiento descartado antes de borrarse.
 const discardedRetention = Duration(days: 30);
 
+typedef ImprovedReading = ({
+  DetectedType type,
+  Money? amount,
+  String? merchant,
+  String? last4,
+  ExtractionLayer layer,
+  String? templateId,
+});
+
 abstract interface class DetectedRepository {
   /// Pendientes, del más reciente al más antiguo.
   Stream<List<DetectedTransaction>> watchPending();
@@ -234,6 +243,14 @@ abstract interface class DetectedRepository {
   Future<void> confirmAll(Map<String, TransactionDraft> drafts, DateTime now);
 
   Future<void> discard(String id, DateTime now);
+
+  /// Completa un pendiente con lo que se aprendió de él: por la IA del teléfono
+  /// o porque el usuario enseñó su formato. Lo que [reading] no trae se deja
+  /// como estaba.
+  Future<void> improve(String id, ImprovedReading reading);
+
+  /// Cuántos mensajes resolvió cada capa. Solo para revisar el lector.
+  Future<Map<ExtractionLayer, int>> countByLayer();
 
   /// "Es otro": no es el movimiento que el usuario ya había registrado.
   Future<void> dismissDuplicate(String id);

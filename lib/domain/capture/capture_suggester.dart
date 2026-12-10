@@ -31,12 +31,15 @@ final class CaptureSuggestion {
 }
 
 abstract final class CaptureSuggester {
+  /// [aiCategories]: categoría que propuso la IA del teléfono para cada
+  /// comercio. Solo cuenta si ni el usuario ni la lista de comercios la saben.
   static CaptureSuggestion suggest(
     DetectedTransaction t, {
     required Iterable<Account> accounts,
     required Iterable<DebitCard> debitCards,
     required Iterable<Category> categories,
     Iterable<MerchantRule> rules = const [],
+    Map<String, String> aiCategories = const {},
   }) {
     final usable = [
       for (final a in accounts)
@@ -52,7 +55,7 @@ abstract final class CaptureSuggester {
     }
     account ??= usable.where((a) => a.id == rule?.accountId).firstOrNull;
 
-    final category = _category(t, rule, categories);
+    final category = _category(t, rule, categories, aiCategories);
     return CaptureSuggestion(
       account: account,
       debitCard: card,
@@ -89,6 +92,7 @@ abstract final class CaptureSuggester {
     DetectedTransaction t,
     MerchantRule? rule,
     Iterable<Category> categories,
+    Map<String, String> aiCategories,
   ) {
     final kind = switch (t.type) {
       DetectedType.expense => CategoryKind.expense,
@@ -104,7 +108,10 @@ abstract final class CaptureSuggester {
     if (learned != null || t.merchantKey == null) return learned;
     if (kind == CategoryKind.income) return null;
     final usual = MerchantCatalog.categoryOf(t.merchantKey!);
-    if (usual == null) return null;
+    if (usual == null) {
+      final id = aiCategories[t.merchantKey];
+      return usable.where((c) => c.id == id).firstOrNull;
+    }
     final name = CaptureText.fold(usual);
     return usable
         .where((c) => CaptureText.fold(c.name.trim()) == name)

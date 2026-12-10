@@ -70,7 +70,7 @@ abstract final class CaptureText {
   );
 
   /// Fragmento que se puede guardar: sin saldos, números largos ni enlaces.
-  static String mask(String cleaned) {
+  static String mask(String cleaned, {int max = maxSnippet}) {
     final masked = cleaned
         .replaceAll(_link, '•••')
         .replaceAllMapped(
@@ -83,9 +83,7 @@ abstract final class CaptureText {
               _visible.hasMatch(m[0]!) ? m[0]! : m[0]!.replaceAll(_digit, '•'),
         )
         .replaceAll('\n', ' · ');
-    return masked.length > maxSnippet
-        ? masked.substring(0, maxSnippet)
-        : masked;
+    return masked.length > max ? masked.substring(0, max) : masked;
   }
 
   static final _longNumber = RegExp(r'\d(?:[ .-]?\d){4,}');

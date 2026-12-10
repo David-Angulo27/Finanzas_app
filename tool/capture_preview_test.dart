@@ -30,6 +30,7 @@ import 'package:finanzas_app/features/capture/presentation/auto_capture_page.dar
 import 'package:finanzas_app/features/capture/presentation/capture_digits_page.dart';
 import 'package:finanzas_app/features/capture/presentation/capture_words_page.dart';
 import 'package:finanzas_app/features/capture/presentation/detected_page.dart';
+import 'package:finanzas_app/features/capture/presentation/teach_format_page.dart';
 import 'package:finanzas_app/features/notifications/presentation/notifications_page.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -251,6 +252,23 @@ void main() {
       await settleBackgroundTasks(tester);
       await shot(name);
     }
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const TeachFormatPage(
+            text:
+                r'Banco Azul informa: movimiento por $45.900 hecho con RAPPI '
+                'SAS. Producto *5678 el 26/11/2026. Cuenta ••••••••',
+          ),
+        ),
+      ),
+    );
+    await settleBackgroundTasks(tester);
+    await tap(find.text(r'$45.900'));
+    await tap(find.byKey(const Key('teach-merchant')));
+    await tap(find.text('RAPPI'));
+    await tap(find.text('SAS.'));
+    await shot('10-ensenar');
     debugDisableShadows = true;
   });
 }

@@ -1,4 +1,10 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- La IA del teléfono (D66) pide Android 8; la app sigue funcionando
+         desde Android 7 porque DeviceAi.kt no la carga en los anteriores. -->
+    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt, com.google.mlkit.genai.common, com.google.mlkit.genai.schema"/>
+    <!-- Descargar formatos de mensajes (D66). Nunca se envía nada. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Recordatorios locales: reprogramarlos tras reiniciar el teléfono. Sin
          alarmas exactas (no se piden SCHEDULE_EXACT_ALARM ni USE_EXACT_ALARM). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -73,6 +79,16 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <!-- IA del teléfono (D66): sin el envío de estadísticas de uso a Google
+             que trae la librería, y sin que arranque al abrir la app (lo
+             hace DeviceAi.kt, solo si se va a usar). -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove"/>
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:authorities="${applicationId}.mlkitinitprovider"
+            tools:node="remove"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

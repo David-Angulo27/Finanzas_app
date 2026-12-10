@@ -55,6 +55,7 @@ abstract final class CaptureInbox {
     required Iterable<RecurringRule> recurring,
     required Map<String, Set<String>> aliases,
     RecurringTolerance tolerance = const RecurringTolerance(),
+    Map<String, String> aiCategories = const {},
   }) {
     InboxItem item(DetectedTransaction t) {
       final suggestion = CaptureSuggester.suggest(
@@ -63,6 +64,7 @@ abstract final class CaptureInbox {
         debitCards: debitCards,
         categories: categories,
         rules: merchantRules,
+        aiCategories: aiCategories,
       );
       final found = RecurringMatcher.find(
         t,

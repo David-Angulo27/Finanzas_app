@@ -8,6 +8,7 @@ import '../domain/reminders/reminder_planner.dart';
 import '../features/capture/capture_providers.dart';
 import '../features/capture/presentation/capture_actions.dart';
 import '../features/capture/presentation/capture_intro.dart';
+import '../features/capture/template_updater.dart';
 import '../shared/widgets/dialogs.dart';
 import 'account.dart';
 import 'app_lock.dart';
@@ -179,6 +180,7 @@ class _AppShellState extends ConsumerState<AppShell>
       if (mounted) showErrorSnack(context, e);
     }
     await tasks.syncNotifications();
+    if (mounted) await ref.read(templateUpdaterProvider).updateIfDue();
   }
 
   /// Tras cambios en los datos, reprograma (agrupando cambios seguidos).

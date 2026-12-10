@@ -692,7 +692,7 @@ Pedido del usuario, con 4 personajes hechos por él en Blender (`.glb`, 290 KB e
   "quitar animaciones" todo queda quieto. El movimiento en reposo se apaga en las pruebas (`idleMotionProvider`).
 - **Ícono en iOS**: la moneda reemplazó al logo anterior, el último lugar donde quedaba (sin compilar).
 
-## D66 — Captura de gastos por SMS y Google Wallet (en construcción)
+## D66 — Captura de gastos por SMS y Google Wallet
 Pedido del usuario, en 7 fases; diseño y estado en [CAPTURA.md](CAPTURA.md).
 - **Nada se registra solo:** lo detectado espera en una bandeja propia y solo al confirmarlo toca un saldo.
 - **El texto del mensaje no se guarda.** Si no se leyó bien queda un fragmento tapado (sin saldos ni números
@@ -719,6 +719,14 @@ Pedido del usuario, en 7 fases; diseño y estado en [CAPTURA.md](CAPTURA.md).
 - **La bienvenida va después de "Organiza y analiza tus gastos"**, no al final: ahí el avatar y los colores
   alternan con los vecinos, sin tocar los demás pasos. "Omitir" sigue llevando al PIN.
 - **La novedad se anota como vista antes de mostrarla**: más vale que se pierda una vez a que salga siempre.
+- **Una plantilla enseñada no guarda el mensaje**, solo las palabras de alrededor, y se prueba antes de guardarla.
+  Va antes que las demás: si el usuario la enseñó es porque las otras no servían.
+- **Las plantillas nuevas se bajan del propio repositorio**, sin servidor que mantener y sin enviar nada. Un archivo
+  con un solo error se rechaza entero.
+- **A la IA del teléfono solo se le cree lo que está en el mensaje**, y nunca da confianza alta: se inventa cosas y
+  aquí hay plata. Su sugerencia de categoría no se guarda, para que no parezca una regla del usuario.
+- **Se le quitó la telemetría a ML Kit** en el manifiesto: nada de la captura habla con Google.
+- **Se mantiene Android 7** aunque la librería pida 8: es una ayuda para muy pocos teléfonos.
 - **Violeta propio** (`CaptureColors`) y "Google Wallet" solo como texto, sin su logo.
 
 ## Pendientes de decidir (en su fase)

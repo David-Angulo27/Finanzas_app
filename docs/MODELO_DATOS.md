@@ -292,7 +292,8 @@ si el usuario corrige una cuenta o enseña un comercio.
 | resolved_at | DATETIME? | cuándo se confirmó o descartó |
 
 ### Las demás
-- `parser_templates`: plantillas descargadas o enseñadas (`id` + `origin` PK, `definition` en JSON). Las de la
+- `parser_templates`: plantillas descargadas (`remote`) o enseñadas (`learned`); `id` + `origin` PK, `definition`
+  en JSON. Una enseñada guarda las palabras que rodean cada dato, no el mensaje. Las de la
   app están en `assets/capture/plantillas.json`.
 - `keyword_rules`: palabras clave propias, o de la app pero apagadas (`word` PK).
 - `merchant_rules`: qué categoría y cuenta recordar de un comercio (`merchant_key` PK).

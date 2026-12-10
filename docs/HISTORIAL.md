@@ -291,7 +291,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **Recorrido inicial** a color: se desliza, y un mismo avatar acompaña los diez pasos.
 - La moneda reemplaza el último ícono viejo (iOS).
 
-### Captura automática de gastos (D66, en construcción)
+### Captura automática de gastos (D66)
 - **Movimientos detectados**: una bandeja violeta en Inicio, aparte de "Por confirmar". Se pega (o se comparte
   desde otra app) un SMS del banco y la app lee el valor, el comercio, la fecha y la tarjeta.
 - **Nada se registra solo**: cada movimiento se confirma, se corrige o se descarta. Se pueden confirmar varios.
@@ -301,6 +301,9 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - El mismo pago por SMS y por Wallet queda como uno solo, y avisa si ya se había anotado a mano.
 - **Reconoce tus recurrentes**: si un cobro parece ser uno, pregunta y registra un solo gasto.
 - La app recuerda la categoría de un comercio si se le pide. El texto de los mensajes no se guarda.
+- **Enseñar formato**: si un mensaje no se lee bien, se toca cuál es el valor y el comercio, y el siguiente se lee
+  solo. Los formatos de los bancos también se actualizan sin cambiar de versión, y en teléfonos con IA propia
+  (Gemini Nano) ella ayuda sin sacar nada del teléfono.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

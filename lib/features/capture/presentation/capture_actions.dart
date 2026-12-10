@@ -23,6 +23,7 @@ import '../../transactions/presentation/transaction_editor.dart';
 import '../capture_providers.dart';
 import 'capture_widgets.dart';
 import 'recurring_match_sheet.dart';
+import 'teach_format_page.dart';
 
 void _notice(BuildContext context, String text) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
@@ -263,6 +264,47 @@ Future<void> discardDetected(
   }
 }
 
+/// "Enseñar formato": con lo que se señale, se completa este y se leen solos
+/// los siguientes.
+Future<void> teachDetected(
+  BuildContext context,
+  WidgetRef ref,
+  InboxItem item,
+) async {
+  final t = item.transaction;
+  final detected = ref.read(detectedRepositoryProvider);
+  // Al completarlo cambia en la bandeja, y con él su [context].
+  final host = Navigator.of(context).context;
+  final taught = await showTeachFormat(
+    context,
+    text: t.maskedSnippet!,
+    type: t.type,
+    sources: {
+      for (final s in t.sources)
+        if (s != CaptureSource.manual) s,
+    },
+  );
+  if (taught == null) return;
+  try {
+    await detected.improve(t.id, (
+      type: taught.template.type,
+      amount: taught.amount,
+      merchant: taught.merchant,
+      last4: taught.last4,
+      layer: ExtractionLayer.learned,
+      templateId: taught.template.id,
+    ));
+    if (host.mounted) {
+      _notice(
+        context.mounted ? context : host,
+        'Listo: el próximo se leerá solo',
+      );
+    }
+  } on Object catch (e) {
+    if (host.mounted) showErrorSnack(host, e);
+  }
+}
+
 /// Registra de una vez los de confianza alta, tras mostrar el resumen.
 Future<void> confirmSeveral(
   BuildContext context,
@@ -347,10 +389,21 @@ class _PasteSheetState extends ConsumerState<_PasteSheet> {
   String? _error;
   bool _busy = false;
 
+  /// No se entendió: se puede enseñar.
+  bool _canTeach = false;
+
   @override
   void dispose() {
     _text.dispose();
     super.dispose();
+  }
+
+  Future<void> _teach() async {
+    final taught = await showTeachFormat(
+      context,
+      text: CaptureText.clean(_text.text),
+    );
+    if (taught != null && mounted) await _read();
   }
 
   Future<void> _paste() async {
@@ -370,10 +423,13 @@ class _PasteSheetState extends ConsumerState<_PasteSheet> {
     setState(() {
       _busy = true;
       _error = null;
+      _canTeach = false;
     });
     String? problem;
+    var canTeach = false;
     try {
       final result = await ref.read(captureIntakeProvider).paste(_text.text);
+      canTeach = result == CaptureResult.notATransaction;
       problem = switch (result) {
         CaptureResult.added => null,
         CaptureResult.alreadyThere =>
@@ -392,6 +448,7 @@ class _PasteSheetState extends ConsumerState<_PasteSheet> {
     setState(() {
       _busy = false;
       _error = problem;
+      _canTeach = canTeach;
     });
   }
 
@@ -419,6 +476,10 @@ class _PasteSheetState extends ConsumerState<_PasteSheet> {
           minLines: 4,
           maxLines: 8,
           maxLength: CaptureText.maxLength,
+          // Ya es otro mensaje.
+          onChanged: (_) {
+            if (_canTeach) setState(() => _canTeach = false);
+          },
           decoration: const InputDecoration(
             labelText: 'Mensaje',
             counterText: '',
@@ -433,6 +494,15 @@ class _PasteSheetState extends ConsumerState<_PasteSheet> {
             label: const Text('Pegar lo copiado'),
           ),
         ),
+        if (_canTeach)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => unawaited(_teach()),
+              icon: const Icon(Icons.school_outlined, size: 18),
+              label: const Text('Enseñar formato'),
+            ),
+          ),
       ],
     );
   }
