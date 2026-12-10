@@ -19,6 +19,7 @@ import '../capture_providers.dart';
 import 'auto_capture_page.dart';
 import 'capture_actions.dart';
 import 'capture_widgets.dart';
+import 'recurring_match_sheet.dart';
 
 /// Bandeja "Movimientos detectados": lo que llegó por SMS, Google Wallet o
 /// pegado a mano, a la espera de que el usuario lo confirme.
@@ -225,6 +226,8 @@ class _DetectedCard extends ConsumerWidget {
         t.type == DetectedType.expense || t.type == DetectedType.income;
     final destination = suggested.draft is TransferDraft ? ' → Efectivo' : '';
     final account = suggested.account;
+    final income = t.type == DetectedType.income;
+    final recurring = {for (final m in item.matches) m.rule.title}.join(' o ');
 
     return DecoratedBox(
       decoration: ShapeDecoration(
@@ -301,6 +304,23 @@ class _DetectedCard extends ConsumerWidget {
               )
             else if (t.confidence == CaptureConfidence.low)
               const _Warning('No lo leímos bien: revísalo antes de confirmar.'),
+            if (item.paid case final paid?)
+              _Warning(
+                'Ya registraste este recurrente: '
+                '${_describe(paid.recorded!, ref)}. Podría ser un duplicado.',
+              )
+            else if (item.duplicate == null && item.matches.isNotEmpty)
+              _Warning(
+                item.matches.length > 1
+                    ? 'Este ${income ? 'ingreso' : 'cobro'} podría ser uno de '
+                          'tus recurrentes: $recurring.'
+                    : 'Este ${income ? 'ingreso' : 'cobro'} parece ser tu '
+                          '${income ? 'ingreso' : 'pago'} recurrente '
+                          '$recurring programado para el '
+                          '${shortDay(item.matches.single.date)}. '
+                          '¿Es el mismo?',
+                strong: recurring,
+              ),
             if (item.duplicate case final known?)
               _Warning(
                 'Ya tienes un ${t.type.label.toLowerCase()} parecido '
@@ -312,7 +332,7 @@ class _DetectedCard extends ConsumerWidget {
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               // Primero hay que decir si es el mismo, para no repetirlo.
-              children: item.duplicate != null
+              children: item.duplicate != null || item.paid != null
                   ? [
                       OutlinedButton(
                         onPressed: () =>
@@ -320,9 +340,31 @@ class _DetectedCard extends ConsumerWidget {
                         child: const Text('Es el mismo'),
                       ),
                       OutlinedButton(
-                        onPressed: () =>
-                            unawaited(keepDetected(context, ref, item)),
+                        onPressed: () => unawaited(
+                          item.paid == null
+                              ? keepDetected(context, ref, item)
+                              : unlinkDetected(context, ref, item),
+                        ),
                         child: const Text('Es otro'),
+                      ),
+                    ]
+                  : item.matches.isNotEmpty
+                  ? [
+                      CaptureButton(
+                        label: item.matches.length > 1
+                            ? 'Elegir cuál'
+                            : 'Sí, es el mismo',
+                        onPressed: () =>
+                            unawaited(linkDetected(context, ref, item)),
+                      ),
+                      OutlinedButton(
+                        onPressed: () =>
+                            unawaited(unlinkDetected(context, ref, item)),
+                        child: Text(
+                          item.matches.length > 1
+                              ? 'Ninguno'
+                              : 'No, es otro ${income ? 'ingreso' : 'gasto'}',
+                        ),
                       ),
                     ]
                   : [
@@ -377,13 +419,18 @@ class _Detail extends StatelessWidget {
 
 /// Aviso: con el color de advertencia de siempre, no en violeta.
 class _Warning extends StatelessWidget {
-  const _Warning(this.text);
+  const _Warning(this.text, {this.strong});
 
   final String text;
+
+  /// Parte de [text] que va en negrita.
+  final String? strong;
 
   @override
   Widget build(BuildContext context) {
     final color = FinanceColors.of(context).warning;
+    final bold = strong ?? '';
+    final at = bold.isEmpty ? -1 : text.indexOf(bold);
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Row(
@@ -392,7 +439,21 @@ class _Warning extends StatelessWidget {
           Icon(Icons.warning_amber_rounded, size: 18, color: color),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(text, style: TextStyle(color: color)),
+            child: at < 0
+                ? Text(text, style: TextStyle(color: color))
+                : Text.rich(
+                    TextSpan(
+                      style: TextStyle(color: color),
+                      children: [
+                        TextSpan(text: text.substring(0, at)),
+                        TextSpan(
+                          text: bold,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        TextSpan(text: text.substring(at + bold.length)),
+                      ],
+                    ),
+                  ),
           ),
         ],
       ),

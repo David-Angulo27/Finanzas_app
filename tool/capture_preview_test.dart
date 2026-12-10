@@ -1,3 +1,4 @@
+import 'dart:async';
 // Genera imágenes de la bandeja "Movimientos detectados" con datos
 // inventados, para revisar el aspecto (D66). No es parte de la suite de pruebas:
 //   flutter test tool/capture_preview_test.dart --dart-define=OUT=<carpeta>
@@ -13,14 +14,20 @@ import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_detected_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_profile_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_recurring_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/capture/capture.dart';
 import 'package:finanzas_app/domain/capture/capture_pipeline.dart';
 import 'package:finanzas_app/domain/capture/parser_template.dart';
+import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/profile/user_profile.dart';
+import 'package:finanzas_app/domain/recurring/recurring.dart';
+import 'package:finanzas_app/features/capture/presentation/auto_capture_page.dart';
+import 'package:finanzas_app/features/capture/presentation/detected_page.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,7 +75,7 @@ void main() {
 
   Future<void> seed(ThemePreference theme) async {
     final ledger = DriftLedgerRepository(db);
-    await DriftAccountRepository(db).create(
+    final bank = await DriftAccountRepository(db).create(
       AccountInput(
         name: 'Bancolombia',
         kind: AccountKind.savings,
@@ -76,6 +83,20 @@ void main() {
         openingBalance: cop(1000000),
         openingDate: d(8, 1),
         lastDigits: '5678',
+      ),
+    );
+    final fun = (await DriftCategoryRepository(
+      db,
+    ).watchAll().first).firstWhere((c) => c.name == 'Entretenimiento');
+    await DriftRecurringRepository(db, ledger).create(
+      RecurringInput(
+        type: TransactionType.expense,
+        amount: cop(26900),
+        accountId: bank,
+        categoryId: fun.id,
+        description: 'Netflix',
+        frequency: RecurrenceFrequency.monthly,
+        startDate: d(11, 28),
       ),
     );
     final detected = DriftDetectedRepository(db, ledger);
@@ -199,6 +220,24 @@ void main() {
     await shot('03-bandeja-abajo');
     await tap(find.text('Pegar mensaje'));
     await shot('04-pegar');
+    await tester.tapAt(const Offset(10, 20));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, 900));
+    await tester.pumpAndSettle();
+    await tap(find.text('Sí, es el mismo'));
+    await shot('05-recurrente');
+    await tester.tapAt(const Offset(10, 20));
+    await tester.pumpAndSettle();
+    final navigator = Navigator.of(tester.element(find.byType(DetectedPage)));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const AutoCapturePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    await shot('06-ajustes');
     debugDisableShadows = true;
   });
 }

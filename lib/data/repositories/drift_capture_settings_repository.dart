@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 
 import '../../domain/capture/capture_settings.dart';
 import '../../domain/capture/merchant_catalog.dart';
+import '../../domain/capture/merchant_names.dart';
+import '../../domain/capture/recurring_matcher.dart';
 import '../../domain/errors.dart';
 import '../database/app_database.dart';
 
@@ -13,6 +15,7 @@ final class DriftCaptureSettingsRepository
 
   $CapturePreferencesTableTable get _prefs => _db.capturePreferencesTable;
   $MerchantRuleTableTable get _rules => _db.merchantRuleTable;
+  $RecurringAliasTableTable get _aliases => _db.recurringAliasTable;
 
   @override
   Stream<CapturePreferences> watchPreferences() =>
@@ -29,6 +32,10 @@ final class DriftCaptureSettingsRepository
                 if (a.isNotEmpty) a,
             },
           },
+          tolerance: RecurringTolerance(
+            percent: r.tolerancePercent,
+            days: r.windowDays,
+          ),
           inboxFirstSeenAt: r.inboxFirstSeenAt,
           inboxOpenedAt: r.inboxOpenedAt,
           introSeenAt: r.introSeenAt,
@@ -113,4 +120,45 @@ final class DriftCaptureSettingsRepository
   Future<void> deleteMerchantRule(String merchantKey) => (_db.delete(
     _rules,
   )..where((r) => r.merchantKey.equals(merchantKey))).go();
+
+  @override
+  Future<void> setTolerance(RecurringTolerance tolerance) => _write(
+    CapturePreferencesTableCompanion(
+      tolerancePercent: Value(tolerance.percent),
+      windowDays: Value(tolerance.days),
+    ),
+  );
+
+  @override
+  Stream<Map<String, Set<String>>> watchRecurringAliases() =>
+      (_db.select(
+        _aliases,
+      )..orderBy([(a) => OrderingTerm.asc(a.alias)])).watch().map((rows) {
+        final byRule = <String, Set<String>>{};
+        for (final r in rows) {
+          byRule.putIfAbsent(r.ruleId, () => {}).add(r.alias);
+        }
+        return byRule;
+      });
+
+  @override
+  Future<void> saveRecurringAlias(String ruleId, String alias) async {
+    final key = MerchantNames.normalize(alias);
+    if (key.isEmpty) {
+      throw const DomainException('Escribe el nombre con el que llega.');
+    }
+    await _db
+        .into(_aliases)
+        .insertOnConflictUpdate(
+          RecurringAliasTableCompanion.insert(
+            ruleId: ruleId,
+            alias: key.length > 60 ? key.substring(0, 60) : key,
+          ),
+        );
+  }
+
+  @override
+  Future<void> deleteRecurringAlias(String ruleId, String alias) => (_db.delete(
+    _aliases,
+  )..where((a) => a.ruleId.equals(ruleId) & a.alias.equals(alias))).go();
 }

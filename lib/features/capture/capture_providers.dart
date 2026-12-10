@@ -15,6 +15,7 @@ import '../../domain/capture/capture_settings.dart';
 import '../../domain/capture/capture_suggester.dart';
 import '../../domain/capture/merchant_catalog.dart';
 import '../../domain/capture/parser_template.dart';
+import '../../domain/capture/recurring_matcher.dart';
 import '../../domain/ledger/transaction.dart';
 
 /// Lector de mensajes, con las plantillas de la app.
@@ -38,6 +39,11 @@ final capturePreferencesProvider = StreamProvider<CapturePreferences>(
 
 final merchantRulesProvider = StreamProvider<List<MerchantRule>>(
   (ref) => ref.watch(captureSettingsRepositoryProvider).watchMerchantRules(),
+);
+
+/// Otros nombres con los que llega el cobro de cada recurrente.
+final recurringAliasesProvider = StreamProvider<Map<String, Set<String>>>(
+  (ref) => ref.watch(captureSettingsRepositoryProvider).watchRecurringAliases(),
 );
 
 final _pendingProvider = StreamProvider<List<DetectedTransaction>>(
@@ -106,7 +112,13 @@ final captureSyncProvider = Provider<void>((ref) {
 
 /// Un pendiente de la bandeja con lo que la app sugiere para él.
 final class InboxItem {
-  const InboxItem(this.transaction, this.suggestion, {this.duplicate});
+  const InboxItem(
+    this.transaction,
+    this.suggestion, {
+    this.duplicate,
+    this.paid,
+    this.matches = const [],
+  });
 
   final DetectedTransaction transaction;
   final CaptureSuggestion suggestion;
@@ -114,10 +126,20 @@ final class InboxItem {
   /// Lo que el usuario ya registró a mano y parece ser lo mismo.
   final TransactionView? duplicate;
 
+  /// El recurrente que parece ser, si el de ese periodo ya se registró.
+  final RecurringMatch? paid;
+
+  /// Los recurrentes por pagar que podría ser, del más parecido al menos.
+  final List<RecurringMatch> matches;
+
+  /// Antes de confirmarlo hay que decir si es lo mismo que algo que ya está.
+  bool get hasQuestion =>
+      duplicate != null || paid != null || matches.isNotEmpty;
+
   /// Se puede confirmar sin abrirlo, junto con otros.
   bool get isSure =>
       transaction.confidence == CaptureConfidence.high &&
-      duplicate == null &&
+      !hasQuestion &&
       suggestion.draft != null;
 }
 
@@ -135,26 +157,52 @@ final captureInboxProvider = Provider<List<InboxItem>>((ref) {
   final rules = ref.watch(merchantRulesProvider).value ?? const [];
   final recorded = ref.watch(transactionsProvider).value ?? const [];
   final detected = ref.watch(_recordedIdsProvider).value ?? const {};
+  final recurring = ref.watch(recurringRulesProvider).value ?? const [];
+  final aliases = ref.watch(recurringAliasesProvider).value ?? const {};
+  final tolerance = ref.watch(
+    capturePreferencesProvider.select((p) => p.value?.tolerance),
+  );
+
+  InboxItem item(DetectedTransaction t, CaptureSuggestion suggestion) {
+    final found = RecurringMatcher.find(
+      t,
+      rules: recurring,
+      aliases: aliases,
+      transactions: recorded,
+      tolerance: tolerance ?? const RecurringTolerance(),
+      accountId: suggestion.account?.id,
+    );
+    if (found.firstOrNull case final best? when best.isPaid) {
+      return InboxItem(t, suggestion, paid: best);
+    }
+    return InboxItem(
+      t,
+      suggestion,
+      duplicate: CaptureDedupe.alreadyRecorded(
+        t,
+        recorded,
+        alreadyDetected: detected,
+        accountId: suggestion.account?.id,
+      ),
+      matches: [
+        for (final m in found)
+          if (!m.isPaid) m,
+      ],
+    );
+  }
+
   return [
     for (final t in pending)
-      if (CaptureSuggester.suggest(
-            t,
-            accounts: accounts,
-            debitCards: cards,
-            categories: categories,
-            rules: rules,
-          )
-          case final suggestion)
-        InboxItem(
+      item(
+        t,
+        CaptureSuggester.suggest(
           t,
-          suggestion,
-          duplicate: CaptureDedupe.alreadyRecorded(
-            t,
-            recorded,
-            alreadyDetected: detected,
-            accountId: suggestion.account?.id,
-          ),
+          accounts: accounts,
+          debitCards: cards,
+          categories: categories,
+          rules: rules,
         ),
+      ),
   ];
 });
 

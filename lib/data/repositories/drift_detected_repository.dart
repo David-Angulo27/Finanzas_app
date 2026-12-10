@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../core/ids.dart';
+import '../../core/local_date.dart';
 import '../../core/money/money.dart';
 import '../../domain/capture/capture.dart';
 import '../../domain/capture/capture_dedupe.dart';
@@ -8,6 +9,7 @@ import '../../domain/capture/capture_pipeline.dart';
 import '../../domain/errors.dart';
 import '../../domain/ledger/transaction.dart';
 import '../database/app_database.dart';
+import 'drift_recurring_repository.dart';
 
 /// Bandeja de movimientos detectados. Solo [confirm] crea una operación:
 /// mientras no se confirme, ningún saldo cambia.
@@ -161,6 +163,57 @@ final class DriftDetectedRepository implements DetectedRepository {
           ),
         );
         return transactionId;
+      });
+
+  @override
+  Future<String> linkToRecurring(
+    String id, {
+    required String ruleId,
+    required LocalDate occurrence,
+    required Money amount,
+    required LocalDate date,
+    required DateTime now,
+    String? accountId,
+    String? debitCardId,
+  }) => _db.transaction(() async {
+    await _changeStatus(
+      id,
+      from: DetectedStatus.pending,
+      DetectedTransactionTableCompanion(
+        status: const Value(DetectedStatus.linkedToRecurring),
+        recurringRuleId: Value(ruleId),
+        recurringOccurrence: Value(occurrence),
+        resolvedAt: Value(now),
+        maskedSnippet: const Value(null),
+      ),
+    );
+    final transactionId = await DriftRecurringRepository(_db, _ledger).confirm(
+      ruleId,
+      occurrence,
+      amount: amount,
+      date: date,
+      accountId: accountId,
+      debitCardId: debitCardId,
+    );
+    await (_db.update(_table)..where((t) => t.id.equals(id))).write(
+      DetectedTransactionTableCompanion(transactionId: Value(transactionId)),
+    );
+    return transactionId;
+  });
+
+  @override
+  Future<void> dismissRecurring(String id, Set<String> ruleIds) =>
+      _db.transaction(() async {
+        final row = await (_db.select(
+          _table,
+        )..where((t) => t.id.equals(id))).getSingle();
+        await _changeStatus(
+          id,
+          from: DetectedStatus.pending,
+          DetectedTransactionTableCompanion(
+            dismissedRuleIds: Value({...row.dismissedRuleIds, ...ruleIds}),
+          ),
+        );
       });
 
   @override

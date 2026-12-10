@@ -98,17 +98,23 @@ final class RecurringRule {
 
   String get title => description ?? categoryName ?? type.label;
 
-  /// Borrador de la operación para una ocurrencia.
-  TransactionDraft draftFor(LocalDate date, {Money? amount}) =>
-      RecurrenceRules.draft(
-        type: type,
-        date: date,
-        amount: amount ?? this.amount,
-        accountId: accountId,
-        toAccountId: toAccountId,
-        categoryId: categoryId,
-        description: description,
-      );
+  /// Borrador de la operación para una ocurrencia. [accountId] y
+  /// [debitCardId], si esta vez se pagó con otra cuenta.
+  TransactionDraft draftFor(
+    LocalDate date, {
+    Money? amount,
+    String? accountId,
+    String? debitCardId,
+  }) => RecurrenceRules.draft(
+    type: type,
+    date: date,
+    amount: amount ?? this.amount,
+    accountId: accountId ?? this.accountId,
+    debitCardId: debitCardId,
+    toAccountId: toAccountId,
+    categoryId: categoryId,
+    description: description,
+  );
 }
 
 final class RecurringInput {
@@ -176,6 +182,7 @@ abstract final class RecurrenceRules {
     String? toAccountId,
     String? categoryId,
     String? description,
+    String? debitCardId,
   }) {
     Never missing(String what) => throw DomainException('Selecciona $what.');
     return switch (type) {
@@ -190,6 +197,7 @@ abstract final class RecurrenceRules {
         date: date,
         amount: amount,
         accountId: accountId,
+        debitCardId: debitCardId,
         categoryId: categoryId ?? missing('una categoría'),
         description: description,
       ),
@@ -313,12 +321,15 @@ abstract interface class RecurringRepository {
 
   /// Registra la ocurrencia [occurrence] (debe ser la próxima pendiente) con
   /// el importe y la fecha reales, y avanza la regla. Confirmar dos veces la
-  /// misma ocurrencia falla en lugar de duplicar.
+  /// misma ocurrencia falla en lugar de duplicar. [accountId] y [debitCardId],
+  /// si esta vez se pagó con otra cuenta.
   Future<String> confirm(
     String ruleId,
     LocalDate occurrence, {
     Money? amount,
     LocalDate? date,
+    String? accountId,
+    String? debitCardId,
   });
 
   /// Omite la ocurrencia (no se pagó este mes, por ejemplo).

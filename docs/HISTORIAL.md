@@ -299,6 +299,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **Detección automática**: lee los avisos de Google Wallet y de las apps de mensajes (Ajustes › Captura
   automática). Empieza apagada y explica el permiso antes de pedirlo.
 - El mismo pago por SMS y por Wallet queda como uno solo, y avisa si ya se había anotado a mano.
+- **Reconoce tus recurrentes**: si un cobro parece ser uno, pregunta y registra un solo gasto.
 - La app recuerda la categoría de un comercio si se le pide. El texto de los mensajes no se guarda.
 
 ## Pendientes conocidos

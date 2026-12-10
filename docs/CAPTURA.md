@@ -90,6 +90,28 @@ CaptureListenerService → CaptureHub (memoria) → Dart: captureSyncProvider (a
 - **Contra lo anotado a mano:** hasta dos días de diferencia. Pregunta "Es el mismo" o "Es otro" antes de dejar
   confirmar.
 
+### Conciliación con recurrentes (`recurring_matcher.dart`)
+
+Compara cada gasto o ingreso detectado con los recurrentes del mismo tipo y moneda. **Solo pregunta.**
+
+| Qué compara | Puntos |
+|---|---|
+| Nombre: el del recurrente o uno de sus otros nombres | 50 si es el mismo, 25 si se parece, 15 si el mensaje no lo dice, 0 si es otro |
+| Importe | 30 igual, 20 dentro de la tolerancia (5 %), 0 hasta la mitad o el doble (solo con el mismo nombre) |
+| Fecha | de 20 (el mismo día) a 5 (en el límite, 5 días) |
+| Cuenta | 5 si es la del recurrente |
+
+Desde **45** pregunta. Así, con otro nombre hace falta casi el mismo importe y la misma fecha: si no, cualquier
+compra parecería un recurrente. En uno semanal el margen baja a 3 días, para no confundir dos semanas.
+
+- **"Sí, es el mismo"** registra un solo movimiento: es el pago del recurrente, con la fecha del mensaje y la
+  cuenta que indican sus 4 dígitos. El recurrente avanza y sale de "Por confirmar". Todo o nada.
+- **"No, es otro"** guarda el recurrente en `dismissed_rule_ids`: no se vuelve a sugerir para ese movimiento.
+- **Otro importe:** se elige cuál registrar. **Otro nombre:** se ofrece recordarlo. **Varios:** se elige cuál.
+- **Ya registrado en ese periodo:** avisa del posible duplicado. Sirve también para los automáticos.
+- **Hay uno anterior sin confirmar:** primero hay que registrarlo u omitirlo, porque un recurrente solo lleva la
+  cuenta de su próxima fecha.
+
 ### Lectura directa de SMS (apagada)
 
 Google Play solo permite `RECEIVE_SMS` con aprobación. Por eso el permiso **no está** en la app normal; entra
@@ -128,8 +150,8 @@ privado de Android. Los pendientes viajan en las copias de seguridad como cualqu
 |---|---|---|
 | 1 | Colores, modelo de datos (esquema v10), lector por capas 0-2 | ✅ |
 | 2 | Bandeja, pegar y compartir un mensaje | ✅ |
-| 3 | Notificaciones de otras apps, permiso, duplicados | ✅ programada; falta probarla con avisos reales |
-| 4 | Conciliación con recurrentes | pendiente |
+| 3 | Notificaciones de otras apps, permiso, duplicados | ✅ |
+| 4 | Conciliación con recurrentes | ✅ |
 | 5 | Avisos, campana, Notificaciones, Captura automática, copia semanal | pendiente |
 | 6 | Pantalla de bienvenida | pendiente |
 | 7 | IA del teléfono y "Enséñale a la app" | pendiente |

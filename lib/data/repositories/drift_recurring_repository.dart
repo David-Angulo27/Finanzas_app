@@ -179,9 +179,18 @@ final class DriftRecurringRepository implements RecurringRepository {
     LocalDate occurrence, {
     Money? amount,
     LocalDate? date,
+    String? accountId,
+    String? debitCardId,
   }) => _db.transaction(() async {
     final rule = await _pendingRule(ruleId, occurrence);
-    final id = await _record(rule, occurrence, amount: amount, date: date);
+    final id = await _record(
+      rule,
+      occurrence,
+      amount: amount,
+      date: date,
+      accountId: accountId,
+      debitCardId: debitCardId,
+    );
     await _advance(rule, occurrence);
     return id;
   });
@@ -229,9 +238,16 @@ final class DriftRecurringRepository implements RecurringRepository {
     LocalDate occurrence, {
     Money? amount,
     LocalDate? date,
+    String? accountId,
+    String? debitCardId,
   }) async {
     final id = await _ledger.record(
-      rule.draftFor(date ?? occurrence, amount: amount),
+      rule.draftFor(
+        date ?? occurrence,
+        amount: amount,
+        accountId: accountId,
+        debitCardId: debitCardId,
+      ),
     );
     await (_db.update(_db.transactionTable)..where((t) => t.id.equals(id)))
         .write(TransactionTableCompanion(recurringRuleId: Value(rule.id)));

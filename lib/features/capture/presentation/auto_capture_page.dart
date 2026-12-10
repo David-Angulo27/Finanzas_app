@@ -7,10 +7,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
 import '../../../app/router.dart';
+import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/capture_colors.dart';
 import '../../../app/theme/finance_colors.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../domain/capture/capture_settings.dart';
+import '../../../domain/capture/recurring_matcher.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../capture_providers.dart';
@@ -211,6 +213,44 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
               onTap: () => unawaited(showCapturePermission(context)),
             ),
           ],
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              'Reconocer tus recurrentes',
+              style: theme.textTheme.titleSmall,
+            ),
+          ),
+          _ToleranceTile(
+            key: const Key('tolerance-percent'),
+            title: 'Diferencia de importe',
+            subtitle: 'Cuánto puede variar el cobro',
+            value: prefs.tolerance.percent,
+            options: const [0, 5, 10, 15, 20],
+            label: (v) => '$v %',
+            onChanged: (v) => unawaited(
+              _run(
+                () => _repo.setTolerance(
+                  RecurringTolerance(percent: v, days: prefs.tolerance.days),
+                ),
+              ),
+            ),
+          ),
+          _ToleranceTile(
+            key: const Key('tolerance-days'),
+            title: 'Diferencia de días',
+            subtitle: 'Antes o después de lo programado',
+            value: prefs.tolerance.days,
+            options: const [0, 1, 3, 5, 7, 10],
+            label: (v) => v == 1 ? '1 día' : '$v días',
+            onChanged: (v) => unawaited(
+              _run(
+                () => _repo.setTolerance(
+                  RecurringTolerance(percent: prefs.tolerance.percent, days: v),
+                ),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Text(googleWalletNotice, style: theme.textTheme.bodySmall),
@@ -219,6 +259,43 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
       ),
     );
   }
+}
+
+class _ToleranceTile extends StatelessWidget {
+  const _ToleranceTile({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.options,
+    required this.label,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String title;
+  final String subtitle;
+  final int value;
+  final List<int> options;
+  final String Function(int value) label;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    title: Text(title),
+    subtitle: Text(subtitle),
+    trailing: DropdownButton<int>(
+      value: value,
+      underline: const SizedBox.shrink(),
+      borderRadius: BorderRadius.circular(AppRadii.field),
+      items: [
+        for (final v in {...options, value}.toList()..sort())
+          DropdownMenuItem(value: v, child: Text(label(v))),
+      ],
+      onChanged: (v) {
+        if (v != null) onChanged(v);
+      },
+    ),
+  );
 }
 
 /// El permiso falta o se quitó desde los ajustes del teléfono.

@@ -185,8 +185,9 @@ void main() {
     bridge.allowed = true;
     await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
     await tester.runAsync(() async {
-      final food = (await DriftCategoryRepository(db).watchAll().first)
-          .firstWhere((c) => c.name == 'Alimentación');
+      final food = (await DriftCategoryRepository(
+        db,
+      ).watchAll().first).firstWhere((c) => c.name == 'Alimentación');
       await DriftLedgerRepository(db).record(
         ExpenseDraft(
           date: LocalDate(2026, 12, 9),

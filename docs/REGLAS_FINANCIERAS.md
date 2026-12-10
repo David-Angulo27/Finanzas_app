@@ -131,6 +131,9 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
   la primera desde hoy; no se crean pendientes del pasado. Una regla en pausa o terminada se ve atenuada en
   la lista, pero se abre igual: desde el editor se reactiva ("Reactivar"), se edita o se elimina (D61).
 - **Borrar una regla conserva sus movimientos** (quedan sin regla vinculada).
+- **Un cobro detectado que es un recurrente se registra una sola vez** (D66): al decir "Sí, es el mismo" se crea el
+  pago del recurrente y no otro gasto. Si ya estaba confirmado, falla en lugar de duplicar. Ver
+  [CAPTURA.md](CAPTURA.md).
 - **Esencial o flexible** (D61): cada gasto recurrente es *esencial* (hay que pagarlo sí o sí) o *flexible*
   (se puede reducir o quitar). Se elige al crear y se cambia al editar; las reglas anteriores quedaron como
   esenciales. Ingresos y transferencias no se clasifican.
@@ -350,6 +353,7 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Migración v2 → v3 conserva datos | `test/drift/app_database/migration_test.dart` |
 | Presupuestos, recurrentes (calendario, pendientes) y recordatorios | `test/domain/budget_recurring_rules_test.dart` |
 | Recurrentes sin duplicados, automáticos, borrar conserva movimientos; registro de avisos | `test/data/planning_repository_test.dart` |
+| Cobro detectado que parece un recurrente; un solo gasto | `test/domain/capture/recurring_matcher_test.dart`, `test/data/detected_repository_test.dart`, `test/app/recurring_match_flow_test.dart` |
 | Confirmar recurrente desde Inicio; aviso de presupuesto una sola vez | `test/app/planning_flow_test.dart` |
 | Totales de recurrentes esenciales y flexibles, equivalente mensual, cuotas de manejo, monedas | `test/domain/recurring_totals_rules_test.dart` |
 | Reactivar una regla pausada, cambiar esencial/flexible, cuota de manejo en Recurrentes | `test/app/recurring_flow_test.dart` |

@@ -12,12 +12,16 @@ import '../../../domain/accounts/account.dart';
 import '../../../domain/capture/capture.dart';
 import '../../../domain/capture/capture_text.dart';
 import '../../../domain/capture/merchant_catalog.dart';
+import '../../../domain/capture/recurring_matcher.dart';
 import '../../../domain/ledger/transaction.dart';
+import '../../../domain/recurring/recurring.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../recurring/presentation/recurring_page.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../capture_providers.dart';
 import 'capture_widgets.dart';
+import 'recurring_match_sheet.dart';
 
 void _notice(BuildContext context, String text) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
@@ -69,6 +73,8 @@ Future<void> reviewDetected(
   final detected = ref.read(detectedRepositoryProvider);
   final settings = ref.read(captureSettingsRepositoryProvider);
   final now = ref.read(clockProvider).now();
+  // Al registrarlo desaparece de la bandeja, y con él su [context].
+  final host = Navigator.of(context).context;
   TransactionDraft? saved;
 
   await showTransactionEditor(
@@ -90,7 +96,7 @@ Future<void> reviewDetected(
   );
 
   final key = t.merchantKey;
-  if (saved == null || key == null || !context.mounted) return;
+  if (saved == null || key == null || !host.mounted) return;
   final (accountId, categoryId) = switch (saved!) {
     ExpenseDraft(:final accountId, :final categoryId) ||
     IncomeDraft(:final accountId, :final categoryId) => (accountId, categoryId),
@@ -103,7 +109,7 @@ Future<void> reviewDetected(
   }
   final name = t.merchant!;
   final remember = await confirmAction(
-    context,
+    host,
     title: '¿Recordar esto para $name?',
     message:
         'La próxima vez que llegue un movimiento de $name, se sugerirán esta '
@@ -121,7 +127,7 @@ Future<void> reviewDetected(
       ),
     );
   } on Object catch (e) {
-    if (context.mounted) showErrorSnack(context, e);
+    if (host.mounted) showErrorSnack(host, e);
   }
 }
 
@@ -135,6 +141,96 @@ Future<void> keepDetected(
     await ref
         .read(detectedRepositoryProvider)
         .dismissDuplicate(item.transaction.id);
+  } on Object catch (e) {
+    if (context.mounted) showErrorSnack(context, e);
+  }
+}
+
+/// "Sí, es el mismo": registra el pago del recurrente, una sola vez.
+Future<void> linkDetected(
+  BuildContext context,
+  WidgetRef ref,
+  InboxItem item,
+) async {
+  final t = item.transaction;
+  final choice = await chooseRecurring(context, item);
+  if (choice == null || !context.mounted) return;
+  final match = choice.match;
+  final rule = match.rule;
+
+  if (match.earlierPending > 0) {
+    final review = await confirmAction(
+      context,
+      title: 'Hay un pago anterior por confirmar',
+      message:
+          'Antes de este, ${rule.title} estaba programado para el '
+          '${shortDay(rule.nextDate)}. Regístralo u omítelo primero.',
+      confirmLabel: 'Revisarlo',
+    );
+    if (review && context.mounted) {
+      await showConfirmOccurrence(
+        context,
+        PendingOccurrence(rule: rule, date: rule.nextDate),
+      );
+    }
+    return;
+  }
+
+  final suggested = item.suggestion;
+  final account = RecurringMatcher.payingAccount(t, suggested.account);
+  final detected = ref.read(detectedRepositoryProvider);
+  final settings = ref.read(captureSettingsRepositoryProvider);
+  final now = ref.read(clockProvider).now();
+  // Al registrarlo desaparece de la bandeja, y con él su [context].
+  final host = Navigator.of(context).context;
+  try {
+    await detected.linkToRecurring(
+      t.id,
+      ruleId: rule.id,
+      occurrence: match.date,
+      amount: choice.amount,
+      date: LocalDate.fromDateTime(t.occurredAt),
+      now: now,
+      accountId: account?.id,
+      debitCardId: account == null ? null : suggested.debitCard?.id,
+    );
+    if (!host.mounted) return;
+    _notice(
+      context.mounted ? context : host,
+      '${rule.title} registrado: ${MoneyFormatter.format(choice.amount)}',
+    );
+    final name = t.merchant;
+    if (match.sameName || name == null || t.merchantKey == null) return;
+    final remember = await confirmAction(
+      host,
+      title: '¿Recordar que "$name" es ${rule.title}?',
+      message:
+          'La próxima vez que llegue con ese nombre, se reconocerá como '
+          '${rule.title}.',
+      confirmLabel: 'Recordar',
+    );
+    if (remember) await settings.saveRecurringAlias(rule.id, name);
+  } on Object catch (e) {
+    if (host.mounted) showErrorSnack(host, e);
+  }
+}
+
+/// "No, es otro": no es ninguno de los recurrentes sugeridos.
+Future<void> unlinkDetected(
+  BuildContext context,
+  WidgetRef ref,
+  InboxItem item,
+) async {
+  final repo = ref.read(detectedRepositoryProvider);
+  final id = item.transaction.id;
+  final paid = item.paid;
+  try {
+    await repo.dismissRecurring(id, {
+      ?paid?.rule.id,
+      for (final m in item.matches) m.rule.id,
+    });
+    // Ya dijo que no es ese pago: no se pregunta otra vez por él.
+    if (paid != null) await repo.dismissDuplicate(id);
   } on Object catch (e) {
     if (context.mounted) showErrorSnack(context, e);
   }

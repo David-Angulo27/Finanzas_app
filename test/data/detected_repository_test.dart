@@ -11,14 +11,17 @@ import 'package:finanzas_app/data/repositories/drift_capture_settings_repository
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_detected_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_recurring_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/capture/capture.dart';
 import 'package:finanzas_app/domain/capture/capture_pipeline.dart';
 import 'package:finanzas_app/domain/capture/capture_settings.dart';
 import 'package:finanzas_app/domain/capture/merchant_catalog.dart';
 import 'package:finanzas_app/domain/capture/parser_template.dart';
+import 'package:finanzas_app/domain/capture/recurring_matcher.dart';
 import 'package:finanzas_app/domain/errors.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
+import 'package:finanzas_app/domain/recurring/recurring.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -358,6 +361,123 @@ void main() {
     expect(await detected.deleteUnconfirmed(), 2);
     final rows = await db.select(db.detectedTransactionTable).get();
     expect(rows.single.id, kept);
+  });
+
+  group('vinculado a un recurrente', () {
+    late DriftRecurringRepository recurring;
+    late String rule;
+
+    setUp(() async {
+      recurring = DriftRecurringRepository(db, DriftLedgerRepository(db));
+      rule = await recurring.create(
+        RecurringInput(
+          type: TransactionType.expense,
+          amount: Money.major(40000, 'COP'),
+          accountId: bank,
+          categoryId: food,
+          description: 'Mercado',
+          frequency: RecurrenceFrequency.monthly,
+          startDate: LocalDate(2026, 12, 10),
+        ),
+      );
+    });
+
+    Future<String> link(String id, {int day = 10, String? account}) =>
+        detected.linkToRecurring(
+          id,
+          ruleId: rule,
+          occurrence: LocalDate(2026, 12, day),
+          amount: Money.major(45900, 'COP'),
+          date: LocalDate(2026, 12, 9),
+          now: now,
+          accountId: account,
+        );
+
+    Future<LocalDate> next() async =>
+        (await recurring.watchRules().first).single.nextDate;
+
+    test('registra uno solo y el recurrente queda pagado', () async {
+      final id = await put(extract(purchase));
+      final txId = await link(id);
+      expect(await transactions(), 1);
+      expect(await balance(), Money.major(954100, 'COP'));
+      expect(await next(), LocalDate(2027, 1, 10));
+      final row = await db.select(db.detectedTransactionTable).getSingle();
+      expect(row.status, DetectedStatus.linkedToRecurring);
+      expect((row.transactionId, row.recurringRuleId), (txId, rule));
+      expect(row.recurringOccurrence, LocalDate(2026, 12, 10));
+      expect(await detected.watchPending().first, isEmpty);
+
+      // Ni tocando dos veces ni con otro aviso del mismo cobro se repite.
+      await expectLater(link(id), throwsA(isA<DomainException>()));
+      final other = await put(extract(purchase, minute: 30));
+      await expectLater(link(other), throwsA(isA<DomainException>()));
+      expect(await transactions(), 1);
+      // El segundo sigue en la bandeja, sin quedar a medias.
+      expect((await detected.watchPending().first).single.id, other);
+    });
+
+    test('si ya se confirmó a mano, no se registra otra vez', () async {
+      final id = await put(extract(purchase));
+      await recurring.confirm(rule, LocalDate(2026, 12, 10));
+      await expectLater(link(id), throwsA(isA<DomainException>()));
+      expect(await transactions(), 1);
+      expect(await next(), LocalDate(2027, 1, 10));
+      expect((await detected.watchPending().first).single.id, id);
+    });
+
+    test('sale de la cuenta que dice el mensaje', () async {
+      final card = await accounts.create(
+        AccountInput(
+          name: 'Nequi',
+          kind: AccountKind.wallet,
+          currencyCode: 'COP',
+          openingBalance: Money.major(100000, 'COP'),
+          openingDate: LocalDate(2026, 1, 1),
+        ),
+      );
+      await link(await put(extract(purchase)), account: card);
+      expect(await balance(), Money.major(1000000, 'COP'));
+      final other = (await accounts.watchBalances().first).firstWhere(
+        (b) => b.account.id == card,
+      );
+      expect(other.balance, Money.major(54100, 'COP'));
+    });
+
+    test('"No, es otro" se recuerda', () async {
+      final id = await put(extract(purchase));
+      await detected.dismissRecurring(id, {rule});
+      await detected.dismissRecurring(id, {'otro'});
+      final t = (await detected.watchPending().first).single;
+      expect(t.dismissedRuleIds, {rule, 'otro'});
+    });
+
+    test('los otros nombres se borran con el recurrente', () async {
+      final settings = DriftCaptureSettingsRepository(db);
+      await settings.saveRecurringAlias(rule, 'MERCADO*XYZ S.A.S');
+      await settings.saveRecurringAlias(rule, 'Mercado');
+      await settings.saveRecurringAlias(rule, 'mercado');
+      expect(await settings.watchRecurringAliases().first, {
+        rule: {'mercado'},
+      });
+      await expectLater(
+        settings.saveRecurringAlias(rule, '  '),
+        throwsA(isA<DomainException>()),
+      );
+      await recurring.delete(rule);
+      expect(await settings.watchRecurringAliases().first, isEmpty);
+    });
+
+    test('cuánto puede variar el cobro', () async {
+      final settings = DriftCaptureSettingsRepository(db);
+      var t = (await settings.watchPreferences().first).tolerance;
+      expect((t.percent, t.days), (5, 5));
+      await settings.setTolerance(
+        const RecurringTolerance(percent: 10, days: 3),
+      );
+      t = (await settings.watchPreferences().first).tolerance;
+      expect((t.percent, t.days), (10, 3));
+    });
   });
 
   test('la captura empieza apagada y solo caben 4 dígitos', () async {

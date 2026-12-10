@@ -25,6 +25,7 @@ import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../capture/presentation/recurring_aliases_field.dart';
 import '../../categories/presentation/categories_page.dart';
 
 /// Movimientos recurrentes: pendientes por confirmar y reglas.
@@ -874,6 +875,10 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           value: _automatic,
           onChanged: (v) => setState(() => _automatic = v),
         ),
+        if (_rule case final rule? when _type != TransactionType.transfer) ...[
+          const SizedBox(height: 8),
+          RecurringAliasesField(ruleId: rule.id),
+        ],
       ],
     );
   }

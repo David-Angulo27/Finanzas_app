@@ -1,5 +1,6 @@
 import 'capture.dart';
 import 'merchant_catalog.dart';
+import 'recurring_matcher.dart';
 
 /// Apps que se escuchan. Ninguna otra: ni siquiera se mira su contenido.
 abstract final class ListenedApps {
@@ -29,6 +30,7 @@ final class CapturePreferences {
     this.walletEnabled = true,
     this.smsApps = const {},
     this.directSms = false,
+    this.tolerance = const RecurringTolerance(),
     this.inboxFirstSeenAt,
     this.inboxOpenedAt,
     this.introSeenAt,
@@ -43,6 +45,9 @@ final class CapturePreferences {
 
   /// Leer los SMS directamente (solo en compilaciones que lo permiten).
   final bool directSms;
+
+  /// Para reconocer los pagos recurrentes.
+  final RecurringTolerance tolerance;
 
   /// Cuándo se mostró la bandeja por primera vez y cuándo se abrió.
   final DateTime? inboxFirstSeenAt;
@@ -97,4 +102,14 @@ abstract interface class CaptureSettingsRepository {
   Future<void> saveMerchantRule(MerchantRule rule);
 
   Future<void> deleteMerchantRule(String merchantKey);
+
+  Future<void> setTolerance(RecurringTolerance tolerance);
+
+  /// Otros nombres con los que llega el cobro de cada recurrente, en su forma
+  /// para comparar.
+  Stream<Map<String, Set<String>>> watchRecurringAliases();
+
+  Future<void> saveRecurringAlias(String ruleId, String alias);
+
+  Future<void> deleteRecurringAlias(String ruleId, String alias);
 }

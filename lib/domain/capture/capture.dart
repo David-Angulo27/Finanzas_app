@@ -212,6 +212,24 @@ abstract interface class DetectedRepository {
   /// único que afecta un saldo. Devuelve la operación registrada.
   Future<String> confirm(String id, TransactionDraft draft, DateTime now);
 
+  /// "Sí, es el mismo": registra **un solo** movimiento, que es el pago del
+  /// recurrente [ruleId] para [occurrence], y lo saca de las dos bandejas.
+  /// Todo o nada. [accountId] y [debitCardId], si no se pagó con la cuenta de
+  /// siempre.
+  Future<String> linkToRecurring(
+    String id, {
+    required String ruleId,
+    required LocalDate occurrence,
+    required Money amount,
+    required LocalDate date,
+    required DateTime now,
+    String? accountId,
+    String? debitCardId,
+  });
+
+  /// "No, es otro": no se vuelven a sugerir esos recurrentes.
+  Future<void> dismissRecurring(String id, Set<String> ruleIds);
+
   /// Confirma varios: si uno falla, no se registra ninguno.
   Future<void> confirmAll(Map<String, TransactionDraft> drafts, DateTime now);
 

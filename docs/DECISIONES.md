@@ -706,6 +706,9 @@ Pedido del usuario, en 7 fases; diseño y estado en [CAPTURA.md](CAPTURA.md).
 - **Con la app cerrada, Dart arranca sin pantalla** para leer cada mensaje. La alternativa era dejarlo escrito
   hasta abrir la app, pero el texto no se puede guardar.
 - **El permiso de SMS no va en la app normal**, ni apagado: solo con declararlo, Google Play exige aprobarlo.
+- **Un cobro se parece a un recurrente sobre todo por el nombre.** Comparar solo importe y fecha preguntaría por
+  cada compra parecida. Si el nombre es otro, se exige casi el mismo importe y día.
+- **Al vincularlo se usa la cuenta del mensaje**, no la del recurrente: es la que de verdad pagó.
 - **Pegar también es la vía de iOS**, que no deja leer SMS ni notificaciones.
 - **Violeta propio** (`CaptureColors`) y "Google Wallet" solo como texto, sin su logo.
 
