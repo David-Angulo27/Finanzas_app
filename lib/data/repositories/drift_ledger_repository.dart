@@ -12,6 +12,7 @@ import '../../domain/categories/category.dart';
 import '../../domain/errors.dart';
 import '../../domain/ledger/ledger_rules.dart';
 import '../../domain/ledger/transaction.dart';
+import '../../domain/recurring/recurring.dart';
 import '../database/app_database.dart';
 import 'drift_rates_repository.dart';
 import 'mappers.dart';
@@ -557,7 +558,8 @@ final class DriftLedgerRepository implements LedgerRepository {
       )..where((p) => p.id.equals(plan.id))).go();
     }
     if (draft case ExpenseDraft(installments: > 1)) {
-      await _createPlan(id, draft);
+      // El calendario se rehace, pero sigue siendo la misma compra.
+      await _createPlan(id, draft, priority: plan?.priority);
     }
   }
 
@@ -577,7 +579,11 @@ final class DriftLedgerRepository implements LedgerRepository {
     );
   }
 
-  Future<void> _createPlan(String transactionId, ExpenseDraft draft) async {
+  Future<void> _createPlan(
+    String transactionId,
+    ExpenseDraft draft, {
+    RecurringPriority? priority,
+  }) async {
     final details = await (_db.select(
       _db.cardDetailsTable,
     )..where((d) => d.accountId.equals(draft.accountId))).getSingleOrNull();
@@ -605,6 +611,7 @@ final class DriftLedgerRepository implements LedgerRepository {
             id: planId,
             transactionId: Value(transactionId),
             cardId: draft.accountId,
+            priority: Value.absentIfNull(priority),
           ).withTerms(draft.terms),
         );
     await _db.batch((b) {

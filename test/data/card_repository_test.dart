@@ -11,6 +11,7 @@ import 'package:finanzas_app/domain/categories/category.dart';
 import 'package:finanzas_app/domain/errors.dart';
 import 'package:finanzas_app/domain/ledger/balance_calculator.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
+import 'package:finanzas_app/domain/recurring/recurring.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_database.dart';
@@ -37,6 +38,10 @@ void main() {
 
   Future<InstallmentPlanView> onlyPlan(String cardId) async =>
       (await cards.watchPlans(cardId).first).single;
+
+  Future<List<(String, String)>> allPlans() async => [
+    for (final p in await cards.watchPlans().first) (p.cardName, p.title),
+  ];
 
   Future<int> count(String table) async =>
       (await db.customSelect('SELECT COUNT(*) AS n FROM $table').getSingle())
@@ -268,6 +273,64 @@ void main() {
       );
       expect(await count('transactions'), 0);
     });
+  });
+
+  test(
+    'las compras a cuotas de todas las tarjetas, sin las eliminadas',
+    () async {
+      final master = await cards.create(
+        CardInput(
+          name: 'Master',
+          currencyCode: 'COP',
+          creditLimit: cop(3000000),
+          currentDebt: cop(0),
+          openingDate: today,
+          statementDay: 30,
+          dueDay: 15,
+        ),
+      );
+      final id = await buy(900000, installments: 3);
+      await ledger.record(
+        ExpenseDraft(
+          date: d(2026, 11, 20),
+          amount: cop(400000),
+          accountId: master,
+          categoryId: shopping,
+          description: 'Celular',
+          installments: 4,
+        ),
+      );
+      expect(await allPlans(), [('Visa', 'Televisor'), ('Master', 'Celular')]);
+      await ledger.delete(id);
+      expect(await allPlans(), [('Master', 'Celular')]);
+    },
+  );
+
+  test('esencial o flexible: se conserva al editar la compra', () async {
+    final id = await buy(900000, installments: 3);
+    expect((await onlyPlan(visa)).priority, RecurringPriority.essential);
+    await cards.updatePlanPriority(
+      (await onlyPlan(visa)).id,
+      RecurringPriority.flexible,
+    );
+    expect((await onlyPlan(visa)).priority, RecurringPriority.flexible);
+
+    // Cambiar el importe rehace el calendario, no la elección.
+    final tx = (await ledger.watchTransactions().first).single;
+    await ledger.update(id, tx.toDraft().withChanges(amount: cop(600000)));
+    final plan = await onlyPlan(visa);
+    expect(
+      (plan.total, plan.priority),
+      (cop(600000), RecurringPriority.flexible),
+    );
+
+    await ledger.delete(id);
+    await ledger.undoDelete(id);
+    expect((await onlyPlan(visa)).priority, RecurringPriority.flexible);
+    await expectLater(
+      cards.updatePlanPriority('no existe', RecurringPriority.flexible),
+      throwsA(isA<DomainException>()),
+    );
   });
 
   group('Pago de tarjeta', () {

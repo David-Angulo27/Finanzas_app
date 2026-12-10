@@ -12,6 +12,7 @@ import '../../domain/categories/category.dart';
 import '../../domain/errors.dart';
 import '../../domain/institutions/account_look.dart';
 import '../../domain/ledger/transaction.dart';
+import '../../domain/recurring/recurring.dart';
 import '../database/app_database.dart';
 import 'drift_ledger_repository.dart';
 import 'drift_rates_repository.dart';
@@ -152,15 +153,17 @@ final class DriftCardRepository implements CardRepository {
       '(p.transaction_id IS NULL OR t.deleted_at IS NULL)';
 
   @override
-  Stream<List<InstallmentPlanView>> watchPlans(String cardId) => _db
+  Stream<List<InstallmentPlanView>> watchPlans([String? cardId]) => _db
       .customSelect(
         'SELECT p.id AS plan_id, p.transaction_id, p.prior_paid_count, '
         '  COALESCE(t.date, p.purchase_date, '
         '    (SELECT MIN(due_date) FROM installments WHERE plan_id = p.id)) '
         '    AS date, '
+        '  p.priority, '
         '  COALESCE(t.description, p.description) AS description, '
         '  c.name AS category_name, c.emoji AS category_emoji, '
-        '  a.currency_code, i.id, i.number, i.due_date, i.principal, '
+        '  a.id AS card_id, a.name AS card_name, a.currency_code, '
+        '  i.id, i.number, i.due_date, i.principal, '
         '  i.paid_by_transaction_id, i.paid_manually_on, '
         '  $_interestColumns, '
         '  $installmentPaidSql AS is_paid '
@@ -169,9 +172,9 @@ final class DriftCardRepository implements CardRepository {
         'JOIN accounts a ON a.id = p.card_id '
         'JOIN installments i ON i.plan_id = p.id '
         'LEFT JOIN categories c ON c.id = t.category_id '
-        'WHERE p.card_id = ? AND $_activePlanSql '
+        'WHERE ${cardId == null ? '' : 'p.card_id = ? AND '}$_activePlanSql '
         'ORDER BY date DESC, t.created_at DESC, p.id, i.number',
-        variables: [Variable.withString(cardId)],
+        variables: [if (cardId != null) Variable.withString(cardId)],
         readsFrom: {..._allTables, _db.categoryTable},
       )
       .watch()
@@ -189,9 +192,14 @@ final class DriftCardRepository implements CardRepository {
       plans.add(
         InstallmentPlanView(
           id: currentId,
+          cardId: head.read<String>('card_id'),
+          cardName: head.read<String>('card_name'),
           transactionId: head.readNullable<String>('transaction_id'),
           priorPaidCount: head.read<int>('prior_paid_count'),
           terms: _terms(head),
+          priority: RecurringPriority.values.byName(
+            head.read<String>('priority'),
+          ),
           purchaseDate: LocalDate.parse(head.read<String>('date')),
           total: installments.fold(
             Money.zero(currency),
@@ -485,6 +493,25 @@ final class DriftCardRepository implements CardRepository {
         );
         await _rememberRate(terms);
       });
+
+  @override
+  Future<void> updatePlanPriority(
+    String planId,
+    RecurringPriority priority,
+  ) async {
+    final n =
+        await (_db.update(
+          _db.installmentPlanTable,
+        )..where((p) => p.id.equals(planId))).write(
+          InstallmentPlanTableCompanion(
+            priority: Value(priority),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+    if (n != 1) {
+      throw const DomainException('La compra a cuotas no existe.');
+    }
+  }
 
   Future<void> _rememberRate(InstallmentTerms terms) async {
     if (terms.rate case final rate?) {

@@ -36,8 +36,39 @@ RecurringRule rule(
   priority: priority,
 );
 
+/// Compra a 3 cuotas de [amount], con las primeras [paid] pagadas.
+InstallmentPlanView plan(
+  String title,
+  Money amount, {
+  String card = 'Visa',
+  int paid = 0,
+  int day = 15,
+  Money? interest,
+  RecurringPriority priority = RecurringPriority.essential,
+}) => InstallmentPlanView(
+  id: title,
+  priority: priority,
+  cardId: 'card-$card',
+  cardName: card,
+  purchaseDate: d(2026, 11, 1),
+  total: amount + amount + amount,
+  description: title,
+  installments: [
+    for (var i = 1; i <= 3; i++)
+      InstallmentView(
+        id: '$title$i',
+        number: i,
+        dueDate: d(2026, 9 + i, day),
+        principal: amount,
+        isPaid: i <= paid,
+        interest: interest,
+      ),
+  ],
+);
+
 CardSummary card(
   String name, {
+  Money? debt,
   Money? fee,
   FeeFrequency frequency = FeeFrequency.monthly,
   bool archived = false,
@@ -63,7 +94,7 @@ CardSummary card(
             nextChargeDate: d(2026, 12, 30),
           ),
   ),
-  balance: cop(0),
+  balance: debt == null ? cop(0) : -debt,
   pendingInstallments: const [],
 );
 
@@ -209,6 +240,44 @@ void main() {
       expect(totals[0].flexible, cop(0));
       expect(totals[1].essential, usd(5));
       expect(totals[1].flexible, usd(20));
+    });
+
+    test('cada cuota suma como esencial o flexible, con su interés', () {
+      final total = RecurringTotalsRules.monthly(
+        rules: [rule(cop(100000))],
+        cards: const [],
+        plans: [
+          plan('Televisor', cop(200000), interest: cop(7400)),
+          plan('Celular', cop(90000), priority: RecurringPriority.flexible),
+        ],
+      ).single;
+      expect(total.essential, cop(307400));
+      expect(total.flexible, cop(90000));
+      expect(total.installments, cop(297400));
+      expect(total.total, cop(397400));
+    });
+
+    test('las cuotas en otra moneda van en su propia línea', () {
+      final totals = RecurringTotalsRules.monthly(
+        rules: [rule(cop(100000))],
+        cards: const [],
+        plans: [plan('Portátil', usd(100))],
+      );
+      expect(totals.map((t) => t.total), [cop(100000), usd(100)]);
+      expect(totals.map((t) => t.installments), [cop(0), usd(100)]);
+    });
+
+    test('solo cuentan las compras sin terminar de tarjetas con deuda', () {
+      final plans = RecurringTotalsRules.pendingPlans(
+        [
+          plan('Terminada', cop(1), paid: 3),
+          plan('Después', cop(1), day: 20),
+          plan('Primero', cop(1), day: 10),
+          plan('Ya sin deuda', cop(1), card: 'Pagada'),
+        ],
+        [card('Visa', debt: cop(500000)), card('Pagada')],
+      );
+      expect(plans.map((p) => p.title), ['Primero', 'Después']);
     });
 
     test('sin gastos recurrentes no hay totales', () {

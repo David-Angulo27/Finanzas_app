@@ -404,6 +404,11 @@ final installmentPlansProvider =
       (ref, cardId) => ref.watch(cardRepositoryProvider).watchPlans(cardId),
     );
 
+/// Compras a cuotas de todas las tarjetas.
+final allInstallmentPlansProvider = StreamProvider<List<InstallmentPlanView>>(
+  (ref) => ref.watch(cardRepositoryProvider).watchPlans(),
+);
+
 /// Personas (activas primero).
 final peopleProvider = StreamProvider<List<Person>>(
   (ref) => ref.watch(debtRepositoryProvider).watchPeople(),

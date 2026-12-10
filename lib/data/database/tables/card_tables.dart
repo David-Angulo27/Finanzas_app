@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../domain/cards/card.dart';
 import '../../../domain/cards/installment_terms.dart';
+import '../../../domain/recurring/recurring.dart';
 import '../converters.dart';
 import 'common.dart';
 import 'ledger_tables.dart';
@@ -75,6 +76,10 @@ class InstallmentPlanTable extends Table with AuditColumns {
 
   /// Nota que explica cómo funcionan los intereses.
   TextColumn get note => text().nullable()();
+
+  /// Esencial o flexible, como un recurrente (v12, D68).
+  TextColumn get priority =>
+      textEnum<RecurringPriority>().withDefault(const Constant('essential'))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

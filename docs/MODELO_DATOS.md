@@ -25,6 +25,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 9 | D63 | `accounts`: `institution_id`, `initials`, `color_token`, `network_id`, `institution_manual`, `color_manual`; la migración los llena según el nombre y la entidad de cada cuenta |
 | 10 | D66 | `detected_transactions`, `parser_templates`, `keyword_rules`, `merchant_rules`, `recurring_aliases`, `capture_preferences`, `notification_preferences`; `accounts.last_digits` |
 | 11 | D67 | `exchange_rates`, `interest_rates`; `transactions` y `recurring_rules`: `original_amount`, `original_currency`, `exchange_rate`; `installment_plans`: `interest_rate`, `interest_basis`, `interest_from`, `note`; `installments.interest_transaction_id` |
+| 12 | D68 | `installment_plans.priority` (`essential` / `flexible`, por defecto `essential`) |
 
 ## Tablas de la versión 1
 

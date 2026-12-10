@@ -322,9 +322,7 @@ class _AmountDialogState extends State<_AmountDialog> {
         controller: _controller,
         autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [
-          MoneyInputFormatter(maxDecimals: currency.minorUnits),
-        ],
+        inputFormatters: [MoneyInputFormatter.forCurrency(currency)],
         style: Theme.of(context).textTheme.headlineSmall,
         decoration: InputDecoration(prefixText: '${currency.symbol} '),
         onSubmitted: (_) => _submit(),

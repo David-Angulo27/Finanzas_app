@@ -441,9 +441,7 @@ class _AmountRangeDialogState extends State<_AmountRangeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final formatter = MoneyInputFormatter(
-      maxDecimals: widget.currency.minorUnits,
-    );
+    final formatter = MoneyInputFormatter.forCurrency(widget.currency);
     InputDecoration deco(String label) => InputDecoration(
       labelText: label,
       prefixText: '${widget.currency.symbol} ',

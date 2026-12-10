@@ -3,6 +3,7 @@ import '../../core/money/money.dart';
 import '../accounts/account.dart';
 import '../institutions/account_look.dart';
 import '../ledger/transaction.dart';
+import '../recurring/recurring.dart';
 import 'card_cycle.dart';
 import 'installment_terms.dart';
 
@@ -206,18 +207,25 @@ final class InstallmentView {
 final class InstallmentPlanView {
   const InstallmentPlanView({
     required this.id,
+    required this.cardId,
+    required this.cardName,
     required this.purchaseDate,
     required this.total,
     required this.installments,
     this.transactionId,
     this.priorPaidCount = 0,
     this.terms = InstallmentTerms.zero,
+    this.priority = RecurringPriority.essential,
     this.description,
     this.categoryName,
     this.categoryEmoji,
   });
 
   final String id;
+
+  /// Tarjeta con la que se compró.
+  final String cardId;
+  final String cardName;
 
   /// Compra que generó el plan; `null` en un plan anterior a la app (D24).
   final String? transactionId;
@@ -232,6 +240,9 @@ final class InstallmentPlanView {
 
   /// Tasa cero, o la tasa y desde qué cuota.
   final InstallmentTerms terms;
+
+  /// En qué total de Recurrentes suman sus cuotas (D68).
+  final RecurringPriority priority;
   final String? description;
   final String? categoryName;
   final String? categoryEmoji;
@@ -266,6 +277,16 @@ final class InstallmentPlanView {
   InstallmentView? get nextPending =>
       installments.where((i) => !i.isPaid).firstOrNull;
 
+  /// Lo que hay que pagar en la próxima cuota: capital y, si falta
+  /// registrarlo, el interés estimado. Cero si ya está pagada.
+  Money get nextAmount {
+    final zero = Money.zero(total.currencyCode);
+    final next = nextPending;
+    return next == null
+        ? zero
+        : next.principal + (next.pendingInterest ?? zero);
+  }
+
   String get title => description ?? categoryName ?? 'Compra';
 }
 
@@ -273,8 +294,9 @@ abstract interface class CardRepository {
   /// Tarjetas (activas y archivadas) con deuda y cuotas pendientes, en vivo.
   Stream<List<CardSummary>> watchCards();
 
-  /// Compras a cuotas de una tarjeta (sin las compras eliminadas).
-  Stream<List<InstallmentPlanView>> watchPlans(String cardId);
+  /// Compras a cuotas de una tarjeta, o de todas (sin las compras
+  /// eliminadas).
+  Stream<List<InstallmentPlanView>> watchPlans([String? cardId]);
 
   Future<String> create(CardInput input);
 
@@ -294,6 +316,10 @@ abstract interface class CardRepository {
   /// Cambia los intereses y la nota de una compra a cuotas. No toca el
   /// capital, ni los intereses ya registrados.
   Future<void> updatePlanTerms(String planId, InstallmentTerms terms);
+
+  /// Marca las cuotas de una compra como esenciales o flexibles. Solo cambia
+  /// en qué total de Recurrentes suman.
+  Future<void> updatePlanPriority(String planId, RecurringPriority priority);
 
   /// Registra el calendario de una compra a cuotas anterior a la app (D24).
   /// No mueve dinero: esa deuda ya está en la deuda inicial de la tarjeta.

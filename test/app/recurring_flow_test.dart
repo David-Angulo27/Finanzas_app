@@ -171,6 +171,67 @@ void main() {
     expectTotal('Total de recurrentes', r'$1.530.000');
   });
 
+  testWidgets('las compras a cuotas aparecen en Recurrentes, suman a los '
+      'compromisos y abren la tarjeta', (tester) async {
+    await tester.runAsync(() async {
+      final ledger = DriftLedgerRepository(db);
+      final cards = await DriftCardRepository(db, ledger).watchCards().first;
+      final cats = await DriftCategoryRepository(db).watchAll().first;
+      await ledger.record(
+        ExpenseDraft(
+          date: LocalDate(2026, 11, 20),
+          amount: cop(600000),
+          accountId: cards.single.account.id,
+          categoryId: cats.firstWhere((c) => c.name == 'Compras').id,
+          description: 'Televisor',
+          installments: 3,
+        ),
+      );
+    });
+    await openRecurring(tester);
+
+    // Por defecto son esenciales.
+    expectTotal('Total recurrentes esenciales', r'$1.730.000');
+    expectTotal('Total recurrentes flexibles', r'$0');
+    expect(
+      find.textContaining(r'Incluye $200.000 de cuotas de tarjeta'),
+      findsOneWidget,
+    );
+
+    final plan = find.text('Televisor');
+    await tester.scrollUntilVisible(
+      plan,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(
+      find.text('Visa · cuota 1 de 3 · vence: 15 dic · Esencial'),
+      findsOneWidget,
+    );
+    await Scrollable.ensureVisible(tester.element(plan), alignment: 0.4);
+    await tester.pumpAndSettle();
+    await tester.tap(plan);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Flexible'));
+    await settleBackgroundTasks(tester);
+    expect(
+      find.text('Visa · cuota 1 de 3 · vence: 15 dic · Flexible'),
+      findsOneWidget,
+    );
+
+    // De la hoja se pasa a la tarjeta, y volver lleva a Recurrentes.
+    await tester.tap(find.text('Ver en la tarjeta'));
+    await settleBackgroundTasks(tester);
+    expect(find.widgetWithText(AppBar, 'Visa'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settleBackgroundTasks(tester);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    expectTotal('Total recurrentes esenciales', r'$1.530.000');
+    expectTotal('Total recurrentes flexibles', r'$200.000');
+    expectTotal('Total de recurrentes', r'$1.730.000');
+  });
+
   testWidgets('la cuota de manejo aparece en Recurrentes y abre la tarjeta', (
     tester,
   ) async {

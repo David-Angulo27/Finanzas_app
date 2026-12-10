@@ -138,7 +138,10 @@ class InstallmentTermsFields extends ConsumerWidget {
             controller: form.rate,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
-              MoneyInputFormatter(maxDecimals: InterestRate.maxDecimals),
+              MoneyInputFormatter(
+                maxDecimals: InterestRate.maxDecimals,
+                dotAfter: 1,
+              ),
             ],
             decoration: InputDecoration(
               labelText: 'Tasa de interés',

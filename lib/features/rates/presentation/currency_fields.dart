@@ -157,7 +157,7 @@ class CurrencyAmountField extends StatelessWidget {
       controller: controller,
       autofocus: autofocus,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [MoneyInputFormatter(maxDecimals: currency.minorUnits)],
+      inputFormatters: [MoneyInputFormatter.forCurrency(currency)],
       style: Theme.of(context).textTheme.headlineMedium,
       decoration: InputDecoration(
         prefixText: '${currency.symbol} ',
@@ -334,7 +334,10 @@ class _ExchangeSectionState extends ConsumerState<ExchangeSection> {
             controller: _form.rate,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
-              MoneyInputFormatter(maxDecimals: ExchangeRate.maxDecimals),
+              MoneyInputFormatter.forExchange(
+                Currencies.byCode(pair.quote),
+                maxDecimals: ExchangeRate.maxDecimals,
+              ),
             ],
             decoration: InputDecoration(
               labelText: 'Tasa de cambio',
@@ -374,7 +377,7 @@ class _ExchangeSectionState extends ConsumerState<ExchangeSection> {
             key: const Key('exchange-total'),
             controller: _form.total,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [MoneyInputFormatter(maxDecimals: _to.minorUnits)],
+            inputFormatters: [MoneyInputFormatter.forCurrency(_to)],
             decoration: InputDecoration(
               labelText: 'Total en ${_to.code}',
               prefixText: '${_to.symbol} ',

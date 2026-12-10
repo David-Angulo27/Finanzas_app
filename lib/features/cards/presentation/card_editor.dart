@@ -223,7 +223,7 @@ class _CardEditorState extends ConsumerState<CardEditor> {
       key: key,
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [MoneyInputFormatter(maxDecimals: currency.minorUnits)],
+      inputFormatters: [MoneyInputFormatter.forCurrency(currency)],
       decoration: InputDecoration(
         labelText: label,
         prefixText: '${currency.symbol} ',

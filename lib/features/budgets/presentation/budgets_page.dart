@@ -369,9 +369,7 @@ class _BudgetEditorState extends ConsumerState<_BudgetEditor> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                inputFormatters: [
-                  MoneyInputFormatter(maxDecimals: currency.minorUnits),
-                ],
+                inputFormatters: [MoneyInputFormatter.forCurrency(currency)],
                 decoration: InputDecoration(
                   labelText: 'Límite por mes',
                   prefixText: '${currency.symbol} ',

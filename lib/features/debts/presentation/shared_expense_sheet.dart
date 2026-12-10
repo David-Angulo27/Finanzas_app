@@ -538,9 +538,7 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
                             decimal: true,
                           ),
                           inputFormatters: [
-                            MoneyInputFormatter(
-                              maxDecimals: currency.minorUnits,
-                            ),
+                            MoneyInputFormatter.forCurrency(currency),
                           ],
                           decoration: InputDecoration(
                             prefixText: '${currency.symbol} ',

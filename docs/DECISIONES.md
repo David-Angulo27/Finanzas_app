@@ -746,6 +746,18 @@ y una nota; y que las tasas queden guardadas para elegirlas después o borrarlas
 - **Las columnas nuevas de la exportación van al final**: la importación reconoce los encabezados por la palabra
   que contienen y toma el primero; antes habrían suplantado a "Importe" o "Moneda".
 
+## D68 — Préstamos y cuotas en Recurrentes
+Pedido del usuario: préstamos de libre inversión, y que ellos y las compras a cuotas salgan en Recurrentes, cada uno
+esencial o flexible. Plan aprobado en tres fases: (1) cuotas en Recurrentes, (2) préstamos, (3) préstamos en
+Recurrentes, avisos, abonos a capital e informes. Sin UVR ni tasa variable: su saldo depende de datos que la app no
+puede conocer sin internet.
+- **Las cuotas no son reglas:** se derivan de la compra, como las cuotas de manejo (D61). Copiarlas a reglas las
+  registraría dos veces.
+- **Suman a "Compromisos al mes", no al gasto.** El recuadro lo explica abajo, porque el mismo total mezcla gastos
+  nuevos con compras ya contadas.
+- **Esenciales por defecto:** son deudas, pero el usuario decide.
+- **Se paga desde la tarjeta**, no desde Recurrentes: un pago suele cubrir varias cuotas a la vez.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

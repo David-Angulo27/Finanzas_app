@@ -20,13 +20,22 @@ final class CardFeeCommitment {
   RecurringPriority get priority => RecurringPriority.essential;
 }
 
-/// Totales de los gastos recurrentes en una moneda, como equivalente
-/// mensual. Monedas distintas nunca se suman entre sí.
+/// Lo que hay que tener listo cada mes en una moneda: los gastos recurrentes
+/// como equivalente mensual y las cuotas (D68). Monedas distintas nunca se
+/// suman entre sí.
 final class RecurringTotals {
-  const RecurringTotals({required this.essential, required this.flexible});
+  const RecurringTotals({
+    required this.essential,
+    required this.flexible,
+    required this.installments,
+  });
 
   final Money essential;
   final Money flexible;
+
+  /// Qué parte del total son cuotas de compras con tarjeta. No son un gasto
+  /// nuevo: la compra ya se contó completa el día que se hizo.
+  final Money installments;
 
   String get currencyCode => essential.currencyCode;
 
@@ -46,6 +55,26 @@ abstract final class RecurringTotalsRules {
         ),
   ];
 
+  /// Compras a cuotas sin terminar de pagar, la que vence primero de primera.
+  /// Las de una tarjeta que ya no debe nada no cuentan: se pagó todo, aunque
+  /// sus cuotas no se hayan marcado.
+  static List<InstallmentPlanView> pendingPlans(
+    Iterable<InstallmentPlanView> plans,
+    Iterable<CardSummary> cards,
+  ) {
+    final owing = {
+      for (final c in cards)
+        if (c.debt.isPositive) c.account.id,
+    };
+    return [
+      for (final p in plans)
+        if (p.nextPending != null && owing.contains(p.cardId)) p,
+    ]..sort((a, b) {
+      final byDate = a.nextPending!.dueDate.compareTo(b.nextPending!.dueDate);
+      return byDate != 0 ? byDate : a.title.compareTo(b.title);
+    });
+  }
+
   /// Gastos recurrentes que cuentan: reglas de gasto activas (ni en pausa ni
   /// terminadas). Ingresos y transferencias no son gastos.
   static bool counts(RecurringRule rule) =>
@@ -57,10 +86,20 @@ abstract final class RecurringTotalsRules {
   ///
   /// Se suma el costo anual exacto (entero) y se divide entre 12 una sola
   /// vez por grupo, redondeando a la unidad mínima más cercana.
+  ///
+  /// De cada compra a cuotas de [plans] (ver [pendingPlans]) cuenta su próxima
+  /// cuota, como esencial o flexible según se haya marcado.
   static List<RecurringTotals> monthly({
     required Iterable<RecurringRule> rules,
     required Iterable<CardSummary> cards,
+    Iterable<InstallmentPlanView> plans = const [],
   }) {
+    // moneda → [cuotas esenciales, cuotas flexibles]
+    final installments = <String, List<int>>{};
+    for (final p in plans) {
+      final sums = installments.putIfAbsent(p.total.currencyCode, () => [0, 0]);
+      sums[p.priority.index] += p.nextAmount.minor;
+    }
     // moneda → [anual esencial, anual flexible]
     final yearly = <String, List<int>>{};
     void add(Money amount, int perYear, RecurringPriority priority) {
@@ -74,16 +113,18 @@ abstract final class RecurringTotalsRules {
     for (final f in cardFees(cards)) {
       add(f.fee.amount, 12 ~/ f.fee.frequency.months, f.priority);
     }
-    int perMonth(int annual) => (annual + 6) ~/ 12;
+    Money sum(String code, RecurringPriority priority) => Money(
+      ((yearly[code]?[priority.index] ?? 0) + 6) ~/ 12 +
+          (installments[code]?[priority.index] ?? 0),
+      code,
+    );
     return [
-      for (final MapEntry(key: code, value: sums) in yearly.entries)
+      for (final code in {...yearly.keys, ...installments.keys})
         RecurringTotals(
-          essential: Money(
-            perMonth(sums[RecurringPriority.essential.index]),
-            code,
-          ),
-          flexible: Money(
-            perMonth(sums[RecurringPriority.flexible.index]),
+          essential: sum(code, RecurringPriority.essential),
+          flexible: sum(code, RecurringPriority.flexible),
+          installments: Money(
+            (installments[code] ?? const <int>[]).fold(0, (a, b) => a + b),
             code,
           ),
         ),

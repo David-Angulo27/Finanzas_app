@@ -187,6 +187,12 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
     unidades mínimas y se divide entre 12 **una vez por grupo** (redondeo al centavo más cercano), así el
     total es exactamente la suma de las dos cifras que se muestran;
   - una línea de totales **por moneda**; nunca se suman monedas distintas.
+- **Compras a cuotas en Recurrentes** (D68): salen solas, la que vence primero arriba, hasta terminar de pagarse.
+  - Cada una se marca **esencial o flexible** (esencial por defecto) y suma en ese total **su próxima cuota**: capital
+    más el interés estimado que falte por registrar.
+  - Los totales son lo que hay que **tener listo**, no lo gastado: la compra ya contó completa como gasto el día que se
+    hizo. Por eso no entran en informes ni presupuestos.
+  - No cuentan las de una tarjeta que ya no debe nada, aunque sus cuotas no se hayan marcado como pagadas.
 
 ## Notificaciones (Fase 4)
 
@@ -400,7 +406,7 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Cobro detectado que parece un recurrente; un solo gasto | `test/domain/capture/recurring_matcher_test.dart`, `test/data/detected_repository_test.dart`, `test/app/recurring_match_flow_test.dart` |
 | Confirmar recurrente desde Inicio; aviso de presupuesto una sola vez | `test/app/planning_flow_test.dart` |
 | Totales de recurrentes esenciales y flexibles, equivalente mensual, cuotas de manejo, monedas | `test/domain/recurring_totals_rules_test.dart` |
-| Reactivar una regla pausada, cambiar esencial/flexible, cuota de manejo en Recurrentes | `test/app/recurring_flow_test.dart` |
+| Reactivar una regla pausada, cambiar esencial/flexible, cuotas y cuota de manejo en Recurrentes | `test/app/recurring_flow_test.dart` |
 | Migración v3 → v4 conserva datos y activa notificaciones | `test/drift/app_database/migration_test.dart` |
 | Saldos por grupo, tarjetas débito, búsqueda, filtros, totales, edición rápida | `test/domain/history_debit_rules_test.dart` |
 | Tarjetas débito: vínculo a la cuenta, archivar, borrar, cuentas con tarjetas | `test/data/debit_card_repository_test.dart` |
@@ -437,4 +443,4 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Intereses de las cuotas: tasa cero, desde un mes, efectiva anual | `test/domain/installment_terms_test.dart` |
 | Tasas guardadas, gasto en dólares, transferir, deuda y tarjeta en otra moneda, intereses al pagar | `test/data/rates_repository_test.dart` |
 | Comprar en dólares a cuotas con interés, pagar los intereses, agregar y borrar tasas | `test/app/rates_flow_test.dart` |
-| Migración v10 → v11 conserva los datos y deja las cuotas a tasa cero | `test/drift/app_database/migration_test.dart` |
+| Migración v10 → v11 conserva los datos y deja las cuotas a tasa cero; v11 → v12, como esenciales | `test/drift/app_database/migration_test.dart` |

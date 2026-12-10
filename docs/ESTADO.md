@@ -8,9 +8,9 @@
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. Propuesto: préstamos de banco (falta que el usuario diga cuáles tiene) |
-| Esquema de base de datos | v11 (divisas e intereses, D67) |
-| Pruebas | 824, todas pasan; `flutter analyze` sin avisos |
+| Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. En curso: préstamos de libre inversión (D68) en la rama `feature/prestamos`; hecha la fase 1 de 3 |
+| Esquema de base de datos | v12 (cuotas esenciales o flexibles, D68) |
+| Pruebas | 848, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D67 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D68 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -150,6 +150,12 @@ usadas quedan en Ajustes › Tasas guardadas. Nada de esto usa internet.
 
 - La importación desde archivos no lee divisas ni tasas.
 - Los intereses se estiman con la tasa mensual; el valor exacto sigue siendo el del extracto.
+
+## Préstamos y cuotas en Recurrentes (D68, en curso)
+
+1. ✅ Compras a cuotas en Recurrentes, esenciales o flexibles; "Compromisos al mes" con la explicación abajo.
+2. ⬜ Préstamos de libre inversión: crear, pagar cuotas (capital, interés y seguro) y verlos en Inicio.
+3. ⬜ Préstamos en Recurrentes (también esenciales o flexibles), avisos, abonos a capital e informes.
 
 ## Pendientes y limitaciones abiertas
 

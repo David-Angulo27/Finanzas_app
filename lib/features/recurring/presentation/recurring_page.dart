@@ -14,6 +14,7 @@ import '../../../core/money/currency.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/accounts/account.dart';
+import '../../../domain/cards/card.dart';
 import '../../../domain/categories/category.dart';
 import '../../../domain/errors.dart';
 import '../../../domain/ledger/transaction.dart';
@@ -40,7 +41,15 @@ class RecurringPage extends ConsumerWidget {
     final rules = ref.watch(recurringRulesProvider).value ?? const [];
     final cards = ref.watch(cardsProvider).value ?? const [];
     final fees = RecurringTotalsRules.cardFees(cards);
-    final totals = RecurringTotalsRules.monthly(rules: rules, cards: cards);
+    final plans = RecurringTotalsRules.pendingPlans(
+      ref.watch(allInstallmentPlansProvider).value ?? const [],
+      cards,
+    );
+    final totals = RecurringTotalsRules.monthly(
+      rules: rules,
+      cards: cards,
+      plans: plans,
+    );
     final pending = ref.watch(pendingOccurrencesProvider);
     final today = ref.today;
 
@@ -84,25 +93,34 @@ class RecurringPage extends ConsumerWidget {
                 ], indent: RowDivider.avatarIndent),
               ),
             ),
+          if (plans.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text('Compras a cuotas', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            _ExplainedCard(
+              explanation:
+                  'Salen solas de tus compras con tarjeta y se quitan al '
+                  'terminar de pagarlas. Toca una para marcarla como esencial '
+                  'o flexible.',
+              children: [
+                for (final p in plans) _PlanTile(plan: p, today: today),
+              ],
+            ),
+          ],
           if (fees.isNotEmpty) ...[
             const SizedBox(height: 24),
             Text(
               'Cuotas de manejo de tarjetas',
               style: theme.textTheme.titleMedium,
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Se cobran solas en cada tarjeta y cuentan como esenciales. '
-              'Se cambian desde la tarjeta.',
-              style: theme.textTheme.bodySmall,
-            ),
             const SizedBox(height: 8),
-            Card(
-              child: Column(
-                children: withDividers([
-                  for (final f in fees) _CardFeeTile(fee: f, today: today),
-                ], indent: RowDivider.avatarIndent),
-              ),
+            _ExplainedCard(
+              explanation:
+                  'Se cobran solas en cada tarjeta y cuentan como esenciales. '
+                  'Se cambian desde la tarjeta.',
+              children: [
+                for (final f in fees) _CardFeeTile(fee: f, today: today),
+              ],
             ),
           ],
         ],
@@ -111,7 +129,32 @@ class RecurringPage extends ConsumerWidget {
   }
 }
 
-/// Totales de los gastos recurrentes activos, como equivalente mensual.
+/// Lista con su explicación en la parte de abajo.
+class _ExplainedCard extends StatelessWidget {
+  const _ExplainedCard({required this.explanation, required this.children});
+
+  final String explanation;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ...withDividers(children, indent: RowDivider.avatarIndent),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Text(
+            explanation,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Lo que hay que tener listo cada mes, con su explicación abajo.
 class _TotalsCard extends StatelessWidget {
   const _TotalsCard({required this.totals});
 
@@ -142,16 +185,7 @@ class _TotalsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Gastos recurrentes al mes',
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Solo los activos. Lo semanal, trimestral o anual se cuenta '
-              'según lo que equivale a un mes.',
-              style: theme.textTheme.bodySmall,
-            ),
+            Text('Compromisos al mes', style: theme.textTheme.titleMedium),
             for (final t in totals) ...[
               const SizedBox(height: 8),
               if (totals.length > 1)
@@ -161,9 +195,183 @@ class _TotalsCard extends StatelessWidget {
               const Divider(),
               row('Total de recurrentes', t.total, strong: true),
             ],
+            const SizedBox(height: 8),
+            Text(
+              [
+                'Esenciales: lo que debes pagar sí o sí. Flexibles: lo que '
+                    'puedes reducir o quitar.',
+                'Solo cuenta lo activo. Lo semanal, trimestral o anual se '
+                    'pasa a lo que equivale en un mes.',
+                for (final t in totals)
+                  if (t.installments.isPositive)
+                    'Incluye ${MoneyFormatter.format(t.installments)} de '
+                        'cuotas de tarjeta: debes tenerlos listos, pero la '
+                        'compra ya se contó como gasto.',
+              ].join('\n\n'),
+              style: theme.textTheme.bodySmall,
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Próxima cuota de una compra con tarjeta. Se paga desde la tarjeta; aquí se
+/// marca como esencial o flexible.
+class _PlanTile extends StatelessWidget {
+  const _PlanTile({required this.plan, required this.today});
+
+  final InstallmentPlanView plan;
+  final LocalDate today;
+
+  @override
+  Widget build(BuildContext context) {
+    final next = plan.nextPending!;
+    final date = DateLabels.short(next.dueDate, today: today);
+    final slots = amountSlots(
+      context,
+      amount: MoneyText(plan.nextAmount),
+      subtitle: Text(
+        [
+          plan.cardName,
+          'cuota ${next.number} de ${plan.count}',
+          next.dueDate.isBefore(today) ? 'venció: $date' : 'vence: $date',
+          if (next.pendingInterest != null) 'con interés estimado',
+          plan.priority.label,
+        ].join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+    return ListTile(
+      leading: CircleAvatar(
+        child: ExcludeSemantics(child: Text(plan.categoryEmoji ?? '🛍️')),
+      ),
+      title: Text(plan.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: slots.subtitle,
+      trailing: slots.trailing,
+      onTap: () => unawaited(
+        showSoftSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          showDragHandle: true,
+          builder: (_) => _PlanSheet(plan: plan, page: context),
+        ),
+      ),
+    );
+  }
+}
+
+/// Esencial o flexible, y el camino a la tarjeta.
+class _PlanSheet extends ConsumerStatefulWidget {
+  const _PlanSheet({required this.plan, required this.page});
+
+  final InstallmentPlanView plan;
+
+  /// Contexto de la página, para abrir la tarjeta al cerrar la hoja.
+  final BuildContext page;
+
+  @override
+  ConsumerState<_PlanSheet> createState() => _PlanSheetState();
+}
+
+class _PlanSheetState extends ConsumerState<_PlanSheet> {
+  late RecurringPriority _priority = widget.plan.priority;
+  String? _error;
+
+  Future<void> _setPriority(RecurringPriority priority) async {
+    final previous = _priority;
+    setState(() {
+      _priority = priority;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(cardRepositoryProvider)
+          .updatePlanPriority(widget.plan.id, priority);
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _priority = previous;
+        _error = errorMessage(e);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final plan = widget.plan;
+    final next = plan.nextPending!;
+    final interest = next.pendingInterest;
+    return SheetForm(
+      error: _error,
+      footer: OutlinedButton.icon(
+        onPressed: () {
+          Navigator.of(context).pop();
+          if (!widget.page.mounted) return;
+          unawaited(widget.page.push(Routes.card(plan.cardId)));
+        },
+        icon: const Icon(Icons.credit_card),
+        label: const Text('Ver en la tarjeta'),
+      ),
+      children: [
+        Text(plan.title, style: theme.textTheme.titleLarge),
+        const SizedBox(height: 4),
+        Text(
+          [
+            'Cuota ${next.number} de ${plan.count}: '
+                '${MoneyFormatter.format(plan.nextAmount)}',
+            if (interest != null)
+              'incluye unos ${MoneyFormatter.format(interest)} de interés',
+            'faltan ${MoneyFormatter.format(plan.pendingPrincipal)} en total',
+          ].join(' · '),
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 16),
+        _PriorityField(
+          value: _priority,
+          onChanged: (p) => unawaited(_setPriority(p)),
+        ),
+      ],
+    );
+  }
+}
+
+/// Esencial o flexible, con lo que significa cada uno.
+class _PriorityField extends StatelessWidget {
+  const _PriorityField({required this.value, required this.onChanged});
+
+  final RecurringPriority value;
+  final ValueChanged<RecurringPriority> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Tipo de gasto', style: theme.textTheme.labelLarge),
+        const SizedBox(height: 8),
+        SegmentedButton<RecurringPriority>(
+          key: const Key('recurring-priority'),
+          segments: [
+            for (final p in RecurringPriority.values)
+              ButtonSegment(value: p, label: Text(p.label)),
+          ],
+          selected: {value},
+          showSelectedIcon: false,
+          onSelectionChanged: (s) => onChanged(s.first),
+        ),
+        const SizedBox(height: 4),
+        Text(switch (value) {
+          RecurringPriority.essential => 'Lo debes pagar sí o sí.',
+          RecurringPriority.flexible =>
+            'Lo puedes reducir o quitar si hace falta.',
+        }, style: theme.textTheme.bodySmall),
+      ],
     );
   }
 }
@@ -839,24 +1047,10 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
         ],
         if (_type == TransactionType.expense) ...[
           const SizedBox(height: 16),
-          Text('Tipo de gasto', style: theme.textTheme.labelLarge),
-          const SizedBox(height: 8),
-          SegmentedButton<RecurringPriority>(
-            key: const Key('recurring-priority'),
-            segments: [
-              for (final p in RecurringPriority.values)
-                ButtonSegment(value: p, label: Text(p.label)),
-            ],
-            selected: {_priority},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() => _priority = s.first),
+          _PriorityField(
+            value: _priority,
+            onChanged: (p) => setState(() => _priority = p),
           ),
-          const SizedBox(height: 4),
-          Text(switch (_priority) {
-            RecurringPriority.essential => 'Lo debes pagar sí o sí.',
-            RecurringPriority.flexible =>
-              'Lo puedes reducir o quitar si hace falta.',
-          }, style: theme.textTheme.bodySmall),
         ],
         const SizedBox(height: 12),
         _AccountField(

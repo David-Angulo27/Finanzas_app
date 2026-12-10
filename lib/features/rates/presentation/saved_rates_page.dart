@@ -155,7 +155,10 @@ class _ExchangeRateSheetState extends ConsumerState<_ExchangeRateSheet> {
         autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
-          MoneyInputFormatter(maxDecimals: ExchangeRate.maxDecimals),
+          MoneyInputFormatter.forExchange(
+            Currencies.byCode(_pair.quote),
+            maxDecimals: ExchangeRate.maxDecimals,
+          ),
         ],
         decoration: InputDecoration(
           labelText: 'Tasa',
@@ -222,7 +225,10 @@ class _InterestRateSheetState extends ConsumerState<_InterestRateSheet> {
         autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
-          MoneyInputFormatter(maxDecimals: InterestRate.maxDecimals),
+          MoneyInputFormatter(
+            maxDecimals: InterestRate.maxDecimals,
+            dotAfter: 1,
+          ),
         ],
         decoration: const InputDecoration(
           labelText: 'Tasa',

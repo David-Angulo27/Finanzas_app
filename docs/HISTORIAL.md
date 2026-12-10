@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D67).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D68).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -312,6 +312,12 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **Cuotas a tasa cero o con interés** desde el mes que se elija, con una nota. La app estima los intereses y los
   propone al pagar.
 - **Tasas guardadas**: las de cambio y de interés quedan para elegirlas otra vez, y se pueden borrar.
+
+### Préstamos y cuotas en Recurrentes (D68)
+- **Compras a cuotas en Recurrentes**: salen solas con su próxima cuota y se marcan como esenciales o flexibles. El
+  recuadro de arriba pasa a ser "Compromisos al mes".
+- **Escribir números**: en tasas, dólares y euros el punto del teclado vale como coma (en pesos sigue siendo de miles), y
+  al corregir una cifra el cursor se queda en su sitio.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

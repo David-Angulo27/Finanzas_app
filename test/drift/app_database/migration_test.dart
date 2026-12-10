@@ -608,9 +608,12 @@ void main() {
     expect(tx.originalAmount, equals(null));
     expect(tx.exchangeRate, equals(null));
     // Las compras a cuotas que ya existían quedan a tasa cero.
-    final plan = await db.select(db.installmentPlanTable).getSingle();
-    expect(plan.interestRate, equals(null));
-    expect(plan.interestFrom, 1);
+    // Sin las clases de Drift: esperan las columnas de versiones posteriores.
+    final plan = await db
+        .customSelect('SELECT * FROM installment_plans')
+        .getSingle();
+    expect(plan.data['interest_rate'], equals(null));
+    expect(plan.read<int>('interest_from'), 1);
     final installment = await db.select(db.installmentTable).getSingle();
     expect(installment.principal, 90000000);
     expect(installment.paidManuallyOn.toString(), contains('2026'));
@@ -620,6 +623,46 @@ void main() {
     expect(rule.originalCurrency, equals(null));
     expect(await db.select(db.exchangeRateTable).get(), isEmpty);
     expect(await db.select(db.interestRateTable).get(), isEmpty);
+
+    await db.close();
+  });
+
+  test('v11 → v12 deja como esenciales las compras a cuotas (D68)', () async {
+    final schema = await verifier.schemaAt(11);
+    const at = "'2026-12-10T10:00:00', '2026-12-10T10:00:00'";
+    schema.rawDatabase
+      ..execute(
+        "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+      )
+      ..execute(
+        'INSERT INTO accounts (id, name, kind, currency_code, '
+        'opening_balance, opening_date, sort_order, created_at, updated_at) '
+        "VALUES ('visa', 'Visa', 'creditCard', 'COP', -50000000, "
+        "'2026-11-01', 0, $at)",
+      )
+      ..execute(
+        'INSERT INTO installment_plans (id, card_id, description, '
+        'interest_rate, interest_basis, interest_from, note, '
+        "created_at, updated_at) VALUES ('p1', 'visa', 'Nevera', 18500, "
+        "'monthly', 2, 'Primer mes gratis', $at)",
+      )
+      ..execute(
+        'INSERT INTO installments (id, plan_id, number, due_date, principal) '
+        "VALUES ('i1', 'p1', 1, '2027-01-15', 50000000)",
+      );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 12);
+
+    final plan = await db.select(db.installmentPlanTable).getSingle();
+    expect(plan.priority.name, 'essential');
+    expect(plan.interestRate, 18500);
+    expect(plan.interestFrom, 2);
+    expect(plan.note, 'Primer mes gratis');
+    expect(
+      (await db.select(db.installmentTable).getSingle()).principal,
+      50000000,
+    );
 
     await db.close();
   });

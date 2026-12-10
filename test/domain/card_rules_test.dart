@@ -627,6 +627,8 @@ void main() {
 
     test('la vista del plan cuenta las cuotas pagadas antes', () {
       final plan = InstallmentPlanView(
+        cardId: 'visa',
+        cardName: 'Visa',
         id: 'p',
         purchaseDate: d(2026, 8, 1),
         total: cop(200000),

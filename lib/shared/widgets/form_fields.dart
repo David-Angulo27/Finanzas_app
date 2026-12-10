@@ -102,7 +102,7 @@ class MoneyField extends StatelessWidget {
     controller: controller,
     autofocus: autofocus,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    inputFormatters: [MoneyInputFormatter(maxDecimals: currency.minorUnits)],
+    inputFormatters: [MoneyInputFormatter.forCurrency(currency)],
     style: Theme.of(context).textTheme.headlineMedium,
     decoration: InputDecoration(
       prefixText: '${currency.symbol} ',

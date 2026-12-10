@@ -20,12 +20,14 @@ import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_profile_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_rates_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_recurring_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/budgets/budget.dart';
 import 'package:finanzas_app/domain/cards/card.dart';
 import 'package:finanzas_app/domain/cards/installment_terms.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/profile/user_profile.dart';
+import 'package:finanzas_app/domain/recurring/recurring.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -93,6 +95,11 @@ void main() {
         openingDate: d(8, 1),
         statementDay: 30,
         dueDay: 15,
+        fee: HandlingFee(
+          amount: cop(30000),
+          frequency: FeeFrequency.monthly,
+          nextChargeDate: d(11, 30),
+        ),
       ),
     );
     final cats = {
@@ -134,6 +141,18 @@ void main() {
     );
     await DriftBudgetRepository(db).create(
       BudgetInput(categoryId: cats['Alimentación']!, limit: cop(500000)),
+    );
+    await DriftRecurringRepository(db, ledger).create(
+      RecurringInput(
+        type: TransactionType.expense,
+        amount: cop(45000),
+        accountId: bank,
+        categoryId: cats['Entretenimiento']!,
+        description: 'Música',
+        frequency: RecurrenceFrequency.monthly,
+        startDate: d(12, 5),
+        priority: RecurringPriority.flexible,
+      ),
     );
     final profile = DriftProfileRepository(db);
     await profile.completeOnboarding(displayName: 'Ana');
@@ -226,6 +245,21 @@ void main() {
     await settleBackgroundTasks(tester);
     await tester.pumpAndSettle();
     await shot('1-tasas');
+    router.go(Routes.recurring);
+    await tester.pumpAndSettle();
+    await settleBackgroundTasks(tester);
+    await tester.pumpAndSettle();
+    await shot('0-recurrentes');
+    await tester.drag(
+      find.byType(Scrollable).hitTestable().last,
+      const Offset(0, -900),
+    );
+    await tester.pumpAndSettle();
+    await shot('0-recurrentes-abajo');
+    await tap(find.text('Televisor'));
+    await shot('0-recurrentes-hoja');
+    Navigator.of(tester.element(find.text('Ver en la tarjeta'))).pop();
+    await tester.pumpAndSettle();
     router.go(Routes.home);
     await tester.pumpAndSettle();
     final visa = find.text('Visa');
