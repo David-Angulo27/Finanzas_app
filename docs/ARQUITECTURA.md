@@ -145,7 +145,7 @@ main_demo.dart, dev/demo_data             modo demo (fuera de la app publicada)
 ## Navegación
 
 `go_router` con `StatefulShellRoute`: 5 pestañas (Inicio, Movimientos, Datos, Informes, Ajustes), cada
-una con su pila. Si el recorrido inicial no se completó, el router lleva a `/bienvenida` (D57: 10 pasos en un
+una con su pila. Si el recorrido inicial no se completó, el router lleva a `/bienvenida` (D57: 11 pasos en un
 `PageView`, que incluye elegir la cuenta); después, si cerró sesión o Google revocó la sesión, a `/cuenta`.
 Las piezas del recorrido están en `features/onboarding/presentation/`: `onboarding_widgets` (escenario, fondo,
 puntos, botones y paralaje), `onboarding_hero` (el avatar y su lugar en cada paso) y `onboarding_art`

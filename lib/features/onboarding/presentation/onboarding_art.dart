@@ -687,7 +687,7 @@ class SpendingArt extends StatelessWidget {
   }
 }
 
-/// Paso 8: hoja de cálculo → Hoymoni, con los formatos que se leen.
+/// Paso 9: hoja de cálculo → Hoymoni, con los formatos que se leen.
 class ImportArt extends StatelessWidget {
   const ImportArt({required this.formats, super.key});
 
@@ -769,7 +769,7 @@ class ImportArt extends StatelessWidget {
   }
 }
 
-/// Paso 9: copia cifrada desde el teléfono o el computador, y sin internet.
+/// Paso 10: copia cifrada desde el teléfono o el computador, y sin internet.
 class BackupArt extends StatelessWidget {
   const BackupArt({super.key});
 
@@ -827,7 +827,7 @@ class BackupArt extends StatelessWidget {
   );
 }
 
-/// Paso 10: escudo con candado.
+/// Paso 11: escudo con candado.
 class SecurityArt extends StatelessWidget {
   const SecurityArt({super.key});
 

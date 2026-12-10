@@ -7,12 +7,15 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/reminders/reminder_planner.dart';
 import '../features/capture/capture_providers.dart';
 import '../features/capture/presentation/capture_actions.dart';
+import '../features/capture/presentation/capture_intro.dart';
 import '../shared/widgets/dialogs.dart';
 import 'account.dart';
+import 'app_lock.dart';
 import 'daily_tasks.dart';
 import 'data_restore.dart';
 import 'di.dart';
 import 'floating_nav_bar.dart';
+import 'home_entrance.dart';
 import 'router.dart';
 
 /// Estructura principal con navegación inferior. Cada pestaña conserva su
@@ -31,6 +34,8 @@ class _AppShellState extends ConsumerState<AppShell>
   StatefulNavigationShell get navigationShell => widget.navigationShell;
   Timer? _syncDebounce;
   StreamSubscription<ReminderKind>? _reminderTaps;
+  bool _incomingRead = false;
+  bool _newsShown = false;
 
   @override
   void initState() {
@@ -71,13 +76,7 @@ class _AppShellState extends ConsumerState<AppShell>
   /// de cargar el perfil y la cuenta: antes, esta pantalla puede cambiarse
   /// por el recorrido inicial y se perderían.
   Future<void> _readIncoming() async {
-    final profile = ref.read(profileProvider).value;
-    final account = ref.read(accountProvider);
-    if (!(profile?.onboardingCompleted ?? false) ||
-        !account.loaded ||
-        account.needsWelcome) {
-      return;
-    }
+    if (!_isIn) return;
     final bridge = ref.read(captureBridgeProvider);
     final detected = await bridge.takeOpened();
     if (!mounted) return;
@@ -91,9 +90,51 @@ class _AppShellState extends ConsumerState<AppShell>
       if (!mounted) return;
     }
     final text = await ref.read(sharedTextProvider).take();
-    if (text == null || !mounted) return;
+    if (!mounted) return;
+    _incomingRead = true;
+    if (text == null) return _showNews();
     ref.read(routerProvider).go(Routes.detected);
     await showPasteMessage(context, text: text);
+  }
+
+  /// Terminó el recorrido inicial y eligió cómo entrar.
+  bool get _isIn {
+    final profile = ref.read(profileProvider).value;
+    final account = ref.read(accountProvider);
+    return (profile?.onboardingCompleted ?? false) &&
+        account.loaded &&
+        !account.needsWelcome;
+  }
+
+  /// Presenta la captura automática, una sola vez, a quien ya usaba la app
+  /// (D66). Solo con Inicio a la vista: si la app se abrió por un aviso o
+  /// para algo más, será la próxima vez.
+  Future<void> _showNews() async {
+    final prefs = ref.read(capturePreferencesProvider).value;
+    if (!_incomingRead || _newsShown) return;
+    if (prefs == null || prefs.introSeenAt != null) return;
+    if (!_isIn || !ref.read(captureBridgeProvider).isSupported) return;
+    if (ref.read(introShowingProvider) ||
+        ref.read(appLockProvider).status != LockStatus.unlocked) {
+      return;
+    }
+    final path = ref
+        .read(routerProvider)
+        .routerDelegate
+        .currentConfiguration
+        .uri
+        .path;
+    if (path != Routes.home || ModalRoute.isCurrentOf(context) == false) return;
+    _newsShown = true;
+    try {
+      await ref
+          .read(captureSettingsRepositoryProvider)
+          .markIntroSeen(ref.read(clockProvider).now());
+    } on Object {
+      // Sin poder anotarlo saldría cada vez: mejor no mostrarla.
+      return;
+    }
+    if (mounted) await showCaptureNews(context);
   }
 
   /// El usuario tocó un recordatorio.
@@ -163,6 +204,10 @@ class _AppShellState extends ConsumerState<AppShell>
       ..watch(recurringRulesProvider)
       ..listen(profileProvider, (_, _) => unawaited(_readIncoming()))
       ..listen(accountProvider, (_, _) => unawaited(_readIncoming()))
+      // La novedad espera a que se vea el inicio.
+      ..listen(capturePreferencesProvider, (_, _) => unawaited(_showNews()))
+      ..listen(appLockProvider, (_, _) => unawaited(_showNews()))
+      ..listen(introShowingProvider, (_, _) => unawaited(_showNews()))
       ..listen(transactionsProvider, (_, _) => _scheduleSync())
       ..listen(recurringRulesProvider, (_, _) => _scheduleSync())
       ..listen(budgetsProvider, (_, _) => _scheduleSync())

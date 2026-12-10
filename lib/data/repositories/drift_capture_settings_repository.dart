@@ -90,6 +90,12 @@ final class DriftCaptureSettingsRepository
       );
 
   @override
+  Future<void> markIntroSeen(DateTime now) =>
+      (_db.update(_prefs)..where((p) => p.introSeenAt.isNull())).write(
+        CapturePreferencesTableCompanion(introSeenAt: Value(now)),
+      );
+
+  @override
   Stream<List<MerchantRule>> watchMerchantRules() =>
       (_db.select(
         _rules,

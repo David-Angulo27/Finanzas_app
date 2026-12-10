@@ -53,6 +53,8 @@ final class CapturePreferences {
   /// Cuándo se mostró la bandeja por primera vez y cuándo se abrió.
   final DateTime? inboxFirstSeenAt;
   final DateTime? inboxOpenedAt;
+
+  /// Cuándo se presentó la captura (en el recorrido o como novedad).
   final DateTime? introSeenAt;
 
   /// Qué apps debe escuchar el teléfono.
@@ -96,6 +98,9 @@ abstract interface class CaptureSettingsRepository {
 
   /// La bandeja se abrió. Solo cuenta la primera vez.
   Future<void> markInboxOpened(DateTime now);
+
+  /// La captura ya se presentó. Solo cuenta la primera vez.
+  Future<void> markIntroSeen(DateTime now);
 
   Stream<List<MerchantRule>> watchMerchantRules();
 

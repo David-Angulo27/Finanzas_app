@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/helpers/fake_auth.dart';
+import '../test/helpers/fake_capture.dart';
 import '../test/helpers/fake_notifications.dart';
 import '../test/helpers/fake_security.dart';
 import '../test/helpers/test_database.dart';
@@ -78,6 +79,7 @@ void main() {
             notificationSchedulerProvider.overrideWithValue(
               FakeNotificationScheduler(),
             ),
+            captureBridgeProvider.overrideWithValue(FakeCaptureBridge()),
           ],
           child: const FinanzasApp(),
         ),
@@ -112,7 +114,7 @@ void main() {
     await shot('02');
     await tester.ensureVisible(find.byKey(const Key('welcome-local')));
     await tap(find.byKey(const Key('welcome-local')));
-    for (var i = 3; i <= 10; i++) {
+    for (var i = 3; i <= 11; i++) {
       await shot(i.toString().padLeft(2, '0'));
       // Entre el 4 y el 5, también a mitad del deslizamiento.
       if (i == 4) {
@@ -126,7 +128,12 @@ void main() {
         await tester.pumpAndSettle();
         await tap(find.byKey(const Key('onboarding-back')));
       }
-      if (i < 10) await tap(find.byKey(const Key('onboarding-next')));
+      final later = find.byKey(const Key('capture-intro-later'));
+      if (later.evaluate().isNotEmpty) {
+        await tap(later);
+      } else if (i < 11) {
+        await tap(find.byKey(const Key('onboarding-next')));
+      }
     }
   });
 }

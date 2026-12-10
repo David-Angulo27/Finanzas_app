@@ -12,6 +12,8 @@ import '../../../data/io/table_file.dart';
 import '../../../domain/account/account.dart';
 import '../../../domain/profile/avatar_config.dart';
 import '../../account/presentation/welcome_page.dart';
+import '../../capture/presentation/auto_capture_page.dart';
+import '../../capture/presentation/capture_intro.dart';
 import '../../profile/avatar/avatar_models.dart';
 import '../../profile/presentation/avatar_view.dart';
 import '../../security/presentation/security_page.dart';
@@ -20,8 +22,8 @@ import 'onboarding_hero.dart';
 import 'onboarding_widgets.dart';
 
 /// Recorrido inicial (D57, D65), después de la presentación de marca:
-/// bienvenida, cuenta de Google, avatar, seis pasos que muestran la app y el
-/// PIN. Un mismo avatar acompaña todo el recorrido.
+/// bienvenida, cuenta de Google, avatar, siete pasos que muestran la app (uno
+/// ofrece activar la captura automática, D66) y el PIN. Un mismo avatar acompaña todo el recorrido.
 ///
 /// Se avanza deslizando o con los botones, pero del paso de la cuenta no se
 /// pasa sin elegir. "Omitir" lleva al siguiente paso que pide una decisión:
@@ -35,7 +37,7 @@ class OnboardingPage extends ConsumerStatefulWidget {
 }
 
 class _OnboardingPageState extends ConsumerState<OnboardingPage> {
-  static const _count = 10;
+  static const _count = 11;
   static const _accountStep = 1;
   static const _avatarStep = 2;
   static const _lastStep = _count - 1;
@@ -140,6 +142,14 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       }
     }
     if (mounted) await _goTo(_lastStep);
+  }
+
+  Future<void> _activateCapture() async {
+    setState(() => _saving = true);
+    await enableCapture(context, ref);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    await _goTo(CaptureIntroStep.step + 1);
   }
 
   Future<void> _createPin() async {
@@ -266,8 +276,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         ),
       ],
     ),
-    7 => const OnboardingStep(
-      step: 7,
+    CaptureIntroStep.step => const CaptureIntroStep(),
+    8 => const OnboardingStep(
+      step: 8,
       art: ImportArt(formats: TableFile.formats),
       children: [
         StepTitle('Importa tus datos desde Excel'),
@@ -277,8 +288,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         ),
       ],
     ),
-    8 => const OnboardingStep(
-      step: 8,
+    9 => const OnboardingStep(
+      step: 9,
       art: BackupArt(),
       children: [
         StepTitle('Copia de seguridad y funciona sin Internet'),
@@ -305,10 +316,17 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     ),
   };
 
+  /// Mientras se activa, siguen los mismos botones.
+  bool get _offersCapture =>
+      _saving ||
+      (ref.read(captureBridgeProvider).isSupported &&
+          !ref.read(captureReadyProvider));
+
   String get _actionsKind => switch (_step) {
     0 => 'start',
     _lastStep => 'pin',
     _accountStep when _accountPending => 'none',
+    CaptureIntroStep.step when _offersCapture => 'capture',
     _ => 'nav',
   };
 
@@ -321,6 +339,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       // Sin elegir todavía: los botones están en el paso mismo.
       if (_accountPending) return const SizedBox(height: 50);
       return StepNav(nextLabel: 'Siguiente', onNext: _next, onBack: _back);
+    }
+    if (_step == CaptureIntroStep.step && _offersCapture) {
+      return CaptureIntroActions(
+        onActivate: _saving ? null : _activateCapture,
+        onLater: _saving ? null : _next,
+      );
     }
     if (_step == _lastStep) {
       return Column(
@@ -357,6 +381,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final pending =
         ref.watch(accountProvider.select((a) => a.mode)) ==
         AccountMode.undecided;
+    ref.watch(captureReadyProvider);
     return PopScope(
       // El gesto de volver retrocede un paso en vez de cerrar la app.
       canPop: _step == 0,

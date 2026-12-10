@@ -43,7 +43,7 @@ final class HeroSpot {
   /// Da una vuelta completa al llegar deslizando.
   final bool turn;
 
-  /// Los diez pasos.
+  /// Los pasos del recorrido.
   static const all = [
     HeroSpot(stage: 0.45, x: 0.37, move: HeroMove.wave),
     HeroSpot(stage: 0.33, x: 0.36, look: 1, move: HeroMove.nod),
@@ -52,6 +52,7 @@ final class HeroSpot {
     HeroSpot(x: 0.8, look: -1, move: HeroMove.wave),
     HeroSpot(x: 0.2, look: 1, move: HeroMove.nod),
     HeroSpot(x: 0.8, look: -1),
+    HeroSpot(x: 0.2, look: 1, move: HeroMove.wave),
     HeroSpot(x: 0.8, look: -1, move: HeroMove.nod, turn: true),
     HeroSpot(x: 0.22, look: 1),
     HeroSpot(x: 0.3, look: 1, move: HeroMove.cheer),

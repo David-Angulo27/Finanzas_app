@@ -16,6 +16,7 @@ abstract final class OnboardingPalette {
     (Color(0xFFFF8573), Color(0xFFB3243F)), // coral
     (Color(0xFFFFB238), Color(0xFFAD4508)), // naranja
     (Color(0xFF22D8C7), Color(0xFF066570)), // turquesa
+    (Color(0xFFAF9FFF), Color(0xFF443A9E)), // violeta de la captura (D66)
     (Color(0xFF4FC3F7), Color(0xFF075985)), // celeste
     (Color(0xFF8C9BFF), Color(0xFF3730A3)), // índigo
     (Color(0xFF8BE34A), Color(0xFF14602A)), // verde de la marca

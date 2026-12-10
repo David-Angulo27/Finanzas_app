@@ -19,13 +19,21 @@ final class DriftProfileRepository implements ProfileRepository {
 
   @override
   Future<void> completeOnboarding({String? displayName, String? avatarKey}) =>
-      _update(
-        UserProfileTableCompanion(
-          displayName: Value(_cleanName(displayName)),
-          avatarKey: Value(avatarKey),
-          onboardingCompleted: const Value(true),
-        ),
-      );
+      _db.transaction(() async {
+        await _update(
+          UserProfileTableCompanion(
+            displayName: Value(_cleanName(displayName)),
+            avatarKey: Value(avatarKey),
+            onboardingCompleted: const Value(true),
+          ),
+        );
+        // El recorrido ya presenta la captura: no repetirla como novedad.
+        await (_db.update(
+          _db.capturePreferencesTable,
+        )..where((p) => p.introSeenAt.isNull())).write(
+          CapturePreferencesTableCompanion(introSeenAt: Value(DateTime.now())),
+        );
+      });
 
   @override
   Future<void> updateProfile({String? displayName, String? avatarKey}) =>

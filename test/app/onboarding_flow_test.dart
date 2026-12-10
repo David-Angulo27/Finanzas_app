@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/fake_capture.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/onboarding.dart';
@@ -21,15 +22,18 @@ import '../helpers/test_database.dart';
 void main() {
   late AppDatabase db;
   late MemorySecureStore store;
+  late FakeCaptureBridge bridge;
 
   setUp(() {
     db = createTestDatabase();
     store = MemorySecureStore();
+    bridge = FakeCaptureBridge();
   });
   tearDown(() => db.close());
 
   final next = find.byKey(const Key('onboarding-next'));
   final back = find.byKey(const Key('onboarding-back'));
+  final later = find.byKey(const Key('capture-intro-later'));
 
   Future<void> pumpApp(
     WidgetTester tester, {
@@ -48,6 +52,7 @@ void main() {
           notificationSchedulerProvider.overrideWithValue(
             FakeNotificationScheduler(),
           ),
+          captureBridgeProvider.overrideWithValue(bridge),
         ],
         child: const FinanzasApp(),
       ),
@@ -60,6 +65,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Al paso siguiente: el de la captura no tiene "Siguiente".
+  Finder forward() => later.evaluate().isEmpty ? next : later;
+  Future<void> advance(WidgetTester tester) => tap(tester, forward());
+
   const titles = [
     '¡Bienvenido a Hoymoni!',
     'Inicia con tu cuenta de Google',
@@ -68,24 +77,25 @@ void main() {
     'Registra tus movimientos',
     'No olvides tus pagos',
     'Organiza y analiza tus gastos',
+    'Tus gastos se registran solos, tú decides',
     'Importa tus datos desde Excel',
     'Copia de seguridad y funciona sin Internet',
     'Mantén tu información siempre segura',
   ];
 
-  testWidgets('los 10 pasos en orden, con Atrás y el gesto de volver', (
+  testWidgets('los 11 pasos en orden, con Atrás y el gesto de volver', (
     tester,
   ) async {
     await pumpApp(tester);
     expect(find.text(titles.first), findsOneWidget);
     expect(find.text('Comenzar'), findsOneWidget);
     expect(back, findsNothing);
-    expect(find.bySemanticsLabel('Paso 1 de 10'), findsOneWidget);
+    expect(find.bySemanticsLabel('Paso 1 de 11'), findsOneWidget);
 
     for (var i = 1; i < titles.length; i++) {
-      await tap(tester, next);
+      await advance(tester);
       expect(find.text(titles[i]), findsOneWidget, reason: titles[i]);
-      expect(find.bySemanticsLabel('Paso ${i + 1} de 10'), findsOneWidget);
+      expect(find.bySemanticsLabel('Paso ${i + 1} de 11'), findsOneWidget);
     }
     // Último paso: decidir el PIN, sin "Siguiente" ni "Omitir".
     expect(next, findsNothing);
@@ -96,9 +106,9 @@ void main() {
     // El gesto de volver retrocede un paso (no cierra la app).
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text(titles[8]), findsOneWidget);
+    expect(find.text(titles[9]), findsOneWidget);
     await tap(tester, back);
-    expect(find.text(titles[7]), findsOneWidget);
+    expect(find.text(titles[8]), findsOneWidget);
   });
 
   testWidgets('"Omitir" lleva al PIN; "Continuar sin PIN" entra a la app', (
@@ -150,10 +160,10 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    for (var i = 0; i < 7; i++) {
-      await tap(tester, next);
+    for (var i = 0; i < 8; i++) {
+      await advance(tester);
     }
-    expect(find.text(titles[7]), findsOneWidget);
+    expect(find.text(titles[8]), findsOneWidget);
     for (final format in TableFile.formats) {
       expect(find.text(format), findsOneWidget);
     }
@@ -165,7 +175,7 @@ void main() {
     await pumpApp(tester, size: const Size(720, 1280)); // 288 × 512 dp
     for (var i = 1; i < titles.length; i++) {
       expect(tester.takeException(), isNull);
-      await tap(tester, next);
+      await advance(tester);
     }
     expect(tester.takeException(), isNull);
     expect(find.text(titles.last), findsOneWidget);
@@ -182,11 +192,11 @@ void main() {
     for (var i = 1; i < titles.length; i++) {
       await swipe(-250);
       expect(find.text(titles[i]), findsOneWidget, reason: titles[i]);
-      expect(find.bySemanticsLabel('Paso ${i + 1} de 10'), findsOneWidget);
+      expect(find.bySemanticsLabel('Paso ${i + 1} de 11'), findsOneWidget);
     }
     expect(find.text('Crear un PIN'), findsOneWidget);
     await swipe(250);
-    expect(find.text(titles[8]), findsOneWidget);
+    expect(find.text(titles[9]), findsOneWidget);
   });
 
   testWidgets('deslizando no se salta el paso de la cuenta sin elegir', (
@@ -225,7 +235,7 @@ void main() {
     await tap(tester, find.byKey(const Key('welcome-local')));
     expect(find.text(titles[2]), findsOneWidget);
     for (var i = 3; i < titles.length; i++) {
-      await tester.tap(next);
+      await tester.tap(forward());
       await tester.pump();
       await tester.pump();
       expect(find.text(titles[i]), findsOneWidget, reason: titles[i]);
@@ -238,7 +248,7 @@ void main() {
     OnboardingHero widget() => tester.widget(find.byType(OnboardingHero));
     expect(widget().config, AvatarConfig.defaults);
     for (var i = 1; i < titles.length; i++) {
-      await tap(tester, next);
+      await advance(tester);
       expect(tester.state(find.byType(OnboardingHero)), same(hero));
       if (i == 2) {
         await tap(tester, find.byKey(const Key('avatar-next')));

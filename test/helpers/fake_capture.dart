@@ -6,9 +6,15 @@ import 'package:finanzas_app/domain/capture/capture_notice.dart';
 
 /// Notificaciones de mentira.
 class FakeCaptureBridge implements CaptureBridge {
-  FakeCaptureBridge({this.allowed = false});
+  FakeCaptureBridge({this.allowed = false, this.isSupported = true});
 
   bool allowed;
+
+  @override
+  final bool isSupported;
+
+  /// Lo que responde el usuario cuando se le pide el permiso.
+  bool grants = true;
 
   /// Qué apps quedó escuchando el teléfono.
   Set<String> wallet = const {};
@@ -23,9 +29,6 @@ class FakeCaptureBridge implements CaptureBridge {
     _pending.add(message);
     _signals.add(CaptureSignal.captured);
   }
-
-  @override
-  bool get isSupported => true;
 
   @override
   Set<CaptureSource> get provides => const {
@@ -46,11 +49,11 @@ class FakeCaptureBridge implements CaptureBridge {
   @override
   Future<bool> isAllowed() async => allowed;
 
-  /// El usuario da el permiso.
+  /// El usuario da el permiso (o no, según [grants]).
   @override
   Future<void> openPermission() async {
     opened++;
-    allowed = true;
+    allowed = grants;
   }
 
   @override

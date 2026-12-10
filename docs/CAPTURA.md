@@ -131,6 +131,16 @@ Android, para poder apagarla también desde el teléfono.
 - Con el teléfono bloqueado se oculta el valor, si así está puesto en los ajustes de Android.
 - **Apagar un aviso no apaga la captura.** Sin los de coincidencias queda el aviso normal, sin "Confirmar".
 
+### Bienvenida (`capture_intro.dart`)
+
+Un paso más del recorrido inicial (el octavo), en violeta: "Tus gastos se registran solos, tú decides".
+"Activar ahora" explica el permiso y sigue; "Más tarde" sigue sin encender nada. "Omitir" también lo salta.
+
+Quien ya usaba la app la ve **una sola vez** como novedad, con Inicio a la vista: espera a que termine la animación
+de entrada y a que se quite el bloqueo, y si la app se abrió por un aviso queda para la próxima. Se anota en
+`capture_preferences.intro_seen_at` antes de mostrarla; terminar el recorrido también lo anota. En iOS el paso
+habla de pegar el mensaje y no hay novedad.
+
 ### Configurar (Ajustes → Captura automática)
 
 Fuentes y permiso, apps de mensajes, últimos 4 dígitos, comercios que recuerda (cambiar u olvidar) y palabras
@@ -177,5 +187,5 @@ privado de Android. Los pendientes viajan en las copias de seguridad como cualqu
 | 3 | Notificaciones de otras apps, permiso, duplicados | ✅ |
 | 4 | Conciliación con recurrentes | ✅ |
 | 5 | Avisos, campana, Notificaciones, Captura automática, copia semanal | ✅ |
-| 6 | Pantalla de bienvenida | pendiente |
+| 6 | Pantalla de bienvenida | ✅ |
 | 7 | IA del teléfono y "Enséñale a la app" | pendiente |

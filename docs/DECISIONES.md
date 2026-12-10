@@ -716,6 +716,9 @@ Pedido del usuario, en 7 fases; diseño y estado en [CAPTURA.md](CAPTURA.md).
 - **La copia se recuerda cada semana** (domingo 7:00 p. m., se puede cambiar), repetida por Android para que
   sobreviva a reinicios. La tarjeta de Inicio baja de 30 a 7 días y el mismo interruptor apaga las dos.
 - **Un interruptor general** (el de siempre, `notificationsEnabled`) y uno por clase de aviso.
+- **La bienvenida va después de "Organiza y analiza tus gastos"**, no al final: ahí el avatar y los colores
+  alternan con los vecinos, sin tocar los demás pasos. "Omitir" sigue llevando al PIN.
+- **La novedad se anota como vista antes de mostrarla**: más vale que se pierda una vez a que salga siempre.
 - **Violeta propio** (`CaptureColors`) y "Google Wallet" solo como texto, sin su logo.
 
 ## Pendientes de decidir (en su fase)
