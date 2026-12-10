@@ -46,6 +46,7 @@ Qué se hizo en cada etapa: **[Historial por fases](docs/HISTORIAL.md)**.
 | Auditoría de rendimiento en el teléfono | D58 | ✅ |
 | Arranque sin carga infinita y recordatorio de copia | D59 | ✅ |
 | Eliminar la cuenta y borrar todos los datos | D60 | ✅ |
+| Marca nueva: ícono, animación de entrada y bloqueo | D64 | ✅ |
 
 ## Requisitos
 

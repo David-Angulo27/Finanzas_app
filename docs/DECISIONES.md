@@ -414,6 +414,8 @@ pasan a dos filas de tres: Gasto, Ingreso, Transferir / Recurrentes, Categorías
   el registro de movimientos (tipo fijo según el recurrente) y deja la categoría elegida.
 
 ## D55 — Presentación de marca al entrar
+> Reemplazada por D64: otra animación y solo al abrir la app.
+
 Al abrir la app (con o sin PIN) y tras cada autenticación correcta (PIN, huella o rostro) un círculo verde se expande desde el centro (degradado
 `neon → olive → sprout → leaf` de `AppPalette`), aparece el ícono sobre su cuadro oscuro (como el ícono de la
 app) y las letras de **Hoymoni** caen una a una, de izquierda a derecha, con un rebote corto
@@ -649,6 +651,25 @@ una afiliación que no existe. Los nombres de las entidades y franquicias van so
   app publicada sale de `main.dart`, que no lo importa (hay una prueba).
 - **No se hizo**: la cuenta "destacada" (no existía y competía con la tarjeta verde). La "G" de Google se
   queda en el inicio de sesión; el ícono de Drive pasó a uno genérico.
+
+## D64 — Marca nueva: moneda, animación de entrada y bloqueo estilo iPhone
+Logo, ícono y animación entregados por el usuario. **Solo Android por ahora** (decisión suya): iOS conserva el
+ícono y el arranque anteriores. El recorrido inicial no se tocó; muestra la moneda porque usa el mismo
+`assets/brand/logo.png`.
+- **Dependencia nueva: `lottie`** (3.3.0, la última compatible con las demás). La moneda va en PNG sacado del
+  SVG para no sumar otra.
+- **Arranque → animación sin salto:** el arranque nativo muestra la moneda a 149 dp sobre `#000F01` y la
+  animación empieza igual. Flutter no pinta su primer cuadro hasta tener la animación cargada. Android 12+
+  estira el ícono a 288 dp; `drawable-v31/splash_coin.xml` lo compensa.
+- **No se usa `BoxFit.cover`:** en pantallas 20:9 cortaba la "H" y la "I" de HOYMONI. `BrandIntro.scaleFor`
+  ajusta el ancho y el fondo sigue del mismo color arriba y abajo.
+- **Solo al abrir:** antes se repetía tras cada PIN o huella (D55); 2,2 s cada vez cansarían. La huella espera
+  a que termine, para no aparecer encima. Si la app ya cargó, sale al completarse el logo (cuadro 118).
+- **Bloqueo:** siempre oscuro, con `LockPad` propio. `PinPad` queda solo para Ajustes. La lógica (PIN,
+  intentos, esperas, huella) es la de D46. Al desbloquear se desvanece en 200 ms; al bloquear aparece al
+  instante. El correo sale solo si se entró con Google y viene de la sesión ya cargada.
+- **Textos:** el título es "Ingresa tu código"; lo demás sigue diciendo PIN, como Ajustes.
+- **Barra de estado:** esas pantallas ponen los íconos en claro, así que `LockGate` los devuelve a los de la app.
 
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el

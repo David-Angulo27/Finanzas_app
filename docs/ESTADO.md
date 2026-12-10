@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 9-dic-2026, identidad de cuentas y tarjetas sin marcas de terceros (D63).
+> Última actualización: 9-dic-2026, marca nueva: ícono, animación de entrada y bloqueo (D64).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
 | Esquema de base de datos | v9 (entidad y color de las cuentas, D63) |
-| Pruebas | 557, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 566, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D63 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D64 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -57,7 +57,7 @@ a 208 MB de la de depuración); comando en [DESARROLLO.md](DESARROLLO.md).
 Accesos rápidos en dos filas (se suman Recurrentes y Categorías, que siguen también en Ajustes, con las
 mismas pantallas y datos); el editor de recurrentes permite crear una categoría ("Nueva") y dejarla elegida.
 
-## Presentación de marca al entrar (D55)
+## Presentación de marca al entrar (D55, reemplazada por D64)
 
 Al abrir la app (con o sin PIN) y tras el PIN, la huella o el rostro: verde que se expande, ícono y letras de
 Hoymoni con rebote; termina cuando el inicio tiene sus datos (sin espera fija) y se salta con un toque. En iOS
@@ -113,8 +113,15 @@ Círculos con iniciales o íconos genéricos y 12 colores propios; tarjetas de c
 reconoce la entidad al escribir el nombre y siempre se puede cambiar. Sin logos de terceros, con aviso legal en
 Ajustes › Acerca de. Modo demo para las capturas de la tienda y [lista para Google Play](STORE_CHECKLIST.md).
 
+## Marca nueva (D64)
+
+Ícono y logo de la moneda, animación de entrada "HOYMONI" (Lottie, solo al abrir la app) que continúa el
+arranque nativo, y pantalla de bloqueo estilo iPhone. Solo Android; en la rama `feature/rebrand-hoymoni`, sin
+subir.
+
 ## Pendientes y limitaciones abiertas
 
+- iOS conserva el ícono y el arranque anteriores a D64 (por decisión del usuario, solo Android por ahora).
 - Si se compila en otro PC hay que volver a poner `google-services.json` en `android/app/` (descargarlo de
   la consola de Firebase); sin él, "Continuar con Google" avisa que no está disponible.
 - La app no lee `.xls` (Excel 97-2003); el recorrido muestra solo XLSX y CSV (D57).
@@ -149,7 +156,7 @@ Ajustes › Acerca de. Modo demo para las capturas de la tienda y [lista para Go
 - La tabla no fija la primera columna al desplazarse horizontalmente.
 - iOS: canales en Swift y permisos escritos pero **nunca compilados** (no hay Mac). Antes de usar en un
   iPhone: compilar, probar selector, cámara, copia, Face ID, tapar en el selector de apps, notificaciones
-  (D49), la pantalla de arranque con el color `LaunchBackground` seguida de la presentación de marca (D55),
+  (D49), la pantalla de arranque con el color `LaunchBackground` seguida de la animación de entrada (D64),
   y para Google: agregar `GoogleService-Info.plist` y el esquema de URL (`REVERSED_CLIENT_ID`) en
   `Info.plist` (D56).
 - Flutter avisa al compilar que algunos plugins (p. ej. `cryptography_flutter`) aún usan el plugin Kotlin de

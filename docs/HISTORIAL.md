@@ -278,6 +278,12 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - Las cuentas que ya existían tomaron su entidad y color solas (esquema v9).
 - **Ajustes › Acerca de** con el aviso legal, y un modo demo para las capturas de la tienda.
 
+### Marca nueva (D64)
+- **Ícono y logo**: la moneda de Hoymoni, en Android.
+- **Animación de entrada**: la moneda salta y arma el nombre; se ve una vez al abrir, ya no tras cada PIN.
+- **Bloqueo** estilo iPhone: teclado circular, círculos que se sacuden al fallar y el correo de la cuenta.
+  El PIN, los intentos y la huella funcionan igual que antes.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - conversión de moneda en las operaciones;
