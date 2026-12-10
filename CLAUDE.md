@@ -32,7 +32,7 @@ Flutter está en `C:\Users\davis\Desktop\flutter\bin` (en el PATH de usuario).
 - Cambios de esquema solo con migración + `make-migrations`; nunca editar una versión de esquema ya creada.
 - Toda regla financiera nueva lleva su prueba en `test/domain/`.
 - Nunca guardar números completos de tarjeta/cuenta, contraseñas ni credenciales bancarias.
-- Repo **público**: nunca subir bases de datos, backups, exportaciones, datos reales ni imágenes con derechos (avatares van en `assets/avatars_local/`, ignorada).
+- Repo **público**: nunca subir bases de datos, backups, exportaciones, datos reales ni imágenes con derechos.
 - Importar desde `package:material_ui/material_ui.dart` (Flutter 3.50 separó Material del SDK), no `package:flutter/material.dart`.
 - Colores solo desde `lib/app/theme/` (`AppPalette`, `ColorScheme`, `FinanceColors`). No usar `ColorScheme.fromSeed` ni colores sueltos en widgets.
 

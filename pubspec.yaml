@@ -61,3 +61,5 @@ flutter:
     - assets/brand/
     # Animación de entrada (Lottie, del usuario).
     - assets/intro/hoymoni_splash.json
+    # Avatares 3D (hechos por el usuario en Blender, D65).
+    - assets/avatars/

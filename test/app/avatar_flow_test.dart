@@ -3,7 +3,7 @@ import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/app/floating_nav_bar.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
-import 'package:finanzas_app/features/profile/avatar/voxel_avatar.dart';
+import 'package:finanzas_app/features/profile/avatar/avatar_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,7 +55,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text('Elige y modifica tu avatar'), findsOneWidget);
-    expect(find.byType(VoxelAvatar), findsWidgets);
+    expect(find.byType(Avatar3d), findsWidgets);
 
     Future<void> tapKey(String key) async {
       await tester.ensureVisible(find.byKey(Key(key)));
@@ -70,7 +70,7 @@ void main() {
       const Offset(-80, 0),
     );
     await tester.pumpAndSettle();
-    // Las flechas pasan por los mismos 4 peinados (Liso → Largo → Liso).
+    // Las flechas pasan por los 4 personajes.
     await tapKey('avatar-next');
     await tapKey('avatar-next');
     await tapKey('avatar-previous');
@@ -81,14 +81,14 @@ void main() {
     await skipOnboarding(tester);
     await settleBackgroundTasks(tester);
 
-    expect(await savedAvatar(tester), 'voxel:1:female_long:4:4:3');
+    expect(await savedAvatar(tester), 'avatar:2:female_straight:4:4:3');
     // En el inicio se ve el avatar, enfocado en la cara.
     expect(find.text('Hola'), findsOneWidget);
     expect(find.bySemanticsLabel('Avatar'), findsWidgets);
   });
 
-  testWidgets('cambiar el avatar desde Ajustes; un avatar emoji de antes se '
-      'sigue mostrando', (tester) async {
+  testWidgets('cambiar el avatar desde Ajustes; un avatar emoji de antes '
+      'pasa al de por defecto', (tester) async {
     await pumpApp(tester);
     await skipOnboarding(tester);
     await settleBackgroundTasks(tester);
@@ -104,7 +104,8 @@ void main() {
       ),
     );
     await settleBackgroundTasks(tester);
-    expect(find.text('🍄'), findsOneWidget);
+    expect(find.text('🍄'), findsNothing);
+    expect(find.bySemanticsLabel('Avatar'), findsWidgets);
 
     await tester.tap(find.text('Toca para editar tu perfil'));
     await tester.pumpAndSettle();
@@ -114,7 +115,7 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await settleBackgroundTasks(tester);
 
-    expect(await savedAvatar(tester), 'voxel:1:male_curly:2:1:1');
+    expect(await savedAvatar(tester), 'avatar:2:male_curly:3:0:0');
     expect(find.text('🍄'), findsNothing);
   });
 }

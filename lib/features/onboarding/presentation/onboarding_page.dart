@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,12 +36,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   String? _avatarKey;
   bool _saving = false;
 
-  /// Prepara las figuras del paso del avatar (ver [_goTo]).
-  Timer? _prewarm;
-
   @override
   void dispose() {
-    _prewarm?.cancel();
     _pages.dispose();
     super.dispose();
   }
@@ -61,16 +55,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         step,
         duration: const Duration(milliseconds: 360),
         curve: Curves.easeOutCubic,
-      );
-    }
-    // El paso del avatar arma 4 figuras a la vez: armadas en el primer cuadro
-    // de su deslizamiento, lo trabarían (~55 ms). Se preparan en el paso de la
-    // cuenta, cuando ya terminó de aparecer (~620 ms) y nada se mueve.
-    if (step == _accountStep) {
-      _prewarm?.cancel();
-      _prewarm = Timer(
-        const Duration(milliseconds: 700),
-        () => AvatarEditor.prewarm(_avatarKey),
       );
     }
   }
@@ -150,7 +134,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         ),
         const SizedBox(height: 8),
         AvatarEditor(
-          showcase: true,
           selected: _avatarKey,
           onChanged: (key) => _avatarKey = key,
         ),

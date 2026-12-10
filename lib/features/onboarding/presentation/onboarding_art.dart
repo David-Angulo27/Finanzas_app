@@ -8,7 +8,7 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/profile/avatar_config.dart';
 import '../../../shared/widgets/charts.dart';
-import '../../profile/avatar/voxel_avatar.dart';
+import '../../profile/avatar/avatar_3d.dart';
 import 'onboarding_widgets.dart';
 
 /// Ilustraciones del recorrido inicial (D57). Todo se dibuja con los
@@ -18,31 +18,11 @@ import 'onboarding_widgets.dart';
 
 /// Personajes de las ilustraciones: combinaciones que ya existen.
 abstract final class Cast {
-  static const curly = AvatarConfig(
-    style: AvatarStyle.maleCurly,
-    skinTone: 2,
-    hairColor: 1,
-    eyeColor: 0,
-  );
-  static const long = AvatarConfig(
-    style: AvatarStyle.femaleLong,
-    skinTone: 1,
-    hairColor: 0,
-    eyeColor: 0,
-  );
-  static const straight = AvatarConfig(
-    style: AvatarStyle.maleStraight,
-    skinTone: 3,
-    hairColor: 0,
-    eyeColor: 0,
-  );
-  static const bun = AvatarConfig(
-    style: AvatarStyle.femaleShort,
-    skinTone: 4,
-    hairColor: 0,
-    eyeColor: 0,
-  );
-  static const all = [curly, long, straight, bun];
+  static final curly = AvatarConfig.of(AvatarStyle.maleCurly);
+  static final long = AvatarConfig.of(AvatarStyle.femaleStraight);
+  static final straight = AvatarConfig.of(AvatarStyle.maleStraight);
+  static final bun = AvatarConfig.of(AvatarStyle.femaleCurly);
+  static final all = [curly, long, straight, bun];
 }
 
 /// Un personaje de busto, estático.
@@ -55,7 +35,7 @@ class Character extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
-    child: VoxelAvatar(config: config, framing: AvatarFraming.figure),
+    child: Avatar3d(config: config, framing: AvatarFraming.full),
   );
 }
 
@@ -406,7 +386,7 @@ class GoogleArt extends StatelessWidget {
         height: 170,
         child: Stack(
           children: [
-            const Positioned(
+            Positioned(
               left: 20,
               bottom: 0,
               child: Character(Cast.curly, size: 160),

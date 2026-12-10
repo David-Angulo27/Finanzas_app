@@ -64,9 +64,6 @@ backups/
 exports/
 # Archivos de importación reales (Excel/CSV con movimientos)
 /imports_local/
-# Avatares con personajes con derechos de autor (solo uso local)
-assets/avatars_local/*
-!assets/avatars_local/.gitkeep
 # Secretos
 .env
 .env.*
