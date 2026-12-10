@@ -142,6 +142,8 @@ class DateChip extends StatelessWidget {
       avatar: const Icon(Icons.calendar_today_outlined, size: 18),
       label: Text(DateLabels.short(date, today: today)),
       onPressed: () => unawaited(() async {
+        // Si no, al cerrar el calendario vuelve a abrirse el teclado.
+        FocusManager.instance.primaryFocus?.unfocus();
         final picked = await showSoftDatePicker(
           context: context,
           initialDate: date.toDateTime(),

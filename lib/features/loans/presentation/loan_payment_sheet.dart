@@ -257,7 +257,8 @@ class _LoanPaymentSheetState extends ConsumerState<LoanPaymentSheet> {
           const SizedBox(height: 4),
           Text(
             next.number <= _loan.installmentCount
-                ? 'Cuota ${next.number} de ${_loan.installmentCount} · vence '
+                ? 'Cuota ${next.number} de ${_loan.installmentCount} · '
+                      '${next.dueDate.isBefore(today) ? 'venció' : 'vence'} '
                       '${DateLabels.short(next.dueDate, today: today)}'
                 : 'Lo que falta por pagar',
             style: theme.textTheme.bodyMedium,

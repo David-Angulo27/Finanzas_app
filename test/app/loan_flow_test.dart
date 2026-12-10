@@ -265,6 +265,7 @@ void main() {
     await tester.tap(pay);
     await tester.pumpAndSettle();
     expect(find.text('Pagar Libre inversión'), findsOneWidget);
+    expect(find.textContaining('Cuota 1 de 3 · venció'), findsOneWidget);
     await tester.tap(find.text('Registrar pago'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Por confirmar'), findsNothing);
