@@ -38,6 +38,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../test/helpers/fake_capture.dart';
 import '../test/helpers/fake_notifications.dart';
 import '../test/helpers/fake_security.dart';
 import '../test/helpers/settle.dart';
@@ -171,6 +172,7 @@ void main() {
             notificationSchedulerProvider.overrideWithValue(
               FakeNotificationScheduler(),
             ),
+            captureBridgeProvider.overrideWithValue(FakeCaptureBridge()),
             clockProvider.overrideWithValue(
               FixedClock(DateTime(2026, 11, 26, 10)),
             ),
@@ -220,6 +222,9 @@ void main() {
     await shot('01-inicio');
     await tap(inbox);
     await shot('02-bandeja');
+    await tap(find.byKey(const Key('capture-how')));
+    await shot('02-como-llegan');
+    await tap(find.byKey(const Key('capture-how')));
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
     await tester.pumpAndSettle();
     await shot('03-bandeja-abajo');
@@ -229,7 +234,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.byType(Scrollable).last, const Offset(0, 900));
     await tester.pumpAndSettle();
-    await tap(find.text('Sí, es el mismo'));
+    final same = find.text('Sí, es el mismo');
+    await Scrollable.ensureVisible(tester.element(same), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tap(same);
     await shot('05-recurrente');
     await tester.tapAt(const Offset(10, 20));
     await tester.pumpAndSettle();

@@ -301,6 +301,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - El mismo pago por SMS y por Wallet queda como uno solo, y avisa si ya se había anotado a mano.
 - **Reconoce tus recurrentes**: si un cobro parece ser uno, pregunta y registra un solo gasto.
 - La app recuerda la categoría de un comercio si se le pide. El texto de los mensajes no se guarda.
+- La bandeja explica cómo llegan los movimientos (automática o manual), y el avatar de Inicio abre Ajustes.
 - **Enseñar formato**: si un mensaje no se lee bien, se toca cuál es el valor y el comercio, y el siguiente se lee
   solo. Los formatos de los bancos también se actualizan sin cambiar de versión, y en teléfonos con IA propia
   (Gemini Nano) ella ayuda sin sacar nada del teléfono.

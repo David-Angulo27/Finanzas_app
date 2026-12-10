@@ -110,12 +110,21 @@ class HomePage extends ConsumerWidget {
         title: const _Brand(),
         actions: [
           const NotificationBell(),
+          // El avatar se ve a 16 del borde; la zona para tocarlo es mayor.
           Padding(
-            padding: const EdgeInsets.only(left: 4, right: 16),
-            child: AvatarView(
-              avatarKey: profile?.avatarKey,
-              displayName: name,
-              radius: 18,
+            padding: const EdgeInsets.only(right: 10),
+            child: IconButton(
+              key: const Key('home-avatar'),
+              tooltip: 'Ajustes',
+              padding: const EdgeInsets.all(6),
+              onPressed: () => context.go(Routes.settings),
+              icon: ExcludeSemantics(
+                child: AvatarView(
+                  avatarKey: profile?.avatarKey,
+                  displayName: name,
+                  radius: 18,
+                ),
+              ),
             ),
           ),
         ],

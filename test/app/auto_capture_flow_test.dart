@@ -111,7 +111,8 @@ void main() {
     expect(bridge.sms, isEmpty);
 
     await openInbox(tester);
-    await tester.tap(find.text('Detectarlos solos'));
+    expect(find.textContaining('Automática (apagada): '), findsOneWidget);
+    await tester.tap(find.text('Activar la automática'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.textContaining('marca de Google LLC'),

@@ -153,6 +153,52 @@ void main() {
     await settleBackgroundTasks(tester);
   });
 
+  testWidgets('la bandeja explica cómo llegan los movimientos', (tester) async {
+    await pumpHome(tester);
+    await openInbox(tester);
+    // Vacía: abierto. Se cierra y se vuelve a abrir.
+    expect(find.textContaining('Manual: '), findsOneWidget);
+    // Aquí no hay avisos que leer, como en un iPhone.
+    expect(find.textContaining('Automática'), findsNothing);
+    expect(find.textContaining('nada se registra sin que'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('capture-how')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Manual: '), findsNothing);
+    await tester.tap(find.byKey(const Key('capture-how')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Manual: '), findsOneWidget);
+    await settleBackgroundTasks(tester);
+  });
+
+  testWidgets('con movimientos por revisar, la explicación empieza cerrada', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    await openInbox(tester);
+    await paste(tester, rappi);
+    expect(find.text('¿Cómo llegan aquí?'), findsOneWidget);
+    expect(find.textContaining('Manual: '), findsNothing);
+    expect(find.text('RAPPI'), findsOneWidget);
+  });
+
+  testWidgets('tocar el avatar del inicio lleva al comienzo de Ajustes', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    // Aunque se haya quedado en otra pantalla de Ajustes.
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Categorías'));
+    await tester.pumpAndSettle();
+    expect(find.text('Toca para editar tu perfil'), findsNothing);
+    await tester.tap(find.text('Inicio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home-avatar')));
+    await tester.pumpAndSettle();
+    expect(find.text('Toca para editar tu perfil'), findsOneWidget);
+    await settleBackgroundTasks(tester);
+  });
+
   testWidgets('códigos y mensajes sin dinero se explican y no se guardan', (
     tester,
   ) async {

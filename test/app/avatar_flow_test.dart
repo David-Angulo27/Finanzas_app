@@ -82,7 +82,13 @@ void main() {
     expect(await savedAvatar(tester), 'avatar:2:female_straight:4:4:3');
     // En el inicio se ve el avatar, enfocado en la cara.
     expect(find.text('Hola'), findsOneWidget);
-    expect(find.bySemanticsLabel('Avatar'), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('home-avatar')),
+        matching: find.byType(Avatar3d),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('cambiar el avatar desde Ajustes; un avatar emoji de antes '

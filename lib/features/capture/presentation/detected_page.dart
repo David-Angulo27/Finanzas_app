@@ -133,6 +133,8 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
       body: ListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)),
         children: [
+          _HowItWorks(startsOpen: items.isEmpty),
+          const SizedBox(height: 12),
           CaptureContainer(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -152,8 +154,7 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Text(
                       items.isEmpty
-                          ? 'Copia un SMS de tu banco y toca "Pegar mensaje": '
-                                'leeremos el valor, el comercio y la tarjeta.'
+                          ? 'Cuando detectemos un pago aparecerá aquí.'
                           : 'Nada de esto cuenta en tus saldos hasta que lo '
                                 'confirmes.',
                       style: theme.textTheme.bodyMedium?.copyWith(
@@ -161,8 +162,6 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  const _CaptureStatus(),
                   if (sure.length > 1)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -182,6 +181,145 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
                   ],
                 ],
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// De dónde salen los movimientos, en pocas palabras: para dar confianza.
+class _HowItWorks extends ConsumerStatefulWidget {
+  const _HowItWorks({required this.startsOpen});
+
+  /// Con movimientos por revisar empieza cerrado, para no taparlos.
+  final bool startsOpen;
+
+  @override
+  ConsumerState<_HowItWorks> createState() => _HowItWorksState();
+}
+
+class _HowItWorksState extends ConsumerState<_HowItWorks> {
+  /// Lo que eligió el usuario.
+  bool? _isOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = CaptureColors.of(context);
+    final theme = Theme.of(context);
+    final supported = ref.watch(captureBridgeProvider).isSupported;
+    final prefs = ref.watch(capturePreferencesProvider).value;
+    final allowed = ref.watch(capturePermissionProvider).value ?? true;
+    final isOpen = _isOpen ?? widget.startsOpen;
+    final state = switch (prefs) {
+      null => '',
+      _ when !prefs.isEnabled => ' (apagada)',
+      _ when !allowed => ' (falta el permiso)',
+      _ => ' (encendida)',
+    };
+    return CaptureContainer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            expanded: isOpen,
+            child: InkWell(
+              key: const Key('capture-how'),
+              onTap: () => setState(() => _isOpen = !isOpen),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '¿Cómo llegan aquí?',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: colors.textStrong,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      isOpen ? Icons.expand_less : Icons.expand_more,
+                      color: colors.accent,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (isOpen)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (supported)
+                    _HowLine(
+                      icon: Icons.bolt_outlined,
+                      title: 'Automática$state',
+                      text:
+                          'cuando tu banco o Google Wallet te avisan de un '
+                          'pago, leemos ese aviso.',
+                    ),
+                  _HowLine(
+                    icon: Icons.content_paste,
+                    title: 'Manual',
+                    text: supported
+                        ? 'si prefieres, pega tú el mensaje.'
+                        : 'pega el mensaje de tu banco.',
+                  ),
+                  const _HowLine(
+                    icon: Icons.lock_outline,
+                    title: 'Privada',
+                    text:
+                        'no entramos a tus cuentas, todo queda en tu '
+                        'teléfono y nada se registra sin que lo confirmes.',
+                  ),
+                ],
+              ),
+            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: _CaptureStatus(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HowLine extends StatelessWidget {
+  const _HowLine({required this.icon, required this.title, required this.text});
+
+  final IconData icon;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = CaptureColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: colors.accent),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$title: ',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  TextSpan(text: text),
+                ],
+              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: colors.textSoft),
             ),
           ),
         ],
@@ -223,8 +361,9 @@ class _CaptureStatus extends ConsumerWidget {
                   ),
           ),
           icon: const Icon(Icons.bolt_outlined, size: 18),
-          label: Text(missing ? 'Dar el permiso' : 'Detectarlos solos'),
+          label: Text(missing ? 'Dar el permiso' : 'Activar la automática'),
         ),
+        const SizedBox(height: 4),
       ],
     );
   }

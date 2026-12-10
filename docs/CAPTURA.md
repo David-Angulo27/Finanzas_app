@@ -49,6 +49,8 @@ pasa dinero a efectivo y el pago de una tarjeta baja una deuda. Contarlos como g
 
 `lib/features/capture/`. La tarjeta violeta de Inicio abre `/inicio/detectados`.
 
+- **"¿Cómo llegan aquí?"**, arriba: en tres líneas, que la toma es automática o manual y que es privada. Con algo
+  por revisar empieza cerrado.
 - **Sugerencias** (`capture_suggester.dart`): la cuenta sale de los últimos 4 dígitos de las cuentas y tarjetas;
   la categoría, de lo que el usuario pidió recordar del comercio y luego de una lista de comercios comunes
   (`merchant_catalog.dart`). Se calculan al mostrar, no se guardan. Si dos cuentas tienen los mismos dígitos no
