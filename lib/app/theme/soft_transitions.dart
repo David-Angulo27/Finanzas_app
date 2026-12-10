@@ -3,7 +3,6 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:material_ui/material_ui.dart';
 
 import 'app_shapes.dart';
-import 'frozen_theme.dart';
 
 /// Paso entre pantallas al estilo iPhone (D62): la nueva entra deslizando
 /// desde la derecha, con el gesto de volver desde el borde. Misma animación
@@ -62,23 +61,14 @@ Future<T?> showSoftDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
-}) {
-  if (FrozenTheme.isActive(context)) {
-    return showDialog<T>(
-      context: context,
-      barrierDismissible: barrierDismissible,
-      builder: builder,
-    );
-  }
-  return showDialog<T>(
-    context: context,
-    barrierDismissible: barrierDismissible,
-    animationStyle: MediaQuery.disableAnimationsOf(context)
-        ? AnimationStyle.noAnimation
-        : AppMotion.style,
-    builder: (context) => _GrowIn(child: Builder(builder: builder)),
-  );
-}
+}) => showDialog<T>(
+  context: context,
+  barrierDismissible: barrierDismissible,
+  animationStyle: MediaQuery.disableAnimationsOf(context)
+      ? AnimationStyle.noAnimation
+      : AppMotion.style,
+  builder: (context) => _GrowIn(child: Builder(builder: builder)),
+);
 
 /// El calendario, con la misma entrada que los diálogos.
 Future<DateTime?> showSoftDatePicker({

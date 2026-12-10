@@ -6,6 +6,7 @@ import 'package:finanzas_app/data/security/pin_hasher.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
 import 'package:finanzas_app/data/security/security_repository.dart';
 import 'package:finanzas_app/domain/account/account.dart';
+import 'package:finanzas_app/features/onboarding/presentation/onboarding_hero.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'fake_auth.dart';
@@ -38,7 +39,7 @@ final class FakeWindowPrivacy implements WindowPrivacy {
 /// Pocas iteraciones: en las pruebas importa la lógica, no la lentitud.
 const testPinHasher = PinHasher(iterations: 1000);
 
-/// Seguridad en memoria para las pruebas de pantallas (sin PIN si no se
+/// Seguridad en memoria (y el avatar del recorrido, quieto) para las pruebas de pantallas (sin PIN si no se
 /// indica otro almacén). Por defecto ya se eligió entrar "sin cuenta" (D56),
 /// para ir directo a la configuración o al inicio; con `accountMode: null`
 /// se ve la bienvenida.
@@ -61,5 +62,6 @@ List<Override> securityOverrides({
     ),
     biometricAuthProvider.overrideWithValue(biometrics ?? FakeBiometricAuth()),
     windowPrivacyProvider.overrideWithValue(privacy ?? FakeWindowPrivacy()),
+    idleMotionProvider.overrideWithValue(false),
   ];
 }

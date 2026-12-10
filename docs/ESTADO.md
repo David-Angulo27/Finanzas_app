@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 9-dic-2026, marca nueva: ícono, animación de entrada y bloqueo (D64).
+> Última actualización: 9-dic-2026, avatares 3D, PIN unificado y recorrido a color (D65).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Periodo de prueba del usuario con la versión release; luego, lo que decida |
 | Esquema de base de datos | v9 (entidad y color de las cuentas, D63) |
-| Pruebas | 566, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 586, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D64 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D65 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -42,7 +42,7 @@ las 5 pestañas. Instalado y revisado el Inicio y el ícono en el teléfono; pen
 
 "+ Nueva" categoría desde el registro, emoji libre como ícono y "Cuota de manejo" protegida (solo ícono).
 
-## Avatares voxel (D52)
+## Avatares voxel (D52, reemplazados por D65)
 
 4 peinados × 5 pieles × 5 cabellos × 5 ojos, buzo verde fijo, dibujados en código (sin motor 3D ni archivos),
 editables en la bienvenida y en Ajustes; los botones de la bienvenida quedan fijos abajo.
@@ -118,9 +118,16 @@ Ajustes › Acerca de. Modo demo para las capturas de la tienda y [lista para Go
 Ícono y logo de la moneda, animación de entrada "HOYMONI" (Lottie, solo al abrir la app) que continúa el
 arranque nativo, y pantalla de bloqueo estilo iPhone. Solo Android.
 
+## Avatares 3D, PIN y recorrido (D65)
+
+- 4 personajes 3D del usuario con 5 pieles, 5 cabellos y 5 ojos; busto en el perfil y cuerpo completo en el
+  recorrido. Los avatares de antes pasan solos al más parecido.
+- Todas las pantallas de PIN con el mismo teclado: blancas en modo claro, oscuras en oscuro.
+- Recorrido inicial a color, deslizable y con un avatar que acompaña, gira, salta y saluda.
+
 ## Pendientes y limitaciones abiertas
 
-- iOS conserva el ícono y el arranque anteriores a D64 (por decisión del usuario, solo Android por ahora).
+- iOS ya lleva la moneda de ícono (D65), pero conserva el arranque anterior a D64 (solo Android por ahora).
 - Si se compila en otro PC hay que volver a poner `google-services.json` en `android/app/` (descargarlo de
   la consola de Firebase); sin él, "Continuar con Google" avisa que no está disponible.
 - La app no lee `.xls` (Excel 97-2003); el recorrido muestra solo XLSX y CSV (D57).

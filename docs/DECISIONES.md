@@ -40,6 +40,7 @@ como fondo de texto normal (3,1:1 con blanco). Tonos derivados marcados como pre
 imagen de referencia completa.
 
 ## D10 — Avatares con derechos fuera del repositorio
+*(Sin uso desde D65: los avatares son propios y la carpeta se borró.)*
 El repositorio es público: en Git solo hay avatares libres (emoji). Las imágenes de personajes de videojuegos
 irán en `assets/avatars_local/` (ignorada por Git), solo para uso personal.
 
@@ -670,6 +671,26 @@ Logo, ícono y animación entregados por el usuario. **Solo Android por ahora** 
   instante. El correo sale solo si se entró con Google y viene de la sesión ya cargada.
 - **Textos:** el título es "Ingresa tu código"; lo demás sigue diciendo PIN, como Ajustes.
 - **Barra de estado:** esas pantallas ponen los íconos en claro, así que `LockGate` los devuelve a los de la app.
+
+## D65 — Avatares 3D, PIN unificado y recorrido a color
+Pedido del usuario, con 4 personajes hechos por él en Blender (`.glb`, 290 KB en total).
+- **Avatares 3D sin motor ni dependencia.** Un motor 3D sumaba varios MB y compilación nativa. Los modelos son
+  solo bloques rectos: `GlbReader` los lee y `AvatarModel` quita las caras tapadas y las ordena una sola vez
+  en un árbol (BSP); `Avatar3d` lo recorre y dibuja con un `drawVertices` (440 a 1.180 caras). Los colores
+  cambian al instante porque se aplican al dibujar, por nombre de material. Límite aceptado: sin sombras suaves.
+- **Reemplazan a los voxel (D52)**, cuyo código se borró. Sin cambio de esquema: la clave pasa a
+  `avatar:2:<personaje>:<piel>:<cabello>:<ojos>` y las de antes se leen y pasan al más parecido (Moño → chica
+  crespa; castaño claro → castaño); emojis y desconocidas, al de por defecto.
+- **Busto en el perfil y cuerpo completo en el recorrido**: mismo modelo, distinto encuadre; las imágenes PNG
+  de la carpeta no hicieron falta.
+- **PIN**: crear, confirmar, verificar y cambiar usan el teclado del bloqueo (`LockPad` dentro de `PinEntry`),
+  blanco en modo claro y oscuro en oscuro (el bloqueo sigue siempre oscuro). Se borraron `PinPad` y el tema
+  congelado (`FrozenTheme`, D62): ya no queda nada beige.
+- **Recorrido**: mismos 10 pasos y textos. Un solo avatar pasa de un paso a otro siguiendo el dedo; fondos en
+  degradado que se mezclan (`OnboardingPalette`, texto blanco ≥ 4,5:1), paralaje y reacciones. Se puede
+  deslizar, pero sin elegir la cuenta el recorrido termina en ese paso (`itemCount` del `PageView`). Con
+  "quitar animaciones" todo queda quieto. El movimiento en reposo se apaga en las pruebas (`idleMotionProvider`).
+- **Ícono en iOS**: la moneda reemplazó al logo anterior, el último lugar donde quedaba (sin compilar).
 
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el

@@ -58,8 +58,6 @@ void main() {
     expect(find.byType(Avatar3d), findsWidgets);
 
     Future<void> tapKey(String key) async {
-      await tester.ensureVisible(find.byKey(Key(key)));
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key(key)));
       await tester.pumpAndSettle();
     }
@@ -105,7 +103,7 @@ void main() {
     );
     await settleBackgroundTasks(tester);
     expect(find.text('🍄'), findsNothing);
-    expect(find.bySemanticsLabel('Avatar'), findsWidgets);
+    expect(find.byType(Avatar3d), findsWidgets);
 
     await tester.tap(find.text('Toca para editar tu perfil'));
     await tester.pumpAndSettle();

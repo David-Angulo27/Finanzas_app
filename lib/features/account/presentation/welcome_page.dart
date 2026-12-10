@@ -2,26 +2,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/account.dart';
+import '../../../app/di.dart';
+import '../../../app/theme/onboarding_palette.dart';
 import '../../../domain/account/account.dart';
+import '../../../domain/profile/avatar_config.dart';
 import '../../onboarding/presentation/onboarding_art.dart';
 import '../../onboarding/presentation/onboarding_widgets.dart';
 
 /// Entrar de nuevo después de cerrar sesión (o si Google revocó la sesión):
 /// el mismo paso de Google del recorrido inicial, sin el resto. El router
 /// lleva sola al inicio cuando se elige (D56, D57).
-class WelcomePage extends StatelessWidget {
+class WelcomePage extends ConsumerStatefulWidget {
   const WelcomePage({super.key});
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
-    body: SafeArea(
-      child: Column(
-        children: [
-          OnboardingHeader(),
-          Expanded(child: GoogleAccountStep()),
-        ],
-      ),
+  ConsumerState<WelcomePage> createState() => _WelcomePageState();
+}
+
+class _WelcomePageState extends ConsumerState<WelcomePage> {
+  final _page = ValueNotifier<double>(GoogleAccountStep.step.toDouble());
+
+  @override
+  void dispose() {
+    _page.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => OnboardingScene(
+    page: _page,
+    avatar: AvatarConfig.parse(
+      ref.watch(profileProvider.select((p) => p.value?.avatarKey)),
     ),
+    child: const GoogleAccountStep(),
   );
 }
 
@@ -32,6 +45,9 @@ class GoogleAccountStep extends ConsumerStatefulWidget {
   const GoogleAccountStep({this.onDone, super.key});
 
   final VoidCallback? onDone;
+
+  /// Su lugar en el recorrido.
+  static const step = 1;
 
   @override
   ConsumerState<GoogleAccountStep> createState() => _GoogleAccountStepState();
@@ -70,13 +86,15 @@ class _GoogleAccountStepState extends ConsumerState<GoogleAccountStep> {
     final user = account.mode == AccountMode.google ? account.user : null;
 
     return OnboardingStep(
+      step: GoogleAccountStep.step,
+      art: const GoogleArt(),
       children: [
         const StepTitle('Inicia con tu cuenta de Google'),
         const StepText(
           'Usa tu cuenta de Google para acceder de forma segura y asociar tu '
           'cuenta de Hoymoni.',
         ),
-        const GoogleArt(),
+        const SizedBox(height: 6),
         if (user != null)
           _Note(icon: Icons.check_circle, text: 'Conectado como ${user.label}.')
         else ...[
@@ -86,7 +104,8 @@ class _GoogleAccountStepState extends ConsumerState<GoogleAccountStep> {
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
               backgroundColor: scheme.surfaceContainerLowest,
-              side: BorderSide(color: scheme.outlineVariant),
+              foregroundColor: scheme.onSurface,
+              side: BorderSide.none,
               shape: const StadiumBorder(),
             ),
             child: _busy
@@ -133,7 +152,7 @@ class _GoogleAccountStepState extends ConsumerState<GoogleAccountStep> {
   }
 }
 
-/// Recuadro verde claro con un ícono y una nota.
+/// Recuadro translúcido con un ícono y una nota.
 class _Note extends StatelessWidget {
   const _Note({required this.icon, required this.text});
 
@@ -143,22 +162,21 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.6),
+        color: OnboardingPalette.on.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
-          Icon(icon, color: scheme.primary, size: 26),
+          Icon(icon, color: OnboardingPalette.on, size: 26),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onPrimaryContainer,
+                color: OnboardingPalette.on,
               ),
             ),
           ),

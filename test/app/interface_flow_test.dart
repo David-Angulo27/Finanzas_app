@@ -5,7 +5,6 @@ import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/app/floating_nav_bar.dart';
 import 'package:finanzas_app/app/theme/app_theme.dart';
 import 'package:finanzas_app/app/theme/finance_colors.dart';
-import 'package:finanzas_app/app/theme/frozen_theme.dart';
 import 'package:finanzas_app/app/theme/palette.dart';
 import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
@@ -18,14 +17,12 @@ import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_profile_repository.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
-import 'package:finanzas_app/data/security/security_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/budgets/budget.dart';
 import 'package:finanzas_app/domain/cards/card.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/profile/user_profile.dart';
 import 'package:finanzas_app/features/home/presentation/home_page.dart';
-import 'package:finanzas_app/features/security/presentation/lock_screen.dart';
 import 'package:finanzas_app/shared/widgets/money_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,8 +36,8 @@ import '../helpers/test_database.dart';
 Money cop(int major) => Money.major(major, 'COP');
 LocalDate d(int m, int day) => LocalDate(2026, m, day);
 
-/// El rediseño (D62): ruleta de gastos, conteo del saldo, isla, paleta sin
-/// crema y zonas que conservan el aspecto de antes.
+/// El rediseño (D62): ruleta de gastos, conteo del saldo, isla y paleta sin
+/// crema.
 void main() {
   late AppDatabase db;
 
@@ -326,21 +323,5 @@ void main() {
       expect(AppPalette.donutLight, contains(FinanceColors.light.chartIncome));
       expect(FinanceColors.dark.chartIncome, FinanceColors.dark.income);
     });
-  });
-
-  testWidgets('el bloqueo conserva su aspecto de antes', (tester) async {
-    final store = MemorySecureStore();
-    await tester.runAsync(
-      () => SecurityRepository(store, testPinHasher).setPin('2580'),
-    );
-    await pumpApp(tester, store: store);
-    await tester.pumpAndSettle();
-    final lock = tester.element(find.byType(LockScreen));
-    expect(Theme.of(lock).colorScheme.surface, const Color(0xFFFEF7F2));
-    expect(
-      Theme.of(lock).colorScheme,
-      FrozenTheme.of(Brightness.light).colorScheme,
-    );
-    await settle(tester);
   });
 }

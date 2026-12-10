@@ -95,14 +95,16 @@ programador falso.
 - Las llamadas a los canales nativos pasan por `callNative` (`lib/data/io/native_channel.dart`): si la
   plataforma no los tiene, el usuario ve un mensaje claro (D49).
 
-## Avatares voxel (D52)
+## Avatares 3D (D65)
 
 ```
-domain/profile/avatar_config.dart     AvatarConfig: peinado + piel + cabello + ojos ↔ clave guardada
-features/profile/avatar/voxel_model   UN cuerpo base (cabeza, cuello, buzo) + voxels de cada peinado
-features/profile/avatar/voxel_avatar  proyección 3/4, luz por cara, 1 drawVertices, caché por config
-app/theme/avatar_palette.dart         5 pieles, 5 cabellos, 5 ojos, buzo fijo
-features/profile/presentation/        AvatarView (círculo) y AvatarEditor (bienvenida y Ajustes)
+assets/avatars/*.glb                  los 4 modelos, hechos en Blender (cabeza y cuerpo, un color por material)
+domain/profile/avatar_config          AvatarConfig: personaje + piel + cabello + ojos ↔ clave guardada
+features/profile/avatar/glb_reader    lee los bloques y calcomanías de un .glb
+features/profile/avatar/avatar_model  quita caras tapadas y las ordena en un árbol, una vez
+features/profile/avatar/avatar_3d     Avatar3d: postura, luz y un drawVertices por cuadro
+app/theme/avatar_palette              5 pieles, 5 cabellos y 5 ojos, por nombre de material
+features/profile/presentation/        AvatarView (círculo) y AvatarEditor
 tool/avatar_preview_test.dart         genera una hoja PNG con los avatares para revisarlos
 ```
 
@@ -112,7 +114,7 @@ tool/avatar_preview_test.dart         genera una hoja PNG con los avatares para 
 app/theme/palette, app_theme          colores y tema vigente (claro y oscuro)
 app/theme/app_shapes                  radios, duraciones y sombras compartidas
 app/theme/soft_transitions            pantallas, hojas, diálogos y calendarios animados
-app/theme/frozen_theme                tema anterior, SOLO para bloqueo, presentación y bienvenida
+app/theme/onboarding_palette          degradados y botones del recorrido inicial
 app/floating_nav_bar, tab_transition  isla inferior y cambio de pestaña
 shared/widgets/page_insets            margen inferior de las listas (alto de la isla)
 shared/widgets/list_divider           separadores alineados con el texto
@@ -137,8 +139,9 @@ main_demo.dart, dev/demo_data             modo demo (fuera de la app publicada)
 `go_router` con `StatefulShellRoute`: 5 pestañas (Inicio, Movimientos, Datos, Informes, Ajustes), cada
 una con su pila. Si el recorrido inicial no se completó, el router lleva a `/bienvenida` (D57: 10 pasos en un
 `PageView`, que incluye elegir la cuenta); después, si cerró sesión o Google revocó la sesión, a `/cuenta`.
-Las piezas del recorrido (encabezado, puntos, botones, aparición escalonada, escala de ilustraciones) están en
-`features/onboarding/presentation/onboarding_widgets.dart`; las ilustraciones, en `onboarding_art.dart`.
+Las piezas del recorrido están en `features/onboarding/presentation/`: `onboarding_widgets` (escenario, fondo,
+puntos, botones y paralaje), `onboarding_hero` (el avatar y su lugar en cada paso) y `onboarding_art`
+(tarjetas). Todo sigue a un `ValueNotifier` con la posición del `PageView`.
 
 ## Preparación para el futuro
 

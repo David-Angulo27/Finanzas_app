@@ -7,7 +7,6 @@ import 'di.dart';
 import 'launch_intro.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
-import 'theme/frozen_theme.dart';
 
 class FinanzasApp extends StatelessWidget {
   const FinanzasApp({super.key});
@@ -49,13 +48,8 @@ class _App extends ConsumerWidget {
         supportedLocales: const [_locale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         routerConfig: ref.watch(routerProvider),
-        // El bloqueo va por encima de todas las pantallas, con su propio
-        // aspecto (D64); la app, debajo, usa el tema nuevo.
-        builder: (context, child) => FrozenTheme(
-          child: LockGate(
-            child: Theme(data: Theme.of(context), child: child!),
-          ),
-        ),
+        // El bloqueo va por encima de todas las pantallas (D64).
+        builder: (context, child) => LockGate(child: child!),
       ),
       AsyncError(:final error) => _StandaloneScreen(
         child: _DatabaseError(
@@ -64,11 +58,8 @@ class _App extends ConsumerWidget {
           onRetry: () => ref.invalidate(databaseProvider),
         ),
       ),
-      // Arranque: del color de la pantalla nativa, para que no parpadee.
-      _ => const _StandaloneScreen(
-        launch: true,
-        child: CircularProgressIndicator(),
-      ),
+      // Arranque (debajo de la animación de entrada).
+      _ => const _StandaloneScreen(child: CircularProgressIndicator()),
     };
   }
 
@@ -130,18 +121,15 @@ class _DatabaseError extends StatelessWidget {
 
 /// Pantalla mínima mientras la base de datos abre (o si falla al abrir).
 class _StandaloneScreen extends StatelessWidget {
-  const _StandaloneScreen({required this.child, this.launch = false});
+  const _StandaloneScreen({required this.child});
 
   final Widget child;
-
-  /// Parte de la entrada a la app (zona congelada, D62).
-  final bool launch;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: launch ? FrozenTheme.of(Brightness.light) : AppTheme.light(),
-    darkTheme: launch ? FrozenTheme.of(Brightness.dark) : AppTheme.dark(),
+    theme: AppTheme.light(),
+    darkTheme: AppTheme.dark(),
     home: Scaffold(body: Center(child: child)),
   );
 }

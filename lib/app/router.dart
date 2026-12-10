@@ -22,7 +22,6 @@ import 'account.dart';
 import 'di.dart';
 import 'shell.dart';
 import 'tab_transition.dart';
-import 'theme/frozen_theme.dart';
 
 abstract final class Routes {
   /// Entrar de nuevo con Google o sin cuenta tras cerrar sesión (D56).
@@ -78,16 +77,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      // Zonas con el aspecto de antes (D62): tema y transición congelados.
       GoRoute(
         path: Routes.welcome,
         pageBuilder: (_, state) =>
-            FrozenPage<void>(key: state.pageKey, child: const WelcomePage()),
+            MaterialPage<void>(key: state.pageKey, child: const WelcomePage()),
       ),
       GoRoute(
         path: Routes.onboarding,
-        pageBuilder: (_, state) =>
-            FrozenPage<void>(key: state.pageKey, child: const OnboardingPage()),
+        pageBuilder: (_, state) => MaterialPage<void>(
+          key: state.pageKey,
+          child: const OnboardingPage(),
+        ),
       ),
       StatefulShellRoute(
         // Al llegar desde fuera de las pestañas (recorrido inicial, cuenta):

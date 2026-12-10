@@ -17,7 +17,7 @@ Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no e
 ## Estado
 
 Las 10 fases del plan están terminadas, y después se agregaron la identidad Hoymoni, categorías propias,
-avatares voxel, la presentación de marca, la cuenta de Google opcional y el recorrido inicial.
+avatares 3D, la presentación de marca, la cuenta de Google opcional y el recorrido inicial.
 Qué se hizo en cada etapa: **[Historial por fases](docs/HISTORIAL.md)**.
 
 | Fase | Contenido | Estado |
@@ -37,7 +37,7 @@ Qué se hizo en cada etapa: **[Historial por fases](docs/HISTORIAL.md)**.
 |---|---|---|
 | Identidad Hoymoni: nombre, ícono, paleta, inicio rediseñado | D50 | ✅ |
 | Categorías propias desde el registro | D51 | ✅ |
-| Avatares voxel dibujados en código | D52 | ✅ |
+| Avatares 3D, PIN unificado y recorrido a color | D52, D65 | ✅ |
 | Limpieza y versión release liviana | D53 | ✅ |
 | Recurrentes y Categorías desde Inicio | D54 | ✅ |
 | Presentación de marca al entrar | D55 | ✅ |

@@ -42,6 +42,19 @@ final class AvatarPose {
 
   static const defaultYaw = -0.3;
 
+  /// La misma postura con el cuerpo girado [angle] más.
+  AvatarPose turned(double angle) => AvatarPose(
+    yaw: yaw + angle,
+    headYaw: headYaw,
+    headPitch: headPitch,
+    headRoll: headRoll,
+    leftArm: leftArm,
+    rightArm: rightArm,
+    lift: lift,
+    squash: squash,
+    blink: blink,
+  );
+
   /// Giro del cuerpo; con positivo mira hacia la derecha de la pantalla.
   final double yaw;
 

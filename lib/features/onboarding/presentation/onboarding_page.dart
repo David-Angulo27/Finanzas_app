@@ -1,24 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/account.dart';
 import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
+import '../../../app/home_entrance.dart';
+import '../../../app/theme/onboarding_palette.dart';
 import '../../../data/io/table_file.dart';
 import '../../../domain/account/account.dart';
+import '../../../domain/profile/avatar_config.dart';
 import '../../account/presentation/welcome_page.dart';
+import '../../profile/avatar/avatar_models.dart';
 import '../../profile/presentation/avatar_view.dart';
 import '../../security/presentation/security_page.dart';
 import 'onboarding_art.dart';
+import 'onboarding_hero.dart';
 import 'onboarding_widgets.dart';
 
-/// Recorrido inicial (D57), después de la presentación de marca: bienvenida,
-/// cuenta de Google, avatar, seis pasos que muestran la app y el PIN.
+/// Recorrido inicial (D57, D65), después de la presentación de marca:
+/// bienvenida, cuenta de Google, avatar, seis pasos que muestran la app y el
+/// PIN. Un mismo avatar acompaña todo el recorrido.
 ///
-/// Se avanza con los botones (no deslizando) para que el paso de la cuenta
-/// no se salte sin elegir. "Omitir" lleva al siguiente paso que pide una
-/// decisión: la cuenta, si falta, y si no, el PIN. El nombre y la moneda se
-/// cambian en Ajustes; con Google se toma su primer nombre.
+/// Se avanza deslizando o con los botones, pero del paso de la cuenta no se
+/// pasa sin elegir. "Omitir" lleva al siguiente paso que pide una decisión:
+/// la cuenta, si falta, y si no, el PIN. El nombre y la moneda se cambian en
+/// Ajustes; con Google se toma su primer nombre.
 class OnboardingPage extends ConsumerStatefulWidget {
   const OnboardingPage({super.key});
 
@@ -29,38 +37,97 @@ class OnboardingPage extends ConsumerStatefulWidget {
 class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   static const _count = 10;
   static const _accountStep = 1;
+  static const _avatarStep = 2;
   static const _lastStep = _count - 1;
 
   final _pages = PageController();
+  final _hero = GlobalKey<OnboardingHeroState>();
+
+  /// Por dónde va el recorrido, con decimales mientras se desliza.
+  final _page = ValueNotifier<double>(0);
+
+  /// Giro del avatar con el dedo, en su paso.
+  final _spin = ValueNotifier<double>(0);
+
   int _step = 0;
   String? _avatarKey;
   bool _saving = false;
 
+  /// Cuántas veces se ha pedido ir a un paso con los botones: mientras va en
+  /// camino, los pasos intermedios no cuentan.
+  int _trips = 0;
+  bool _traveling = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages.addListener(() => _page.value = _pages.page ?? _page.value);
+    // Los cuatro modelos, listos antes de que se vean.
+    unawaited(AvatarModels.loadAll());
+    // Saluda al verse: si la animación de entrada tapa la app, al terminar.
+    ref.listenManual(introShowingProvider, (_, showing) {
+      if (showing) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _react();
+      });
+    }, fireImmediately: true);
+  }
+
   @override
   void dispose() {
     _pages.dispose();
+    _page.dispose();
+    _spin.dispose();
     super.dispose();
   }
 
   bool get _accountPending =>
       ref.read(accountProvider).mode == AccountMode.undecided;
 
-  void _goTo(int step) {
+  AvatarConfig get _avatar => AvatarConfig.parse(_avatarKey);
+
+  void _react() => _hero.currentState?.react(HeroSpot.all[_step].move);
+
+  Future<void> _goTo(int step) async {
     if (step == _step) return;
-    setState(() => _step = step);
+    final trip = ++_trips;
+    _traveling = true;
+    _arrive(step);
     if (MediaQuery.disableAnimationsOf(context)) {
-      _pages.jumpToPage(step);
+      // Con el paso de la cuenta recién resuelto, los siguientes aparecen
+      // en el próximo cuadro.
+      await WidgetsBinding.instance.endOfFrame;
+      if (mounted && _pages.hasClients) _pages.jumpToPage(step);
     } else {
-      _pages.animateToPage(
+      await _pages.animateToPage(
         step,
-        duration: const Duration(milliseconds: 360),
-        curve: Curves.easeOutCubic,
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeInOutCubic,
       );
     }
+    if (!mounted || trip != _trips) return;
+    _traveling = false;
+    // Pudo quedar en otro si el usuario deslizó a mitad de camino.
+    _arrive(_page.value.round());
+  }
+
+  /// El recorrido quedó en [step].
+  void _arrive(int step) {
+    if (step == _step) return;
+    setState(() => _step = step);
+    _react();
   }
 
   void _next() => _goTo(_step + 1);
   void _back() => _goTo(_step - 1);
+
+  /// Otro personaje, con las flechas.
+  void _cycleAvatar(int by) {
+    const styles = AvatarStyle.values;
+    final next = styles[(_avatar.style.index + by) % styles.length];
+    setState(() => _avatarKey = _avatar.withStyle(next).key);
+    _hero.currentState?.react(HeroMove.jump);
+  }
 
   Future<void> _skip() async {
     if (_step < _accountStep && _accountPending) return _goTo(_accountStep);
@@ -72,7 +139,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         return;
       }
     }
-    if (mounted) _goTo(_lastStep);
+    if (mounted) await _goTo(_lastStep);
   }
 
   Future<void> _createPin() async {
@@ -114,10 +181,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
 
-  Widget _page(int step) => switch (step) {
+  Widget _buildStep(int step) => switch (step) {
     0 => const OnboardingStep(
+      step: 0,
+      art: WelcomeArt(),
       children: [
-        WelcomeArt(),
         StepTitle('¡Bienvenido a Hoymoni!'),
         StepText(
           'Tu aliado para organizar, controlar y hacer crecer tu dinero de '
@@ -125,24 +193,40 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         ),
       ],
     ),
-    1 => GoogleAccountStep(onDone: () => _goTo(_accountStep + 1)),
-    2 => OnboardingStep(
+    _accountStep => GoogleAccountStep(onDone: () => _goTo(_avatarStep)),
+    _avatarStep => OnboardingStep(
+      step: _avatarStep,
+      stage: AvatarStage(
+        onCycle: _cycleAvatar,
+        onTurn: (by) => _spin.value += by,
+        onTurnEnd: () => _spin.value = 0,
+        onTap: () => _hero.currentState?.react(HeroMove.jump),
+      ),
       children: [
         const StepTitle('Elige y modifica tu avatar'),
         const StepText(
           'Personaliza tu experiencia con un avatar que te represente.',
         ),
         const SizedBox(height: 8),
-        AvatarEditor(
-          selected: _avatarKey,
-          onChanged: (key) => _avatarKey = key,
+        Material(
+          color: OnboardingPalette.on,
+          borderRadius: BorderRadius.circular(28),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: AvatarEditor(
+              showPreview: false,
+              selected: _avatarKey,
+              onChanged: (key) => setState(() => _avatarKey = key),
+            ),
+          ),
         ),
       ],
     ),
     3 => const OnboardingStep(
+      step: 3,
+      art: AccountsArt(),
       children: [
         StepTitle('Controla tu dinero'),
-        AccountsArt(),
         StepText(
           'Agrega tus cuentas, billeteras y tarjetas y conoce todo tu dinero '
           'en un solo lugar.',
@@ -150,9 +234,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       ],
     ),
     4 => const OnboardingStep(
+      step: 4,
+      art: MovementsArt(),
       children: [
         StepTitle('Registra tus movimientos'),
-        MovementsArt(),
         StepText(
           'Registra tus ingresos, gastos y transferencias de forma rápida y '
           'sencilla.',
@@ -160,9 +245,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       ],
     ),
     5 => const OnboardingStep(
+      step: 5,
+      art: PaymentsArt(),
       children: [
         StepTitle('No olvides tus pagos'),
-        PaymentsArt(),
         StepText(
           'Programa tus pagos recurrentes y recibe recordatorios para evitar '
           'retrasos.',
@@ -170,9 +256,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       ],
     ),
     6 => const OnboardingStep(
+      step: 6,
+      art: SpendingArt(),
       children: [
         StepTitle('Organiza y analiza tus gastos'),
-        SpendingArt(),
         StepText(
           'Usa categorías, presupuestos y estadísticas para entender en qué '
           'gastas y mejorar tus hábitos financieros.',
@@ -180,9 +267,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       ],
     ),
     7 => const OnboardingStep(
+      step: 7,
+      art: ImportArt(formats: TableFile.formats),
       children: [
         StepTitle('Importa tus datos desde Excel'),
-        ImportArt(formats: TableFile.formats),
         StepText(
           '¿Ya tienes tus movimientos en Excel? Impórtalos fácilmente a '
           'Hoymoni y sigue gestionando tu dinero.',
@@ -190,9 +278,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       ],
     ),
     8 => const OnboardingStep(
+      step: 8,
+      art: BackupArt(),
       children: [
         StepTitle('Copia de seguridad y funciona sin Internet'),
-        BackupArt(),
         _Check(
           'Crea copias de seguridad cifradas de tus datos y guárdalas en '
           'Google Drive o en otro lugar seguro.',
@@ -204,9 +293,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       ],
     ),
     _ => const OnboardingStep(
+      step: _lastStep,
+      art: SecurityArt(),
       children: [
         StepTitle('Mantén tu información siempre segura'),
-        SecurityArt(),
         StepText(
           'Protege tu información con un PIN de acceso. Solo tú podrás '
           'entrar a Hoymoni.',
@@ -264,44 +354,47 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     // Al entrar con Google desde el paso de la cuenta, aparecen sus botones.
-    ref.watch(accountProvider.select((a) => a.mode));
+    final pending =
+        ref.watch(accountProvider.select((a) => a.mode)) ==
+        AccountMode.undecided;
     return PopScope(
       // El gesto de volver retrocede un paso en vez de cerrar la app.
       canPop: _step == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
-      child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              OnboardingHeader(
-                onSkip: _step == _lastStep || _saving ? null : _skip,
-              ),
-              Expanded(
-                child: PageView.builder(
-                  controller: _pages,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _count,
-                  itemBuilder: (_, step) => _page(step),
+      child: OnboardingScene(
+        page: _page,
+        heroKey: _hero,
+        avatar: _avatar,
+        spin: _spin,
+        onSkip: _step == _lastStep || _saving ? null : _skip,
+        footer: Column(
+          children: [
+            const SizedBox(height: 8),
+            StepDots(count: _count, index: _step, page: _page),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                // Solo se funde cuando cambia el tipo de botones, no entre
+                // pasos con los mismos "Atrás" y "Siguiente".
+                child: KeyedSubtree(
+                  key: ValueKey(_actionsKind),
+                  child: _actions(),
                 ),
               ),
-              const SizedBox(height: 8),
-              StepDots(count: _count, index: _step),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  // Solo se funde cuando cambia el tipo de botones, no
-                  // entre pasos con los mismos "Atrás" y "Siguiente".
-                  child: KeyedSubtree(
-                    key: ValueKey(_actionsKind),
-                    child: _actions(),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
+        ),
+        child: PageView.builder(
+          controller: _pages,
+          // Sin elegir la cuenta no hay más pasos a los que deslizar.
+          itemCount: pending ? _accountStep + 1 : _count,
+          onPageChanged: (step) {
+            if (!_traveling) _arrive(step);
+          },
+          itemBuilder: (_, step) => _buildStep(step),
         ),
       ),
     );
@@ -322,13 +415,13 @@ class _Check extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.check_rounded, color: theme.colorScheme.primary),
+          const Icon(Icons.check_rounded, color: OnboardingPalette.on),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
               style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: OnboardingPalette.on,
                 height: 1.35,
               ),
             ),

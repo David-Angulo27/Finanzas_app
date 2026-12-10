@@ -284,6 +284,13 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **Bloqueo** estilo iPhone: teclado circular, círculos que se sacuden al fallar y el correo de la cuenta.
   El PIN, los intentos y la huella funcionan igual que antes.
 
+### Avatares 3D, PIN y recorrido (D65)
+- **Avatares 3D** hechos por el usuario: cuatro personajes con piel, cabello y ojos a elegir; reemplazan a los
+  voxel sin perder la elección de cada quien.
+- **PIN**: crear, confirmar, verificar y cambiar con el teclado del bloqueo, en blanco u oscuro según el tema.
+- **Recorrido inicial** a color: se desliza, y un mismo avatar acompaña los diez pasos.
+- La moneda reemplaza el último ícono viejo (iOS).
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - conversión de moneda en las operaciones;

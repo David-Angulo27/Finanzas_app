@@ -1,9 +1,14 @@
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/app/floating_nav_bar.dart';
+import 'package:finanzas_app/app/theme/look_palette.dart';
+import 'package:finanzas_app/app/theme/onboarding_palette.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/io/table_file.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
+import 'package:finanzas_app/domain/account/account.dart';
+import 'package:finanzas_app/domain/profile/avatar_config.dart';
+import 'package:finanzas_app/features/onboarding/presentation/onboarding_hero.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +34,7 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester, {
     Size size = const Size(1080, 2400),
+    AccountMode? accountMode = AccountMode.local,
   }) async {
     // Pantalla de teléfono, como el resto de pruebas de la app.
     tester.view.physicalSize = size;
@@ -38,7 +44,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          ...securityOverrides(store: store),
+          ...securityOverrides(store: store, accountMode: accountMode),
           notificationSchedulerProvider.overrideWithValue(
             FakeNotificationScheduler(),
           ),
@@ -163,6 +169,95 @@ void main() {
     }
     expect(tester.takeException(), isNull);
     expect(find.text(titles.last), findsOneWidget);
+  });
+
+  testWidgets('se avanza y se vuelve deslizando', (tester) async {
+    await pumpApp(tester);
+    Future<void> swipe(double dx) async {
+      // En los textos: arriba, en el paso del avatar, se gira al avatar.
+      await tester.flingFrom(const Offset(216, 640), Offset(dx, 0), 1200);
+      await tester.pumpAndSettle();
+    }
+
+    for (var i = 1; i < titles.length; i++) {
+      await swipe(-250);
+      expect(find.text(titles[i]), findsOneWidget, reason: titles[i]);
+      expect(find.bySemanticsLabel('Paso ${i + 1} de 10'), findsOneWidget);
+    }
+    expect(find.text('Crear un PIN'), findsOneWidget);
+    await swipe(250);
+    expect(find.text(titles[8]), findsOneWidget);
+  });
+
+  testWidgets('deslizando no se salta el paso de la cuenta sin elegir', (
+    tester,
+  ) async {
+    await pumpApp(tester, accountMode: null);
+    Future<void> swipe() async {
+      await tester.flingFrom(
+        const Offset(380, 560),
+        const Offset(-250, 0),
+        1200,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (var i = 0; i < 4; i++) {
+      await swipe();
+    }
+    expect(find.text(titles[1]), findsOneWidget);
+    expect(next, findsNothing);
+
+    await tap(tester, find.byKey(const Key('welcome-local')));
+    expect(find.text(titles[2]), findsOneWidget);
+    await tap(tester, next);
+    expect(find.text(titles[3]), findsOneWidget);
+  });
+
+  testWidgets('con "quitar animaciones" los pasos cambian sin moverse', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpApp(tester, accountMode: null);
+    await tap(tester, next);
+    await tap(tester, find.byKey(const Key('welcome-local')));
+    expect(find.text(titles[2]), findsOneWidget);
+    for (var i = 3; i < titles.length; i++) {
+      await tester.tap(next);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(titles[i]), findsOneWidget, reason: titles[i]);
+    }
+  });
+
+  testWidgets('el mismo avatar acompaña todo el recorrido', (tester) async {
+    await pumpApp(tester);
+    final hero = tester.state(find.byType(OnboardingHero));
+    OnboardingHero widget() => tester.widget(find.byType(OnboardingHero));
+    expect(widget().config, AvatarConfig.defaults);
+    for (var i = 1; i < titles.length; i++) {
+      await tap(tester, next);
+      expect(tester.state(find.byType(OnboardingHero)), same(hero));
+      if (i == 2) {
+        await tap(tester, find.byKey(const Key('avatar-next')));
+      }
+    }
+    expect(widget().config.style, AvatarStyle.femaleStraight);
+  });
+
+  test('el texto blanco se lee sobre todos los fondos (4,5:1)', () {
+    for (final (_, bottom) in OnboardingPalette.pages) {
+      expect(
+        LookStyle.contrast(OnboardingPalette.on, bottom),
+        greaterThanOrEqualTo(4.5),
+        reason: '$bottom',
+      );
+    }
+    expect(OnboardingPalette.pages, hasLength(titles.length));
+    expect(HeroSpot.all, hasLength(titles.length));
+    expect(OnboardingPalette.at(3), OnboardingPalette.pages[3]);
   });
 
   testWidgets('las 4 pestañas navegan', (tester) async {

@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/features/profile/avatar/avatar_models.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,6 +56,7 @@ void main() {
     const height = int.fromEnvironment('H', defaultValue: 960);
     const dark = bool.fromEnvironment('DARK');
     await tester.runAsync(_loadFonts);
+    await tester.runAsync(AvatarModels.loadAll);
     tester.view.physicalSize = const Size(width * 2.0, height * 2.0);
     tester.view.devicePixelRatio = 2;
     tester.platformDispatcher.platformBrightnessTestValue = dark
@@ -83,12 +85,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    Future<void> shot(String name) async {
+    final pages = find.byType(PageView);
+    Future<void> shot(String name, {bool settle = true}) async {
       await tester.runAsync(() async {
         final context = tester.element(find.byType(Scaffold).first);
         await precacheImage(const AssetImage('assets/brand/logo.png'), context);
       });
-      await tester.pumpAndSettle();
+      if (settle) await tester.pumpAndSettle();
       await tester.runAsync(() async {
         final boundary =
             key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -107,9 +110,22 @@ void main() {
     await shot('01');
     await tap(find.byKey(const Key('onboarding-next')));
     await shot('02');
+    await tester.ensureVisible(find.byKey(const Key('welcome-local')));
     await tap(find.byKey(const Key('welcome-local')));
     for (var i = 3; i <= 10; i++) {
       await shot(i.toString().padLeft(2, '0'));
+      // Entre el 4 y el 5, también a mitad del deslizamiento.
+      if (i == 4) {
+        final drag = await tester.startGesture(tester.getCenter(pages));
+        for (var k = 0; k < 4; k++) {
+          await drag.moveBy(const Offset(-width / 9, 0));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await shot('04_medio', settle: false);
+        await drag.up();
+        await tester.pumpAndSettle();
+        await tap(find.byKey(const Key('onboarding-back')));
+      }
       if (i < 10) await tap(find.byKey(const Key('onboarding-next')));
     }
   });

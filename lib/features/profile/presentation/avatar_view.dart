@@ -195,7 +195,7 @@ class _StyleOption extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.all(4),
           child: Column(
             children: [
               Container(
