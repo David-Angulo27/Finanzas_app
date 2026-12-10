@@ -8,7 +8,7 @@
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | Captura automática (D66) y divisas e intereses (D67) en la rama `feature/captura-gastos`: probadas en el teléfono; falta unirlas a `main` y subirlas (con permiso del usuario) |
+| Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. Propuesto: préstamos de banco (falta que el usuario diga cuáles tiene) |
 | Esquema de base de datos | v11 (divisas e intereses, D67) |
 | Pruebas | 824, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
@@ -133,8 +133,7 @@ compartir un mensaje, 4 dígitos por cuenta), la 3 (notificaciones, permiso y du
 recurrentes), la 5 (avisos, campana, pantalla Notificaciones y copia semanal), la 6 (bienvenida y novedad) y la
 7 (IA del teléfono, "Enseñar formato", plantillas descargables y diagnóstico).
 
-- Las plantillas se descargan de la rama `main` de GitHub: hasta unir esta rama, el archivo no existe allá y
-  "Buscar formatos nuevos" dice que no pudo.
+- Las plantillas se descargan de la rama `main` de GitHub ("Buscar formatos nuevos").
 - La IA del teléfono (Gemini Nano) **no se ha probado en un teléfono real que la tenga**; sin ella la app funciona
   igual.
 
