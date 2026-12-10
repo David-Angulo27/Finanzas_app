@@ -9,9 +9,12 @@ import '../../../app/theme/soft_transitions.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/cards/card.dart';
+import '../../../domain/cards/installment_schedule.dart';
+import '../../../domain/errors.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../rates/presentation/terms_fields.dart';
 
 /// Registra una compra a cuotas hecha antes de usar la app (D24): solo su
 /// calendario, sin mover dinero.
@@ -38,6 +41,7 @@ class _LegacyPlanState extends ConsumerState<_LegacyPlanSheet> {
   final _pending = TextEditingController();
   final _total = TextEditingController();
   final _paid = TextEditingController();
+  final _terms = TermsForm();
   late var _nextDue = widget.card.nextDue(ref.today);
   String? _error;
   bool _saving = false;
@@ -50,7 +54,43 @@ class _LegacyPlanState extends ConsumerState<_LegacyPlanSheet> {
     _pending.dispose();
     _total.dispose();
     _paid.dispose();
+    _terms.dispose();
     super.dispose();
+  }
+
+  /// Cuotas que faltan, con su capital si ya se sabe cuánto es.
+  List<TermsInstallment> _schedule() {
+    final total = int.tryParse(_total.text) ?? 0;
+    final paid = int.tryParse(_paid.text) ?? 0;
+    if (total < 2 ||
+        total > InstallmentSchedule.maxInstallments ||
+        paid >= total) {
+      return const [];
+    }
+    final cycle = widget.card.details.cycle;
+    final pending = MoneyFormatter.tryParse(_pending.text, _currency);
+    List<ScheduledInstallment>? built;
+    if (pending != null) {
+      try {
+        built = InstallmentSchedule.build(
+          total: pending,
+          count: total - paid,
+          firstDue: _nextDue,
+          cycle: cycle,
+          firstNumber: paid + 1,
+        );
+      } on DomainException {
+        // Se avisa al guardar.
+      }
+    }
+    return [
+      for (var i = 0; i < total - paid; i++)
+        (
+          number: paid + 1 + i,
+          dueDate: cycle.addMonths(_nextDue, i),
+          principal: built?[i].principal,
+        ),
+    ];
   }
 
   Future<void> _save() async {
@@ -78,6 +118,7 @@ class _LegacyPlanState extends ConsumerState<_LegacyPlanSheet> {
               paidCount: paid,
               pending: pending,
               nextDue: _nextDue,
+              terms: _terms.build(),
             ),
           );
       if (mounted) Navigator.of(context).pop();
@@ -130,6 +171,7 @@ class _LegacyPlanState extends ConsumerState<_LegacyPlanSheet> {
                 controller: _paid,
                 keyboardType: TextInputType.number,
                 inputFormatters: digits,
+                onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(labelText: 'Cuotas pagadas'),
               ),
             ),
@@ -140,6 +182,7 @@ class _LegacyPlanState extends ConsumerState<_LegacyPlanSheet> {
                 controller: _total,
                 keyboardType: TextInputType.number,
                 inputFormatters: digits,
+                onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(labelText: 'de (total)'),
               ),
             ),
@@ -152,6 +195,7 @@ class _LegacyPlanState extends ConsumerState<_LegacyPlanSheet> {
           currency: _currency,
           label: 'Capital que falta por pagar',
           helperText: 'Lo indica el extracto de la tarjeta.',
+          onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 12),
         Text('Próxima cuota', style: theme.textTheme.labelLarge),
@@ -161,6 +205,14 @@ class _LegacyPlanState extends ConsumerState<_LegacyPlanSheet> {
           today: ref.today,
           onChanged: (d) => setState(() => _nextDue = d),
         ),
+        if (_schedule() case final schedule when schedule.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          InstallmentTermsFields(
+            form: _terms,
+            installments: schedule,
+            onChanged: () => setState(() {}),
+          ),
+        ],
       ],
     );
   }

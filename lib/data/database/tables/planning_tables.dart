@@ -77,6 +77,11 @@ class RecurringRuleTable extends Table with AuditColumns {
   TextColumn get priority =>
       textEnum<RecurringPriority>().withDefault(const Constant('essential'))();
 
+  /// Si se cobra en otra moneda (v11, D67), como en `TransactionTable`.
+  IntColumn get originalAmount => integer().nullable()();
+  TextColumn get originalCurrency => text().nullable()();
+  IntColumn get exchangeRate => integer().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 

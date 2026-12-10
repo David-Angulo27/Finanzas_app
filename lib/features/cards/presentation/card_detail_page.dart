@@ -22,6 +22,7 @@ import '../../transactions/presentation/transaction_tile.dart';
 import 'card_editor.dart';
 import 'card_payment_sheet.dart';
 import 'legacy_plan_sheet.dart';
+import 'plan_terms_sheet.dart';
 
 /// Detalle de una tarjeta: deuda, cupo, próximo pago, compras a cuotas y
 /// movimientos.
@@ -271,13 +272,21 @@ class _Summary extends StatelessWidget {
                           'Es toda la deuda menos las cuotas que vencen después '
                           'del próximo pago. Incluye las compras a una cuota, '
                           'los cargos y las cuotas de este mes.\n\n'
-                          'Es una estimación: el valor exacto (con intereses) '
-                          'lo indica el extracto de tu banco.',
+                          'Los intereses de las compras a cuotas se estiman '
+                          'con la tasa que pusiste en cada una.\n\n'
+                          'Es una estimación: el valor exacto lo indica el '
+                          'extracto de tu banco.',
                     ),
                   ),
                 ),
               ],
             ),
+            if (card.interestDue(today) case final interest
+                when interest.isPositive)
+              Text(
+                'Más unos ${MoneyFormatter.format(interest)} de intereses.',
+                style: theme.textTheme.bodyMedium,
+              ),
             const SizedBox(height: 8),
             Text(
               'Corte el día ${card.details.statementDay} · pago el día '
@@ -303,6 +312,20 @@ class _PlanTile extends ConsumerWidget {
 
   final InstallmentPlanView plan;
   final LocalDate today;
+
+  /// "Tasa cero" o "1,85 % mensual desde la cuota 4 · faltan unos $37.000".
+  static String _termsLabel(InstallmentPlanView plan) {
+    final rate = plan.terms.rate;
+    if (rate == null) return 'Tasa cero';
+    final pending = plan.pendingInterest;
+    return [
+      plan.terms.fromNumber == 1
+          ? rate.label
+          : '${rate.label} desde la cuota ${plan.terms.fromNumber}',
+      if (pending.isPositive)
+        'faltan unos ${MoneyFormatter.format(pending)} de intereses',
+    ].join(' · ');
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -360,11 +383,19 @@ class _PlanTile extends ConsumerWidget {
                 ? 'Compra anterior a la app: su deuda ya está en la deuda '
                       'inicial de la tarjeta. ${plan.priorPaidCount} cuotas '
                       'pagadas antes de empezar.'
-                : 'Compra del ${DateLabels.numeric(plan.purchaseDate)}. Las '
-                      'cuotas son solo capital; los intereses se registran '
-                      'aparte como cargo.',
+                : 'Compra del ${DateLabels.numeric(plan.purchaseDate)}. Los '
+                      'intereses se registran aparte, al pagar la tarjeta.',
             style: theme.textTheme.bodySmall,
           ),
+        ),
+        ListTile(
+          key: Key('plan-terms-${plan.id}'),
+          dense: true,
+          leading: const Icon(Icons.percent_outlined),
+          title: Text(_termsLabel(plan)),
+          subtitle: plan.terms.note == null ? null : Text(plan.terms.note!),
+          trailing: const Icon(Icons.edit_outlined, size: 20),
+          onTap: () => unawaited(showPlanTermsSheet(context, plan)),
         ),
         if (plan.isLegacy)
           Align(
@@ -425,13 +456,19 @@ class _InstallmentRow extends ConsumerWidget {
       value: i.isPaid,
       title: Text('Cuota ${i.number} de $count'),
       subtitle: Text(
-        paidByPayment
-            ? 'Pagada con un pago registrado'
-            : i.isPaid
-            ? 'Marcada como pagada'
-            : overdue
-            ? 'Venció el ${DateLabels.numeric(i.dueDate)}'
-            : 'Vence ${DateLabels.short(i.dueDate, today: today)}',
+        [
+          if (paidByPayment)
+            'Pagada con un pago registrado'
+          else if (i.isPaid)
+            'Marcada como pagada'
+          else if (overdue)
+            'Venció el ${DateLabels.numeric(i.dueDate)}'
+          else
+            'Vence ${DateLabels.short(i.dueDate, today: today)}',
+          if (!i.isPaid)
+            if (i.pendingInterest case final interest?)
+              '+ ${MoneyFormatter.format(interest)} de interés',
+        ].join(' · '),
         style: overdue
             ? TextStyle(color: Theme.of(context).colorScheme.error)
             : null,

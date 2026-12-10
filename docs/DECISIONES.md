@@ -729,6 +729,23 @@ Pedido del usuario, en 7 fases; diseño y estado en [CAPTURA.md](CAPTURA.md).
 - **Se mantiene Android 7** aunque la librería pida 8: es una ayuda para muy pocos teléfonos.
 - **Violeta propio** (`CaptureColors`) y "Google Wallet" solo como texto, sin su logo.
 
+## D67 — Divisas con tasa a mano e intereses en las cuotas
+Pedido del usuario: elegir la moneda al registrar, con la tasa editable; cuotas a tasa cero o con tasa desde un mes
+y una nota; y que las tasas queden guardadas para elegirlas después o borrarlas. Todo sin internet.
+- **"Módulo de créditos" = compras a cuotas con tarjeta de crédito.** Los préstamos de banco no existen como módulo.
+- **El saldo sigue en la moneda de la cuenta.** La alternativa, partidas en varias monedas por cuenta, rompía los
+  saldos derivados. El movimiento guarda importe original, moneda y tasa.
+- **El movimiento copia su tasa** en vez de apuntar al historial: así se puede borrar una tasa sin alterar nada.
+- **La tasa se lee siempre igual** ("1 USD = $4.100"): nadie piensa en "1 COP = US$0,000244", y con enteros en
+  millonésimas esa cifra perdería precisión.
+- **Se puede escribir la tasa o el total**: al usuario le llega el cobro en pesos, no la tasa del banco.
+- **Los intereses son un estimado fuera de la deuda.** Sumarlos desde la compra inflaría la deuda y los contaría
+  dos veces al registrar el cargo del extracto. Se vuelven gasto al pagar, con el valor corregido a mano.
+- **Tasa mensual y efectiva anual**: los extractos colombianos muestran las dos.
+- **Las condiciones se editan con cuotas pagadas**, a diferencia del importe: no cambian el capital.
+- **Las columnas nuevas de la exportación van al final**: la importación reconoce los encabezados por la palabra
+  que contienen y toma el primero; antes habrían suplantado a "Importe" o "Moneda".
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.
@@ -736,4 +753,3 @@ Pedido del usuario, en 7 fases; diseño y estado en [CAPTURA.md](CAPTURA.md).
   cuotas por fila.
 - Fijar la primera columna (Fecha) de la tabla al desplazarse horizontalmente.
 - Recordatorios de vencimiento de deudas con personas (hoy se marcan como vencidas en la pantalla).
-- Conversión de moneda en operaciones (§25).

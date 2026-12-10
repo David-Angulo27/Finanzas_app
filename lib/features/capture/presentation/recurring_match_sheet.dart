@@ -24,7 +24,9 @@ Future<RecurringChoice?> chooseRecurring(
   InboxItem item,
 ) async {
   final matches = item.matches;
-  final scheduled = matches.first.rule.amount;
+  final scheduled = matches.first.rule.scheduledIn(
+    item.transaction.currencyCode,
+  );
   if (matches.length == 1 && item.transaction.amount == scheduled) {
     return (match: matches.single, amount: scheduled);
   }
@@ -56,7 +58,7 @@ class _RecurringMatchSheetState extends State<_RecurringMatchSheet> {
     final t = widget.item.transaction;
     final matches = widget.item.matches;
     final detected = t.amount;
-    final scheduled = _match.rule.amount;
+    final scheduled = _match.rule.scheduledIn(t.currencyCode);
     final difference = _match.differenceFrom(detected);
     return SheetForm(
       footer: CaptureButton(
@@ -85,7 +87,7 @@ class _RecurringMatchSheetState extends State<_RecurringMatchSheet> {
                     title: Text(m.rule.title),
                     subtitle: Text(
                       'Programado para el ${shortDay(m.date)} · '
-                      '${MoneyFormatter.format(m.rule.amount)}',
+                      '${MoneyFormatter.format(m.rule.scheduledIn(t.currencyCode))}',
                     ),
                   ),
               ],

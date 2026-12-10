@@ -7,12 +7,14 @@ import '../../domain/accounts/account.dart';
 import '../../domain/cards/card.dart';
 import '../../domain/cards/card_cycle.dart';
 import '../../domain/cards/card_rules.dart';
+import '../../domain/cards/installment_terms.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/errors.dart';
 import '../../domain/institutions/account_look.dart';
 import '../../domain/ledger/transaction.dart';
 import '../database/app_database.dart';
 import 'drift_ledger_repository.dart';
+import 'drift_rates_repository.dart';
 import 'mappers.dart';
 
 /// Tarjetas de crédito, compras a cuotas y cuota de manejo.
@@ -90,7 +92,8 @@ final class DriftCardRepository implements CardRepository {
   Future<Map<String, List<PendingInstallment>>> _pendingInstallments() async {
     final rows = await _db
         .customSelect(
-          'SELECT p.card_id, i.due_date, i.principal, a.currency_code '
+          'SELECT p.card_id, i.number, i.due_date, i.principal, '
+          '  a.currency_code, $_interestColumns '
           'FROM installments i '
           'JOIN installment_plans p ON p.id = i.plan_id '
           'LEFT JOIN transactions t ON t.id = p.transaction_id '
@@ -110,10 +113,38 @@ final class DriftCardRepository implements CardRepository {
                 r.read<int>('principal'),
                 r.read<String>('currency_code'),
               ),
+              interest: r.read<bool>('interest_recorded') ? null : _interest(r),
             ),
           );
     }
     return result;
+  }
+
+  /// Lo que hace falta para estimar los intereses de la cuota `i`: los
+  /// términos de su plan `p` y el capital que falta al llegar a ella.
+  static const _interestColumns =
+      'p.interest_rate, p.interest_basis, p.interest_from, '
+      'p.note AS plan_note, '
+      '(SELECT SUM(j.principal) FROM installments j '
+      ' WHERE j.plan_id = i.plan_id AND j.number >= i.number) '
+      ' AS principal_left, '
+      'EXISTS (SELECT 1 FROM transactions it '
+      ' WHERE it.id = i.interest_transaction_id AND it.deleted_at IS NULL) '
+      ' AS interest_recorded';
+
+  static InstallmentTerms _terms(QueryRow r) => installmentTerms(
+    rate: r.readNullable<int>('interest_rate'),
+    basis: r.readNullable<String>('interest_basis'),
+    from: r.read<int>('interest_from'),
+    note: r.readNullable<String>('plan_note'),
+  );
+
+  static Money? _interest(QueryRow r) {
+    final interest = _terms(r).interestFor(
+      r.read<int>('number'),
+      Money(r.read<int>('principal_left'), r.read<String>('currency_code')),
+    );
+    return interest.isZero ? null : interest;
   }
 
   /// Plan vigente: su compra no está eliminada, o es anterior a la app.
@@ -131,6 +162,7 @@ final class DriftCardRepository implements CardRepository {
         '  c.name AS category_name, c.emoji AS category_emoji, '
         '  a.currency_code, i.id, i.number, i.due_date, i.principal, '
         '  i.paid_by_transaction_id, i.paid_manually_on, '
+        '  $_interestColumns, '
         '  $installmentPaidSql AS is_paid '
         'FROM installment_plans p '
         'LEFT JOIN transactions t ON t.id = p.transaction_id '
@@ -159,6 +191,7 @@ final class DriftCardRepository implements CardRepository {
           id: currentId,
           transactionId: head.readNullable<String>('transaction_id'),
           priorPaidCount: head.read<int>('prior_paid_count'),
+          terms: _terms(head),
           purchaseDate: LocalDate.parse(head.read<String>('date')),
           total: installments.fold(
             Money.zero(currency),
@@ -191,6 +224,8 @@ final class DriftCardRepository implements CardRepository {
             r.read<String>('currency_code'),
           ),
           isPaid: r.read<bool>('is_paid'),
+          interest: _interest(r),
+          isInterestRecorded: r.read<bool>('interest_recorded'),
           paidByTransactionId: r.readNullable<String>('paid_by_transaction_id'),
           paidManuallyOn: manual == null ? null : LocalDate.parse(manual),
         ),
@@ -311,7 +346,24 @@ final class DriftCardRepository implements CardRepository {
   Future<String> recordPayment(
     CardPaymentDraft draft, {
     Set<String> installmentIds = const {},
+    Money? interest,
   }) => _db.transaction(() async {
+    if (interest != null && installmentIds.isEmpty) {
+      throw const DomainException(
+        'Elige las cuotas a las que corresponden los intereses.',
+      );
+    }
+    final interestId = interest == null
+        ? null
+        : await _ledger.record(
+            CardFeeDraft(
+              date: draft.date,
+              amount: interest,
+              cardId: draft.cardId,
+              categoryId: await _chargeCategoryId(DefaultCategories.interest),
+              description: 'Intereses de cuotas',
+            ),
+          );
     final paymentId = await _ledger.record(draft);
     if (installmentIds.isEmpty) return paymentId;
 
@@ -338,7 +390,12 @@ final class DriftCardRepository implements CardRepository {
     await (_db.update(
       _db.installmentTable,
     )..where((i) => i.id.isIn(ids))).write(
-      InstallmentTableCompanion(paidByTransactionId: Value(paymentId)),
+      InstallmentTableCompanion(
+        paidByTransactionId: Value(paymentId),
+        interestTransactionId: interestId == null
+            ? const Value.absent()
+            : Value(interestId),
+      ),
     );
     return paymentId;
   });
@@ -387,8 +444,9 @@ final class DriftCardRepository implements CardRepository {
                 description: Value(input.description.trim()),
                 purchaseDate: Value(input.purchaseDate),
                 priorPaidCount: Value(input.paidCount),
-              ),
+              ).withTerms(input.terms),
             );
+        await _rememberRate(input.terms);
         await _db.batch((b) {
           b.insertAll(_db.installmentTable, [
             for (final s in schedule)
@@ -403,6 +461,36 @@ final class DriftCardRepository implements CardRepository {
         });
         return planId;
       });
+
+  @override
+  Future<void> updatePlanTerms(String planId, InstallmentTerms terms) =>
+      _db.transaction(() async {
+        final plan = await _db
+            .customSelect(
+              'SELECT MAX(i.number) AS n FROM installments i '
+              'WHERE i.plan_id = ?',
+              variables: [Variable.withString(planId)],
+            )
+            .getSingle();
+        final count = plan.readNullable<int>('n');
+        if (count == null) {
+          throw const DomainException('La compra a cuotas no existe.');
+        }
+        terms.validate(count);
+        await (_db.update(
+          _db.installmentPlanTable,
+        )..where((p) => p.id.equals(planId))).write(
+          InstallmentPlanTableCompanion(updatedAt: Value(DateTime.now()))
+              .withTerms(terms),
+        );
+        await _rememberRate(terms);
+      });
+
+  Future<void> _rememberRate(InstallmentTerms terms) async {
+    if (terms.rate case final rate?) {
+      await DriftRatesRepository(_db).saveInterestRate(rate, note: terms.note);
+    }
+  }
 
   @override
   Future<void> deleteLegacyPlan(String planId) async {
@@ -445,7 +533,7 @@ final class DriftCardRepository implements CardRepository {
         .get();
     if (cards.isEmpty) return 0;
 
-    final categoryId = await _feeCategoryId();
+    final categoryId = await _chargeCategoryId(DefaultCategories.cardFee);
     var generated = 0;
     for (final c in cards) {
       final cardId = c.read<String>('account_id');
@@ -481,16 +569,17 @@ final class DriftCardRepository implements CardRepository {
     return generated;
   });
 
-  /// Categoría "Cuota de manejo". Si el usuario la borró se vuelve a crear, y
-  /// si la desactivó se reactiva: los cobros automáticos la necesitan.
-  Future<String> _feeCategoryId() async {
+  /// Categoría "Cuota de manejo" o "Intereses y comisiones". Si el usuario la
+  /// borró se vuelve a crear, y si la desactivó se reactiva: estos cargos la
+  /// necesitan.
+  Future<String> _chargeCategoryId(String name) async {
     final row = await _db
         .customSelect(
           'SELECT id, archived_at FROM categories '
           'WHERE kind = ? AND lower(name) = lower(?)',
           variables: [
             Variable.withString(CategoryKind.expense.name),
-            Variable.withString(DefaultCategories.cardFee),
+            Variable.withString(name),
           ],
         )
         .getSingleOrNull();
@@ -508,9 +597,11 @@ final class DriftCardRepository implements CardRepository {
         .insert(
           CategoryTableCompanion.insert(
             id: id,
-            name: DefaultCategories.cardFee,
+            name: name,
             kind: CategoryKind.expense,
-            emoji: '💳',
+            emoji: DefaultCategories.expense
+                .firstWhere((c) => c.$1 == name, orElse: () => (name, '💳'))
+                .$2,
           ),
         );
     return id;

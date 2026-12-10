@@ -1,16 +1,16 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 10-dic-2026, captura automática de gastos: las 7 fases (D66).
+> Última actualización: 10-dic-2026, divisas, tasas e intereses en las cuotas (D67).
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | Captura automática (D66) terminada en la rama `feature/captura-gastos`: probar la fase 7 en el teléfono, unirla a `main` y subirla (con permiso del usuario) |
-| Esquema de base de datos | v10 (captura automática, D66) |
-| Pruebas | 754, todas pasan; `flutter analyze` sin avisos |
+| Próximo paso | Captura automática (D66) y divisas e intereses (D67) en la rama `feature/captura-gastos`: probadas en el teléfono; falta unirlas a `main` y subirlas (con permiso del usuario) |
+| Esquema de base de datos | v11 (divisas e intereses, D67) |
+| Pruebas | 824, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D66 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D67 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -143,6 +143,15 @@ recurrentes), la 5 (avisos, campana, pantalla Notificaciones y copia semanal), l
 - `dart run build_runner build` necesita `--force-jit` en este PC: el Control de aplicaciones de Windows bloquea
   el modo normal.
 
+## Divisas, tasas e intereses en las cuotas (D67)
+
+Moneda (pesos, dólares o euros) y tasa de cambio a mano en gastos, ingresos, transferencias, compras y pagos de
+tarjeta, deudas y recurrentes. Cada compra a cuotas es a tasa cero o a una tasa desde cierto mes, con nota. Las tasas
+usadas quedan en Ajustes › Tasas guardadas. Nada de esto usa internet.
+
+- La importación desde archivos no lee divisas ni tasas.
+- Los intereses se estiman con la tasa mensual; el valor exacto sigue siendo el del extracto.
+
 ## Pendientes y limitaciones abiertas
 
 - iOS ya lleva la moneda de ícono (D65), pero conserva el arranque anterior a D64 (solo Android por ahora).
@@ -173,7 +182,6 @@ recurrentes), la 5 (avisos, campana, pantalla Notificaciones y copia semanal), l
 - Recurrentes (D61): si se crea a mano una regla igual a la cuota de manejo de una tarjeta, la app no la
   reconoce como duplicada (se ve en la sección de cuotas de manejo).
 - Deudas con personas: sin recordatorio de vencimiento (se marcan como vencidas en la pantalla).
-- Conversión de moneda en operaciones (§25) sin implementar.
 - La importación no admite pagos de tarjeta ni compras a cuotas: esas filas salen como error.
 - La tarjeta débito no se puede elegir en las reglas recurrentes ni en el panel de pago de tarjeta (solo
   al editar el movimiento).

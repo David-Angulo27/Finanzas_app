@@ -327,9 +327,12 @@ void main() {
     final tx = await db.select(db.transactionTable).getSingle();
     expect(tx.refundOfId, equals(null));
     expect((await db.select(db.entryTable).getSingle()).amount, -30000000);
-    final plan = await db.select(db.installmentPlanTable).getSingle();
-    expect(plan.transactionId, 't1');
-    expect(plan.priorPaidCount, 0);
+    // Sin las clases de Drift: esperan las columnas de versiones posteriores.
+    final plan = await db
+        .customSelect('SELECT * FROM installment_plans')
+        .getSingle();
+    expect(plan.read<String>('transaction_id'), 't1');
+    expect(plan.read<int>('prior_paid_count'), 0);
     expect(await db.select(db.installmentTable).get(), hasLength(2));
     // Un plan anterior a la app no tiene compra.
     await db
@@ -342,7 +345,10 @@ void main() {
             priorPaidCount: const Value(4),
           ),
         );
-    expect(await db.select(db.installmentPlanTable).get(), hasLength(2));
+    expect(
+      await db.customSelect('SELECT id FROM installment_plans').get(),
+      hasLength(2),
+    );
     for (final table in [
       'reconciliations',
       'people',
@@ -552,6 +558,68 @@ void main() {
       isTrue,
     );
     expect(await db.select(db.detectedTransactionTable).get(), isEmpty);
+
+    await db.close();
+  });
+
+  test('v10 → v11 agrega divisas e intereses sin tocar lo registrado '
+      '(D67)', () async {
+    final schema = await verifier.schemaAt(10);
+    const at = "'2026-12-09T10:00:00', '2026-12-09T10:00:00'";
+    schema.rawDatabase
+      ..execute(
+        "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+      )
+      ..execute(
+        'INSERT INTO accounts (id, name, kind, currency_code, '
+        'opening_balance, opening_date, sort_order, created_at, updated_at) '
+        "VALUES ('visa', 'Visa', 'creditCard', 'COP', 0, '2026-11-01', 0, "
+        '$at)',
+      )
+      ..execute(
+        'INSERT INTO transactions (id, type, date, created_at, updated_at) '
+        "VALUES ('t1', 'expense', '2026-12-01', $at)",
+      )
+      ..execute(
+        'INSERT INTO entries (id, transaction_id, account_id, amount, '
+        "currency_code) VALUES ('e1', 't1', 'visa', -90000000, 'COP')",
+      )
+      ..execute(
+        'INSERT INTO installment_plans (id, transaction_id, card_id, '
+        "created_at, updated_at) VALUES ('p1', 't1', 'visa', $at)",
+      )
+      ..execute(
+        'INSERT INTO installments (id, plan_id, number, due_date, principal, '
+        "paid_manually_on) VALUES ('i1', 'p1', 1, '2027-01-15', 90000000, "
+        "'2026-12-05')",
+      )
+      ..execute(
+        'INSERT INTO recurring_rules (id, type, amount, currency_code, '
+        'account_id, frequency, start_date, next_date, created_at, '
+        "updated_at) VALUES ('r1', 'expense', 4500000, 'COP', 'visa', "
+        "'monthly', '2026-11-12', '2026-12-12', $at)",
+      );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 11);
+
+    expect((await db.select(db.entryTable).getSingle()).amount, -90000000);
+    final tx = await db.select(db.transactionTable).getSingle();
+    expect(tx.originalAmount, equals(null));
+    expect(tx.exchangeRate, equals(null));
+    // Las compras a cuotas que ya existían quedan a tasa cero.
+    final plan = await db.select(db.installmentPlanTable).getSingle();
+    expect(plan.interestRate, equals(null));
+    expect(plan.interestFrom, 1);
+    final installment = await db.select(db.installmentTable).getSingle();
+    expect(installment.principal, 90000000);
+    expect(installment.paidManuallyOn.toString(), contains('2026'));
+    expect(installment.interestTransactionId, equals(null));
+    final rule = await db.select(db.recurringRuleTable).getSingle();
+    expect(rule.amount, 4500000);
+    expect(rule.originalCurrency, equals(null));
+    expect(await db.select(db.exchangeRateTable).get(), isEmpty);
+    expect(await db.select(db.interestRateTable).get(), isEmpty);
 
     await db.close();
   });

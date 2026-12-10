@@ -58,6 +58,7 @@ final class RecurringRule {
     this.isAutomatic = false,
     this.isPaused = false,
     this.priority = RecurringPriority.essential,
+    this.exchange,
     this.accountName,
     this.toAccountName,
     this.categoryName,
@@ -66,7 +67,12 @@ final class RecurringRule {
 
   final String id;
   final TransactionType type;
+
+  /// En la moneda de la cuenta.
   final Money amount;
+
+  /// Si se cobra en otra moneda (una suscripción en dólares, D67).
+  final CurrencyExchange? exchange;
 
   /// Gasto: cuenta que paga · ingreso: recibe · transferencia: origen.
   final String accountId;
@@ -96,6 +102,34 @@ final class RecurringRule {
 
   bool get isActive => !isPaused && !isFinished;
 
+  /// Lo programado, en la moneda [code] si se cobra en ella.
+  Money scheduledIn(String code) {
+    final original = exchange?.original;
+    return original?.currencyCode == code ? original! : amount;
+  }
+
+  /// Lo que se registra si esta vez cobraron [charged], que puede estar en
+  /// la moneda de la cuenta o en la del cobro.
+  ({Money amount, CurrencyExchange? exchange}) charge(Money charged) {
+    final x = exchange;
+    if (x == null || charged == amount) {
+      return (amount: charged, exchange: x);
+    }
+    if (charged.currencyCode == x.original.currencyCode) {
+      return (
+        amount: x.rate.convert(charged),
+        exchange: CurrencyExchange(original: charged, rate: x.rate),
+      );
+    }
+    // Costó lo mismo en dólares, pero me cobraron otra cosa en pesos.
+    return (
+      amount: charged,
+      exchange: charged.currencyCode == amount.currencyCode
+          ? CurrencyExchange.fromTotals(charged, x.original)
+          : null,
+    );
+  }
+
   String get title => description ?? categoryName ?? type.label;
 
   /// Borrador de la operación para una ocurrencia. [accountId] y
@@ -103,18 +137,25 @@ final class RecurringRule {
   TransactionDraft draftFor(
     LocalDate date, {
     Money? amount,
+    CurrencyExchange? exchange,
     String? accountId,
     String? debitCardId,
-  }) => RecurrenceRules.draft(
-    type: type,
-    date: date,
-    amount: amount ?? this.amount,
-    accountId: accountId ?? this.accountId,
-    debitCardId: debitCardId,
-    toAccountId: toAccountId,
-    categoryId: categoryId,
-    description: description,
-  );
+  }) {
+    final charged = amount != null && exchange != null
+        ? (amount: amount, exchange: exchange)
+        : charge(amount ?? this.amount);
+    return RecurrenceRules.draft(
+      type: type,
+      date: date,
+      amount: charged.amount,
+      exchange: charged.exchange,
+      accountId: accountId ?? this.accountId,
+      debitCardId: debitCardId,
+      toAccountId: toAccountId,
+      categoryId: categoryId,
+      description: description,
+    );
+  }
 }
 
 final class RecurringInput {
@@ -130,10 +171,12 @@ final class RecurringInput {
     this.endDate,
     this.isAutomatic = false,
     this.priority = RecurringPriority.essential,
+    this.exchange,
   });
 
   final TransactionType type;
   final Money amount;
+  final CurrencyExchange? exchange;
   final String accountId;
   final String? toAccountId;
   final String? categoryId;
@@ -148,6 +191,7 @@ final class RecurringInput {
     type: type,
     date: startDate,
     amount: amount,
+    exchange: exchange,
     accountId: accountId,
     toAccountId: toAccountId,
     categoryId: categoryId,
@@ -183,12 +227,14 @@ abstract final class RecurrenceRules {
     String? categoryId,
     String? description,
     String? debitCardId,
+    CurrencyExchange? exchange,
   }) {
     Never missing(String what) => throw DomainException('Selecciona $what.');
     return switch (type) {
       TransactionType.income => IncomeDraft(
         date: date,
         amount: amount,
+        exchange: exchange,
         accountId: accountId,
         categoryId: categoryId ?? missing('una categoría'),
         description: description,
@@ -196,6 +242,7 @@ abstract final class RecurrenceRules {
       TransactionType.expense => ExpenseDraft(
         date: date,
         amount: amount,
+        exchange: exchange,
         accountId: accountId,
         debitCardId: debitCardId,
         categoryId: categoryId ?? missing('una categoría'),
@@ -204,6 +251,7 @@ abstract final class RecurrenceRules {
       TransactionType.transfer => TransferDraft(
         date: date,
         amount: amount,
+        exchange: exchange,
         fromAccountId: accountId,
         toAccountId: toAccountId ?? missing('la cuenta de destino'),
         description: description,
@@ -322,11 +370,13 @@ abstract interface class RecurringRepository {
   /// Registra la ocurrencia [occurrence] (debe ser la próxima pendiente) con
   /// el importe y la fecha reales, y avanza la regla. Confirmar dos veces la
   /// misma ocurrencia falla en lugar de duplicar. [accountId] y [debitCardId],
-  /// si esta vez se pagó con otra cuenta.
+  /// si esta vez se pagó con otra cuenta. [exchange], si esta vez la tasa de
+  /// cambio fue otra.
   Future<String> confirm(
     String ruleId,
     LocalDate occurrence, {
     Money? amount,
+    CurrencyExchange? exchange,
     LocalDate? date,
     String? accountId,
     String? debitCardId,

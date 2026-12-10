@@ -13,11 +13,14 @@ import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/categories/category.dart';
 import '../../../domain/debts/debt.dart';
+import '../../../domain/errors.dart';
 import '../../../domain/ledger/transaction.dart';
+import '../../../domain/rates/conversion.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import '../../attachments/presentation/attachments_section.dart';
+import '../../rates/presentation/currency_fields.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 import 'debt_sheets.dart';
 
@@ -25,6 +28,7 @@ import 'debt_sheets.dart';
 /// gasto que se decide dividir).
 typedef SharedExpenseSeed = ({
   Money? amount,
+  String rateText,
   String? description,
   String? categoryId,
   String? accountId,
@@ -63,6 +67,7 @@ class _SharedExpenseSheet extends ConsumerStatefulWidget {
 
 class _SharedState extends ConsumerState<_SharedExpenseSheet> {
   final _total = TextEditingController();
+  final _exchange = ExchangeForm();
   final _description = TextEditingController();
   late LocalDate _date = widget.existing?.date ?? ref.today;
   String? _categoryId;
@@ -90,7 +95,7 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
     final existing = widget.existing;
     if (existing != null) {
       final d = existing.toDraft() as SharedExpenseDraft;
-      _total.text = MoneyFormatter.format(d.amount, withSymbol: false);
+      _exchange.show(_total, d.amount, d.exchange);
       _description.text = d.description ?? '';
       _categoryId = d.categoryId;
       _accountId = d.paidByAccountId;
@@ -133,11 +138,15 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
     _accountId = options.any((a) => a.id == seed?.accountId)
         ? seed?.accountId
         : options.firstOrNull?.id;
+    _exchange
+      ..currency = seed?.amount?.currencyCode
+      ..rate.text = seed?.rateText ?? '';
   }
 
   @override
   void dispose() {
     _total.dispose();
+    _exchange.dispose();
     _description.dispose();
     for (final c in _custom.values) {
       c.dispose();
@@ -168,6 +177,16 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
     );
   }
 
+  /// Moneda en la que se escribe el total; las partes van en la de la
+  /// cuenta.
+  Conversion get _conversion =>
+      Conversion(main: _currency.code, chosen: _exchange.currency);
+
+  Money? get _typedTotal => MoneyFormatter.tryParse(
+    _total.text,
+    Currencies.byCode(_conversion.currency),
+  );
+
   List<Account> _payerAccounts() => [
     for (final b
         in ref.read(accountBalancesProvider).value ?? const <AccountBalance>[])
@@ -192,7 +211,7 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
 
   /// Partes según el modo; `null` si falta el total o un importe.
   List<Money>? _shares() {
-    final total = MoneyFormatter.tryParse(_total.text, _currency);
+    final total = _exchange.tryResolve(_conversion, _typedTotal)?.amount;
     if (total == null || _participants.isEmpty) return null;
     if (_equal) {
       return SharedExpenseRules.splitEqually(
@@ -225,9 +244,21 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
   });
 
   Future<void> _save() async {
-    final total = MoneyFormatter.tryParse(_total.text, _currency);
+    final typed = _typedTotal;
+    if (typed == null || !typed.isPositive) {
+      setState(() => _error = 'Escribe el total y la parte de cada persona.');
+      return;
+    }
+    final Money total;
+    final CurrencyExchange? exchange;
+    try {
+      (amount: total, :exchange) = _exchange.resolve(_conversion, typed);
+    } on DomainException catch (e) {
+      setState(() => _error = e.message);
+      return;
+    }
     final shares = _shares();
-    if (total == null || !total.isPositive || shares == null) {
+    if (shares == null) {
       setState(() => _error = 'Escribe el total y la parte de cada persona.');
       return;
     }
@@ -255,6 +286,7 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
       payerPersonId: _payer,
       payerDebtId: _payer == null ? null : _payerDebtId,
       description: _description.text,
+      exchange: exchange,
     );
     setState(() {
       _saving = true;
@@ -348,13 +380,20 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
       children: [
         Text('Gasto compartido', style: theme.textTheme.titleLarge),
         const SizedBox(height: 12),
-        MoneyField(
+        CurrencyAmountField(
           key: const Key('shared-total'),
           controller: _total,
-          currency: currency,
+          conversion: _conversion,
+          onCurrency: (code) => setState(() => _exchange.currency = code),
           label: 'Total de la cuenta',
           autofocus: !_isEditing && widget.seed?.amount == null,
           onChanged: (_) => setState(() {}),
+        ),
+        ExchangeSection(
+          form: _exchange,
+          conversion: _conversion,
+          amount: _total,
+          onChanged: () => setState(() {}),
         ),
         const SizedBox(height: 8),
         TextField(

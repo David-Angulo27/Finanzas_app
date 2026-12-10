@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../domain/cards/card.dart';
+import '../../../domain/cards/installment_terms.dart';
 import '../converters.dart';
 import 'common.dart';
 import 'ledger_tables.dart';
@@ -65,6 +66,16 @@ class InstallmentPlanTable extends Table with AuditColumns {
   /// Cuotas pagadas antes de usar la app (v7).
   IntColumn get priorPaidCount => integer().withDefault(const Constant(0))();
 
+  /// Intereses (v11, D67): partes por millón; nula = tasa cero.
+  IntColumn get interestRate => integer().nullable()();
+  TextColumn get interestBasis => textEnum<InterestBasis>().nullable()();
+
+  /// Primera cuota que paga intereses.
+  IntColumn get interestFrom => integer().withDefault(const Constant(1))();
+
+  /// Nota que explica cómo funcionan los intereses.
+  TextColumn get note => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -95,6 +106,14 @@ class InstallmentTable extends Table {
   )();
   TextColumn get paidManuallyOn =>
       text().map(const LocalDateConverter()).nullable()();
+
+  /// Cargo con el que se registraron sus intereses (v11): para no
+  /// proponerlos dos veces.
+  TextColumn get interestTransactionId => text().nullable().references(
+    TransactionTable,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

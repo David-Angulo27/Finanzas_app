@@ -42,6 +42,8 @@ abstract final class TransactionExport {
     'Importe',
     'Moneda',
     'ID',
+    'Pagado en otra divisa',
+    'Tasa de cambio',
   ];
 
   /// Una fila por movimiento: textos, fechas e importes como [Money].
@@ -64,6 +66,11 @@ abstract final class TransactionExport {
         t.amount,
         t.currencyCode,
         t.id,
+        switch (t.original) {
+          null => '',
+          final m => '${decimal(m, separator: ',')} ${m.currencyCode}',
+        },
+        t.exchange?.rate.label ?? '',
       ],
   ];
 

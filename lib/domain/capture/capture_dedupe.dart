@@ -81,12 +81,13 @@ abstract final class CaptureDedupe {
     for (final r in transactions) {
       if (alreadyDetected.contains(r.id) ||
           !_comparable(t.type, r.type) ||
-          r.currencyCode != t.currencyCode ||
           r.date.compareTo(day.addDays(-manualDays)) < 0 ||
           r.date.compareTo(day.addDays(manualDays)) > 0) {
         continue;
       }
-      final recorded = r.amount;
+      // Una compra en dólares puede estar registrada en una cuenta en pesos.
+      final recorded = r.amountIn(t.currencyCode);
+      if (recorded == null) continue;
       final name = MerchantNames.normalize(r.description ?? '');
       final key = t.merchantKey;
       final sameName =

@@ -113,7 +113,8 @@ Future<void> showQuickEdit(
             ),
             subtitle: Text(
               '${MoneyFormatter.format(tx.amount)} · '
-              '${DateLabels.short(tx.date, today: today)} · ${tx.moneyTrail}',
+              '${DateLabels.short(tx.date, today: today)} · ${tx.moneyTrail}'
+              '${tx.exchange == null ? '' : '\n${tx.exchange!.label}'}',
             ),
           ),
           const Divider(height: 1),

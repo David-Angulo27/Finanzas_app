@@ -11,19 +11,24 @@ import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
-import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/accounts/debit_card.dart';
+import '../../../domain/cards/card_cycle.dart';
 import '../../../domain/cards/installment_schedule.dart';
+import '../../../domain/cards/installment_terms.dart';
 import '../../../domain/categories/category.dart';
+import '../../../domain/errors.dart';
 import '../../../domain/ledger/ledger_rules.dart';
 import '../../../domain/ledger/transaction.dart';
+import '../../../domain/rates/conversion.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../attachments/presentation/attachments_section.dart';
 import '../../categories/presentation/categories_page.dart';
 import '../../debts/presentation/debt_sheets.dart';
 import '../../debts/presentation/shared_expense_sheet.dart';
+import '../../rates/presentation/currency_fields.dart';
+import '../../rates/presentation/terms_fields.dart';
 import '../../reconciliation/presentation/adjustment_sheet.dart';
 import 'refund_sheet.dart';
 import 'transaction_actions.dart';
@@ -132,6 +137,8 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   final _amount = TextEditingController();
   final _description = TextEditingController();
   final _installments = TextEditingController(text: '1');
+  final _exchange = ExchangeForm();
+  final _terms = TermsForm();
   late TransactionType _type;
   late LocalDate _date;
   String? _categoryId;
@@ -163,7 +170,6 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     _date = original.date;
     _debitCardId = original.debitCardId;
     _description.text = original.description ?? '';
-    _amount.text = MoneyFormatter.format(original.amount, withSymbol: false);
     switch (original) {
       case IncomeDraft(:final accountId, :final categoryId):
         _accountId = accountId;
@@ -172,10 +178,12 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         :final accountId,
         :final categoryId,
         :final installments,
+        :final terms,
       ):
         _accountId = accountId;
         _categoryId = categoryId;
         _installments.text = '$installments';
+        _terms.load(terms ?? InstallmentTerms.zero);
       case TransferDraft(:final fromAccountId, :final toAccountId):
         _accountId = fromAccountId;
         _toAccountId = toAccountId;
@@ -193,6 +201,12 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
           SharedExpenseDraft():
         break;
     }
+    _exchange.show(
+      _amount,
+      original.amount,
+      original.exchange,
+      second: _accountById(_toAccountId)?.currencyCode,
+    );
   }
 
   @override
@@ -200,6 +214,8 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     _amount.dispose();
     _description.dispose();
     _installments.dispose();
+    _exchange.dispose();
+    _terms.dispose();
     super.dispose();
   }
 
@@ -266,10 +282,13 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     _date = seed.date ?? _date;
     _description.text = seed.description ?? '';
     _categoryId = seed.categoryId ?? _categoryId;
-    // En otra moneda el número diría otra cosa: mejor que lo escriba.
-    if (seed.amount case final amount?
-        when amount.currencyCode == _currency.code) {
-      _amount.text = MoneyFormatter.format(amount, withSymbol: false);
+    if (seed.amount case final amount?) {
+      _exchange.currency = amount.currencyCode;
+      // Si la moneda no sirve para estas cuentas, el número diría otra cosa:
+      // mejor que lo escriba.
+      if (_conversion.currency == amount.currencyCode) {
+        _amount.text = MoneyFormatter.format(amount, withSymbol: false);
+      }
     }
   }
 
@@ -365,18 +384,69 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     ];
   }
 
-  Currency get _currency {
-    final all = ref.read(accountBalancesProvider).value ?? const [];
-    final account = all
-        .map((b) => b.account)
-        .where((a) => a.id == _accountId)
-        .firstOrNull;
-    final code =
-        account?.currencyCode ??
-        ref.read(profileProvider).value?.mainCurrencyCode ??
-        Currencies.cop.code;
-    return Currencies.byCode(code);
+  /// Moneda de la cuenta que paga o recibe.
+  String get _accountCurrency =>
+      _accountById(_accountId)?.currencyCode ??
+      ref.read(profileProvider).value?.mainCurrencyCode ??
+      Currencies.cop.code;
+
+  bool get _hasSecondAccount =>
+      _type == TransactionType.transfer || _type == TransactionType.cardPayment;
+
+  Conversion get _conversion => Conversion(
+    main: _accountCurrency,
+    other: _hasSecondAccount ? _accountById(_toAccountId)?.currencyCode : null,
+    chosen: _exchange.currency,
+  );
+
+  /// Moneda en la que se escribe el importe.
+  Currency get _currency => Currencies.byCode(_conversion.currency);
+
+  Money? get _typed => MoneyFormatter.tryParse(_amount.text, _currency);
+
+  /// El importe en la moneda de la cuenta, si ya se puede saber.
+  Money? get _accountAmount =>
+      _exchange.tryResolve(_conversion, _typed)?.amount;
+
+  /// Cuotas que tendría la compra, con su capital si ya se sabe el importe.
+  List<TermsInstallment> _schedule() {
+    final count = _installmentCount;
+    final cycle = _cardCycle;
+    if (cycle == null ||
+        count < 2 ||
+        count > InstallmentSchedule.maxInstallments) {
+      return const [];
+    }
+    final first = cycle.firstDueFor(_date);
+    final total = _accountAmount;
+    List<ScheduledInstallment>? built;
+    if (total != null) {
+      try {
+        built = InstallmentSchedule.build(
+          total: total,
+          count: count,
+          firstDue: first,
+          cycle: cycle,
+        );
+      } on DomainException {
+        // Importe demasiado pequeño para tantas cuotas: se avisa al guardar.
+      }
+    }
+    return [
+      for (var i = 0; i < count; i++)
+        (
+          number: i + 1,
+          dueDate: cycle.addMonths(first, i),
+          principal: built?[i].principal,
+        ),
+    ];
   }
+
+  CardCycle? get _cardCycle => (ref.read(cardsProvider).value ?? const [])
+      .where((c) => c.account.id == _accountId)
+      .firstOrNull
+      ?.details
+      .cycle;
 
   Account? _accountById(String? id) =>
       (ref.read(accountBalancesProvider).value ?? const [])
@@ -393,36 +463,22 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
       _isCardExpense ? int.tryParse(_installments.text) ?? 0 : 1;
 
   /// Texto de ayuda: cuándo vence la primera cuota y cuánto es cada una.
-  String? _installmentHint(Currency currency) {
-    final count = _installmentCount;
-    if (count < 2) return null;
-    final card = (ref.read(cardsProvider).value ?? const [])
-        .where((c) => c.account.id == _accountId)
-        .firstOrNull;
-    if (card == null) return null;
-    final cycle = card.details.cycle;
-    final first = cycle.firstDueFor(_date);
-    final label = 'Primera cuota: ${DateLabels.numeric(first)}';
-    final amount = MoneyFormatter.tryParse(_amount.text, currency);
-    if (amount == null || !amount.isPositive) return label;
-    try {
-      final schedule = InstallmentSchedule.build(
-        total: amount,
-        count: count,
-        firstDue: first,
-        cycle: cycle,
-      );
-      return '$label · ${MoneyFormatter.format(schedule.first.principal)} '
-          'por cuota, sin intereses';
-    } on Object {
-      return label;
-    }
+  String? _installmentHint(List<TermsInstallment> schedule) {
+    if (schedule.isEmpty) return null;
+    final first = schedule.first;
+    return [
+      'Primera cuota: ${DateLabels.numeric(first.dueDate)}',
+      if (first.principal case final principal?)
+        '${MoneyFormatter.format(principal)} por cuota, '
+            '${_terms.hasInterest ? 'más intereses' : 'sin intereses'}',
+    ].join(' · ');
   }
 
   /// Pasa lo escrito al panel de gasto compartido.
   void _split() {
     final seed = (
-      amount: MoneyFormatter.tryParse(_amount.text, _currency),
+      amount: _typed,
+      rateText: _exchange.rate.text,
       description: _description.text,
       categoryId: _categoryId,
       accountId: _accountId,
@@ -432,12 +488,19 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   }
 
   Future<void> _save() async {
-    final amount = MoneyFormatter.tryParse(_amount.text, _currency);
-    if (amount == null || !amount.isPositive) {
+    final typed = _typed;
+    if (typed == null || !typed.isPositive) {
       setState(() => _error = 'Escribe un importe válido.');
       return;
     }
-    final draft = _buildDraft(amount);
+    final TransactionDraft? draft;
+    try {
+      final (:amount, :exchange) = _exchange.resolve(_conversion, typed);
+      draft = _buildDraft(amount, exchange);
+    } on DomainException catch (e) {
+      setState(() => _error = e.message);
+      return;
+    }
     if (draft == null) return;
 
     setState(() {
@@ -457,7 +520,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
       Navigator.of(context).pop(
         _isEditing
             ? 'Movimiento actualizado'
-            : '${_type.label} registrado: ${MoneyFormatter.format(amount)}',
+            : '${_type.label} registrado: ${MoneyFormatter.format(typed)}',
       );
     } on Object catch (e) {
       if (!mounted) return;
@@ -468,7 +531,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     }
   }
 
-  TransactionDraft? _buildDraft(Money amount) {
+  TransactionDraft? _buildDraft(Money amount, CurrencyExchange? exchange) {
     final description = _description.text;
     String? missing;
     final needsCategory = switch (_type) {
@@ -507,6 +570,8 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         description: description,
         debitCardId: _validDebitCardId,
         installments: installments,
+        exchange: exchange,
+        terms: installments > 1 ? _terms.build() : null,
       ),
       TransactionType.income => IncomeDraft(
         date: _date,
@@ -514,6 +579,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         accountId: _accountId!,
         categoryId: _categoryId!,
         description: description,
+        exchange: exchange,
       ),
       TransactionType.transfer => TransferDraft(
         date: _date,
@@ -522,6 +588,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         toAccountId: _toAccountId!,
         description: description,
         debitCardId: _validDebitCardId,
+        exchange: exchange,
       ),
       TransactionType.cardPayment => CardPaymentDraft(
         date: _date,
@@ -530,6 +597,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         cardId: _toAccountId!,
         description: description,
         debitCardId: _validDebitCardId,
+        exchange: exchange,
       ),
       TransactionType.cardFee => CardFeeDraft(
         date: _date,
@@ -537,6 +605,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         cardId: _accountId!,
         categoryId: _categoryId!,
         description: description,
+        exchange: exchange,
       ),
       _ => throw StateError('${_type.label} tiene su propio panel.'),
     };
@@ -579,7 +648,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     final destinations = _accountOptions(forDestination: true);
     ref.watch(cardsProvider);
     final categories = _categoryOptions();
-    final currency = _currency;
+    final conversion = _conversion;
     final isBasicType = switch (_type) {
       TransactionType.income ||
       TransactionType.expense ||
@@ -589,10 +658,9 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     final showCategory =
         _type != TransactionType.transfer &&
         _type != TransactionType.cardPayment;
-    final showSecondAccount =
-        _type == TransactionType.transfer ||
-        _type == TransactionType.cardPayment;
-    final installmentHint = _isCardExpense ? _installmentHint(currency) : null;
+    final showSecondAccount = _hasSecondAccount;
+    final schedule = _isCardExpense ? _schedule() : const <TermsInstallment>[];
+    final installmentHint = _installmentHint(schedule);
     final debitCards = _cardOptions();
 
     // Campos desplazables arriba y acciones FIJAS abajo: el botón Guardar
@@ -637,26 +705,23 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       }),
                     ),
                   const SizedBox(height: 16),
-                  TextField(
+                  CurrencyAmountField(
                     key: const Key('amount'),
                     controller: _amount,
                     autofocus: !_isEditing && _amount.text.isEmpty,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      MoneyInputFormatter(maxDecimals: currency.minorUnits),
-                    ],
-                    style: theme.textTheme.headlineMedium,
-                    decoration: InputDecoration(
-                      prefixText: '${currency.symbol} ',
-                      hintText: '0',
-                      labelText: 'Importe',
-                    ),
+                    conversion: conversion,
+                    onCurrency: (code) =>
+                        setState(() => _exchange.currency = code),
                     onChanged: (_) {
                       if (_isCardExpense) setState(() {});
                     },
                     onSubmitted: (_) => unawaited(_save()),
+                  ),
+                  ExchangeSection(
+                    form: _exchange,
+                    conversion: conversion,
+                    amount: _amount,
+                    onChanged: () => setState(() {}),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -764,6 +829,14 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       ),
                       onChanged: (_) => setState(() {}),
                     ),
+                    if (schedule.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      InstallmentTermsFields(
+                        form: _terms,
+                        installments: schedule,
+                        onChanged: () => setState(() {}),
+                      ),
+                    ],
                   ],
                   if (showSecondAccount) ...[
                     const SizedBox(height: 12),

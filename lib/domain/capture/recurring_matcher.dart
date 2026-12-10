@@ -49,9 +49,9 @@ final class RecurringMatch {
 
   /// Lo detectado menos lo programado; `null` si es igual o no se leyó.
   Money? differenceFrom(Money? detected) =>
-      detected == null || detected == rule.amount
+      detected == null || detected == rule.scheduledIn(detected.currencyCode)
       ? null
-      : detected - rule.amount;
+      : detected - rule.scheduledIn(detected.currencyCode);
 }
 
 /// Compara los movimientos detectados con los pagos recurrentes.
@@ -85,7 +85,7 @@ abstract final class RecurringMatcher {
     final found = <RecurringMatch>[];
     for (final rule in rules) {
       if (rule.type != type ||
-          rule.amount.currencyCode != t.currencyCode ||
+          rule.scheduledIn(t.currencyCode).currencyCode != t.currencyCode ||
           t.dismissedRuleIds.contains(rule.id)) {
         continue;
       }
@@ -166,7 +166,7 @@ final class _Search {
         (end != null && date.isAfter(end))) {
       return null;
     }
-    final score = _score(rule.amount, date, strict: false);
+    final score = _score(rule.scheduledIn(t.currencyCode), date, strict: false);
     return score == null
         ? null
         : RecurringMatch(
@@ -184,11 +184,12 @@ final class _Search {
     for (final r in transactions) {
       if (r.recurringRuleId != rule.id ||
           r.type != rule.type ||
-          r.currencyCode != t.currencyCode ||
           _distance(r.date) > window) {
         continue;
       }
-      final score = _score(r.amount, r.date, strict: true);
+      final paid = r.amountIn(t.currencyCode);
+      if (paid == null) continue;
+      final score = _score(paid, r.date, strict: true);
       if (score == null || score <= (best?.score ?? 0)) continue;
       best = RecurringMatch(
         rule: rule,

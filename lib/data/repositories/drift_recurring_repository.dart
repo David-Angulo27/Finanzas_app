@@ -2,11 +2,13 @@ import 'package:drift/drift.dart';
 
 import '../../core/ids.dart';
 import '../../core/local_date.dart';
+import '../../core/money/exchange_rate.dart';
 import '../../core/money/money.dart';
 import '../../domain/errors.dart';
 import '../../domain/ledger/transaction.dart';
 import '../../domain/recurring/recurring.dart';
 import '../database/app_database.dart';
+import 'drift_rates_repository.dart';
 import 'mappers.dart';
 
 /// Movimientos recurrentes. Registrar una ocurrencia y avanzar la regla
@@ -58,6 +60,16 @@ final class DriftRecurringRepository implements RecurringRepository {
     id: r.id,
     type: r.type,
     amount: Money(r.amount, r.currencyCode),
+    exchange: switch ((
+      originalMoney(r.originalAmount, r.originalCurrency),
+      r.exchangeRate,
+    )) {
+      (final original?, final micros?) => CurrencyExchange(
+        original: original,
+        rate: ExchangeRate.of(original.currencyCode, r.currencyCode, micros),
+      ),
+      _ => null,
+    },
     accountId: r.accountId,
     toAccountId: r.toAccountId,
     categoryId: r.categoryId,
@@ -97,8 +109,12 @@ final class DriftRecurringRepository implements RecurringRepository {
             nextDate: input.startDate,
             isAutomatic: Value(input.isAutomatic),
             priority: Value(input.priority),
+            originalAmount: Value(input.exchange?.original.minor),
+            originalCurrency: Value(input.exchange?.original.currencyCode),
+            exchangeRate: Value(input.exchange?.rate.micros),
           ),
         );
+    await _rememberRate(input);
     return id;
   });
 
@@ -134,10 +150,22 @@ final class DriftRecurringRepository implements RecurringRepository {
             nextDate: Value(next),
             isAutomatic: Value(input.isAutomatic),
             priority: Value(input.priority),
+            originalAmount: Value(input.exchange?.original.minor),
+            originalCurrency: Value(input.exchange?.original.currencyCode),
+            exchangeRate: Value(input.exchange?.rate.micros),
             updatedAt: Value(DateTime.now()),
           ),
         );
+        if (input.exchange?.rate.micros != current.exchangeRate) {
+          await _rememberRate(input);
+        }
       });
+
+  Future<void> _rememberRate(RecurringInput input) async {
+    if (input.exchange?.rate case final rate?) {
+      await DriftRatesRepository(_db).saveExchangeRate(rate);
+    }
+  }
 
   @override
   Future<void> setPaused(String id, {required bool paused, LocalDate? today}) =>
@@ -178,6 +206,7 @@ final class DriftRecurringRepository implements RecurringRepository {
     String ruleId,
     LocalDate occurrence, {
     Money? amount,
+    CurrencyExchange? exchange,
     LocalDate? date,
     String? accountId,
     String? debitCardId,
@@ -187,6 +216,7 @@ final class DriftRecurringRepository implements RecurringRepository {
       rule,
       occurrence,
       amount: amount,
+      exchange: exchange,
       date: date,
       accountId: accountId,
       debitCardId: debitCardId,
@@ -237,6 +267,7 @@ final class DriftRecurringRepository implements RecurringRepository {
     RecurringRule rule,
     LocalDate occurrence, {
     Money? amount,
+    CurrencyExchange? exchange,
     LocalDate? date,
     String? accountId,
     String? debitCardId,
@@ -245,6 +276,7 @@ final class DriftRecurringRepository implements RecurringRepository {
       rule.draftFor(
         date ?? occurrence,
         amount: amount,
+        exchange: exchange,
         accountId: accountId,
         debitCardId: debitCardId,
       ),

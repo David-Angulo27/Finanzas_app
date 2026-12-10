@@ -179,7 +179,10 @@ Future<void> linkDetected(
   }
 
   final suggested = item.suggestion;
-  final account = RecurringMatcher.payingAccount(t, suggested.account);
+  var account = RecurringMatcher.payingAccount(t, suggested.account);
+  // Un recurrente en dólares que se paga desde una cuenta en pesos se queda
+  // en ella.
+  if (account?.currencyCode != rule.amount.currencyCode) account = null;
   final detected = ref.read(detectedRepositoryProvider);
   final settings = ref.read(captureSettingsRepositoryProvider);
   final now = ref.read(clockProvider).now();

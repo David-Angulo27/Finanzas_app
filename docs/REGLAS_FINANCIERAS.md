@@ -41,7 +41,8 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
 
 - Al comprar, la deuda de la tarjeta aumenta por el **total** (igual que el cupo usado en el banco).
 - El plan de cuotas es un calendario vinculado a la compra: capital e **intereses por separado**.
-- El interés se registra como gasto financiero cuando se factura; la compra nunca se cuenta dos veces.
+- El interés se registra como gasto financiero cuando se factura; la compra nunca se cuenta dos veces. Cuánto
+  es se estima con la tasa de cada compra ([Intereses de las cuotas](#intereses-de-las-cuotas-installmentterms-d67)).
 - Modificar o eliminar la compra actualiza o anula su plan y cuotas en la misma transacción de base de datos.
 
 ### Ahorro
@@ -64,10 +65,36 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
 - Importe siempre mayor que cero (el signo lo decide el tipo de operación).
 - Ingreso: solo a cuentas de dinero disponible.
 - Gasto: desde dinero disponible o tarjeta de crédito; nunca desde "me deben".
-- Transferencia: entre dos cuentas **distintas** de dinero disponible y de la **misma moneda**.
+- Transferencia: entre dos cuentas **distintas** de dinero disponible. Si son de monedas distintas, con su tasa.
 - La moneda del importe debe ser la de la cuenta (nunca se convierte en silencio).
+- Si lleva tasa de cambio, importe original × tasa debe dar el importe (± una unidad visible).
 - Cuentas archivadas y categorías desactivadas no se usan en movimientos nuevos (al editar se conserva la original).
 - La categoría debe ser del tipo correcto (ingreso/gasto).
+
+## Monedas y tasa de cambio (`ExchangeRate`, `Conversion`, D67)
+
+- **El saldo se mueve siempre en la moneda de la cuenta.** El movimiento guarda además una copia de lo que se
+  pagó en la otra: importe original, moneda y tasa.
+- El importe se puede escribir en pesos (lo normal), dólares o euros. Si no es la moneda de la cuenta, hace
+  falta la **tasa, que escribe el usuario**. La app no la busca: funciona sin internet.
+- La tasa es un entero en **millonésimas** y siempre dice cuánto vale 1 unidad de la moneda más fuerte
+  (EUR > USD > COP): "1 USD = $4.100", sin importar el sentido de la conversión.
+- El total convertido se redondea a la unidad visible (pesos enteros). Si el banco cobró otro total, se corrige
+  el total y **la tasa sale de él**.
+- **Entre dos cuentas** (transferencia, pago de tarjeta, préstamo o pago de una deuda) cada una se mueve en su
+  moneda. El importe del movimiento es el de la cuenta de donde sale (o la propia, en una deuda) y el original,
+  el de la otra. No es ingreso ni gasto, aunque las cifras sean distintas.
+- **Una deuda va en su moneda:** si Ana debe US$100 y paga $210.000 a 4.200, quedan US$50. Nunca se comparan los
+  pesos con los dólares.
+- Corregir solo el importe de un gasto corrige su tasa. Entre dos cuentas eso no se puede: se usa "Editar todo".
+- Un **recurrente** puede estar en otra moneda; cada cobro se confirma con la tasa de ese día. Si el cobro
+  detectado llega en pesos, la tasa sale de ahí.
+- Devoluciones y ajustes van siempre en la moneda de la cuenta.
+
+### Tasas guardadas
+- Cada tasa de cambio o de interés que se usa queda guardada, sin repetirse, la más reciente primero. Se eligen al
+  registrar o se agregan y borran en Ajustes › Tasas guardadas.
+- **Borrar una no cambia ningún movimiento.** Al editar un movimiento, su tasa solo se vuelve a guardar si cambió.
 
 ## Categorías propias (`CategoryRules`, D51)
 
@@ -91,8 +118,8 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
   333.333 + 333.333 + 333.334. La suma siempre es exactamente el total.
 - **Capital e intereses separados**: las cuotas son solo capital. Intereses y comisiones del extracto se
   registran como **cargo de tarjeta** (categoría "Intereses y comisiones"): gasto que aumenta la deuda.
-- **Pago de tarjeta** ≠ gasto: cuenta −X, deuda −X, suma cero. Solo desde dinero disponible y en la misma
-  moneda. Marca las cuotas que cubre; eliminarlo las devuelve a pendientes.
+- **Pago de tarjeta** ≠ gasto: cuenta −X, deuda −X, suma cero. Solo desde dinero disponible; si la cuenta está
+  en otra moneda, con su tasa (D67). Marca las cuotas que cubre; eliminarlo las devuelve a pendientes.
 - **Cuota de manejo**: cargo automático el día de corte, según su frecuencia. Se genera al abrir la app, en
   una sola transacción que también avanza la fecha del próximo cobro: nunca se duplica. Tarjetas archivadas
   no generan cobros.
@@ -103,6 +130,20 @@ Los totales se calculan **por moneda**; nunca se suman monedas distintas sin con
 - **Pago sugerido** = deuda − cuotas que vencen después del próximo pago. Es una estimación prudente; el
   extracto del banco manda.
 - **Saldo a favor** (pagar de más): no es deuda negativa ni dinero disponible; cuenta como "te deben".
+
+### Intereses de las cuotas (`InstallmentTerms`, D67)
+
+- Cada compra a cuotas es a **tasa cero** (por defecto) o a una **tasa propia desde cierto mes**: las cuotas
+  anteriores quedan a tasa cero. Lleva una **nota** opcional (200 letras) para explicar cómo funciona. Sirve para
+  tarjetas en cualquier moneda y para los planes anteriores a la app.
+- La tasa es mensual o **efectiva anual**, en partes por millón (1,85 % = 18.500). La anual se pasa a mensual con
+  `(1 + EA)^(1/12) − 1`; no se divide entre 12.
+- El interés de una cuota = lo que falta por pagar de capital al llegar a ella × la tasa mensual, redondeado a la
+  unidad visible. Es un **estimado**: no incluye días exactos, seguros ni cuotas pagadas por adelantado.
+- **No es parte de la deuda** hasta que se registra. Al pagar la tarjeta, la app propone los intereses de las
+  cuotas elegidas (se pueden corregir o apagar) y los registra como **cargo de tarjeta**, en la misma operación del
+  pago. Una cuota con sus intereses registrados no los vuelve a proponer; si se borra el cargo, sí.
+- Las condiciones se pueden cambiar cuando sea, aunque haya cuotas pagadas: no tocan el capital.
 
 ## Presupuestos (Fase 4)
 
@@ -223,7 +264,8 @@ Las tarjetas de crédito y las deudas no entran en ningún grupo del disponible.
     puede deshacer como lote.
 - **Exportar** lo que se ve en la tabla (todo, o filtrado por período, cuenta, tarjeta, categoría o
   búsqueda) a Excel o CSV (`;` y coma decimal para Excel en español). Importes exactos desde enteros,
-  fechas reales en Excel. El archivo se vuelve a importar sin perder datos.
+  fechas reales en Excel. El archivo se vuelve a importar sin perder datos, salvo lo pagado en otra divisa y su
+  tasa, que van en las dos últimas columnas solo para consulta.
 - La exportación es para el usuario; la **copia de seguridad** (Ajustes) es la que guarda todo.
 
 ## Funciones avanzadas (Fase 7)
@@ -391,3 +433,8 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Activar PIN, bloqueo al volver, PIN incorrecto, esperas, huella, ocultar contenido | `test/app/security_flow_test.dart` |
 | Zonas táctiles, nombres para lector de pantalla y contraste (claro y oscuro); letra a 1,3× y 2× sin desbordes | `test/app/accessibility_test.dart` |
 | Canal nativo ausente → mensaje claro | `test/data/native_channel_test.dart` |
+| Tasa de cambio, conversión, partidas en dos monedas, recurrente en dólares | `test/domain/exchange_rules_test.dart` |
+| Intereses de las cuotas: tasa cero, desde un mes, efectiva anual | `test/domain/installment_terms_test.dart` |
+| Tasas guardadas, gasto en dólares, transferir, deuda y tarjeta en otra moneda, intereses al pagar | `test/data/rates_repository_test.dart` |
+| Comprar en dólares a cuotas con interés, pagar los intereses, agregar y borrar tasas | `test/app/rates_flow_test.dart` |
+| Migración v10 → v11 conserva los datos y deja las cuotas a tasa cero | `test/drift/app_database/migration_test.dart` |

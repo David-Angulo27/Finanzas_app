@@ -4,6 +4,7 @@ import '../accounts/account.dart';
 import '../institutions/account_look.dart';
 import '../ledger/transaction.dart';
 import 'card_cycle.dart';
+import 'installment_terms.dart';
 
 enum FeeFrequency {
   monthly(1, 'Mensual'),
@@ -53,10 +54,17 @@ final class CardDetails {
 
 /// Cuota pendiente (para calcular lo que vence en el próximo pago).
 final class PendingInstallment {
-  const PendingInstallment({required this.dueDate, required this.principal});
+  const PendingInstallment({
+    required this.dueDate,
+    required this.principal,
+    this.interest,
+  });
 
   final LocalDate dueDate;
   final Money principal;
+
+  /// Interés estimado que todavía no se ha registrado como cargo.
+  final Money? interest;
 }
 
 /// Tarjeta con su deuda y cupo calculados.
@@ -112,6 +120,18 @@ final class CardSummary {
     return suggested.isNegative ? Money.zero(balance.currencyCode) : suggested;
   }
 
+  /// Intereses estimados de las cuotas que vencen hasta el próximo pago. No
+  /// son parte de la deuda: se suman al registrarlos como cargo.
+  Money interestDue(LocalDate today) {
+    final due = nextDue(today);
+    return pendingInstallments
+        .where((i) => !i.dueDate.isAfter(due))
+        .fold(
+          Money.zero(balance.currencyCode),
+          (s, i) => i.interest == null ? s : s + i.interest!,
+        );
+  }
+
   bool get isOverLimit => availableCredit.isNegative;
 }
 
@@ -156,6 +176,8 @@ final class InstallmentView {
     required this.dueDate,
     required this.principal,
     required this.isPaid,
+    this.interest,
+    this.isInterestRecorded = false,
     this.paidByTransactionId,
     this.paidManuallyOn,
   });
@@ -164,6 +186,15 @@ final class InstallmentView {
   final int number;
   final LocalDate dueDate;
   final Money principal;
+
+  /// Interés estimado según la tasa de la compra; `null` si no tiene.
+  final Money? interest;
+
+  /// Sus intereses ya se registraron como cargo de la tarjeta.
+  final bool isInterestRecorded;
+
+  /// Interés que falta por registrar.
+  Money? get pendingInterest => isInterestRecorded ? null : interest;
 
   /// Derivado: pagada a mano, o cubierta por un pago que no fue eliminado.
   final bool isPaid;
@@ -180,6 +211,7 @@ final class InstallmentPlanView {
     required this.installments,
     this.transactionId,
     this.priorPaidCount = 0,
+    this.terms = InstallmentTerms.zero,
     this.description,
     this.categoryName,
     this.categoryEmoji,
@@ -197,6 +229,9 @@ final class InstallmentPlanView {
 
   /// Cuotas pagadas antes de usar la app (solo planes anteriores).
   final int priorPaidCount;
+
+  /// Tasa cero, o la tasa y desde qué cuota.
+  final InstallmentTerms terms;
   final String? description;
   final String? categoryName;
   final String? categoryEmoji;
@@ -214,6 +249,19 @@ final class InstallmentPlanView {
   Money get pendingPrincipal => installments
       .where((i) => !i.isPaid)
       .fold(Money.zero(total.currencyCode), (s, i) => s + i.principal);
+
+  /// Intereses estimados de las cuotas que faltan.
+  Money get pendingInterest => installments
+      .where((i) => !i.isPaid)
+      .fold(
+        Money.zero(total.currencyCode),
+        (s, i) => i.pendingInterest == null ? s : s + i.pendingInterest!,
+      );
+
+  /// Cuota desde la que se cobran intereses; `null` con tasa cero.
+  InstallmentView? get interestStart => terms.isZero
+      ? null
+      : installments.where((i) => i.number >= terms.fromNumber).firstOrNull;
 
   InstallmentView? get nextPending =>
       installments.where((i) => !i.isPaid).firstOrNull;
@@ -234,10 +282,18 @@ abstract interface class CardRepository {
 
   /// Registra un pago de tarjeta y marca como pagadas las cuotas indicadas.
   /// Si el pago se elimina, esas cuotas vuelven a estar pendientes.
+  ///
+  /// [interest]: intereses que cobró el banco por esas cuotas. Se registran
+  /// aparte como cargo de la tarjeta (un gasto), antes del pago.
   Future<String> recordPayment(
     CardPaymentDraft draft, {
     Set<String> installmentIds = const {},
+    Money? interest,
   });
+
+  /// Cambia los intereses y la nota de una compra a cuotas. No toca el
+  /// capital, ni los intereses ya registrados.
+  Future<void> updatePlanTerms(String planId, InstallmentTerms terms);
 
   /// Registra el calendario de una compra a cuotas anterior a la app (D24).
   /// No mueve dinero: esa deuda ya está en la deuda inicial de la tarjeta.
@@ -268,6 +324,7 @@ final class LegacyPlanInput {
     required this.pending,
     required this.nextDue,
     this.purchaseDate,
+    this.terms = InstallmentTerms.zero,
   });
 
   final String cardId;
@@ -285,6 +342,7 @@ final class LegacyPlanInput {
   /// Vencimiento de la próxima cuota.
   final LocalDate nextDue;
   final LocalDate? purchaseDate;
+  final InstallmentTerms terms;
 }
 
 /// Atajo: ¿es esta cuenta una tarjeta?

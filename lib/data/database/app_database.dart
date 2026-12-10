@@ -11,6 +11,7 @@ import '../../domain/accounts/account.dart';
 import '../../domain/capture/capture.dart';
 import '../../domain/capture/parser_template.dart';
 import '../../domain/cards/card.dart';
+import '../../domain/cards/installment_terms.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/institutions/account_look.dart';
 import '../../domain/ledger/transaction.dart';
@@ -24,6 +25,7 @@ import 'tables/currencies_table.dart';
 import 'tables/ledger_tables.dart';
 import 'tables/people_tables.dart';
 import 'tables/planning_tables.dart';
+import 'tables/rate_tables.dart';
 import 'tables/user_profile_table.dart';
 
 part 'app_database.g.dart';
@@ -61,6 +63,8 @@ part 'app_database.g.dart';
     RecurringAliasTable,
     CapturePreferencesTable,
     NotificationPreferencesTable,
+    ExchangeRateTable,
+    InterestRateTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -95,12 +99,13 @@ class AppDatabase extends _$AppDatabase {
   /// v8: recurrentes esenciales o flexibles (D61).
   /// v9: entidad, color y franquicia de cuentas y tarjetas (D63).
   /// v10: movimientos detectados en SMS y notificaciones (D66).
+  /// v11: otras monedas, intereses de las cuotas y tasas guardadas (D67).
   @override
   int get schemaVersion => currentSchemaVersion;
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 10;
+  static const currentSchemaVersion = 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -227,6 +232,42 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(schema.notificationPreferences);
         await _seedCapturePreferences();
         await customStatement('PRAGMA user_version = 10');
+      }),
+      // D67: otras monedas, intereses de las cuotas y tasas guardadas. Lo
+      // que ya existía queda igual: en su moneda y con tasa cero.
+      from10To11: (m, schema) => transaction(() async {
+        final t = schema.transactions;
+        for (final column in [
+          t.originalAmount,
+          t.originalCurrency,
+          t.exchangeRate,
+        ]) {
+          await m.addColumn(t, column);
+        }
+        final r = schema.recurringRules;
+        for (final column in [
+          r.originalAmount,
+          r.originalCurrency,
+          r.exchangeRate,
+        ]) {
+          await m.addColumn(r, column);
+        }
+        final p = schema.installmentPlans;
+        for (final column in [
+          p.interestRate,
+          p.interestBasis,
+          p.interestFrom,
+          p.note,
+        ]) {
+          await m.addColumn(p, column);
+        }
+        await m.addColumn(
+          schema.installments,
+          schema.installments.interestTransactionId,
+        );
+        await m.createTable(schema.exchangeRates);
+        await m.createTable(schema.interestRates);
+        await customStatement('PRAGMA user_version = 11');
       }),
     ),
     beforeOpen: (details) async {

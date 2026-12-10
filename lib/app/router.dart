@@ -15,6 +15,7 @@ import '../features/debts/presentation/people_page.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/notifications/presentation/notifications_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
+import '../features/rates/presentation/saved_rates_page.dart';
 import '../features/recurring/presentation/recurring_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/security/presentation/security_page.dart';
@@ -51,6 +52,7 @@ abstract final class Routes {
   static const reports = '/informes';
   static const settings = '/ajustes';
   static const categories = '/ajustes/categorias';
+  static const rates = '/ajustes/tasas';
   static const security = '/ajustes/seguridad';
   static const backups = '/ajustes/copias';
   static const capture = '/ajustes/captura';
@@ -195,6 +197,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'categorias',
                     builder: (_, _) => const CategoriesPage(),
+                  ),
+                  GoRoute(
+                    path: 'tasas',
+                    builder: (_, _) => const SavedRatesPage(),
                   ),
                   GoRoute(
                     path: 'seguridad',

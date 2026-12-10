@@ -39,6 +39,9 @@ class TransactionTile extends StatelessWidget {
           tx.description != null &&
           tx.categoryName != null)
         tx.categoryName!,
+      // Lo que se pagó en otra moneda, antes que el resto: es lo que el
+      // usuario recuerda.
+      if (tx.original case final original?) MoneyFormatter.format(original),
       tx.moneyTrail,
       if (tx.installmentCount != null) '${tx.installmentCount} cuotas',
       if (tx.sharedTotal case final total?)

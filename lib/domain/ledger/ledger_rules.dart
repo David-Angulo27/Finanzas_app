@@ -63,6 +63,7 @@ abstract final class LedgerRules {
       throw const DomainException('El importe debe ser mayor que cero.');
     }
     _debitCard(draft, accounts, debitCards, previous);
+    _exchange(draft);
 
     switch (draft) {
       case IncomeDraft(:final accountId, :final categoryId):
@@ -81,6 +82,7 @@ abstract final class LedgerRules {
         :final accountId,
         :final categoryId,
         :final installments,
+        :final terms,
       ):
         final account = _account(accounts, accountId, previous, 'de pago');
         final allowed =
@@ -104,6 +106,7 @@ abstract final class LedgerRules {
             'Solo las compras con tarjeta de crédito se pueden diferir a cuotas.',
           );
         }
+        if (installments > 1) terms?.validate(installments);
         _category(categories, categoryId, CategoryKind.expense, previous);
         _sameCurrency(draft, account);
         // Con tarjeta: la partida negativa aumenta la deuda de la tarjeta y
@@ -126,17 +129,13 @@ abstract final class LedgerRules {
             );
           }
         }
-        if (from.currencyCode != to.currencyCode) {
-          throw const DomainException(
-            'Transferir entre monedas distintas requiere una tasa de cambio '
-            '(todavía no disponible).',
-          );
-        }
         _sameCurrency(draft, from);
         // Suma cero: ni ingreso ni gasto, el total disponible no cambia.
+        // Entre monedas distintas, lo que sale y lo que llega son el mismo
+        // dinero con la tasa del movimiento.
         return [
           Entry(accountId: from.id, amount: -draft.amount),
-          Entry(accountId: to.id, amount: draft.amount),
+          Entry(accountId: to.id, amount: _amountIn(draft, from, to)),
         ];
 
       case CardPaymentDraft(:final fromAccountId, :final cardId):
@@ -149,18 +148,12 @@ abstract final class LedgerRules {
           );
         }
         _requireCard(card);
-        if (from.currencyCode != card.currencyCode) {
-          throw const DomainException(
-            'Pagar una tarjeta en otra moneda requiere una tasa de cambio '
-            '(todavía no disponible).',
-          );
-        }
         _sameCurrency(draft, from);
         // Suma cero: reduce la cuenta y la deuda; NO crea un gasto nuevo (el
         // gasto ya se registró al comprar).
         return [
           Entry(accountId: from.id, amount: -draft.amount),
-          Entry(accountId: card.id, amount: draft.amount),
+          Entry(accountId: card.id, amount: _amountIn(draft, from, card)),
         ];
 
       case CardFeeDraft(:final cardId, :final categoryId):
@@ -246,15 +239,13 @@ abstract final class LedgerRules {
         // Suma cero: prestar no es gastar, y recibir un préstamo no es un
         // ingreso.
         final owedToMe = debt.kind == AccountKind.personReceivable;
+        final lent = _amountIn(draft, account, debt);
         return [
           Entry(
             accountId: account.id,
             amount: owedToMe ? -draft.amount : draft.amount,
           ),
-          Entry(
-            accountId: debt.id,
-            amount: owedToMe ? draft.amount : -draft.amount,
-          ),
+          Entry(accountId: debt.id, amount: owedToMe ? lent : -lent),
         ];
 
       case final SharedExpenseDraft s:
@@ -268,7 +259,8 @@ abstract final class LedgerRules {
           debtId,
           previous,
         );
-        if (debtPending != null && draft.amount > debtPending) {
+        final paid = _amountIn(draft, account, debt);
+        if (debtPending != null && paid > debtPending) {
           throw DomainException(
             debtPending.isPositive
                 ? 'El pago supera lo pendiente de la deuda '
@@ -282,10 +274,7 @@ abstract final class LedgerRules {
             accountId: account.id,
             amount: owedToMe ? draft.amount : -draft.amount,
           ),
-          Entry(
-            accountId: debt.id,
-            amount: owedToMe ? -draft.amount : draft.amount,
-          ),
+          Entry(accountId: debt.id, amount: owedToMe ? -paid : paid),
         ];
     }
   }
@@ -448,8 +437,7 @@ abstract final class LedgerRules {
     }
   }
 
-  /// Cuenta de dinero disponible y deuda con una persona, en la misma
-  /// moneda.
+  /// Cuenta de dinero disponible y deuda con una persona.
   static (Account, Account) _debtPair(
     TransactionDraft draft,
     Map<String, Account> accounts,
@@ -467,12 +455,6 @@ abstract final class LedgerRules {
         'El dinero de una deuda sale o entra a una cuenta de dinero '
         'disponible ("${account.name}" es '
         '${account.kind.label.toLowerCase()}).',
-      );
-    }
-    if (account.currencyCode != debt.currencyCode) {
-      throw DomainException(
-        'La deuda está en ${debt.currencyCode}: elige una cuenta en esa '
-        'moneda.',
       );
     }
     _sameCurrency(draft, account);
@@ -574,6 +556,46 @@ abstract final class LedgerRules {
         'La categoría "${category.name}" está desactivada.',
       );
     }
+  }
+
+  /// Comprueba la conversión de moneda: importe original, moneda y tasa
+  /// tienen que cuadrar con el importe de la cuenta.
+  static void _exchange(TransactionDraft draft) {
+    final exchange = draft.exchange;
+    if (exchange == null) return;
+    final original = exchange.original;
+    if (original.currencyCode == draft.amount.currencyCode) {
+      throw const DomainException(
+        'Las dos monedas son iguales: no hace falta tasa de cambio.',
+      );
+    }
+    if (!original.isPositive) {
+      throw const DomainException('El importe debe ser mayor que cero.');
+    }
+    if (!exchange.rate.isFor(
+          original.currencyCode,
+          draft.amount.currencyCode,
+        ) ||
+        !exchange.rate.matches(original, draft.amount)) {
+      throw DomainException(
+        'La tasa no cuadra: ${MoneyFormatter.format(original)} no son '
+        '${MoneyFormatter.format(draft.amount)} con ${exchange.rate.label}.',
+      );
+    }
+  }
+
+  /// Lo que entra o sale de la segunda cuenta ([other]): lo mismo, o su
+  /// equivalente si está en otra moneda.
+  static Money _amountIn(TransactionDraft draft, Account main, Account other) {
+    if (main.currencyCode == other.currencyCode) return draft.amount;
+    final original = draft.exchange?.original;
+    if (original == null || original.currencyCode != other.currencyCode) {
+      throw DomainException(
+        '"${main.name}" está en ${main.currencyCode} y "${other.name}" en '
+        '${other.currencyCode}: escribe la tasa de cambio.',
+      );
+    }
+    return original;
   }
 
   static void _sameCurrency(TransactionDraft draft, Account account) {

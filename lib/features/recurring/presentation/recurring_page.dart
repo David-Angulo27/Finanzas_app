@@ -13,10 +13,11 @@ import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
-import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/categories/category.dart';
+import '../../../domain/errors.dart';
 import '../../../domain/ledger/transaction.dart';
+import '../../../domain/rates/conversion.dart';
 import '../../../domain/recurring/recurring.dart';
 import '../../../domain/recurring/recurring_totals.dart';
 import '../../../shared/widgets/dialogs.dart';
@@ -27,6 +28,7 @@ import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import '../../capture/presentation/recurring_aliases_field.dart';
 import '../../categories/presentation/categories_page.dart';
+import '../../rates/presentation/currency_fields.dart';
 
 /// Movimientos recurrentes: pendientes por confirmar y reglas.
 class RecurringPage extends ConsumerWidget {
@@ -236,6 +238,7 @@ class _RuleTile extends StatelessWidget {
       subtitle: Text(
         [
           r.frequency.label,
+          if (r.exchange case final x?) MoneyFormatter.format(x.original),
           status,
           if (r.type == TransactionType.expense) r.priority.label,
           if (r.isAutomatic) 'automático',
@@ -343,16 +346,41 @@ class _ConfirmOccurrenceSheet extends ConsumerStatefulWidget {
 class _ConfirmOccurrenceSheetState
     extends ConsumerState<_ConfirmOccurrenceSheet> {
   RecurringRule get _rule => widget.occurrence.rule;
-  late final _amount = TextEditingController(
-    text: MoneyFormatter.format(_rule.amount, withSymbol: false),
-  );
+  final _amount = TextEditingController();
+  final _exchange = ExchangeForm();
   late LocalDate _date = widget.occurrence.date;
   String? _error;
   bool _saving = false;
 
+  /// Moneda de la cuenta de destino, en una transferencia.
+  String? get _secondCurrency =>
+      (ref.read(accountBalancesProvider).value ?? const <AccountBalance>[])
+          .where((b) => b.account.id == _rule.toAccountId)
+          .firstOrNull
+          ?.account
+          .currencyCode;
+
+  Conversion get _conversion => Conversion(
+    main: _rule.amount.currencyCode,
+    other: _secondCurrency,
+    chosen: _exchange.currency,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _exchange.show(
+      _amount,
+      _rule.amount,
+      _rule.exchange,
+      second: _secondCurrency,
+    );
+  }
+
   @override
   void dispose() {
     _amount.dispose();
+    _exchange.dispose();
     super.dispose();
   }
 
@@ -375,21 +403,26 @@ class _ConfirmOccurrenceSheetState
   }
 
   Future<void> _confirm() async {
-    final amount = MoneyFormatter.tryParse(_amount.text, _rule.amount.currency);
-    if (amount == null || !amount.isPositive) {
+    final typed = MoneyFormatter.tryParse(
+      _amount.text,
+      Currencies.byCode(_conversion.currency),
+    );
+    if (typed == null || !typed.isPositive) {
       setState(() => _error = 'Escribe un importe válido.');
       return;
     }
     await _run(() async {
+      final (:amount, :exchange) = _exchange.resolve(_conversion, typed);
       await ref
           .read(recurringRepositoryProvider)
           .confirm(
             _rule.id,
             widget.occurrence.date,
             amount: amount,
+            exchange: exchange,
             date: _date,
           );
-      return '${_rule.title} registrado: ${MoneyFormatter.format(amount)}';
+      return '${_rule.title} registrado: ${MoneyFormatter.format(typed)}';
     });
   }
 
@@ -397,7 +430,6 @@ class _ConfirmOccurrenceSheetState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final today = ref.today;
-    final currency = _rule.amount.currency;
     return SheetForm(
       error: _error,
       footer: Row(
@@ -434,19 +466,19 @@ class _ConfirmOccurrenceSheetState
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 16),
-        TextField(
+        CurrencyAmountField(
           key: const Key('occurrence-amount'),
           controller: _amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            MoneyInputFormatter(maxDecimals: currency.minorUnits),
-          ],
-          style: theme.textTheme.headlineMedium,
-          decoration: InputDecoration(
-            labelText: 'Importe real',
-            prefixText: '${currency.symbol} ',
-            helperText: 'Cámbialo si esta vez fue distinto.',
-          ),
+          conversion: _conversion,
+          onCurrency: (code) => setState(() => _exchange.currency = code),
+          label: 'Importe real',
+          helperText: 'Cámbialo si esta vez fue distinto.',
+        ),
+        ExchangeSection(
+          form: _exchange,
+          conversion: _conversion,
+          amount: _amount,
+          onChanged: () => setState(() {}),
         ),
         const SizedBox(height: 12),
         Align(
@@ -495,11 +527,8 @@ class _RecurringEditor extends ConsumerStatefulWidget {
 class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
   late final RecurringRule? _rule = widget.existing;
   late TransactionType _type = _rule?.type ?? TransactionType.expense;
-  late final _amount = TextEditingController(
-    text: _rule == null
-        ? ''
-        : MoneyFormatter.format(_rule!.amount, withSymbol: false),
-  );
+  final _amount = TextEditingController();
+  final _exchange = ExchangeForm();
   late final _description = TextEditingController(text: _rule?.description);
   late String? _accountId = _rule?.accountId;
   late String? _toAccountId = _rule?.toAccountId;
@@ -517,8 +546,22 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
   bool get _isEditing => _rule != null;
 
   @override
+  void initState() {
+    super.initState();
+    if (_rule case final rule?) {
+      _exchange.show(
+        _amount,
+        rule.amount,
+        rule.exchange,
+        second: _currencyOf(rule.toAccountId),
+      );
+    }
+  }
+
+  @override
   void dispose() {
     _amount.dispose();
+    _exchange.dispose();
     _description.dispose();
     super.dispose();
   }
@@ -538,17 +581,21 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
     ];
   }
 
-  Currency get _currency {
-    final account = (ref.read(accountBalancesProvider).value ?? const [])
-        .map((b) => b.account)
-        .where((a) => a.id == _accountId)
-        .firstOrNull;
-    return Currencies.byCode(
-      account?.currencyCode ??
-          ref.read(profileProvider).value?.mainCurrencyCode ??
-          Currencies.cop.code,
-    );
-  }
+  String? _currencyOf(String? accountId) =>
+      (ref.read(accountBalancesProvider).value ?? const <AccountBalance>[])
+          .where((b) => b.account.id == accountId)
+          .firstOrNull
+          ?.account
+          .currencyCode;
+
+  Conversion get _conversion => Conversion(
+    main:
+        _currencyOf(_accountId) ??
+        ref.read(profileProvider).value?.mainCurrencyCode ??
+        Currencies.cop.code,
+    other: _type == TransactionType.transfer ? _currencyOf(_toAccountId) : null,
+    chosen: _exchange.currency,
+  );
 
   Future<void> _run(Future<void> Function() action) async {
     setState(() {
@@ -569,13 +616,24 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
   }
 
   Future<void> _save() async {
-    final amount = MoneyFormatter.tryParse(_amount.text, _currency);
-    if (amount == null || !amount.isPositive) {
+    final typed = MoneyFormatter.tryParse(
+      _amount.text,
+      Currencies.byCode(_conversion.currency),
+    );
+    if (typed == null || !typed.isPositive) {
       setState(() => _error = 'Escribe un importe válido.');
       return;
     }
     if (_accountId == null) {
       setState(() => _error = 'Selecciona una cuenta.');
+      return;
+    }
+    final Money amount;
+    final CurrencyExchange? exchange;
+    try {
+      (:amount, :exchange) = _exchange.resolve(_conversion, typed);
+    } on DomainException catch (e) {
+      setState(() => _error = e.message);
       return;
     }
     final input = RecurringInput(
@@ -590,6 +648,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
       endDate: _end,
       isAutomatic: _automatic,
       priority: _priority,
+      exchange: exchange,
     );
     final repo = ref.read(recurringRepositoryProvider);
     await _run(
@@ -641,7 +700,6 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
     ref
       ..watch(accountBalancesProvider)
       ..watch(categoriesProvider);
-    final currency = _currency;
     final kind = _type == TransactionType.income
         ? CategoryKind.income
         : CategoryKind.expense;
@@ -729,18 +787,18 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           }),
         ),
         const SizedBox(height: 16),
-        TextField(
+        CurrencyAmountField(
           key: const Key('recurring-amount'),
           controller: _amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            MoneyInputFormatter(maxDecimals: currency.minorUnits),
-          ],
-          decoration: InputDecoration(
-            labelText: 'Importe habitual',
-            prefixText: '${currency.symbol} ',
-            hintText: '0',
-          ),
+          conversion: _conversion,
+          onCurrency: (code) => setState(() => _exchange.currency = code),
+          label: 'Importe habitual',
+        ),
+        ExchangeSection(
+          form: _exchange,
+          conversion: _conversion,
+          amount: _amount,
+          onChanged: () => setState(() {}),
         ),
         const SizedBox(height: 12),
         TextField(

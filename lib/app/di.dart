@@ -35,6 +35,7 @@ import '../data/repositories/drift_detected_repository.dart';
 import '../data/repositories/drift_import_repository.dart';
 import '../data/repositories/drift_ledger_repository.dart';
 import '../data/repositories/drift_profile_repository.dart';
+import '../data/repositories/drift_rates_repository.dart';
 import '../data/repositories/drift_reconciliation_repository.dart';
 import '../data/repositories/drift_recurring_repository.dart';
 import '../data/security/device_security.dart';
@@ -54,6 +55,7 @@ import '../domain/import/import_batch.dart';
 import '../domain/ledger/balance_calculator.dart';
 import '../domain/ledger/transaction.dart';
 import '../domain/profile/user_profile.dart';
+import '../domain/rates/saved_rates.dart';
 import '../domain/reconciliation/reconciliation.dart';
 import '../domain/recurring/recurring.dart';
 import '../domain/reminders/notification_preferences.dart';
@@ -156,6 +158,19 @@ final cardRepositoryProvider = Provider<CardRepository>(
     ref.watch(databaseProvider),
     ref.watch(ledgerRepositoryProvider),
   ),
+);
+
+/// Historial de tasas de cambio y de interés (D67).
+final ratesRepositoryProvider = Provider<RatesRepository>(
+  (ref) => DriftRatesRepository(ref.watch(databaseProvider)),
+);
+
+final exchangeRatesProvider = StreamProvider<List<SavedExchangeRate>>(
+  (ref) => ref.watch(ratesRepositoryProvider).watchExchangeRates(),
+);
+
+final interestRatesProvider = StreamProvider<List<SavedInterestRate>>(
+  (ref) => ref.watch(ratesRepositoryProvider).watchInterestRates(),
 );
 
 final reconciliationRepositoryProvider = Provider<ReconciliationRepository>(

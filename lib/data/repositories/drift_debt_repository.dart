@@ -212,7 +212,14 @@ final class DriftDebtRepository implements DebtRepository {
       await _ledger.record(
         LoanDraft(
           date: input.date,
-          amount: input.amount,
+          amount: input.moved?.amount ?? input.amount,
+          exchange: switch (input.moved) {
+            null => null,
+            final moved => CurrencyExchange(
+              original: input.amount,
+              rate: moved.rate,
+            ),
+          },
           accountId: input.accountId!,
           debtId: id,
           description: input.description,

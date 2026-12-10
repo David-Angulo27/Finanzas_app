@@ -3,6 +3,7 @@ import 'package:drift/drift.dart' show Value;
 import '../../core/money/money.dart';
 import '../../domain/accounts/account.dart';
 import '../../domain/accounts/debit_card.dart';
+import '../../domain/cards/installment_terms.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/debts/debt.dart';
 import '../../domain/errors.dart';
@@ -71,6 +72,46 @@ extension CategoryRowMapper on CategoryRow {
     sortOrder: sortOrder,
   );
 }
+
+extension InstallmentPlanRowMapper on InstallmentPlanRow {
+  InstallmentTerms get terms => InstallmentTerms(
+    rate: interestRate == null || interestBasis == null
+        ? null
+        : InterestRate(interestRate!, interestBasis!),
+    fromNumber: interestFrom,
+    note: note,
+  );
+}
+
+/// Columnas de los intereses de un plan de cuotas.
+extension InstallmentTermsColumns on InstallmentPlanTableCompanion {
+  InstallmentPlanTableCompanion withTerms(InstallmentTerms? terms) {
+    final t = terms ?? InstallmentTerms.zero;
+    return copyWith(
+      interestRate: Value(t.rate?.ppm),
+      interestBasis: Value(t.rate?.basis),
+      interestFrom: Value(t.fromNumber),
+      note: Value(cleanOptional(t.note)),
+    );
+  }
+}
+
+/// Intereses leídos de una consulta SQL.
+InstallmentTerms installmentTerms({
+  required int? rate,
+  required String? basis,
+  required int from,
+  required String? note,
+}) => InstallmentTerms(
+  rate: rate == null || basis == null
+      ? null
+      : InterestRate(rate, InterestBasis.values.byName(basis)),
+  fromNumber: from,
+  note: note,
+);
+
+Money? originalMoney(int? amount, String? currency) =>
+    amount == null || currency == null ? null : Money(amount, currency);
 
 /// Nombre limpio y no vacío.
 String cleanName(String raw, {required String what}) {

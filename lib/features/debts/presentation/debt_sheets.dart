@@ -9,14 +9,18 @@ import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
+import '../../../core/money/exchange_rate.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/debts/debt.dart';
+import '../../../domain/errors.dart';
 import '../../../domain/ledger/transaction.dart';
+import '../../../domain/rates/conversion.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../rates/presentation/currency_fields.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 
 Future<String?> _sheet(BuildContext context, Widget child) async {
@@ -36,20 +40,31 @@ Future<String?> _sheet(BuildContext context, Widget child) async {
   return result;
 }
 
-/// Cuentas de dinero disponible en [currencyCode] (más [keepId] aunque esté
-/// archivada, para editar movimientos antiguos).
+/// Cuentas de dinero disponible, primero las de [currencyCode] (más [keepId]
+/// aunque esté archivada, para editar movimientos antiguos).
 List<Account> _moneyAccounts(
   WidgetRef ref,
   String currencyCode, {
   String? keepId,
-}) => [
-  for (final b
-      in ref.read(accountBalancesProvider).value ?? const <AccountBalance>[])
-    if (b.account.group == AccountGroup.available &&
-        b.account.currencyCode == currencyCode &&
-        (!b.account.isArchived || b.account.id == keepId))
-      b.account,
-];
+}) {
+  final accounts = [
+    for (final b
+        in ref.read(accountBalancesProvider).value ?? const <AccountBalance>[])
+      if (b.account.group == AccountGroup.available &&
+          (!b.account.isArchived || b.account.id == keepId))
+        b.account,
+  ];
+  return [
+    ...accounts.where((a) => a.currencyCode == currencyCode),
+    ...accounts.where((a) => a.currencyCode != currencyCode),
+  ];
+}
+
+Account? _accountById(WidgetRef ref, String? id) =>
+    (ref.read(accountBalancesProvider).value ?? const <AccountBalance>[])
+        .map((b) => b.account)
+        .where((a) => a.id == id)
+        .firstOrNull;
 
 /// Pide nombre (y nota) de una persona. Devuelve el id creado o editado.
 Future<String?> showPersonDialog(
@@ -154,6 +169,7 @@ class _DebtEditor extends ConsumerStatefulWidget {
 
 class _DebtEditorState extends ConsumerState<_DebtEditor> {
   final _amount = TextEditingController();
+  final _exchange = ExchangeForm();
   final _description = TextEditingController(text: 'Préstamo');
   late String? _personId = widget.existing?.person.id ?? widget.personId;
   DebtDirection _direction = DebtDirection.owedToMe;
@@ -166,10 +182,24 @@ class _DebtEditorState extends ConsumerState<_DebtEditor> {
 
   Debt? get _existing => widget.existing;
 
+  /// Moneda de la deuda.
   String get _currencyCode =>
       _existing?.account.currencyCode ??
+      _exchange.currency ??
       ref.read(profileProvider).value?.mainCurrencyCode ??
       Currencies.cop.code;
+
+  /// Si el dinero sale o entra ahora a una cuenta en otra moneda, hay que
+  /// convertirlo.
+  Conversion get _conversion {
+    final account = _existing == null && _movesMoney
+        ? _accountById(ref, _accountId)
+        : null;
+    return Conversion(
+      main: account?.currencyCode ?? _currencyCode,
+      chosen: _currencyCode,
+    );
+  }
 
   @override
   void initState() {
@@ -196,6 +226,7 @@ class _DebtEditorState extends ConsumerState<_DebtEditor> {
   @override
   void dispose() {
     _amount.dispose();
+    _exchange.dispose();
     _description.dispose();
     super.dispose();
   }
@@ -235,7 +266,14 @@ class _DebtEditorState extends ConsumerState<_DebtEditor> {
         );
       } else {
         if (amount == null || !amount.isPositive) {
-          throw const FormatException('Escribe un importe válido.');
+          throw const DomainException('Escribe un importe válido.');
+        }
+        ({Money amount, ExchangeRate rate})? moved;
+        if (_movesMoney) {
+          final resolved = _exchange.resolve(_conversion, amount);
+          if (resolved.exchange case final x?) {
+            moved = (amount: resolved.amount, rate: x.rate);
+          }
         }
         await repo.createDebt(
           DebtInput(
@@ -246,17 +284,13 @@ class _DebtEditorState extends ConsumerState<_DebtEditor> {
             description: _description.text,
             dueDate: _dueDate,
             accountId: _movesMoney ? _accountId : null,
+            moved: moved,
           ),
         );
       }
       if (!mounted) return;
       Navigator.of(context)
           .pop(existing == null ? 'Deuda registrada' : 'Deuda actualizada');
-    } on FormatException catch (e) {
-      setState(() {
-        _saving = false;
-        _error = e.message;
-      });
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
@@ -360,17 +394,31 @@ class _DebtEditorState extends ConsumerState<_DebtEditor> {
         else
           Text(_direction.label, style: theme.textTheme.titleSmall),
         const SizedBox(height: 12),
-        MoneyField(
-          key: const Key('debt-amount'),
-          controller: _amount,
-          currency: currency,
-          label: isEditing ? 'Importe inicial (sin mover dinero)' : 'Importe',
-          helperText: isEditing
-              ? 'Lo que ya se debía al registrarla. Los préstamos y pagos se '
-                    'corrigen desde sus movimientos.'
-              : null,
-          autofocus: !isEditing,
-        ),
+        if (isEditing)
+          MoneyField(
+            key: const Key('debt-amount'),
+            controller: _amount,
+            currency: currency,
+            label: 'Importe inicial (sin mover dinero)',
+            helperText:
+                'Lo que ya se debía al registrarla. Los préstamos y pagos se '
+                'corrigen desde sus movimientos.',
+          )
+        else ...[
+          CurrencyAmountField(
+            key: const Key('debt-amount'),
+            controller: _amount,
+            conversion: _conversion,
+            onCurrency: (code) => setState(() => _exchange.currency = code),
+            autofocus: true,
+          ),
+          ExchangeSection(
+            form: _exchange,
+            conversion: _conversion,
+            amount: _amount,
+            onChanged: () => setState(() {}),
+          ),
+        ],
         const SizedBox(height: 12),
         TextField(
           key: const Key('debt-description'),
@@ -476,6 +524,7 @@ class _DebtMovementSheet extends ConsumerStatefulWidget {
 
 class _DebtMovementState extends ConsumerState<_DebtMovementSheet> {
   final _amount = TextEditingController();
+  final _exchange = ExchangeForm();
   final _note = TextEditingController();
   late LocalDate _date = widget.existing?.date ?? ref.today;
   String? _accountId;
@@ -500,8 +549,19 @@ class _DebtMovementState extends ConsumerState<_DebtMovementSheet> {
     final debt = _debt;
     if (debt == null) return null;
     final e = _existing;
-    return e != null && _isPayment ? debt.pending + e.amount : debt.pending;
+    final paid = e?.debtLine?.amount.abs();
+    return paid != null && _isPayment ? debt.pending + paid : debt.pending;
   }
+
+  /// El importe se escribe en la moneda de la deuda; si la cuenta está en
+  /// otra, se convierte.
+  Conversion _conversionFor(Debt debt) => Conversion(
+    main:
+        _accountById(ref, _accountId)?.currencyCode ??
+        debt.account.currencyCode,
+    other: debt.account.currencyCode,
+    chosen: _exchange.currency ?? debt.account.currencyCode,
+  );
 
   @override
   void initState() {
@@ -510,7 +570,7 @@ class _DebtMovementState extends ConsumerState<_DebtMovementSheet> {
     if (e != null) {
       _accountId = e.mainLine.accountId;
       _note.text = e.description ?? '';
-      _amount.text = MoneyFormatter.format(e.amount, withSymbol: false);
+      _exchange.show(_amount, e.amount, e.exchange);
       return;
     }
     final debt = _debt!;
@@ -524,6 +584,7 @@ class _DebtMovementState extends ConsumerState<_DebtMovementSheet> {
   @override
   void dispose() {
     _amount.dispose();
+    _exchange.dispose();
     _note.dispose();
     super.dispose();
   }
@@ -545,18 +606,28 @@ class _DebtMovementState extends ConsumerState<_DebtMovementSheet> {
       setState(() => _error = 'Elige la cuenta.');
       return;
     }
-    final amount = MoneyFormatter.tryParse(
+    final conversion = _conversionFor(debt);
+    final typed = MoneyFormatter.tryParse(
       _amount.text,
-      Currencies.byCode(debt.account.currencyCode),
+      Currencies.byCode(conversion.currency),
     );
-    if (amount == null || !amount.isPositive) {
+    if (typed == null || !typed.isPositive) {
       setState(() => _error = 'Escribe un importe válido.');
+      return;
+    }
+    final Money amount;
+    final CurrencyExchange? exchange;
+    try {
+      (:amount, :exchange) = _exchange.resolve(conversion, typed);
+    } on DomainException catch (e) {
+      setState(() => _error = e.message);
       return;
     }
     final TransactionDraft draft = _isPayment
         ? DebtPaymentDraft(
             date: _date,
             amount: amount,
+            exchange: exchange,
             accountId: _accountId!,
             debtId: debt.id,
             description: _note.text,
@@ -564,6 +635,7 @@ class _DebtMovementState extends ConsumerState<_DebtMovementSheet> {
         : LoanDraft(
             date: _date,
             amount: amount,
+            exchange: exchange,
             accountId: _accountId!,
             debtId: debt.id,
             description: _note.text,
@@ -582,8 +654,8 @@ class _DebtMovementState extends ConsumerState<_DebtMovementSheet> {
       if (!mounted) return;
       Navigator.of(context).pop(
         _isPayment
-            ? 'Pago registrado: ${MoneyFormatter.format(amount)}'
-            : 'Préstamo registrado: ${MoneyFormatter.format(amount)}',
+            ? 'Pago registrado: ${MoneyFormatter.format(typed)}'
+            : 'Préstamo registrado: ${MoneyFormatter.format(typed)}',
       );
     } on Object catch (e) {
       if (!mounted) return;
@@ -641,15 +713,22 @@ class _DebtMovementState extends ConsumerState<_DebtMovementSheet> {
           '${MoneyFormatter.format(debt.total)}',
         ),
         const SizedBox(height: 16),
-        MoneyField(
+        CurrencyAmountField(
           key: const Key('debt-movement-amount'),
           controller: _amount,
-          currency: Currencies.byCode(debt.account.currencyCode),
+          conversion: _conversionFor(debt),
+          onCurrency: (code) => setState(() => _exchange.currency = code),
           helperText: _isPayment
               ? 'Pagos parciales permitidos, hasta '
                     '${MoneyFormatter.format(pending)}.'
               : null,
           autofocus: !isEditing,
+        ),
+        ExchangeSection(
+          form: _exchange,
+          conversion: _conversionFor(debt),
+          amount: _amount,
+          onChanged: () => setState(() {}),
         ),
         const SizedBox(height: 12),
         AccountDropdown(

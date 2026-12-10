@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D63).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D67).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -306,9 +306,15 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   solo. Los formatos de los bancos también se actualizan sin cambiar de versión, y en teléfonos con IA propia
   (Gemini Nano) ella ayuda sin sacar nada del teléfono.
 
+### Divisas, tasas e intereses en las cuotas (D67)
+- **Moneda** en cada registro: pesos, dólares o euros, con la tasa de cambio escrita a mano (o el total, y la app
+  saca la tasa). También al transferir, pagar tarjetas, en deudas y en recurrentes.
+- **Cuotas a tasa cero o con interés** desde el mes que se elija, con una nota. La app estima los intereses y los
+  propone al pagar.
+- **Tasas guardadas**: las de cambio y de interés quedan para elegirlas otra vez, y se pueden borrar.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
-- conversión de moneda en las operaciones;
 - probar en el teléfono la copia cifrada y el PIN;
 - compilar en iOS;
 - la importación aún no acepta pagos de tarjeta ni compras a cuotas.

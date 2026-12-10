@@ -1,4 +1,5 @@
 import '../../core/local_date.dart';
+import '../../core/money/exchange_rate.dart';
 import '../../core/money/money.dart';
 import '../accounts/account.dart';
 import '../errors.dart';
@@ -100,6 +101,7 @@ final class DebtInput {
     required this.description,
     this.dueDate,
     this.accountId,
+    this.moved,
   });
 
   final String personId;
@@ -114,6 +116,10 @@ final class DebtInput {
   /// Cuenta de la que salió (me deben) o a la que entró (debo) el dinero. Si
   /// es `null`, la deuda ya existía y no se mueve dinero ahora.
   final String? accountId;
+
+  /// Si la cuenta está en otra moneda que la deuda: lo que salió o entró de
+  /// ella, y la tasa.
+  final ({Money amount, ExchangeRate rate})? moved;
 }
 
 /// Cambios de una deuda existente. El importe se corrige editando el

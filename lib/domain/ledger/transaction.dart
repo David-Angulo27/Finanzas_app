@@ -1,5 +1,8 @@
 import '../../core/local_date.dart';
+import '../../core/money/exchange_rate.dart';
 import '../../core/money/money.dart';
+import '../../core/money/money_formatter.dart';
+import '../cards/installment_terms.dart';
 import '../errors.dart';
 
 /// Tipo de operación. Se guarda por nombre en la base de datos.
@@ -67,6 +70,39 @@ final class Entry {
   final Money amount;
 }
 
+/// Operación en la que interviene otra moneda (D67): el importe en ella y la
+/// tasa con la que se convirtió. Es una copia propia del movimiento: si
+/// después se usa otra tasa, este no cambia.
+final class CurrencyExchange {
+  const CurrencyExchange({required this.original, required this.rate});
+
+  /// Importe en la otra moneda. En un gasto o ingreso, lo que se pagó o
+  /// cobró (20 dólares con una tarjeta en pesos). Entre dos cuentas, lo que
+  /// entra o sale de la segunda (el destino, la tarjeta o la deuda).
+  final Money original;
+  final ExchangeRate rate;
+
+  /// "US$20,00 · 1 USD = $4.100".
+  String get label => '${MoneyFormatter.format(original)} · ${rate.label}';
+
+  /// A partir de los dos importes; la tasa sale de ellos.
+  static CurrencyExchange? fromTotals(Money amount, Money original) {
+    final rate = ExchangeRate.between(amount, original);
+    return rate == null
+        ? null
+        : CurrencyExchange(original: original, rate: rate);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is CurrencyExchange &&
+      other.original == original &&
+      other.rate == rate;
+
+  @override
+  int get hashCode => Object.hash(original, rate);
+}
+
 /// Lo que el usuario quiere registrar. `LedgerRules` lo valida y lo convierte
 /// en partidas; nunca se escriben partidas "a mano" desde la interfaz.
 sealed class TransactionDraft {
@@ -75,12 +111,17 @@ sealed class TransactionDraft {
     required this.amount,
     this.description,
     this.debitCardId,
+    this.exchange,
   });
 
   final LocalDate date;
 
-  /// Importe positivo; el signo de cada partida lo decide el tipo.
+  /// Importe positivo; el signo de cada partida lo decide el tipo. Siempre
+  /// en la moneda de la cuenta principal (la que paga o recibe).
   final Money amount;
+
+  /// Si interviene otra moneda (D67).
+  final CurrencyExchange? exchange;
   final String? description;
 
   /// Tarjeta débito con la que se pagó (gasto, transferencia o pago de
@@ -98,6 +139,7 @@ final class IncomeDraft extends TransactionDraft {
     required this.accountId,
     required this.categoryId,
     super.description,
+    super.exchange,
   });
 
   final String accountId;
@@ -115,7 +157,9 @@ final class ExpenseDraft extends TransactionDraft {
     required this.categoryId,
     super.description,
     super.debitCardId,
+    super.exchange,
     this.installments = 1,
+    this.terms,
   });
 
   /// Cuenta que paga: efectivo/banco (reduce disponible) o tarjeta de crédito
@@ -126,6 +170,10 @@ final class ExpenseDraft extends TransactionDraft {
   /// Número de cuotas (solo con tarjeta). Con más de 1 se crea un plan de
   /// cuotas; la deuda aumenta por el total desde el día de la compra.
   final int installments;
+
+  /// Intereses y nota de la compra a cuotas (D67); `null` = tasa cero, sin
+  /// nota.
+  final InstallmentTerms? terms;
 
   @override
   TransactionType get type => TransactionType.expense;
@@ -139,6 +187,7 @@ final class TransferDraft extends TransactionDraft {
     required this.toAccountId,
     super.description,
     super.debitCardId,
+    super.exchange,
   });
 
   final String fromAccountId;
@@ -156,6 +205,7 @@ final class CardPaymentDraft extends TransactionDraft {
     required this.cardId,
     super.description,
     super.debitCardId,
+    super.exchange,
   });
 
   final String fromAccountId;
@@ -211,6 +261,7 @@ final class LoanDraft extends TransactionDraft {
     required this.accountId,
     required this.debtId,
     super.description,
+    super.exchange,
   });
 
   final String accountId;
@@ -230,6 +281,7 @@ final class DebtPaymentDraft extends TransactionDraft {
     required this.accountId,
     required this.debtId,
     super.description,
+    super.exchange,
   });
 
   final String accountId;
@@ -290,6 +342,7 @@ final class SharedExpenseDraft extends TransactionDraft {
     this.payerDebtId,
     super.description,
     super.debitCardId,
+    super.exchange,
   });
 
   final String categoryId;
@@ -328,6 +381,7 @@ final class SharedExpenseDraft extends TransactionDraft {
     payerDebtId: payerDebtId ?? this.payerDebtId,
     description: description ?? this.description,
     debitCardId: debitCardId,
+    exchange: exchange,
   );
 }
 
@@ -338,6 +392,7 @@ final class CardFeeDraft extends TransactionDraft {
     required this.cardId,
     required this.categoryId,
     super.description,
+    super.exchange,
   });
 
   final String cardId;
@@ -359,6 +414,9 @@ final class TransactionView {
     this.categoryName,
     this.categoryEmoji,
     this.installmentCount,
+    this.terms,
+    this.original,
+    this.exchangeMicros,
     this.attachmentCount = 0,
     this.debitCardId,
     this.debitCardLabel,
@@ -379,6 +437,21 @@ final class TransactionView {
 
   /// Número de cuotas si es una compra a cuotas.
   final int? installmentCount;
+
+  /// Intereses y nota de la compra a cuotas.
+  final InstallmentTerms? terms;
+
+  /// Si intervino otra moneda (D67): el importe en ella y la tasa.
+  final Money? original;
+  final int? exchangeMicros;
+
+  CurrencyExchange? get exchange => switch ((original, exchangeMicros)) {
+    (final original?, final micros?) => CurrencyExchange(
+      original: original,
+      rate: ExchangeRate.of(original.currencyCode, currencyCode, micros),
+    ),
+    _ => null,
+  };
 
   /// Comprobantes adjuntos (punto 24).
   final int attachmentCount;
@@ -405,7 +478,8 @@ final class TransactionView {
     (sum, p) => sum + p.share,
   );
 
-  String get currencyCode => lines.first.amount.currencyCode;
+  /// Moneda de la cuenta principal.
+  String get currencyCode => mainLine.amount.currencyCode;
 
   /// Cuenta "principal" del movimiento: la que paga en gastos y cargos, la
   /// que recibe en ingresos, la de origen en transferencias y pagos.
@@ -443,20 +517,31 @@ final class TransactionView {
     _ => 'Pagado con ${debitCardLabel ?? mainLine.accountName}',
   };
 
-  /// Efecto en ingresos/gastos: suma de partidas (0 en transferencias).
-  Money get effect => lines.map((l) => l.amount).reduce((a, b) => a + b);
+  /// Efecto en ingresos/gastos: suma de partidas (0 en transferencias, que
+  /// pueden ser entre monedas distintas).
+  Money get effect => type.isMove
+      ? Money.zero(currencyCode)
+      : lines.map((l) => l.amount).reduce((a, b) => a + b);
 
-  /// Importe positivo de la operación, tal como lo escribió el usuario.
+  /// Importe positivo de la operación, en la moneda de la cuenta principal.
+  /// Lo que se pagó en otra moneda está en [exchange].
   Money get amount => switch (type) {
     // El total de la cuenta (mi gasto real es [effect]).
     TransactionType.sharedExpense => sharedTotal ?? effect.abs(),
     TransactionType.transfer ||
     TransactionType.cardPayment ||
     TransactionType.loan ||
-    TransactionType.debtPayment =>
-      lines.firstWhere((l) => l.amount.isPositive).amount,
+    TransactionType.debtPayment => mainLine.amount.abs(),
     _ => effect.abs(),
   };
+
+  /// El importe en [code], si el movimiento es de esa moneda o se pagó en
+  /// ella.
+  Money? amountIn(String code) => currencyCode == code
+      ? amount
+      : original?.currencyCode == code
+      ? original
+      : null;
 
   TransactionLine? get source =>
       lines.where((l) => l.amount.isNegative).firstOrNull;
@@ -468,6 +553,7 @@ final class TransactionView {
     TransactionType.income => IncomeDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
       accountId: destination!.accountId,
       categoryId: categoryId!,
       description: description,
@@ -475,6 +561,8 @@ final class TransactionView {
     TransactionType.expense => ExpenseDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
+      terms: terms,
       accountId: source!.accountId,
       categoryId: categoryId!,
       description: description,
@@ -484,6 +572,7 @@ final class TransactionView {
     TransactionType.transfer => TransferDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
       fromAccountId: source!.accountId,
       toAccountId: destination!.accountId,
       description: description,
@@ -492,6 +581,7 @@ final class TransactionView {
     TransactionType.cardPayment => CardPaymentDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
       fromAccountId: source!.accountId,
       cardId: destination!.accountId,
       description: description,
@@ -500,6 +590,7 @@ final class TransactionView {
     TransactionType.cardFee => CardFeeDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
       cardId: source!.accountId,
       categoryId: categoryId!,
       description: description,
@@ -521,6 +612,7 @@ final class TransactionView {
     TransactionType.loan => LoanDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
       accountId: mainLine.accountId,
       debtId: debtLine!.accountId,
       description: description,
@@ -528,6 +620,7 @@ final class TransactionView {
     TransactionType.debtPayment => DebtPaymentDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
       accountId: mainLine.accountId,
       debtId: debtLine!.accountId,
       description: description,
@@ -545,6 +638,7 @@ final class TransactionView {
         payerDebtId: payer == null ? null : source?.accountId,
         description: description,
         debitCardId: debitCardId,
+        exchange: exchange,
       );
     }(),
   };
@@ -604,10 +698,12 @@ extension TransactionDraftQuickEdit on TransactionDraft {
     final a = amount ?? this.amount;
     final d = date ?? this.date;
     final text = description ?? this.description;
+    final x = _exchangeFor(a);
     return switch (this) {
       IncomeDraft(:final accountId, categoryId: final c) => IncomeDraft(
         date: d,
         amount: a,
+        exchange: x,
         accountId: accountId,
         categoryId: categoryId ?? c,
         description: text,
@@ -616,10 +712,13 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         :final accountId,
         categoryId: final c,
         :final installments,
+        :final terms,
       ) =>
         ExpenseDraft(
           date: d,
           amount: a,
+          exchange: x,
+          terms: terms,
           accountId: accountId,
           categoryId: categoryId ?? c,
           description: text,
@@ -629,6 +728,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       TransferDraft(:final fromAccountId, :final toAccountId) => TransferDraft(
         date: d,
         amount: a,
+        exchange: x,
         fromAccountId: fromAccountId,
         toAccountId: toAccountId,
         description: text,
@@ -637,6 +737,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       CardPaymentDraft(:final fromAccountId, :final cardId) => CardPaymentDraft(
         date: d,
         amount: a,
+        exchange: x,
         fromAccountId: fromAccountId,
         cardId: cardId,
         description: text,
@@ -645,6 +746,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       CardFeeDraft(:final cardId, categoryId: final c) => CardFeeDraft(
         date: d,
         amount: a,
+        exchange: x,
         cardId: cardId,
         categoryId: categoryId ?? c,
         description: text,
@@ -666,6 +768,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       LoanDraft(:final accountId, :final debtId) => LoanDraft(
         date: d,
         amount: a,
+        exchange: x,
         accountId: accountId,
         debtId: debtId,
         description: text,
@@ -673,6 +776,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       DebtPaymentDraft(:final accountId, :final debtId) => DebtPaymentDraft(
         date: d,
         amount: a,
+        exchange: x,
         accountId: accountId,
         debtId: debtId,
         description: text,
@@ -701,22 +805,27 @@ extension TransactionDraftQuickEdit on TransactionDraft {
     IncomeDraft(:final categoryId) => IncomeDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
       accountId: accountId,
       categoryId: categoryId,
       description: description,
     ),
-    ExpenseDraft(:final categoryId, :final installments) => ExpenseDraft(
-      date: date,
-      amount: amount,
-      accountId: accountId,
-      categoryId: categoryId,
-      description: description,
-      debitCardId: debitCardId,
-      installments: installments,
-    ),
+    ExpenseDraft(:final categoryId, :final installments, :final terms) =>
+      ExpenseDraft(
+        date: date,
+        amount: amount,
+        exchange: exchange,
+        terms: terms,
+        accountId: accountId,
+        categoryId: categoryId,
+        description: description,
+        debitCardId: debitCardId,
+        installments: installments,
+      ),
     TransferDraft(:final toAccountId) => TransferDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
       fromAccountId: accountId,
       toAccountId: toAccountId,
       description: description,
@@ -725,6 +834,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
     CardPaymentDraft(:final cardId) => CardPaymentDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
       fromAccountId: accountId,
       cardId: cardId,
       description: description,
@@ -733,6 +843,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
     CardFeeDraft(:final categoryId) => CardFeeDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
       cardId: accountId,
       categoryId: categoryId,
       description: description,
@@ -754,6 +865,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
     LoanDraft(:final debtId) => LoanDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
       accountId: accountId,
       debtId: debtId,
       description: description,
@@ -761,6 +873,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
     DebtPaymentDraft(:final debtId) => DebtPaymentDraft(
       date: date,
       amount: amount,
+      exchange: exchange,
       accountId: accountId,
       debtId: debtId,
       description: description,
@@ -770,6 +883,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
           ? SharedExpenseDraft(
               date: date,
               amount: amount,
+              exchange: exchange,
               categoryId: s.categoryId,
               parts: s.parts,
               paidByAccountId: accountId,
@@ -806,6 +920,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       TransactionType.income => IncomeDraft(
         date: date,
         amount: amount,
+        exchange: exchange,
         accountId: accountId,
         categoryId: categoryId,
         description: description,
@@ -813,6 +928,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       TransactionType.expense => ExpenseDraft(
         date: date,
         amount: amount,
+        exchange: exchange,
         accountId: accountId,
         categoryId: categoryId,
         description: description,
@@ -822,5 +938,19 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         'todo".',
       ),
     };
+  }
+
+  /// Al cambiar solo el importe de un pago en otra moneda, lo que se pagó en
+  /// ella sigue igual: lo que cambia es la tasa ("al final me cobraron…").
+  CurrencyExchange? _exchangeFor(Money newAmount) {
+    final x = exchange;
+    if (x == null || newAmount == amount) return x;
+    if (type.isMove) {
+      throw const DomainException(
+        'En este movimiento intervienen dos monedas. Usa "Editar todo" para '
+        'cambiar el importe.',
+      );
+    }
+    return CurrencyExchange.fromTotals(newAmount, x.original);
   }
 }

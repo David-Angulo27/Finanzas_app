@@ -161,6 +161,12 @@ class TransactionTable extends Table with AuditColumns, SoftDeleteColumn {
     onDelete: KeyAction.restrict,
   )();
 
+  /// Si intervino otra moneda (v11, D67): el importe en ella y la tasa, en
+  /// millonésimas (ver `ExchangeRate`). Las tres van juntas o son nulas.
+  IntColumn get originalAmount => integer().nullable()();
+  TextColumn get originalCurrency => text().nullable()();
+  IntColumn get exchangeRate => integer().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

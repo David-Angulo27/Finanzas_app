@@ -47,6 +47,7 @@ abstract final class CardRules {
         'La próxima cuota no puede vencer antes de la compra.',
       );
     }
+    input.terms.validate(input.totalCount);
     final available = openingDebt - otherLegacyPending;
     if (input.pending > available) {
       throw DomainException(

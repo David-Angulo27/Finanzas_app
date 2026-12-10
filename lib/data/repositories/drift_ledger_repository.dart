@@ -7,11 +7,13 @@ import '../../domain/accounts/account.dart';
 import '../../domain/accounts/debit_card.dart';
 import '../../domain/cards/card_cycle.dart';
 import '../../domain/cards/installment_schedule.dart';
+import '../../domain/cards/installment_terms.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/errors.dart';
 import '../../domain/ledger/ledger_rules.dart';
 import '../../domain/ledger/transaction.dart';
 import '../database/app_database.dart';
+import 'drift_rates_repository.dart';
 import 'mappers.dart';
 
 /// Condición SQL "la cuota `i` está pagada": a mano, o por un pago de
@@ -41,6 +43,9 @@ final class DriftLedgerRepository implements LedgerRepository {
       .customSelect(
         'SELECT t.id, t.type, t.date, t.description, t.category_id, '
         '  t.recurring_rule_id, t.debit_card_id, t.refund_of_id, '
+        '  t.original_amount, t.original_currency, t.exchange_rate, '
+        '  ip.interest_rate, ip.interest_basis, ip.interest_from, '
+        '  ip.note AS plan_note, '
         '  (SELECT SUM(re.amount) FROM transactions r '
         '   JOIN entries re ON re.transaction_id = r.id '
         '   WHERE r.refund_of_id = t.id AND r.deleted_at IS NULL) AS refunded, '
@@ -58,6 +63,7 @@ final class DriftLedgerRepository implements LedgerRepository {
         'JOIN accounts a ON a.id = e.account_id '
         'LEFT JOIN categories c ON c.id = t.category_id '
         'LEFT JOIN debit_cards d ON d.id = t.debit_card_id '
+        'LEFT JOIN installment_plans ip ON ip.transaction_id = t.id '
         'WHERE t.deleted_at IS NULL '
         'ORDER BY t.date DESC, t.created_at DESC, t.id DESC, e.amount ASC',
         readsFrom: {
@@ -135,6 +141,20 @@ final class DriftLedgerRepository implements LedgerRepository {
             categoryName: r.readNullable<String>('category_name'),
             categoryEmoji: r.readNullable<String>('category_emoji'),
             installmentCount: _countOrNull(r.read<int>('installment_count')),
+            terms: switch (r.readNullable<int>('interest_from')) {
+              null => null,
+              final from => installmentTerms(
+                rate: r.readNullable<int>('interest_rate'),
+                basis: r.readNullable<String>('interest_basis'),
+                from: from,
+                note: r.readNullable<String>('plan_note'),
+              ),
+            },
+            original: originalMoney(
+              r.readNullable<int>('original_amount'),
+              r.readNullable<String>('original_currency'),
+            ),
+            exchangeMicros: r.readNullable<int>('exchange_rate'),
             attachmentCount: r.read<int>('attachment_count'),
             recurringRuleId: r.readNullable<String>('recurring_rule_id'),
             refundOfId: r.readNullable<String>('refund_of_id'),
@@ -215,9 +235,13 @@ final class DriftLedgerRepository implements LedgerRepository {
             debitCardId: Value(draft.debitCardId),
             importBatchId: Value(importBatchId),
             refundOfId: Value(_refundOf(draft)),
+            originalAmount: Value(draft.exchange?.original.minor),
+            originalCurrency: Value(draft.exchange?.original.currencyCode),
+            exchangeRate: Value(draft.exchange?.rate.micros),
           ),
         );
     await _insertEntries(id, entries);
+    await _rememberRates(draft);
     if (draft case ExpenseDraft(installments: > 1)) {
       await _createPlan(id, draft);
     }
@@ -349,6 +373,28 @@ final class DriftLedgerRepository implements LedgerRepository {
     });
   }
 
+  /// Guarda las tasas usadas en el historial. Al editar, solo las que
+  /// cambiaron: corregir la fecha de un movimiento viejo no debe traer de
+  /// vuelta una tasa que el usuario borró.
+  Future<void> _rememberRates(
+    TransactionDraft draft, {
+    TransactionDraft? previous,
+  }) async {
+    final rates = DriftRatesRepository(_db);
+    if (draft.exchange?.rate case final rate?
+        when rate != previous?.exchange?.rate) {
+      await rates.saveExchangeRate(rate);
+    }
+    if (draft
+        case ExpenseDraft(
+          installments: > 1,
+          terms: InstallmentTerms(rate: final rate?, :final note),
+        )
+        when previous is! ExpenseDraft || previous.terms != draft.terms) {
+      await rates.saveInterestRate(rate, note: note);
+    }
+  }
+
   static String? _refundOf(TransactionDraft draft) => switch (draft) {
     RefundDraft(:final originalId) => originalId,
     _ => null,
@@ -389,9 +435,13 @@ final class DriftLedgerRepository implements LedgerRepository {
           description: Value(cleanOptional(draft.description)),
           categoryId: Value(categoryId),
           debitCardId: Value(draft.debitCardId),
+          originalAmount: Value(draft.exchange?.original.minor),
+          originalCurrency: Value(draft.exchange?.original.currencyCode),
+          exchangeRate: Value(draft.exchange?.rate.micros),
           updatedAt: Value(DateTime.now()),
         ),
       );
+      await _rememberRates(draft, previous: previous);
       // Las partidas se reemplazan completas: así un cambio de importe,
       // cuenta o tipo nunca deja restos de la versión anterior.
       await (_db.delete(
@@ -471,7 +521,18 @@ final class DriftLedgerRepository implements LedgerRepository {
         previous.amount == draft.amount &&
         previous.date == draft.date &&
         previous.installments == draft.installments;
-    if (scheduleUnchanged) return;
+    if (scheduleUnchanged) {
+      // Los intereses y la nota no cambian el calendario: se pueden corregir
+      // aunque ya haya cuotas pagadas.
+      if (previous.terms != draft.terms) {
+        await (_db.update(
+          _db.installmentPlanTable,
+        )..where((p) => p.transactionId.equals(id))).write(
+          const InstallmentPlanTableCompanion().withTerms(draft.terms),
+        );
+      }
+      return;
+    }
 
     final plan = await (_db.select(
       _db.installmentPlanTable,
@@ -544,7 +605,7 @@ final class DriftLedgerRepository implements LedgerRepository {
             id: planId,
             transactionId: Value(transactionId),
             cardId: draft.accountId,
-          ),
+          ).withTerms(draft.terms),
         );
     await _db.batch((b) {
       b.insertAll(_db.installmentTable, [
@@ -762,6 +823,9 @@ final class DriftLedgerRepository implements LedgerRepository {
           variables: [Variable.withString(id)],
         )
         .getSingle();
+    final plan = await (_db.select(
+      _db.installmentPlanTable,
+    )..where((p) => p.transactionId.equals(id))).getSingleOrNull();
     return TransactionView(
       id: tx.id,
       type: tx.type,
@@ -772,6 +836,9 @@ final class DriftLedgerRepository implements LedgerRepository {
       refundOfId: tx.refundOfId,
       sharedParts: (await _sharedParts(id))[id],
       installmentCount: _countOrNull(count.read<int>('n')),
+      terms: plan?.terms,
+      original: originalMoney(tx.originalAmount, tx.originalCurrency),
+      exchangeMicros: tx.exchangeRate,
       lines: [
         for (final row in entries)
           () {

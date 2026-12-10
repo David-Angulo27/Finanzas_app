@@ -24,6 +24,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 8 | D61 | `recurring_rules.priority` (`essential` / `flexible`, por defecto `essential`) |
 | 9 | D63 | `accounts`: `institution_id`, `initials`, `color_token`, `network_id`, `institution_manual`, `color_manual`; la migración los llena según el nombre y la entidad de cada cuenta |
 | 10 | D66 | `detected_transactions`, `parser_templates`, `keyword_rules`, `merchant_rules`, `recurring_aliases`, `capture_preferences`, `notification_preferences`; `accounts.last_digits` |
+| 11 | D67 | `exchange_rates`, `interest_rates`; `transactions` y `recurring_rules`: `original_amount`, `original_currency`, `exchange_rate`; `installment_plans`: `interest_rate`, `interest_basis`, `interest_from`, `note`; `installments.interest_transaction_id` |
 
 ## Tablas de la versión 1
 
@@ -301,9 +302,17 @@ si el usuario corrige una cuenta o enseña un comercio.
 - `capture_preferences` (una fila): captura encendida, fuentes, apps escuchadas, tolerancias. Empieza apagada.
 - `notification_preferences` (una fila): qué avisos quiere el usuario y cuándo recordar la copia.
 
-## Modelo planificado (Fases 8+)
+## Cambios de la versión 11 (monedas e intereses, D67)
 
-Conversión de moneda en `transactions` (importe original, moneda, tasa; §25) solo si se implementa.
+- `transactions` y `recurring_rules`: `original_amount` (unidad mínima), `original_currency` y `exchange_rate`
+  (millonésimas). Las tres nulas si no hubo conversión. Son una copia: no apuntan a `exchange_rates`.
+- `installment_plans`: `interest_rate` (partes por millón; nula = tasa cero), `interest_basis` (`monthly` /
+  `annual`), `interest_from` (primera cuota con intereses, 1 por defecto) y `note`.
+- `installments.interest_transaction_id`: el cargo con el que se registraron sus intereses.
+- `exchange_rates`: historial de tasas de cambio. `base_code`, `quote_code`, `value` (millonésimas),
+  `last_used_at`; única por pareja y valor.
+- `interest_rates`: historial de tasas de interés. `value` (partes por millón), `basis`, `note`, `last_used_at`;
+  única por valor y base.
 
 Ver [Reglas financieras](REGLAS_FINANCIERAS.md) para cómo las partidas (`entries`) representan cada operación.
 

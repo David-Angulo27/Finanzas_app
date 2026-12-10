@@ -298,7 +298,7 @@ void main() {
           fromAccountId: 'usd',
           toAccountId: 'efectivo',
         ),
-        contains('monedas distintas'),
+        contains('escribe la tasa de cambio'),
       );
     });
 
