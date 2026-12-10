@@ -357,7 +357,8 @@ class _DebtCard extends StatelessWidget {
                     '${debt.direction.label} · pendiente de '
                         '${MoneyFormatter.format(total)}',
                   if (due != null && !debt.isSettled)
-                    'vence ${DateLabels.short(due, today: today)}',
+                    '${overdue ? 'venció' : 'vence'} '
+                        '${DateLabels.short(due, today: today)}',
                 ].join(' · '),
                 style: overdue ? TextStyle(color: colors.warning) : null,
               ),

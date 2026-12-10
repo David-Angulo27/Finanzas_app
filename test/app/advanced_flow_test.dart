@@ -200,6 +200,34 @@ void main() {
     expect(debt.direction, DebtDirection.owedToMe);
   });
 
+  testWidgets('una deuda atrasada dice "venció"; una a tiempo, "vence"', (
+    tester,
+  ) async {
+    final debts = DriftDebtRepository(db, DriftLedgerRepository(db));
+    final juan = await debts.createPerson(const PersonInput(name: 'Juan'));
+    for (final due in [today.addDays(-1), today]) {
+      await debts.createDebt(
+        DebtInput(
+          personId: juan,
+          direction: DebtDirection.owedToMe,
+          amount: cop(50000),
+          date: today.addDays(-5),
+          description: 'Préstamo',
+          dueDate: due,
+          accountId: bancolombia,
+        ),
+      );
+    }
+    await pumpHome(tester);
+    await showOnHome(tester, find.byKey(const Key('home-people')));
+    await tester.tap(find.byKey(const Key('home-people')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Juan'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('· venció '), findsOneWidget);
+    expect(find.textContaining('· vence '), findsOneWidget);
+  });
+
   testWidgets(r'gasto compartido: cena de $200.000 entre 3, pagué yo', (
     tester,
   ) async {
