@@ -116,8 +116,7 @@ Ajustes › Acerca de. Modo demo para las capturas de la tienda y [lista para Go
 ## Marca nueva (D64)
 
 Ícono y logo de la moneda, animación de entrada "HOYMONI" (Lottie, solo al abrir la app) que continúa el
-arranque nativo, y pantalla de bloqueo estilo iPhone. Solo Android; en la rama `feature/rebrand-hoymoni`, sin
-subir.
+arranque nativo, y pantalla de bloqueo estilo iPhone. Solo Android.
 
 ## Pendientes y limitaciones abiertas
 
