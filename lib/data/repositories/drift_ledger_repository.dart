@@ -12,6 +12,7 @@ import '../../domain/categories/category.dart';
 import '../../domain/errors.dart';
 import '../../domain/ledger/ledger_rules.dart';
 import '../../domain/ledger/transaction.dart';
+import '../../domain/loans/loan_payment_kind.dart';
 import '../../domain/recurring/recurring.dart';
 import '../database/app_database.dart';
 import 'drift_rates_repository.dart';
@@ -48,7 +49,8 @@ final class DriftLedgerRepository implements LedgerRepository {
         '  ip.interest_rate, ip.interest_basis, ip.interest_from, '
         '  ip.note AS plan_note, '
         '  lp.loan_id, lp.interest AS loan_interest, '
-        '  lp.insurance AS loan_insurance, '
+        '  lp.insurance AS loan_insurance, lp.kind AS loan_kind, '
+        '  lp.new_installment AS loan_new_installment, '
         '  (SELECT SUM(re.amount) FROM transactions r '
         '   JOIN entries re ON re.transaction_id = r.id '
         '   WHERE r.refund_of_id = t.id AND r.deleted_at IS NULL) AS refunded, '
@@ -168,6 +170,15 @@ final class DriftLedgerRepository implements LedgerRepository {
               null => null,
               final loanId => (
                 loanId: loanId,
+                kind: LoanPaymentKind.values.byName(
+                  r.read<String>('loan_kind'),
+                ),
+                newInstallment: switch (r.readNullable<int>(
+                  'loan_new_installment',
+                )) {
+                  null => null,
+                  final minor => Money(minor, r.read<String>('currency_code')),
+                },
                 interest: Money(
                   r.read<int>('loan_interest'),
                   r.read<String>('currency_code'),
@@ -429,6 +440,8 @@ final class DriftLedgerRepository implements LedgerRepository {
           loanId: d.loanId,
           interest: d.interest.minor,
           insurance: Value(d.insurance.minor),
+          kind: Value(d.kind),
+          newInstallment: Value(d.newInstallment?.minor),
         ),
       );
 
@@ -910,6 +923,11 @@ final class DriftLedgerRepository implements LedgerRepository {
           ? null
           : (
               loanId: loan.loanId,
+              kind: loan.kind,
+              newInstallment: switch (loan.newInstallment) {
+                null => null,
+                final minor => Money(minor, currency),
+              },
               interest: Money(loan.interest, currency),
               insurance: Money(loan.insurance, currency),
             ),

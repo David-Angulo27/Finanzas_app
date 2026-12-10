@@ -58,6 +58,7 @@ final class DailyTasks {
         now: now,
         rules: await _ref.read(recurringRepositoryProvider).watchRules().first,
         cards: await _ref.read(cardRepositoryProvider).watchCards().first,
+        loans: await _ref.read(loanRepositoryProvider).watchLoans().first,
         preferences: preferences,
         remindBackup: BackupReminder.isWorthIt(
           movementCount: transactions.length,

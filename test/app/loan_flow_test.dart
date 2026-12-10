@@ -1,5 +1,6 @@
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/app/router.dart';
 import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
@@ -12,6 +13,7 @@ import 'package:finanzas_app/domain/cards/installment_terms.dart';
 import 'package:finanzas_app/domain/loans/loan.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_notifications.dart';
@@ -59,7 +61,7 @@ void main() {
         ),
       );
 
-  Future<void> pumpHome(WidgetTester tester) async {
+  Future<void> pumpHome(WidgetTester tester, {DateTime? now}) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
@@ -72,7 +74,7 @@ void main() {
             FakeNotificationScheduler(),
           ),
           clockProvider.overrideWithValue(
-            FixedClock(DateTime(2026, 12, 10, 10)),
+            FixedClock(now ?? DateTime(2026, 12, 10, 10)),
           ),
         ],
         child: const FinanzasApp(),
@@ -212,5 +214,120 @@ void main() {
     await tester.tap(find.text('Registrar'));
     await tester.pumpAndSettle();
     expect(find.text('Libre inversión'), findsNothing);
+  });
+
+  testWidgets('abonar a capital: compara las dos opciones y baja la cuota', (
+    tester,
+  ) async {
+    await createLoan();
+    await pumpHome(tester);
+    await openLoan(tester);
+    await tester.tap(find.byKey(const Key('loan-extra')));
+    await tester.pumpAndSettle();
+    await type(tester, 'loan-extra-amount', '400000');
+    expect(find.textContaining('una cuota menos'), findsOneWidget);
+    expect(
+      find.textContaining(r'Tu cuota baja de $342.022 a $206.013'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Te ahorras unos'), findsNWidgets(2));
+    final lower = find.byKey(const Key('loan-extra-lowerInstallment'));
+    await tester.ensureVisible(lower);
+    await tester.pumpAndSettle();
+    await tester.tap(lower);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Registrar abono'));
+    await tester.pumpAndSettle();
+    expect(find.text(r'$600.000'), findsWidgets);
+    expect(find.text(r'$206.013'), findsWidgets);
+    expect(find.text('Cuota 1 de 3'), findsOneWidget);
+
+    // Se abre para corregirlo como abono, no como cuota.
+    final movement = find.text('Abono a capital');
+    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    await tester.tap(movement.last);
+    await tester.pumpAndSettle();
+    expect(find.text('Abono a Libre inversión'), findsOneWidget);
+    expect(text(tester, 'loan-extra-amount'), '400.000');
+    expect(text(tester, 'loan-extra-installment'), '206.013');
+  });
+
+  testWidgets('por confirmar: la cuota vencida se paga desde Inicio', (
+    tester,
+  ) async {
+    await createLoan();
+    await pumpHome(tester, now: DateTime(2027, 1, 12, 10));
+    await showOnHome(tester, find.text('Por confirmar (1)'));
+    final pay = find.widgetWithText(FilledButton, r'$342.022');
+    await Scrollable.ensureVisible(tester.element(pay), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    expect(find.text('Pagar Libre inversión'), findsOneWidget);
+    await tester.tap(find.text('Registrar pago'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Por confirmar'), findsNothing);
+  });
+
+  testWidgets('en Recurrentes se marca esencial o flexible', (tester) async {
+    await createLoan();
+    await pumpHome(tester);
+    GoRouter.of(tester.element(find.byType(Scaffold).last))
+        .go(Routes.recurring);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(r'Incluye $342.022 de cuotas de préstamos'),
+      findsOneWidget,
+    );
+    final tile = find.text('Libre inversión');
+    await Scrollable.ensureVisible(tester.element(tile), alignment: 0.5);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Cuota 1 de 3'), findsOneWidget);
+    expect(find.textContaining('· Esencial'), findsOneWidget);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('recurring-priority')),
+        matching: find.text('Flexible'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ver el préstamo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Te falta por pagar'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back).last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('· Flexible'), findsOneWidget);
+  });
+
+  testWidgets('Informes muestra los préstamos', (tester) async {
+    await createLoan();
+    await pumpHome(tester);
+    await tester.tap(find.text('Informes').last);
+    await tester.pumpAndSettle();
+    final card = find.byKey(const Key('report-loans'));
+    await tester.scrollUntilVisible(
+      card,
+      500,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: card, matching: find.text(r'$1.000.000')),
+      findsNWidgets(2),
+    );
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.textContaining('terminas en marzo'),
+      ),
+      findsOneWidget,
+    );
   });
 }

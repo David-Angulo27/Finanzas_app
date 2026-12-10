@@ -232,6 +232,26 @@ void main() {
     await shot('4-pagar');
     Navigator.of(tester.element(find.text('Registrar pago'))).pop();
     await tester.pumpAndSettle();
+    await tap(find.byKey(const Key('loan-extra')));
+    await tester.enterText(
+      find.byKey(const Key('loan-extra-amount')),
+      '3000000',
+    );
+    await tester.pumpAndSettle();
+    await shot('9-abono');
+    Navigator.of(tester.element(find.text('Registrar abono'))).pop();
+    await tester.pumpAndSettle();
+    router.go(Routes.recurring);
+    await tester.pumpAndSettle();
+    await shot('10-recurrentes');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await shot('11-recurrentes-abajo');
+    router.go(Routes.reports);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -6000));
+    await tester.pumpAndSettle();
+    await shot('12-informes');
     router.go(Routes.accounts);
     await tester.pumpAndSettle();
     await show(find.byKey(const Key('add-loan')));

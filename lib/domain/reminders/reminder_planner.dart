@@ -2,6 +2,7 @@ import '../../core/local_date.dart';
 import '../../core/money/money_formatter.dart';
 import '../budgets/budget.dart';
 import '../cards/card.dart';
+import '../loans/loan.dart';
 import '../recurring/recurring.dart';
 import 'notification_preferences.dart';
 
@@ -54,7 +55,7 @@ abstract final class ReminderPlanner {
   /// abre la app).
   static const horizonDays = 35;
 
-  /// Días de anticipación para el pago de tarjeta.
+  /// Días de anticipación para el pago de tarjeta y la cuota de un préstamo.
   static const cardNoticeDays = 3;
 
   static DateTime _at(LocalDate d) => DateTime(d.year, d.month, d.day, hour);
@@ -63,6 +64,7 @@ abstract final class ReminderPlanner {
     required DateTime now,
     required Iterable<RecurringRule> rules,
     required Iterable<CardSummary> cards,
+    Iterable<Loan> loans = const [],
     NotificationPreferences preferences = const NotificationPreferences(),
     bool remindBackup = false,
   }) {
@@ -70,7 +72,10 @@ abstract final class ReminderPlanner {
     final horizon = today.addDays(horizonDays);
     final drafts =
         <({DateTime at, ReminderKind kind, String title, String body})>[];
-    if (!preferences.recurring) rules = const [];
+    if (!preferences.recurring) {
+      rules = const [];
+      loans = const [];
+    }
     if (!preferences.other) cards = const [];
 
     void add(LocalDate day, ReminderKind kind, String title, String body) {
@@ -104,6 +109,39 @@ abstract final class ReminderPlanner {
           ReminderKind.recurring,
           '${r.type.label} pendiente: ${r.title}',
           '${MoneyFormatter.format(r.amount)} · Toca para confirmarlo.',
+        );
+      }
+    }
+
+    // Cuotas de préstamos: unos días antes y el mismo día. La que ya venció
+    // se recuerda una vez más.
+    for (final l in LoanRules.active(loans)) {
+      for (final i in l.schedule) {
+        final notice = i.dueDate.addDays(-cardNoticeDays);
+        if (notice.isAfter(horizon)) break;
+        final body =
+            '${MoneyFormatter.format(i.total)} · Toca para registrarla.';
+        if (i.dueDate.isBefore(today)) {
+          add(
+            _at(today).isAfter(now) ? today : today.addDays(1),
+            ReminderKind.recurring,
+            'Tienes vencida la cuota de ${l.name}',
+            'Si ya la pagaste, regístrala.',
+          );
+          // Las siguientes se calculan como si esta se pagara.
+          break;
+        }
+        add(
+          notice,
+          ReminderKind.recurring,
+          'La cuota de ${l.name} vence en $cardNoticeDays días',
+          body,
+        );
+        add(
+          i.dueDate,
+          ReminderKind.recurring,
+          'Hoy vence la cuota de ${l.name}',
+          body,
         );
       }
     }

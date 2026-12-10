@@ -444,6 +444,25 @@ abstract final class ReportRules {
     return points;
   }
 
+  /// Lo que se pagó de préstamos en el período: lo que bajó la deuda y lo
+  /// que fue gasto (intereses y seguro).
+  static ({Money capital, Money cost}) loanPayments(
+    Iterable<TransactionView> txs, {
+    required ReportPeriod period,
+    required String currencyCode,
+  }) {
+    var capital = Money.zero(currencyCode);
+    var cost = Money.zero(currencyCode);
+    for (final t in _in(txs, period, currencyCode)) {
+      final split = t.loanSplit;
+      if (split == null) continue;
+      final paid = split.interest + split.insurance;
+      cost = cost + paid;
+      capital = capital + (t.amount - paid);
+    }
+    return (capital: capital, cost: cost);
+  }
+
   /// Cuotas pendientes de las tarjetas por mes de vencimiento, desde el mes
   /// de [today] (las vencidas cuentan en ese mes) y hasta [months] meses.
   static List<MonthPoint> pendingInstallments(

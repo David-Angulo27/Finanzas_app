@@ -89,6 +89,7 @@ class HomePage extends ConsumerWidget {
     final debts = ref.watch(debtsProvider).value ?? const <Debt>[];
     final overdueDebts = debts.where((d) => d.isOverdue(today)).length;
     final pending = ref.watch(pendingOccurrencesProvider);
+    final dueLoans = ref.watch(dueLoansProvider);
     // Primero los presupuestos en alerta.
     final budgets = ref.watch(budgetStatusesProvider(YearMonth.of(today)));
     final alerts = budgets.where((b) => b.level != BudgetLevel.ok).toList();
@@ -179,14 +180,14 @@ class HomePage extends ConsumerWidget {
             period: ReportRange.thisMonth.periodAt(today),
             currencyCode: mainCurrency,
           ),
-          if (pending.isNotEmpty) ...[
+          if (pending.isNotEmpty || dueLoans.isNotEmpty) ...[
             const SizedBox(height: 24),
             _SectionHeader(
-              title: 'Por confirmar (${pending.length})',
+              title: 'Por confirmar (${pending.length + dueLoans.length})',
               action: 'Recurrentes',
               onAction: () => context.go(Routes.recurring),
             ),
-            PendingOccurrencesCard(pending: pending, limit: 3),
+            PendingOccurrencesCard(pending: pending, loans: dueLoans, limit: 3),
           ],
           const SizedBox(height: 24),
           _SectionHeader(

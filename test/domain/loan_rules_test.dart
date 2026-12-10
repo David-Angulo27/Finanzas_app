@@ -10,6 +10,10 @@ import 'package:finanzas_app/domain/ledger/ledger_rules.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/ledger/transaction_filter.dart';
 import 'package:finanzas_app/domain/loans/loan.dart';
+import 'package:finanzas_app/domain/recurring/recurring.dart';
+import 'package:finanzas_app/domain/recurring/recurring_totals.dart';
+import 'package:finanzas_app/domain/reminders/notification_preferences.dart';
+import 'package:finanzas_app/domain/reminders/reminder_planner.dart';
 import 'package:finanzas_app/domain/reports/reports.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -371,23 +375,31 @@ void main() {
   });
 
   group('Qué cuenta como gasto', () {
-    TransactionView view(
-      TransactionType type,
-      List<(String, int)> lines,
-    ) => TransactionView(
-      id: 't',
-      type: type,
-      date: today,
-      categoryId: 'intereses',
-      categoryName: 'Intereses y comisiones',
-      loanSplit: type == TransactionType.bankLoanPayment
-          ? (loanId: 'Préstamo', interest: cop(150000), insurance: cop(10000))
-          : null,
-      lines: [
-        for (final (id, amount) in lines)
-          TransactionLine(accountId: id, accountName: id, amount: cop(amount)),
-      ],
-    );
+    TransactionView view(TransactionType type, List<(String, int)> lines) =>
+        TransactionView(
+          id: 't',
+          type: type,
+          date: today,
+          categoryId: 'intereses',
+          categoryName: 'Intereses y comisiones',
+          loanSplit: type == TransactionType.bankLoanPayment
+              ? (
+                  loanId: 'Préstamo',
+                  kind: LoanPaymentKind.installment,
+                  interest: cop(150000),
+                  insurance: cop(10000),
+                  newInstallment: null,
+                )
+              : null,
+          lines: [
+            for (final (id, amount) in lines)
+              TransactionLine(
+                accountId: id,
+                accountName: id,
+                amount: cop(amount),
+              ),
+          ],
+        );
     final paid = view(TransactionType.bankLoanPayment, [
       ('Banco', -400000),
       ('Préstamo', 240000),
@@ -446,6 +458,245 @@ void main() {
       final loanDraft = received.toDraft() as BankLoanDraft;
       expect(loanDraft.accountId, 'Banco');
       expect(loanDraft.loanId, 'Préstamo');
+    });
+  });
+
+  // $10.000.000 al 2 % mensual en 24 cuotas: $528.711 al mes.
+  Loan bigLoan({
+    int pending = 10000000,
+    int paid = 0,
+    int insurance = 0,
+    RecurringPriority priority = RecurringPriority.essential,
+    LocalDate? firstDue,
+    int extras = 0,
+    bool archived = false,
+  }) => Loan(
+    account: Account(
+      id: 'Préstamo',
+      name: 'Préstamo',
+      kind: AccountKind.bankLoan,
+      currencyCode: 'COP',
+      openingBalance: const Money.zero('COP'),
+      openingDate: today,
+      isArchived: archived,
+    ),
+    terms: LoanTerms(
+      principal: cop(10000000),
+      rate: monthly(20000),
+      termCount: 24,
+      installment: LoanRules.installmentFor(
+        principal: cop(10000000),
+        rate: monthly(20000),
+        count: 24,
+        insurance: cop(insurance),
+      ),
+      insurance: cop(insurance),
+      firstDue: firstDue ?? LocalDate(2027, 1, 10),
+    ),
+    pending: cop(pending),
+    paidInApp: paid,
+    paymentCount: paid + extras,
+    costPaid: cop(0),
+    priority: priority,
+  );
+
+  group('abono a capital', () {
+    test('terminar antes: misma cuota, menos meses y menos intereses', () {
+      final loan = bigLoan();
+      final o = LoanRules.afterExtra(
+        loan,
+        cop(4000000),
+        LoanExtraMode.shorterTerm,
+      );
+      expect(o.installment, loan.terms.installment);
+      // ln(1 / (1 − 6.000.000 · 2 % / 528.711)) / ln(1,02) = 13,0 cuotas.
+      expect(o.schedule, hasLength(13));
+      expect(
+        o.saved,
+        LoanRules.interestOf(loan.schedule, 'COP') -
+            LoanRules.interestOf(o.schedule, 'COP'),
+      );
+      expect(o.saved > cop(1800000), isTrue);
+    });
+
+    test('pagar menos: mismos meses, cuota más baja', () {
+      final loan = bigLoan();
+      final o = LoanRules.afterExtra(
+        loan,
+        cop(4000000),
+        LoanExtraMode.lowerInstallment,
+      );
+      expect(o.schedule, hasLength(24));
+      expect(o.installment, cop(317227));
+      expect(o.saved.isPositive, isTrue);
+      final shorter = LoanRules.afterExtra(
+        loan,
+        cop(4000000),
+        LoanExtraMode.shorterTerm,
+      );
+      // Terminar antes siempre ahorra más.
+      expect(shorter.saved > o.saved, isTrue);
+      expect(o.schedule.last.balanceAfter.isZero, isTrue);
+    });
+
+    test('el seguro que ya no se paga también se ahorra', () {
+      final loan = bigLoan(insurance: 10000);
+      final o = LoanRules.afterExtra(
+        loan,
+        cop(4000000),
+        LoanExtraMode.shorterTerm,
+      );
+      final interest =
+          LoanRules.interestOf(loan.schedule, 'COP') -
+          LoanRules.interestOf(o.schedule, 'COP');
+      final fewer = loan.schedule.length - o.schedule.length;
+      expect(o.saved, interest + cop(10000 * fewer));
+    });
+
+    test('pagar todo no deja cuotas', () {
+      for (final mode in LoanExtraMode.values) {
+        final o = LoanRules.afterExtra(bigLoan(), cop(10000000), mode);
+        expect(o.schedule, isEmpty);
+        expect(o.saved.isPositive, isTrue);
+      }
+    });
+
+    test('nunca deja más cuotas ni una más alta, sea cual sea el valor', () {
+      for (final paid in [0, 5, 20]) {
+        final terms = bigLoan().terms;
+        final pending = LoanRules.pendingAfter(terms, paid);
+        final loan = bigLoan(pending: pending.minor ~/ 100, paid: paid);
+        for (
+          var amount = 1;
+          amount < loan.pending.minor ~/ 100;
+          amount = amount * 3 + 7777
+        ) {
+          for (final mode in LoanExtraMode.values) {
+            final o = LoanRules.afterExtra(loan, cop(amount), mode);
+            expect(o.schedule.length <= loan.schedule.length, isTrue);
+            expect(o.installment <= loan.terms.installment, isTrue);
+            expect(o.installment.isPositive, isTrue);
+            expect(o.schedule.last.balanceAfter.isZero, isTrue);
+            expect(o.saved.isNegative, isFalse);
+          }
+        }
+      }
+    });
+
+    test('pagar menos después de haber acortado no alarga el préstamo', () {
+      // Quedan 13 cuotas por un abono anterior, aunque el plazo era 24.
+      final loan = bigLoan(pending: 6000000, extras: 1);
+      expect(loan.installmentCount, 13);
+      final o = LoanRules.afterExtra(
+        loan,
+        cop(1000000),
+        LoanExtraMode.lowerInstallment,
+      );
+      expect(o.schedule.length <= 13, isTrue);
+      expect(o.installment < loan.terms.installment, isTrue);
+    });
+
+    test('sin abonos, el total de cuotas es el plazo', () {
+      expect(bigLoan(pending: 6000000).installmentCount, 24);
+    });
+
+    test('baja la deuda por completo y no es gasto', () {
+      LoanPaymentDraft extra({int interest = 0, int? newInstallment}) =>
+          LoanPaymentDraft(
+            date: today,
+            amount: cop(500000),
+            fromAccountId: 'Banco',
+            loanId: 'Préstamo',
+            kind: LoanPaymentKind.extra,
+            newInstallment: newInstallment == null ? null : cop(newInstallment),
+            interest: cop(interest),
+            insurance: cop(0),
+            categoryId: 'intereses',
+          );
+      expect(entries(extra()), [('Banco', -500000), ('Préstamo', 500000)]);
+      expect(
+        () => entries(extra(interest: 1)),
+        throwsA(isA<DomainException>()),
+      );
+      expect(
+        () => entries(extra(newInstallment: 0)),
+        throwsA(isA<DomainException>()),
+      );
+    });
+  });
+
+  group('préstamos en Recurrentes', () {
+    test('suman su próxima cuota, según sean esenciales o flexibles', () {
+      final [t] = RecurringTotalsRules.monthly(
+        rules: const [],
+        cards: const [],
+        loans: [
+          bigLoan(),
+          bigLoan(priority: RecurringPriority.flexible, insurance: 1000),
+        ],
+      );
+      expect(t.essential, cop(528711));
+      expect(t.flexible, cop(529711));
+      expect(t.loans, t.total);
+      expect(t.installments.isZero, isTrue);
+    });
+
+    test('los pagados y los archivados no cuentan', () {
+      expect(
+        RecurringTotalsRules.monthly(
+          rules: const [],
+          cards: const [],
+          loans: [bigLoan(pending: 0), bigLoan(archived: true)],
+        ),
+        isEmpty,
+      );
+    });
+
+    test('por confirmar: desde el día en que vence', () {
+      final loan = bigLoan(firstDue: LocalDate(2026, 12, 10));
+      expect(loan.isDue(LocalDate(2026, 12, 9)), isFalse);
+      expect(loan.isDue(LocalDate(2026, 12, 10)), isTrue);
+      expect(loan.isDue(LocalDate(2027, 2, 1)), isTrue);
+      expect(
+        bigLoan(firstDue: LocalDate(2026, 12, 10), archived: true).isDue(today),
+        isFalse,
+      );
+      expect(
+        bigLoan(pending: 0, firstDue: LocalDate(2026, 12, 10)).isDue(today),
+        isFalse,
+      );
+    });
+  });
+
+  group('avisos de préstamos', () {
+    List<String> plan(Loan loan, {bool recurring = true}) => [
+      for (final r in ReminderPlanner.plan(
+        now: DateTime(2026, 12, 10, 8),
+        rules: const [],
+        cards: const [],
+        loans: [loan],
+        preferences: NotificationPreferences(recurring: recurring),
+      ))
+        '${r.at.month}-${r.at.day} ${r.title}',
+    ];
+
+    test('tres días antes y el mismo día', () {
+      expect(plan(bigLoan(firstDue: LocalDate(2026, 12, 20))), [
+        '12-17 La cuota de Préstamo vence en 3 días',
+        '12-20 Hoy vence la cuota de Préstamo',
+      ]);
+    });
+
+    test('la vencida se recuerda una sola vez', () {
+      expect(plan(bigLoan(firstDue: LocalDate(2026, 12, 1))), [
+        '12-10 Tienes vencida la cuota de Préstamo',
+      ]);
+    });
+
+    test('se apagan con los de los recurrentes', () {
+      final loan = bigLoan(firstDue: LocalDate(2026, 12, 20));
+      expect(plan(loan, recurring: false), isEmpty);
+      expect(plan(bigLoan(archived: true)), isEmpty);
     });
   });
 }

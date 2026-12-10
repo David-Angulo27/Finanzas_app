@@ -162,6 +162,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           const _SectionTitle('Recordatorios'),
           SwitchListTile(
             title: const Text('Recurrentes por confirmar'),
+            subtitle: const Text('Y las cuotas de tus préstamos'),
             value: p.recurring,
             onChanged: toggle((v) => p.copyWith(recurring: v)),
           ),
@@ -229,7 +230,9 @@ class _Pending extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = CaptureColors.of(context);
     final detected = ref.watch(captureInboxProvider).length;
-    final recurring = ref.watch(pendingOccurrencesProvider).length;
+    final recurring =
+        ref.watch(pendingOccurrencesProvider).length +
+        ref.watch(dueLoansProvider).length;
     if (detected + recurring == 0) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),

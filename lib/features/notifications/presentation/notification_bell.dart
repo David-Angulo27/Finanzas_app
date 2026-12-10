@@ -17,7 +17,10 @@ class NotificationBell extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final capture = CaptureColors.of(context);
     final detected = ref.watch(captureInboxProvider).length;
-    final total = detected + ref.watch(pendingOccurrencesProvider).length;
+    final total =
+        detected +
+        ref.watch(pendingOccurrencesProvider).length +
+        ref.watch(dueLoansProvider).length;
     return IconButton(
       key: const Key('notification-bell'),
       tooltip: total == 0

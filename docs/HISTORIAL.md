@@ -318,6 +318,9 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   recuadro de arriba pasa a ser "Compromisos al mes".
 - **Préstamos de libre inversión**: nuevos o ya empezados. Con el valor, la tasa y el plazo, la app calcula la cuota (o
   se escribe la del banco), muestra el plan de pagos y, al pagar, separa lo que baja la deuda de lo que es gasto.
+- **Cuotas a tiempo**: los préstamos salen en Recurrentes (esenciales o flexibles), en "Por confirmar" cuando vence su
+  cuota y en los avisos, tres días antes y el mismo día. Informes muestra cuánto falta y cuánto se ha ido en intereses.
+- **Abonos a capital**: antes de abonar, la app compara terminar antes con pagar menos al mes y cuánto ahorra cada uno.
 - **Escribir números**: en tasas, dólares y euros el punto del teclado vale como coma (en pesos sigue siendo de miles), y
   al corregir una cifra el cursor se queda en su sitio.
 

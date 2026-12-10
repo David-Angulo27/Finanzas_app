@@ -10,7 +10,6 @@ import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
-import '../../../domain/accounts/account.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan.dart';
 import '../../../shared/widgets/dialogs.dart';
@@ -18,14 +17,19 @@ import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 import 'loan_editor.dart';
+import 'loan_extra_sheet.dart';
 import 'loan_fields.dart';
 
 /// Registra el pago de una cuota de [loan].
 Future<void> showLoanPaymentSheet(BuildContext context, Loan loan) =>
     _show(context, (_) => LoanPaymentSheet(loan: loan));
 
-/// Edita un movimiento de un préstamo: una cuota pagada, o la entrada del
-/// dinero (que se cambia desde el préstamo).
+/// Registra un abono a capital de [loan].
+Future<void> showLoanExtraSheet(BuildContext context, Loan loan) =>
+    _show(context, (_) => LoanExtraSheet(loan: loan));
+
+/// Edita un movimiento de un préstamo: una cuota pagada, un abono, o la
+/// entrada del dinero (que se cambia desde el préstamo).
 Future<void> showLoanMovement(BuildContext context, TransactionView tx) {
   final loanId = switch (tx.toDraft()) {
     BankLoanDraft(:final loanId) || LoanPaymentDraft(:final loanId) => loanId,
@@ -46,8 +50,11 @@ Future<void> showLoanMovement(BuildContext context, TransactionView tx) {
             child: Center(child: CircularProgressIndicator()),
           );
         }
-        return tx.type == TransactionType.bankLoan
-            ? LoanEditor(existing: loan)
+        if (tx.type == TransactionType.bankLoan) {
+          return LoanEditor(existing: loan);
+        }
+        return tx.loanSplit?.kind == LoanPaymentKind.extra
+            ? LoanExtraSheet(loan: loan, existing: tx)
             : LoanPaymentSheet(loan: loan, existing: tx);
       },
     ),
@@ -90,11 +97,13 @@ class _LoanPaymentSheetState extends ConsumerState<LoanPaymentSheet> {
   };
   late final LoanInstallment? _next = _was == null ? _loan.next : null;
   late final Currency _currency = Currencies.byCode(_loan.currencyCode);
-  late final _amount = _money(_was?.amount ?? _next?.total);
-  late final _interest = _money(_was?.interest ?? _next?.interest);
-  late final _insurance = _money(_was?.insurance ?? _next?.insurance);
+  late final _amount = loanMoneyController(_was?.amount ?? _next?.total);
+  late final _interest = loanMoneyController(_was?.interest ?? _next?.interest);
+  late final _insurance = loanMoneyController(
+    _was?.insurance ?? _next?.insurance,
+  );
   late LocalDate _date = _was?.date ?? ref.today;
-  late String? _fromId = _was?.fromAccountId ?? _defaultSource();
+  late String? _fromId = _was?.fromAccountId ?? defaultLoanSource(ref, _loan);
   String? _error;
   bool _saving = false;
 
@@ -102,38 +111,12 @@ class _LoanPaymentSheetState extends ConsumerState<LoanPaymentSheet> {
   late final Money _pending =
       _loan.pending + (_was?.capital ?? Money.zero(_currency.code));
 
-  static TextEditingController _money(Money? m) => TextEditingController(
-    text: m == null || m.isZero
-        ? ''
-        : MoneyFormatter.format(m, withSymbol: false),
-  );
-
   @override
   void dispose() {
     _amount.dispose();
     _interest.dispose();
     _insurance.dispose();
     super.dispose();
-  }
-
-  List<Account> _sources() => [
-    for (final b
-        in ref.read(accountBalancesProvider).value ?? const <AccountBalance>[])
-      if (b.account.group == AccountGroup.available &&
-          b.account.currencyCode == _currency.code &&
-          (!b.account.isArchived || b.account.id == _was?.fromAccountId))
-        b.account,
-  ];
-
-  /// La cuenta con la que se pagó la última cuota.
-  String? _defaultSource() {
-    final options = _sources();
-    final last =
-        (ref.read(transactionsProvider).value ?? const <TransactionView>[])
-            .where((t) => t.loanSplit?.loanId == _loan.id)
-            .map((t) => t.source?.accountId)
-            .firstOrNull;
-    return options.any((a) => a.id == last) ? last : options.firstOrNull?.id;
   }
 
   Money? _parse(TextEditingController c) => c.text.trim().isEmpty
@@ -257,7 +240,6 @@ class _LoanPaymentSheetState extends ConsumerState<LoanPaymentSheet> {
     final theme = Theme.of(context);
     final today = ref.today;
     ref.watch(accountBalancesProvider);
-    final sources = _sources();
     return SheetForm(
       error: _error,
       footer: SheetActions(
@@ -274,8 +256,8 @@ class _LoanPaymentSheetState extends ConsumerState<LoanPaymentSheet> {
         if (_next case final next?) ...[
           const SizedBox(height: 4),
           Text(
-            next.number <= _loan.terms.termCount
-                ? 'Cuota ${next.number} de ${_loan.terms.termCount} · vence '
+            next.number <= _loan.installmentCount
+                ? 'Cuota ${next.number} de ${_loan.installmentCount} · vence '
                       '${DateLabels.short(next.dueDate, today: today)}'
                 : 'Lo que falta por pagar',
             style: theme.textTheme.bodyMedium,
@@ -314,7 +296,7 @@ class _LoanPaymentSheetState extends ConsumerState<LoanPaymentSheet> {
         AccountDropdown(
           label: 'Pagado desde',
           value: _fromId,
-          options: sources,
+          options: loanSources(ref, _loan, keep: _was?.fromAccountId),
           onChanged: (id) => setState(() => _fromId = id),
         ),
         const SizedBox(height: 12),

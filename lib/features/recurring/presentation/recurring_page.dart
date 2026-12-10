@@ -18,10 +18,12 @@ import '../../../domain/cards/card.dart';
 import '../../../domain/categories/category.dart';
 import '../../../domain/errors.dart';
 import '../../../domain/ledger/transaction.dart';
+import '../../../domain/loans/loan.dart';
 import '../../../domain/rates/conversion.dart';
 import '../../../domain/recurring/recurring.dart';
 import '../../../domain/recurring/recurring_totals.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/entity_avatar.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
@@ -29,6 +31,7 @@ import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import '../../capture/presentation/recurring_aliases_field.dart';
 import '../../categories/presentation/categories_page.dart';
+import '../../loans/presentation/loan_payment_sheet.dart';
 import '../../rates/presentation/currency_fields.dart';
 
 /// Movimientos recurrentes: pendientes por confirmar y reglas.
@@ -45,11 +48,14 @@ class RecurringPage extends ConsumerWidget {
       ref.watch(allInstallmentPlansProvider).value ?? const [],
       cards,
     );
+    final loans = LoanRules.active(ref.watch(loansProvider).value ?? const []);
     final totals = RecurringTotalsRules.monthly(
       rules: rules,
       cards: cards,
       plans: plans,
+      loans: loans,
     );
+    final dueLoans = ref.watch(dueLoansProvider);
     final pending = ref.watch(pendingOccurrencesProvider);
     final today = ref.today;
 
@@ -67,10 +73,10 @@ class RecurringPage extends ConsumerWidget {
             _TotalsCard(totals: totals),
             const SizedBox(height: 24),
           ],
-          if (pending.isNotEmpty) ...[
+          if (pending.isNotEmpty || dueLoans.isNotEmpty) ...[
             Text('Por confirmar', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
-            PendingOccurrencesCard(pending: pending),
+            PendingOccurrencesCard(pending: pending, loans: dueLoans),
             const SizedBox(height: 24),
           ],
           Text('Reglas', style: theme.textTheme.titleMedium),
@@ -93,6 +99,20 @@ class RecurringPage extends ConsumerWidget {
                 ], indent: RowDivider.avatarIndent),
               ),
             ),
+          if (loans.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text('Préstamos', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            _ExplainedCard(
+              explanation:
+                  'Es la próxima cuota de cada préstamo; cuando vence, sale '
+                  'arriba, en "Por confirmar". Toca uno para marcarlo como '
+                  'esencial o flexible.',
+              children: [
+                for (final l in loans) _LoanTile(loan: l, today: today),
+              ],
+            ),
+          ],
           if (plans.isNotEmpty) ...[
             const SizedBox(height: 24),
             Text('Compras a cuotas', style: theme.textTheme.titleMedium),
@@ -207,6 +227,11 @@ class _TotalsCard extends StatelessWidget {
                     'Incluye ${MoneyFormatter.format(t.installments)} de '
                         'cuotas de tarjeta: debes tenerlos listos, pero la '
                         'compra ya se contó como gasto.',
+                for (final t in totals)
+                  if (t.loans.isPositive)
+                    'Incluye ${MoneyFormatter.format(t.loans)} de cuotas de '
+                        'préstamos: de ellas, solo los intereses y el seguro '
+                        'son gasto.',
               ].join('\n\n'),
               style: theme.textTheme.bodySmall,
             ),
@@ -252,33 +277,139 @@ class _PlanTile extends StatelessWidget {
       subtitle: slots.subtitle,
       trailing: slots.trailing,
       onTap: () => unawaited(
-        showSoftSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          showDragHandle: true,
-          builder: (_) => _PlanSheet(plan: plan, page: context),
+        _showCommitment(
+          context,
+          title: plan.title,
+          detail: [
+            'Cuota ${next.number} de ${plan.count}: '
+                '${MoneyFormatter.format(plan.nextAmount)}',
+            if (next.pendingInterest case final interest?)
+              'incluye unos ${MoneyFormatter.format(interest)} de interés',
+            'faltan ${MoneyFormatter.format(plan.pendingPrincipal)} en total',
+          ].join(' · '),
+          priority: plan.priority,
+          onPriority: (ref, p) =>
+              ref.read(cardRepositoryProvider).updatePlanPriority(plan.id, p),
+          action: 'Ver en la tarjeta',
+          actionIcon: Icons.credit_card,
+          route: Routes.card(plan.cardId),
         ),
       ),
     );
   }
 }
 
-/// Esencial o flexible, y el camino a la tarjeta.
-class _PlanSheet extends ConsumerStatefulWidget {
-  const _PlanSheet({required this.plan, required this.page});
+/// Próxima cuota de un préstamo. Se paga desde el préstamo o desde "Por
+/// confirmar"; aquí se marca como esencial o flexible.
+class _LoanTile extends StatelessWidget {
+  const _LoanTile({required this.loan, required this.today});
 
-  final InstallmentPlanView plan;
-
-  /// Contexto de la página, para abrir la tarjeta al cerrar la hoja.
-  final BuildContext page;
+  final Loan loan;
+  final LocalDate today;
 
   @override
-  ConsumerState<_PlanSheet> createState() => _PlanSheetState();
+  Widget build(BuildContext context) {
+    final next = loan.next!;
+    final date = DateLabels.short(next.dueDate, today: today);
+    final number = next.number <= loan.installmentCount
+        ? 'Cuota ${next.number} de ${loan.installmentCount}'
+        : 'Lo que falta';
+    final slots = amountSlots(
+      context,
+      amount: MoneyText(next.total),
+      subtitle: Text(
+        [
+          number,
+          next.dueDate.isBefore(today) ? 'venció: $date' : 'vence: $date',
+          loan.priority.label,
+        ].join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+    return ListTile(
+      key: Key('recurring-loan-${loan.id}'),
+      leading: EntityAvatar.of(loan.account),
+      title: Text(loan.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: slots.subtitle,
+      trailing: slots.trailing,
+      onTap: () => unawaited(
+        _showCommitment(
+          context,
+          title: loan.name,
+          detail: [
+            '$number: ${MoneyFormatter.format(next.total)}',
+            if (next.cost.isPositive)
+              '${MoneyFormatter.format(next.cost)} son gasto y el resto baja '
+                  'tu deuda',
+            'debes ${MoneyFormatter.format(loan.pending)} en total',
+          ].join(' · '),
+          priority: loan.priority,
+          onPriority: (ref, p) =>
+              ref.read(loanRepositoryProvider).updatePriority(loan.id, p),
+          action: 'Ver el préstamo',
+          actionIcon: Icons.account_balance_outlined,
+          route: Routes.loan(loan.id),
+        ),
+      ),
+    );
+  }
 }
 
-class _PlanSheetState extends ConsumerState<_PlanSheet> {
-  late RecurringPriority _priority = widget.plan.priority;
+/// Esencial o flexible, y el camino a la tarjeta o al préstamo.
+Future<void> _showCommitment(
+  BuildContext page, {
+  required String title,
+  required String detail,
+  required RecurringPriority priority,
+  required Future<void> Function(WidgetRef ref, RecurringPriority priority)
+  onPriority,
+  required String action,
+  required IconData actionIcon,
+  required String route,
+}) => showSoftSheet<void>(
+  context: page,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  builder: (sheet) => _CommitmentSheet(
+    title: title,
+    detail: detail,
+    priority: priority,
+    onPriority: onPriority,
+    action: OutlinedButton.icon(
+      onPressed: () {
+        Navigator.of(sheet).pop();
+        if (page.mounted) unawaited(page.push(route));
+      },
+      icon: Icon(actionIcon),
+      label: Text(action),
+    ),
+  ),
+);
+
+class _CommitmentSheet extends ConsumerStatefulWidget {
+  const _CommitmentSheet({
+    required this.title,
+    required this.detail,
+    required this.priority,
+    required this.onPriority,
+    required this.action,
+  });
+
+  final String title;
+  final String detail;
+  final RecurringPriority priority;
+  final Future<void> Function(WidgetRef ref, RecurringPriority priority)
+  onPriority;
+  final Widget action;
+
+  @override
+  ConsumerState<_CommitmentSheet> createState() => _CommitmentSheetState();
+}
+
+class _CommitmentSheetState extends ConsumerState<_CommitmentSheet> {
+  late RecurringPriority _priority = widget.priority;
   String? _error;
 
   Future<void> _setPriority(RecurringPriority priority) async {
@@ -288,9 +419,7 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
       _error = null;
     });
     try {
-      await ref
-          .read(cardRepositoryProvider)
-          .updatePlanPriority(widget.plan.id, priority);
+      await widget.onPriority(ref, priority);
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
@@ -303,33 +432,13 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final plan = widget.plan;
-    final next = plan.nextPending!;
-    final interest = next.pendingInterest;
     return SheetForm(
       error: _error,
-      footer: OutlinedButton.icon(
-        onPressed: () {
-          Navigator.of(context).pop();
-          if (!widget.page.mounted) return;
-          unawaited(widget.page.push(Routes.card(plan.cardId)));
-        },
-        icon: const Icon(Icons.credit_card),
-        label: const Text('Ver en la tarjeta'),
-      ),
+      footer: widget.action,
       children: [
-        Text(plan.title, style: theme.textTheme.titleLarge),
+        Text(widget.title, style: theme.textTheme.titleLarge),
         const SizedBox(height: 4),
-        Text(
-          [
-            'Cuota ${next.number} de ${plan.count}: '
-                '${MoneyFormatter.format(plan.nextAmount)}',
-            if (interest != null)
-              'incluye unos ${MoneyFormatter.format(interest)} de interés',
-            'faltan ${MoneyFormatter.format(plan.pendingPrincipal)} en total',
-          ].join(' · '),
-          style: theme.textTheme.bodyMedium,
-        ),
+        Text(widget.detail, style: theme.textTheme.bodyMedium),
         const SizedBox(height: 16),
         _PriorityField(
           value: _priority,
@@ -473,52 +582,83 @@ class _RuleTile extends StatelessWidget {
   }
 }
 
-/// Lista de ocurrencias por confirmar (se usa también en Inicio).
+/// Lista de ocurrencias y cuotas de préstamos por confirmar (se usa también en Inicio).
 class PendingOccurrencesCard extends ConsumerWidget {
-  const PendingOccurrencesCard({required this.pending, this.limit, super.key});
+  const PendingOccurrencesCard({
+    required this.pending,
+    this.loans = const [],
+    this.limit,
+    super.key,
+  });
 
   final List<PendingOccurrence> pending;
+
+  /// Préstamos con una cuota por pagar.
+  final List<Loan> loans;
   final int? limit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.today;
     final scheme = Theme.of(context).colorScheme;
-    final shown = limit == null ? pending : pending.take(limit!).toList();
+    Widget tile({
+      required LocalDate date,
+      required Widget leading,
+      required String title,
+      required Money amount,
+      required VoidCallback onTap,
+    }) => ListTile(
+      leading: leading,
+      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        date.isBefore(today)
+            ? 'Venció ${DateLabels.short(date, today: today)}'
+            : 'Hoy',
+        style: date.isBefore(today) ? TextStyle(color: scheme.error) : null,
+      ),
+      trailing: FilledButton.tonal(
+        onPressed: onTap,
+        child: Text(MoneyFormatter.format(amount)),
+      ),
+      onTap: onTap,
+    );
+    final rows = <(LocalDate, Widget)>[
+      for (final p in pending)
+        (
+          p.date,
+          tile(
+            date: p.date,
+            leading: CircleAvatar(
+              child: p.rule.type == TransactionType.transfer
+                  ? const Icon(Icons.swap_horiz)
+                  : Text(p.rule.categoryEmoji ?? '•'),
+            ),
+            title: p.rule.title,
+            amount: p.rule.amount,
+            onTap: () => unawaited(showConfirmOccurrence(context, p)),
+          ),
+        ),
+      for (final l in loans)
+        if (l.next case final next?)
+          (
+            next.dueDate,
+            tile(
+              date: next.dueDate,
+              leading: EntityAvatar.of(l.account),
+              title: l.name,
+              amount: next.total,
+              onTap: () => unawaited(showLoanPaymentSheet(context, l)),
+            ),
+          ),
+    ];
+    if (loans.isNotEmpty) rows.sort((a, b) => a.$1.compareTo(b.$1));
+    final max = limit ?? rows.length;
     return Card(
       child: Column(
         children: withDividers(indent: RowDivider.avatarIndent, [
-          for (final p in shown)
-            ListTile(
-              leading: CircleAvatar(
-                child: p.rule.type == TransactionType.transfer
-                    ? const Icon(Icons.swap_horiz)
-                    : Text(p.rule.categoryEmoji ?? '•'),
-              ),
-              title: Text(
-                p.rule.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(
-                p.date.isBefore(today)
-                    ? 'Venció ${DateLabels.short(p.date, today: today)}'
-                    : 'Hoy',
-                style: p.date.isBefore(today)
-                    ? TextStyle(color: scheme.error)
-                    : null,
-              ),
-              trailing: FilledButton.tonal(
-                onPressed: () => unawaited(showConfirmOccurrence(context, p)),
-                child: Text(MoneyFormatter.format(p.rule.amount)),
-              ),
-              onTap: () => unawaited(showConfirmOccurrence(context, p)),
-            ),
-          if (limit != null && pending.length > limit!)
-            ListTile(
-              dense: true,
-              title: Text('y ${pending.length - limit!} más…'),
-            ),
+          for (final (_, row) in rows.take(max)) row,
+          if (rows.length > max)
+            ListTile(dense: true, title: Text('y ${rows.length - max} más…')),
         ]),
       ),
     );

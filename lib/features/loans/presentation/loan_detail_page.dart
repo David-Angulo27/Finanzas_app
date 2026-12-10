@@ -8,6 +8,7 @@ import '../../../app/theme/finance_colors.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/money_formatter.dart';
+import '../../../core/year_month.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan.dart';
 import '../../../shared/widgets/dialogs.dart';
@@ -27,8 +28,8 @@ String loanNextLabel(Loan loan, LocalDate today, {bool withAmount = true}) {
   if (next == null) return 'Pagado';
   final when = DateLabels.short(next.dueDate, today: today).toLowerCase();
   final what = [
-    next.number <= loan.terms.termCount
-        ? 'Cuota ${next.number} de ${loan.terms.termCount}'
+    next.number <= loan.installmentCount
+        ? 'Cuota ${next.number} de ${loan.installmentCount}'
         : 'Lo que falta',
     if (withAmount) MoneyFormatter.format(next.total),
   ].join(' · ');
@@ -116,13 +117,21 @@ class _LoanDetailPageState extends ConsumerState<LoanDetailPage> {
                 ),
               ),
             )
-          else if (!loan.isPaidOff)
+          else if (!loan.isPaidOff) ...[
             FilledButton.icon(
               key: const Key('loan-pay'),
               onPressed: () => unawaited(showLoanPaymentSheet(context, loan)),
               icon: const Icon(Icons.payments_outlined),
               label: const Text('Pagar cuota'),
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('loan-extra'),
+              onPressed: () => unawaited(showLoanExtraSheet(context, loan)),
+              icon: const Icon(Icons.trending_down),
+              label: const Text('Abonar a capital'),
+            ),
+          ],
           if (schedule.isNotEmpty) ...[
             const SizedBox(height: 24),
             Row(
@@ -157,7 +166,7 @@ class _LoanDetailPageState extends ConsumerState<LoanDetailPage> {
                     for (final i in shown)
                       _InstallmentTile(
                         installment: i,
-                        count: loan.terms.termCount,
+                        count: loan.installmentCount,
                         today: today,
                       ),
                   ], indent: 16),
@@ -254,8 +263,8 @@ class _Summary extends StatelessWidget {
             const Divider(height: 32),
             if (loan.next case final next?) ...[
               Text(
-                next.number <= terms.termCount
-                    ? 'Cuota ${next.number} de ${terms.termCount}'
+                next.number <= loan.installmentCount
+                    ? 'Cuota ${next.number} de ${loan.installmentCount}'
                     : 'Lo que falta',
                 style: theme.textTheme.labelMedium,
               ),
@@ -280,6 +289,9 @@ class _Summary extends StatelessWidget {
               if (terms.insurance.isPositive)
                 'Seguro ${MoneyFormatter.format(terms.insurance)} en cada '
                     'cuota',
+              if (loan.lastDue case final end?)
+                'Terminas en '
+                    '${DateLabels.monthYear(YearMonth.of(end)).toLowerCase()}',
               if (interestLeft.isPositive)
                 'Faltan unos ${MoneyFormatter.format(interestLeft)} de '
                     'intereses',

@@ -11,6 +11,7 @@ import '../../../core/year_month.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/cards/card.dart';
 import '../../../domain/ledger/transaction.dart';
+import '../../../domain/loans/loan.dart';
 import '../../../domain/reports/reports.dart';
 import '../../../shared/widgets/charts.dart';
 import '../../../shared/widgets/money_text.dart';
@@ -121,6 +122,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             ),
             _BudgetsCard(month: period.to, currency: currency),
             _InstallmentsCard(cards: cards, currency: currency),
+            _LoansCard(txs: txs, period: period, currency: currency),
           ],
         ],
       ),
@@ -679,7 +681,7 @@ class _EvolutionCardState extends State<_EvolutionCard> {
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             debt
-                ? 'Tarjetas de crédito y lo que debes a personas.'
+                ? 'Tarjetas de crédito, préstamos y lo que debes a personas.'
                 : 'Efectivo, bancos y billeteras (sin tarjetas ni lo que te '
                       'deben).',
             style: Theme.of(context).textTheme.bodySmall,
@@ -716,6 +718,100 @@ class _BudgetsCard extends ConsumerWidget {
               today: current ? ref.today : null,
               dense: true,
             ),
+      ],
+    );
+  }
+}
+
+/// Préstamos: lo que se debe, lo que se ha pagado en el período y cuándo se
+/// terminan. No aparece si no hay.
+class _LoansCard extends ConsumerWidget {
+  const _LoansCard({
+    required this.txs,
+    required this.period,
+    required this.currency,
+  });
+
+  final List<TransactionView> txs;
+  final ReportPeriod period;
+  final String currency;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final loans = [
+      for (final l in LoanRules.active(
+        ref.watch(loansProvider).value ?? const <Loan>[],
+      ))
+        if (l.currencyCode == currency) l,
+    ];
+    final paid = ReportRules.loanPayments(
+      txs,
+      period: period,
+      currencyCode: currency,
+    );
+    if (loans.isEmpty && paid.capital.isZero && paid.cost.isZero) {
+      return const SizedBox.shrink();
+    }
+    final owed = loans.fold(Money.zero(currency), (s, l) => s + l.pending);
+    return _Section(
+      sectionKey: const Key('report-loans'),
+      title: 'Préstamos',
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _Figure('Debes', owed)),
+            const SizedBox(width: 8),
+            Expanded(child: _Figure('Bajaste la deuda', paid.capital)),
+            const SizedBox(width: 8),
+            Expanded(child: _Figure('Intereses', paid.cost)),
+          ],
+        ),
+        for (final l in loans) ...[
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(MoneyFormatter.format(l.pending)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: l.progress,
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(3),
+              color: FinanceColors.of(context).chartIncome,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            [
+              'Pagado ${(l.progress * 100).floor()} %',
+              if (l.lastDue case final end?)
+                'terminas en '
+                    '${DateLabels.monthYear(YearMonth.of(end)).toLowerCase()}',
+              if (LoanRules.interestOf(l.schedule, currency) case final left
+                  when left.isPositive)
+                'faltan unos ${MoneyFormatter.format(left)} de intereses',
+            ].join(' · '),
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          'Lo que bajaste y los intereses (con el seguro) son del período. '
+          'Solo los intereses cuentan como gasto.',
+          style: theme.textTheme.bodySmall,
+        ),
       ],
     );
   }

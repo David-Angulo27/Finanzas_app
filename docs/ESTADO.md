@@ -1,16 +1,16 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 10-dic-2026, préstamos de libre inversión (D68, fase 2).
+> Última actualización: 10-dic-2026, préstamos de libre inversión (D68).
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. En curso: préstamos de libre inversión (D68) en la rama `feature/prestamos`; hechas las fases 1 y 2 de 3 |
+| Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. Préstamos de libre inversión (D68) terminados, probados en el teléfono y en `main`. Sigue: dos arreglos pequeños guardados en la rama local `arreglos/prestamos` |
 | Esquema de base de datos | v13 (préstamos del banco, D68) |
-| Pruebas | 913, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 940, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -151,18 +151,21 @@ usadas quedan en Ajustes › Tasas guardadas. Nada de esto usa internet.
 - La importación desde archivos no lee divisas ni tasas.
 - Los intereses se estiman con la tasa mensual; el valor exacto sigue siendo el del extracto.
 
-## Préstamos y cuotas en Recurrentes (D68, en curso)
+## Préstamos y cuotas en Recurrentes (D68)
 
 1. ✅ Compras a cuotas en Recurrentes, esenciales o flexibles; "Compromisos al mes" con la explicación abajo.
 2. ✅ Préstamos de libre inversión: se crean en Cuentas › Agregar préstamo (nuevos o ya empezados), la app calcula la
    cuota y reparte cada pago en capital, intereses y seguro. Salen en Inicio y tienen su pantalla con el plan de pagos.
-3. ⬜ Préstamos en Recurrentes (también esenciales o flexibles), avisos, abonos a capital e informes.
+3. ✅ Préstamos en Recurrentes (esenciales o flexibles), "Por confirmar" y avisos de cada cuota, abonos a capital
+   (terminar antes o pagar menos al mes, con lo que se ahorra) y su sección en Informes.
 
 Limitaciones de los préstamos: solo tasa y cuota fijas (ni UVR ni tasa variable), en la moneda principal y pagados desde
 cuentas en esa moneda. Las cuotas calculadas pueden variar unos pesos frente al banco: se corrigen al pagar o conciliando.
 
 ## Pendientes y limitaciones abiertas
 
+- Dos arreglos hechos en la rama local `arreglos/prestamos`, sin unir (D68): al pagar una cuota atrasada dice "vence" en
+  vez de "venció", y al elegir una fecha se vuelve a abrir el teclado.
 - iOS ya lleva la moneda de ícono (D65), pero conserva el arranque anterior a D64 (solo Android por ahora).
 - Si se compila en otro PC hay que volver a poner `google-services.json` en `android/app/` (descargarlo de
   la consola de Firebase); sin él, "Continuar con Google" avisa que no está disponible.

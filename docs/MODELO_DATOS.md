@@ -331,7 +331,7 @@ Un préstamo es una cuenta `bankLoan`; lo que se debe **no se guarda**, es su sa
 | insurance | INTEGER | seguro de cada cuota |
 | first_due | TEXT | vence la primera cuota sin pagar al crearlo |
 | prior_paid_count | INTEGER | cuotas pagadas antes de la app |
-| priority | TEXT | `essential` / `flexible` (fase 3) |
+| priority | TEXT | `essential` / `flexible`, por defecto `essential` |
 | disbursement_id | TEXT? FK → transactions | movimiento con el que entró el dinero |
 
 ### `loan_payments` (cómo se repartió un pago)
@@ -340,8 +340,8 @@ Un préstamo es una cuenta `bankLoan`; lo que se debe **no se guarda**, es su sa
 | transaction_id | TEXT PK FK → transactions | CASCADE |
 | loan_id | TEXT FK → accounts | CASCADE |
 | interest, insurance | INTEGER | lo demás es capital |
-| kind | TEXT | `installment` / `extra` (abono, fase 3) |
-| new_installment | INTEGER? | cuota desde un abono (fase 3) |
+| kind | TEXT | `installment` / `extra` (abono a capital: interés y seguro en cero) |
+| new_installment | INTEGER? | cuota desde un abono; manda la del último abono sin eliminar, y si no hay, `loan_details.installment` |
 
 Ver [Reglas financieras](REGLAS_FINANCIERAS.md) para cómo las partidas (`entries`) representan cada operación.
 

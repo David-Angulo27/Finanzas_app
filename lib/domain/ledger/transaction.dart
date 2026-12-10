@@ -4,6 +4,7 @@ import '../../core/money/money.dart';
 import '../../core/money/money_formatter.dart';
 import '../cards/installment_terms.dart';
 import '../errors.dart';
+import '../loans/loan_payment_kind.dart';
 
 /// Tipo de operación. Se guarda por nombre en la base de datos.
 ///
@@ -433,12 +434,18 @@ final class LoanPaymentDraft extends TransactionDraft {
     required this.interest,
     required this.insurance,
     required this.categoryId,
+    this.kind = LoanPaymentKind.installment,
+    this.newInstallment,
     super.description,
     super.debitCardId,
   });
 
   final String fromAccountId;
   final String loanId;
+  final LoanPaymentKind kind;
+
+  /// Cuota que queda desde un abono a capital; `null` = la misma.
+  final Money? newInstallment;
   final Money interest;
   final Money insurance;
 
@@ -452,7 +459,13 @@ final class LoanPaymentDraft extends TransactionDraft {
 }
 
 /// Cómo se repartió el pago de un préstamo.
-typedef LoanSplit = ({String loanId, Money interest, Money insurance});
+typedef LoanSplit = ({
+  String loanId,
+  LoanPaymentKind kind,
+  Money interest,
+  Money insurance,
+  Money? newInstallment,
+});
 
 final class CardFeeDraft extends TransactionDraft {
   const CardFeeDraft({
@@ -717,6 +730,8 @@ final class TransactionView {
       loanId: loanSplit!.loanId,
       interest: loanSplit!.interest,
       insurance: loanSplit!.insurance,
+      kind: loanSplit!.kind,
+      newInstallment: loanSplit!.newInstallment,
       categoryId: categoryId!,
       description: description,
       debitCardId: debitCardId,
@@ -901,6 +916,8 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         loanId: p.loanId,
         interest: p.interest,
         insurance: p.insurance,
+        kind: p.kind,
+        newInstallment: p.newInstallment,
         categoryId: categoryId ?? p.categoryId,
         description: text,
         debitCardId: debitCardId,
@@ -1016,6 +1033,8 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       loanId: p.loanId,
       interest: p.interest,
       insurance: p.insurance,
+      kind: p.kind,
+      newInstallment: p.newInstallment,
       categoryId: p.categoryId,
       description: description,
       debitCardId: debitCardId,

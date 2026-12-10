@@ -480,6 +480,17 @@ final pendingOccurrencesProvider = Provider<List<PendingOccurrence>>(
   ),
 );
 
+/// Préstamos con una cuota vencida o que vence hoy.
+final dueLoansProvider = Provider<List<Loan>>((ref) {
+  final today = todayOf(ref);
+  return [
+    for (final l in LoanRules.active(
+      ref.watch(loansProvider).value ?? const [],
+    ))
+      if (l.isDue(today)) l,
+  ];
+});
+
 /// Disponible / deuda / por cobrar, por moneda.
 final totalsProvider = Provider<AsyncValue<List<CurrencyTotals>>>(
   (ref) =>

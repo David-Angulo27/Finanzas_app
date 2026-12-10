@@ -8,15 +8,17 @@ import '../errors.dart';
 import '../institutions/account_look.dart';
 import '../recurring/recurring.dart';
 
-/// Qué es un pago de un préstamo.
-enum LoanPaymentKind {
-  /// Una cuota del plan: intereses, seguro y capital.
-  installment('Cuota'),
+export 'loan_payment_kind.dart';
 
-  /// Dinero de más que va todo a la deuda.
-  extra('Abono a capital');
+/// Qué se gana con un abono a capital.
+enum LoanExtraMode {
+  /// La misma cuota, menos meses.
+  shorterTerm('Terminar antes'),
 
-  const LoanPaymentKind(this.label);
+  /// Los mismos meses, una cuota más baja.
+  lowerInstallment('Pagar menos al mes');
+
+  const LoanExtraMode(this.label);
 
   final String label;
 }
@@ -42,7 +44,8 @@ final class LoanTerms {
   /// Plazo: número total de cuotas.
   final int termCount;
 
-  /// Cuota completa: capital, intereses y seguro.
+  /// Cuota completa: capital, intereses y seguro. La de ahora: un abono a
+  /// capital pudo bajarla.
   final Money installment;
 
   /// Parte de cada cuota que es seguro (cero si no tiene).
@@ -63,6 +66,16 @@ final class LoanTerms {
     firstDue.year,
     firstDue.month + number - priorPaidCount - 1,
     firstDue.day,
+  );
+
+  LoanTerms withInstallment(Money installment) => LoanTerms(
+    principal: principal,
+    rate: rate,
+    termCount: termCount,
+    installment: installment,
+    insurance: insurance,
+    firstDue: firstDue,
+    priorPaidCount: priorPaidCount,
   );
 
   /// Intereses de un mes sobre lo que se debe.
@@ -136,6 +149,26 @@ final class Loan {
 
   int get paidCount => terms.priorPaidCount + paidInApp;
 
+  /// Se hizo algún abono a capital.
+  bool get hasExtras => paymentCount > paidInApp;
+
+  /// Cuántas cuotas serán en total. Es el plazo, salvo que un abono lo haya
+  /// acortado.
+  int get installmentCount =>
+      hasExtras && !isPaidOff ? paidCount + schedule.length : terms.termCount;
+
+  /// Cuándo se termina de pagar; `null` si ya se pagó.
+  LocalDate? get lastDue => schedule.lastOrNull?.dueDate;
+
+  /// Se sigue pagando: ni archivado ni terminado.
+  bool get isActive => !account.isArchived && !isPaidOff;
+
+  /// Su próxima cuota ya venció o vence hoy.
+  bool isDue(LocalDate today) {
+    final due = isActive ? next?.dueDate : null;
+    return due != null && !due.isAfter(today);
+  }
+
   bool get isPaidOff => !pending.isPositive;
 
   /// Capital ya pagado.
@@ -159,6 +192,24 @@ final class Loan {
       : LoanRules.installmentAt(terms, balance: pending, number: paidCount + 1);
 
   bool isOverdue(LocalDate today) => next?.dueDate.isBefore(today) ?? false;
+}
+
+/// Cómo queda un préstamo después de un abono a capital.
+final class LoanExtraOutcome {
+  const LoanExtraOutcome({
+    required this.installment,
+    required this.schedule,
+    required this.saved,
+  });
+
+  /// La cuota de cada mes desde el abono.
+  final Money installment;
+
+  /// Las cuotas que quedarían (ninguna si con el abono se paga todo).
+  final List<LoanInstallment> schedule;
+
+  /// Intereses y seguros que ya no se pagarán.
+  final Money saved;
 }
 
 /// Reglas de los préstamos de libre inversión.
@@ -243,6 +294,56 @@ abstract final class LoanRules {
     return result;
   }
 
+  /// Los que se siguen pagando, primero el que vence antes.
+  static List<Loan> active(Iterable<Loan> loans) =>
+      [
+        for (final l in loans)
+          if (l.isActive) l,
+      ]..sort((a, b) {
+        final byDate = a.next!.dueDate.compareTo(b.next!.dueDate);
+        return byDate != 0 ? byDate : a.name.compareTo(b.name);
+      });
+
+  /// Cómo quedaría [loan] si se abonan [amount] a capital.
+  static LoanExtraOutcome afterExtra(
+    Loan loan,
+    Money amount,
+    LoanExtraMode mode,
+  ) {
+    final now = loan.schedule;
+    final left = loan.pending - amount;
+    var terms = loan.terms;
+    List<LoanInstallment> after() =>
+        schedule(terms, balance: left, paidCount: loan.paidCount);
+    if (mode == LoanExtraMode.lowerInstallment && left.isPositive) {
+      final unit = Money(left.currency.visibleUnit, left.currencyCode);
+      var lower = installmentFor(
+        principal: left,
+        rate: terms.rate,
+        count: now.length,
+        insurance: terms.insurance,
+      );
+      if (!lower.isPositive) lower = unit;
+      // Nunca más que la de ahora: un abono no la puede subir.
+      if (lower < terms.installment) {
+        terms = terms.withInstallment(lower);
+        // El redondeo no debe dejar una cuota de más de unos pesos.
+        while (after().length > now.length) {
+          terms = terms.withInstallment(terms.installment + unit);
+        }
+      }
+    }
+    final plan = after();
+    Money cost(List<LoanInstallment> list) =>
+        list.fold(Money.zero(loan.currencyCode), (s, i) => s + i.cost);
+    final saved = cost(now) - cost(plan);
+    return LoanExtraOutcome(
+      installment: terms.installment,
+      schedule: plan,
+      saved: saved.isNegative ? Money.zero(loan.currencyCode) : saved,
+    );
+  }
+
   /// Lo que se debe todavía después de pagar [paid] cuotas del plan. Es una
   /// propuesta: el saldo exacto lo dice el banco.
   static Money pendingAfter(LoanTerms terms, int paid) {
@@ -253,7 +354,8 @@ abstract final class LoanRules {
     return left;
   }
 
-  static void validate(LoanInput input) {
+  /// [owed]: lo que se debe hoy, si ya se han hecho pagos.
+  static void validate(LoanInput input, {Money? owed}) {
     final terms = input.terms;
     final code = terms.currencyCode;
     if (!terms.principal.isPositive) {
@@ -294,7 +396,7 @@ abstract final class LoanRules {
         'capital, sin intereses.',
       );
     }
-    final interest = terms.interestOn(input.pending);
+    final interest = terms.interestOn(owed ?? input.pending);
     if (terms.installment <= terms.insurance + interest) {
       throw DomainException(
         'Con esa cuota nunca terminarías de pagar: solo los intereses y el '
@@ -355,6 +457,23 @@ final class LoanPaymentInput {
   final String? description;
 }
 
+/// Abono a capital: todo baja la deuda.
+final class LoanExtraInput {
+  const LoanExtraInput({
+    required this.loanId,
+    required this.date,
+    required this.amount,
+    required this.fromAccountId,
+    required this.mode,
+  });
+
+  final String loanId;
+  final LocalDate date;
+  final Money amount;
+  final String fromAccountId;
+  final LoanExtraMode mode;
+}
+
 abstract interface class LoanRepository {
   /// Préstamos con lo que se debe, los archivados al final.
   Stream<List<Loan>> watchLoans();
@@ -367,4 +486,9 @@ abstract interface class LoanRepository {
   Future<void> delete(String loanId);
 
   Future<String> recordPayment(LoanPaymentInput input);
+
+  Future<String> recordExtra(LoanExtraInput input);
+
+  /// Esencial o flexible, como un recurrente.
+  Future<void> updatePriority(String loanId, RecurringPriority priority);
 }

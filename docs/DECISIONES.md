@@ -762,6 +762,11 @@ puede conocer sin internet.
 - **La cuota no es un gasto completo.** Contarla entera inflaría el gasto del mes: el capital es dinero que ya se había
   recibido prestado (y lo que se compró con él ya contó). Gasto son los intereses y el seguro.
 - **El plan de pagos se calcula, no se guarda:** si se corrige una cuota o se concilia, se ajusta solo.
+- **Un abono que baja la cuota guarda la cuota nueva en el propio abono**, no en las condiciones: al eliminarlo, todo vuelve
+  a como estaba sin tener que recordar nada.
+- **El total de cuotas se recalcula solo si hubo abonos.** Sin ellos siempre se muestra el plazo del contrato, aunque la
+  cuota del banco no coincida exactamente con la calculada.
+- **Los préstamos no son reglas recurrentes**, por lo mismo que las compras a cuotas: se registrarían dos veces.
 - **Se dejaron listas en v13 las columnas de la fase 3** (esencial o flexible, abonos) para no migrar dos veces.
 
 ## Pendientes de decidir (en su fase)

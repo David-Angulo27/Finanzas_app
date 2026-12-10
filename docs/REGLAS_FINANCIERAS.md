@@ -318,6 +318,15 @@ Las tarjetas de crédito y las deudas no entran en ningún grupo del disponible.
   cada mes (o el último, si no existe).
 - La app propone el reparto y el usuario lo corrige con su extracto. Nunca se paga más capital del que se debe.
 - El dinero recibido no se elimina suelto: se elimina el préstamo, si no tiene pagos. Con pagos, se archiva.
+- **Abono a capital** (`LoanPaymentKind.extra`): todo baja la deuda; no lleva intereses, no es gasto y no cuenta como
+  cuota pagada. Dos opciones:
+  - *terminar antes*: misma cuota, menos meses; desde ahí el total de cuotas es el que resulte del cálculo;
+  - *pagar menos al mes*: los meses que faltaban y una cuota recalculada, nunca mayor que la de antes ni con más cuotas.
+  - Lo que se ahorra = intereses y seguros que faltaban − los que faltarán. Si se elimina el abono, vuelve la cuota
+    anterior.
+- **En Recurrentes** suma la próxima cuota completa, como esencial o flexible, en "Compromisos al mes" (es lo que hay que
+  tener listo, no el gasto). **Por confirmar** desde el día en que vence. No cuentan los archivados ni los pagados.
+- Avisos: 3 días antes y el mismo día; la vencida, una vez más. Se apagan con "Recurrentes por confirmar".
 - Se concilia como una tarjeta: se escribe la deuda del extracto y la diferencia queda como ajuste.
 
 ### Gastos compartidos (§23)

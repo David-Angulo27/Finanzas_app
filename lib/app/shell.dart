@@ -204,6 +204,7 @@ class _AppShellState extends ConsumerState<AppShell>
       ..watch(cardsProvider)
       ..watch(budgetsProvider)
       ..watch(recurringRulesProvider)
+      ..watch(loansProvider)
       ..listen(profileProvider, (_, _) => unawaited(_readIncoming()))
       ..listen(accountProvider, (_, _) => unawaited(_readIncoming()))
       // La novedad espera a que se vea el inicio.
@@ -213,6 +214,7 @@ class _AppShellState extends ConsumerState<AppShell>
       ..listen(transactionsProvider, (_, _) => _scheduleSync())
       ..listen(recurringRulesProvider, (_, _) => _scheduleSync())
       ..listen(budgetsProvider, (_, _) => _scheduleSync())
+      ..listen(loansProvider, (_, _) => _scheduleSync())
       ..listen(cardsProvider, (_, _) => _scheduleSync());
 
     return Scaffold(

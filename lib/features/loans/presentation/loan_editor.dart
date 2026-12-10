@@ -99,6 +99,9 @@ class _LoanEditorState extends ConsumerState<LoanEditor> {
 
   bool get _isEditing => _loan != null;
 
+  /// Con abonos, la cuota ya no sale del valor y el plazo del principio.
+  bool get _hasExtras => _loan?.hasExtras ?? false;
+
   static TextEditingController _money(Money? m) => TextEditingController(
     text: m == null || m.isZero
         ? ''
@@ -208,7 +211,9 @@ class _LoanEditorState extends ConsumerState<LoanEditor> {
   /// "En todo el préstamo son unos $4.200.000 de intereses."
   String? get _estimate {
     final terms = _terms;
-    if (terms == null || !terms.principal.isPositive) return null;
+    if (terms == null || !terms.principal.isPositive || _hasExtras) {
+      return null;
+    }
     if (terms.rate == null) return 'Sin intereses.';
     if (terms.installment <=
         terms.insurance + terms.interestOn(terms.principal)) {
@@ -524,7 +529,7 @@ class _LoanEditorState extends ConsumerState<LoanEditor> {
           helper: _installmentEdited
               ? [
                   'La que te cobra el banco, con el seguro incluido.',
-                  if (_computedInstallment case final m?)
+                  if (_computedInstallment case final m? when !_hasExtras)
                     'Según la tasa serían ${MoneyFormatter.format(m)}.',
                 ].join(' ')
               : 'La app la calcula. Si tu banco te cobra otra, escríbela.',

@@ -13,6 +13,7 @@ import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/categories/category.dart';
 import '../../../domain/ledger/ledger_rules.dart';
 import '../../../domain/ledger/transaction.dart';
+import '../../../domain/loans/loan_payment_kind.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../attachments/presentation/attachments_section.dart';
 import 'refund_sheet.dart';
@@ -34,6 +35,10 @@ String deleteConsequences(TransactionView tx) {
           'ajuste, y su conciliación quedará marcada como descuadrada.',
     TransactionType.loan || TransactionType.debtPayment =>
       'La cuenta y la deuda con la persona volverán a como estaban.',
+    TransactionType.bankLoanPayment
+        when tx.loanSplit?.kind == LoanPaymentKind.extra =>
+      'La cuenta, lo que debes del préstamo y su cuota volverán a como '
+          'estaban antes del abono.',
     TransactionType.bankLoanPayment =>
       'La cuenta y lo que debes del préstamo volverán a como estaban, y esa '
           'cuota quedará pendiente.',

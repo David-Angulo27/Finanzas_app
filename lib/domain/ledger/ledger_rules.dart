@@ -6,6 +6,7 @@ import '../accounts/debit_card.dart';
 import '../cards/installment_schedule.dart';
 import '../categories/category.dart';
 import '../errors.dart';
+import '../loans/loan_payment_kind.dart';
 import 'transaction.dart';
 
 /// Gasto al que apunta una devolución, con lo que ya se devolvió en OTRAS
@@ -283,6 +284,16 @@ abstract final class LedgerRules {
               'Los intereses y el seguro no pueden ser negativos.',
             );
           }
+        }
+        if (p.kind == LoanPaymentKind.extra && p.capital != p.amount) {
+          throw const DomainException(
+            'Un abono a capital baja la deuda completo: no lleva intereses '
+            'ni seguro.',
+          );
+        }
+        if (p.newInstallment case final m?
+            when !m.isPositive || m.currencyCode != p.amount.currencyCode) {
+          throw const DomainException('La cuota nueva no es válida.');
         }
         if (p.capital.isNegative) {
           throw DomainException(

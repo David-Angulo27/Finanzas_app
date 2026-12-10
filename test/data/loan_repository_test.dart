@@ -12,6 +12,8 @@ import 'package:finanzas_app/domain/ledger/balance_calculator.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/loans/loan.dart';
 import 'package:finanzas_app/domain/reconciliation/reconciliation.dart';
+import 'package:finanzas_app/domain/recurring/recurring.dart';
+import 'package:finanzas_app/domain/reports/reports.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_database.dart';
@@ -362,5 +364,145 @@ void main() {
     expect(r.matched, isFalse);
     expect((await loan(id)).pending, cop(1000500));
     expect((await loan(id)).paidCount, 0);
+  });
+
+  group('abonos', () {
+    Future<String> extra(
+      String id,
+      int amount, [
+      LoanExtraMode mode = LoanExtraMode.shorterTerm,
+    ]) => loans.recordExtra(
+      LoanExtraInput(
+        loanId: id,
+        date: today,
+        amount: cop(amount),
+        fromAccountId: bank,
+        mode: mode,
+      ),
+    );
+
+    test('baja la deuda, no cuenta como cuota ni como gasto', () async {
+      final id = await loans.create(input());
+      await extra(id, 400000);
+      final l = await loan(id);
+      expect(l.pending, cop(600000));
+      expect(l.paidCount, 0);
+      expect(l.hasExtras, isTrue);
+      expect(l.next!.number, 1);
+      expect(l.terms.installment, cop(340022));
+      expect(l.installmentCount, 2);
+      final [tx] = await txs();
+      expect(tx.effect.isZero, isTrue);
+      expect(tx.loanSplit!.kind, LoanPaymentKind.extra);
+      expect((await totals()).available, cop(100000));
+    });
+
+    test('pagar menos: la cuota nueva vale desde ahí', () async {
+      final id = await loans.create(input());
+      await extra(id, 400000, LoanExtraMode.lowerInstallment);
+      var l = await loan(id);
+      expect(l.terms.installment, cop(204013));
+      expect(l.schedule, hasLength(3));
+      // Al eliminar el abono vuelve la de antes.
+      await ledger.delete((await txs()).single.id);
+      l = await loan(id);
+      expect(l.terms.installment, cop(340022));
+      expect(l.pending, cop(1000000));
+    });
+
+    test('corregir el abono no lo vuelve una cuota', () async {
+      final id = await loans.create(input());
+      final tx = await extra(id, 400000, LoanExtraMode.lowerInstallment);
+      final draft = (await txs()).single.toDraft() as LoanPaymentDraft;
+      expect(draft.newInstallment, cop(204013));
+      await ledger.update(
+        tx,
+        LoanPaymentDraft(
+          date: draft.date,
+          amount: cop(300000),
+          fromAccountId: bank,
+          loanId: id,
+          kind: draft.kind,
+          newInstallment: cop(240000),
+          interest: draft.interest,
+          insurance: draft.insurance,
+          categoryId: draft.categoryId,
+        ),
+      );
+      final l = await loan(id);
+      expect(l.pending, cop(700000));
+      expect(l.paidCount, 0);
+      expect(l.terms.installment, cop(240000));
+    });
+
+    test('editar el préstamo corrige la cuota que dejó el abono', () async {
+      final id = await loans.create(input());
+      await extra(id, 400000, LoanExtraMode.lowerInstallment);
+      await loans.update(id, input(installment: 205000));
+      expect((await loan(id)).terms.installment, cop(205000));
+      await ledger.delete((await txs()).single.id);
+      expect((await loan(id)).terms.installment, cop(340022));
+    });
+
+    test('editar acepta una cuota que ya alcanza, gracias al abono', () async {
+      // 1 % de 1.000.000 son 10.000: con esa cuota no bastaba al principio.
+      final id = await loans.create(input());
+      await extra(id, 490000);
+      await loans.update(id, input(installment: 9000));
+      expect((await loan(id)).terms.installment, cop(9000));
+      await expectLater(
+        loans.update(id, input(installment: 5000)),
+        domainError('nunca terminarías'),
+      );
+    });
+
+    test('no se abona más de lo que se debe', () async {
+      final id = await loans.create(input(pending: 300000));
+      await expectLater(extra(id, 300001), throwsA(isA<DomainException>()));
+      expect(await txs(), isEmpty);
+      await extra(id, 300000, LoanExtraMode.lowerInstallment);
+      expect((await loan(id)).isPaidOff, isTrue);
+    });
+
+    test('con un abono ya no se puede eliminar el préstamo', () async {
+      final id = await loans.create(input());
+      await extra(id, 100000);
+      await expectLater(loans.delete(id), domainError('pagos registrados'));
+    });
+  });
+
+  test('esencial por defecto; se puede marcar flexible', () async {
+    final id = await loans.create(input());
+    expect((await loan(id)).priority, RecurringPriority.essential);
+    await loans.updatePriority(id, RecurringPriority.flexible);
+    expect((await loan(id)).priority, RecurringPriority.flexible);
+    // Editarlo no la cambia.
+    await loans.update(id, input(name: 'Otro'));
+    expect((await loan(id)).priority, RecurringPriority.flexible);
+    await expectLater(
+      loans.updatePriority('nada', RecurringPriority.flexible),
+      domainError('no existe'),
+    );
+  });
+
+  test('informes: lo que bajó la deuda y lo que fue gasto', () async {
+    final id = await loans.create(input());
+    await pay(id, insurance: 2000);
+    await loans.recordExtra(
+      LoanExtraInput(
+        loanId: id,
+        date: today,
+        amount: cop(50000),
+        fromAccountId: bank,
+        mode: LoanExtraMode.shorterTerm,
+      ),
+    );
+    final paid = ReportRules.loanPayments(
+      await txs(),
+      period: ReportRange.thisMonth.periodAt(today),
+      currencyCode: 'COP',
+    );
+    expect(paid.cost, cop(12000));
+    expect(paid.capital, cop(340022 - 12000 + 50000));
   });
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/ledger/transaction.dart';
+import '../../../domain/loans/loan_payment_kind.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/money_text.dart';
 
@@ -31,7 +32,11 @@ class TransactionTile extends StatelessWidget {
       TransactionType.refund || TransactionType.adjustment =>
         tx.type.label + (tx.description == null ? '' : ': ${tx.description}'),
       // Su categoría es solo la de los intereses.
-      TransactionType.bankLoanPayment => tx.description ?? tx.type.label,
+      TransactionType.bankLoanPayment =>
+        tx.description ??
+            (tx.loanSplit?.kind == LoanPaymentKind.extra
+                ? LoanPaymentKind.extra.label
+                : tx.type.label),
       _ => tx.description ?? tx.categoryName ?? tx.type.label,
     };
     // "Pagado con …" / "Recibido en …" / "Origen → destino".
@@ -45,7 +50,8 @@ class TransactionTile extends StatelessWidget {
       // usuario recuerda.
       if (tx.original case final original?) MoneyFormatter.format(original),
       tx.moneyTrail,
-      if (tx.loanSplit case final split?)
+      if (tx.loanSplit case final split?
+          when split.kind == LoanPaymentKind.installment)
         '${MoneyFormatter.format(split.interest + split.insurance)} de '
             'intereses',
       if (tx.installmentCount != null) '${tx.installmentCount} cuotas',

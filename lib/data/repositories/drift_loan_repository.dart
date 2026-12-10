@@ -32,35 +32,43 @@ final class DriftLoanRepository implements LoanRepository {
       'FROM loan_payments p JOIN transactions t ON t.id = p.transaction_id '
       'WHERE p.loan_id = a.id AND t.deleted_at IS NULL';
 
+  /// De ellos, el último abono que cambió la cuota.
+  static const _lowered =
+      '$_payments AND p.new_installment IS NOT NULL '
+      'ORDER BY t.date DESC, t.created_at DESC LIMIT 1';
+
   @override
-  Stream<List<Loan>> watchLoans() => _db
-      .customSelect(
-        // Las condiciones, con nombre: sus columnas de auditoría taparían
-        // las de la cuenta.
-        'SELECT a.*, l.principal, l.interest_rate, l.interest_basis, '
-        '  l.term_count, l.installment, l.insurance, l.first_due, '
-        '  l.prior_paid_count, l.priority, l.disbursement_id, '
-        '  a.opening_balance + COALESCE(('
-        '    SELECT SUM(e.amount) FROM entries e '
-        '    JOIN transactions t ON t.id = e.transaction_id '
-        '    WHERE e.account_id = a.id AND t.deleted_at IS NULL'
-        '  ), 0) AS balance, '
-        "  (SELECT COUNT(*) $_payments AND p.kind = 'installment') "
-        '    AS paid_count, '
-        '  (SELECT COUNT(*) $_payments) AS payment_count, '
-        '  (SELECT SUM(p.interest + p.insurance) $_payments) AS cost_paid '
-        'FROM accounts a JOIN loan_details l ON l.account_id = a.id '
-        'ORDER BY a.archived_at IS NOT NULL, a.sort_order, a.name',
-        readsFrom: {
-          _db.accountTable,
-          _db.loanDetailsTable,
-          _db.loanPaymentTable,
-          _db.entryTable,
-          _db.transactionTable,
-        },
-      )
-      .watch()
-      .map((rows) => [for (final row in rows) _loan(row)]);
+  Stream<List<Loan>> watchLoans() =>
+      _loans().watch().map((rows) => [for (final row in rows) _loan(row)]);
+
+  Selectable<QueryRow> _loans() => _db.customSelect(
+    // Las condiciones, con nombre: sus columnas de auditoría taparían
+    // las de la cuenta.
+    'SELECT a.*, l.principal, l.interest_rate, l.interest_basis, '
+    '  l.term_count, l.insurance, l.first_due, '
+    // La cuota de ahora: la que dejó el último abono que la bajó.
+    '  COALESCE((SELECT p.new_installment $_lowered), l.installment) '
+    '    AS installment, '
+    '  l.prior_paid_count, l.priority, l.disbursement_id, '
+    '  a.opening_balance + COALESCE(('
+    '    SELECT SUM(e.amount) FROM entries e '
+    '    JOIN transactions t ON t.id = e.transaction_id '
+    '    WHERE e.account_id = a.id AND t.deleted_at IS NULL'
+    '  ), 0) AS balance, '
+    "  (SELECT COUNT(*) $_payments AND p.kind = 'installment') "
+    '    AS paid_count, '
+    '  (SELECT COUNT(*) $_payments) AS payment_count, '
+    '  (SELECT SUM(p.interest + p.insurance) $_payments) AS cost_paid '
+    'FROM accounts a JOIN loan_details l ON l.account_id = a.id '
+    'ORDER BY a.archived_at IS NOT NULL, a.sort_order, a.name',
+    readsFrom: {
+      _db.accountTable,
+      _db.loanDetailsTable,
+      _db.loanPaymentTable,
+      _db.entryTable,
+      _db.transactionTable,
+    },
+  );
 
   Loan _loan(QueryRow row) {
     final account = _db.accountTable.map(row.data).toDomain();
@@ -159,8 +167,14 @@ final class DriftLoanRepository implements LoanRepository {
   @override
   Future<void> update(String loanId, LoanInput input) => _db.transaction(
     () async {
-      LoanRules.validate(input);
       final (account, details) = await _get(loanId);
+      // La cuota tiene que alcanzar para los intereses de lo que se debe
+      // hoy, no de lo que se debía al principio.
+      final paid = await _paidCapital(loanId, details.disbursementId);
+      LoanRules.validate(
+        input,
+        owed: input.pending - Money(paid, input.terms.currencyCode),
+      );
       final name = cleanName(input.name, what: 'deuda');
       await _checkUniqueName(name, exceptId: loanId);
       if (input.terms.currencyCode != account.currencyCode) {
@@ -170,6 +184,15 @@ final class DriftLoanRepository implements LoanRepository {
       }
       final now = DateTime.now();
       final disbursement = details.disbursementId;
+      final lowered =
+          (await _db
+                  .customSelect(
+                    'SELECT (SELECT p.transaction_id $_lowered) AS id '
+                    'FROM accounts a WHERE a.id = ?',
+                    variables: [Variable.withString(loanId)],
+                  )
+                  .getSingle())
+              .readNullable<String>('id');
       final changes = AccountTableCompanion(
         name: Value(name),
         openingBalance: Value(disbursement == null ? -input.pending.minor : 0),
@@ -183,9 +206,24 @@ final class DriftLoanRepository implements LoanRepository {
         null => changes,
         final look => changes.withLook(look),
       });
-      await (_db.update(_db.loanDetailsTable)
-            ..where((l) => l.accountId.equals(loanId)))
-          .write(_terms(input.terms).copyWith(updatedAt: Value(now)));
+      await (_db.update(
+        _db.loanDetailsTable,
+      )..where((l) => l.accountId.equals(loanId))).write(
+        _terms(input.terms).copyWith(
+          updatedAt: Value(now),
+          // Si un abono bajó la cuota, la que se corrige es esa.
+          installment: lowered == null ? null : const Value.absent(),
+        ),
+      );
+      if (lowered != null) {
+        await (_db.update(
+          _db.loanPaymentTable,
+        )..where((p) => p.transactionId.equals(lowered))).write(
+          LoanPaymentTableCompanion(
+            newInstallment: Value(input.terms.installment.minor),
+          ),
+        );
+      }
       if (disbursement != null) {
         final deposit = await _db
             .customSelect(
@@ -210,15 +248,7 @@ final class DriftLoanRepository implements LoanRepository {
           ),
         );
       } else {
-        final paid = await _db
-            .customSelect(
-              'SELECT COALESCE(SUM(e.amount), 0) AS s FROM entries e '
-              'JOIN transactions t ON t.id = e.transaction_id '
-              'WHERE e.account_id = ? AND t.deleted_at IS NULL',
-              variables: [Variable.withString(loanId)],
-            )
-            .getSingle();
-        if (paid.read<int>('s') > input.pending.minor) {
+        if (paid > input.pending.minor) {
           throw const DomainException(
             'Ya registraste pagos por más de lo que dices que faltaba. '
             'Revisa el valor o los pagos.',
@@ -297,6 +327,62 @@ final class DriftLoanRepository implements LoanRepository {
           ),
         );
       });
+
+  @override
+  Future<String> recordExtra(LoanExtraInput input) => _db.transaction(() async {
+    await _get(input.loanId);
+    final loan = [for (final row in await _loans().get()) _loan(row)]
+        .firstWhere((l) => l.id == input.loanId);
+    // El mensaje de "pagas más de lo que debes" lo da el registro.
+    final lower =
+        input.mode == LoanExtraMode.lowerInstallment &&
+        input.amount < loan.pending;
+    return _ledger.record(
+      LoanPaymentDraft(
+        date: input.date,
+        amount: input.amount,
+        fromAccountId: input.fromAccountId,
+        loanId: input.loanId,
+        kind: LoanPaymentKind.extra,
+        newInstallment: lower
+            ? LoanRules.afterExtra(loan, input.amount, input.mode).installment
+            : null,
+        interest: Money.zero(loan.currencyCode),
+        insurance: Money.zero(loan.currencyCode),
+        categoryId: await chargeCategoryId(_db, DefaultCategories.interest),
+      ),
+    );
+  });
+
+  @override
+  Future<void> updatePriority(String loanId, RecurringPriority priority) =>
+      _db.transaction(() async {
+        await _get(loanId);
+        await (_db.update(
+          _db.loanDetailsTable,
+        )..where((l) => l.accountId.equals(loanId))).write(
+          LoanDetailsTableCompanion(
+            priority: Value(priority),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+      });
+
+  /// Lo que han bajado la deuda los pagos y ajustes.
+  Future<int> _paidCapital(String loanId, String? disbursementId) async =>
+      (await _db
+              .customSelect(
+                'SELECT COALESCE(SUM(e.amount), 0) AS s FROM entries e '
+                'JOIN transactions t ON t.id = e.transaction_id '
+                'WHERE e.account_id = ? AND t.deleted_at IS NULL '
+                'AND t.id IS NOT ?',
+                variables: [
+                  Variable.withString(loanId),
+                  Variable(disbursementId),
+                ],
+              )
+              .getSingle())
+          .read<int>('s');
 
   Future<(AccountRow, LoanDetailsRow)> _get(String loanId) async {
     final account = await (_db.select(
