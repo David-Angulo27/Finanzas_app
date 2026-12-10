@@ -83,6 +83,20 @@ CaptureListenerService → CaptureHub (memoria) → Dart: captureSyncProvider (a
 - El permiso ("Acceso a notificaciones") se explica antes de pedirlo. Si se quita, avisan Ajustes, Captura
   automática y la bandeja.
 
+### Cuando el teléfono la desconecta (D69)
+
+El permiso puede estar dado y la captura, muerta: Xiaomi (MIUI) no deja que Android arranque la app sola si no tiene
+**Autoinicio**. Pasa al actualizar la app, al cerrarla desde recientes o si falta memoria.
+
+- **Se reconecta al abrir la app** (`CaptureLink.kt`, `captureBlockProvider`). Desde Android 14 se pide desconectar y
+  volver a conectar; en los anteriores Android puede ignorar la petición.
+- **Recupera lo perdido:** al conectarse lee los avisos de la última hora que sigan a la vista y sean posteriores al
+  último que atendió. De ese solo se guarda la hora. Lo que el usuario ya quitó de la barra no se puede recuperar.
+- **Avisa** en Inicio, la bandeja, Ajustes y Captura automática, con un botón a la pantalla donde se arregla.
+- Si el Autoinicio está apagado avisa aunque esté conectada, porque volverá a pasar. Saberlo depende de un permiso
+  interno de MIUI (10008): si no se puede leer, solo se avisa cuando de verdad no conecta.
+- **Para comprobarlo:** `adb shell dumpsys activity services com.hoymoni.app` debe mostrar `CaptureListenerService`.
+
 ### Duplicados (`capture_dedupe.dart`)
 
 - **Entre fuentes:** mismo importe, hasta 10 minutos y sin datos que se contradigan (4 dígitos, comercio) → un

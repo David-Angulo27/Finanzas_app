@@ -211,11 +211,14 @@ class _HowItWorksState extends ConsumerState<_HowItWorks> {
     final supported = ref.watch(captureBridgeProvider).isSupported;
     final prefs = ref.watch(capturePreferencesProvider).value;
     final allowed = ref.watch(capturePermissionProvider).value ?? true;
+    final stopped =
+        ref.watch(captureBlockProvider).value == CaptureBlock.disconnected;
     final isOpen = _isOpen ?? widget.startsOpen;
     final state = switch (prefs) {
       null => '',
       _ when !prefs.isEnabled => ' (apagada)',
       _ when !allowed => ' (falta el permiso)',
+      _ when stopped => ' (detenida)',
       _ => ' (encendida)',
     };
     return CaptureContainer(
@@ -328,7 +331,8 @@ class _HowLine extends StatelessWidget {
   }
 }
 
-/// Invita a encender la captura, o avisa que se quitó el permiso.
+/// Invita a encender la captura, o avisa que se quitó el permiso o que el
+/// teléfono la detiene.
 class _CaptureStatus extends ConsumerWidget {
   const _CaptureStatus();
 
@@ -339,21 +343,27 @@ class _CaptureStatus extends ConsumerWidget {
     if (prefs == null || !supported) return const SizedBox.shrink();
     final missing =
         prefs.isEnabled && ref.watch(capturePermissionProvider).value == false;
-    if (prefs.isEnabled && !missing) return const SizedBox.shrink();
+    final block = missing ? null : ref.watch(captureBlockProvider).value;
+    if (prefs.isEnabled && !missing && block == null) {
+      return const SizedBox.shrink();
+    }
+    final warning = missing
+        ? 'La captura automática está encendida, pero le falta el permiso.'
+        : block?.message;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (missing)
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
-            child: _Warning(
-              'La captura automática está encendida, pero le falta el permiso.',
-            ),
+        if (warning != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: _Warning(warning),
           ),
         TextButton.icon(
           onPressed: () => unawaited(
             missing
                 ? showCapturePermission(context)
+                : block != null
+                ? fixCaptureBlock(context, ref, block)
                 : Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const AutoCapturePage(),
@@ -361,7 +371,11 @@ class _CaptureStatus extends ConsumerWidget {
                   ),
           ),
           icon: const Icon(Icons.bolt_outlined, size: 18),
-          label: Text(missing ? 'Dar el permiso' : 'Activar la automática'),
+          label: Text(
+            missing
+                ? 'Dar el permiso'
+                : block?.action ?? 'Activar la automática',
+          ),
         ),
         const SizedBox(height: 4),
       ],

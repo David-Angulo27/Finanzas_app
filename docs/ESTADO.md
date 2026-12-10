@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 10-dic-2026, préstamos de libre inversión (D68).
+> Última actualización: 10-dic-2026, la captura avisa cuando el teléfono la detiene (D69).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. Préstamos de libre inversión (D68) terminados, probados en el teléfono y en `main`. Sigue: lo que pida el usuario |
 | Esquema de base de datos | v13 (préstamos del banco, D68) |
-| Pruebas | 943, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 946, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D68 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D69 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -141,6 +141,9 @@ recurrentes), la 5 (avisos, campana, pantalla Notificaciones y copia semanal), l
   números y valores antes de guardarlos: el repositorio es público).
 - `dart run build_runner build` necesita `--force-jit` en este PC: el Control de aplicaciones de Windows bloquea
   el modo normal.
+
+- En Xiaomi hay que activar **Autoinicio** para Hoymoni; si no, el teléfono la desconecta al actualizarla o cerrarla. La
+  app se reconecta al abrirla y avisa (D69). Recuperar los avisos perdidos **no se ha probado con un SMS real**.
 
 ## Divisas, tasas e intereses en las cuotas (D67)
 

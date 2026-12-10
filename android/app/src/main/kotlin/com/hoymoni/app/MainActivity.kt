@@ -126,6 +126,8 @@ class MainActivity : FlutterFragmentActivity() {
     /// - showNotice, closeNotice, keepNotices, takeConfirmations, takeOpened:
     ///   los avisos de lo detectado (CaptureNotices).
     /// - isAllowed / openPermission: acceso a las notificaciones.
+    /// - reconnect, autoStart, openAutoStart: que el teléfono no detenga la
+    ///   captura (CaptureLink).
     /// - canReadSms / askSms: lectura directa de SMS, solo si se compiló así.
     private fun configureCapture(flutterEngine: FlutterEngine) {
         val channel = MethodChannel(
@@ -162,22 +164,29 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(null)
                 }
                 "isAllowed" -> result.success(CaptureSettings.isAllowed(this))
-                "openPermission" -> openCapturePermission(result)
+                "openPermission" ->
+                    openCaptureScreen(CaptureSettings.permissionScreens(this), result)
+                "reconnect" -> CaptureLink.reconnect(this) { result.success(it) }
+                "autoStart" -> result.success(CaptureLink.autoStart(this))
+                "openAutoStart" ->
+                    openCaptureScreen(CaptureLink.autoStartScreens(this), result)
                 else -> result.notImplemented()
             }
         }
     }
 
     /// Se espera a que la persona vuelva, para que el regreso no pida el PIN.
-    private fun openCapturePermission(result: MethodChannel.Result) {
+    private fun openCaptureScreen(screens: List<Intent>, result: MethodChannel.Result) {
         pendingPermission?.success(null)
         pendingPermission = null
-        for (screen in CaptureSettings.permissionScreens(this)) {
+        for (screen in screens) {
             try {
                 startActivityForResult(screen, CAPTURE_PERMISSION)
                 pendingPermission = result
                 return
             } catch (e: ActivityNotFoundException) {
+                continue
+            } catch (e: SecurityException) {
                 continue
             }
         }

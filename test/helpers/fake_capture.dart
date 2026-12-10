@@ -56,6 +56,28 @@ class FakeCaptureBridge implements CaptureBridge {
     allowed = grants;
   }
 
+  /// Si el teléfono la tiene conectada, y si la deja arrancar sola.
+  bool connected = true;
+  bool? autoStart;
+
+  int reconnections = 0;
+
+  @override
+  Future<bool> reconnect() async {
+    reconnections++;
+    return connected;
+  }
+
+  @override
+  Future<bool?> canAutoStart() async => autoStart;
+
+  /// El usuario activa "Inicio automático".
+  @override
+  Future<void> openAutoStart() async {
+    autoStart = true;
+    connected = true;
+  }
+
   @override
   Future<void> listen({
     required Set<String> wallet,

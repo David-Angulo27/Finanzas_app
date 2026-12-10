@@ -12,16 +12,53 @@ import androidx.core.app.NotificationCompat
 /// No guarda ni registra nada: le pasa el mensaje a [CaptureHub], que lo tiene
 /// en memoria hasta que el lector (en Dart) lo toma.
 class CaptureListenerService : NotificationListenerService() {
+    /// Al conectarse, también tras haber estado desconectado: atiende los avisos
+    /// de la última hora que sigan a la vista y sean posteriores al último que
+    /// se atendió.
+    override fun onListenerConnected() {
+        isConnected = true
+        val since = maxOf(
+            CaptureSettings.lastHeard(this),
+            System.currentTimeMillis() - MAX_AGE,
+        )
+        val missed = try {
+            activeNotifications.orEmpty()
+        } catch (e: RuntimeException) {
+            return
+        }
+        missed.sortedBy { it.postTime }.forEach { listen(it, since) }
+    }
+
+    override fun onListenerDisconnected() {
+        isConnected = false
+    }
+
+    override fun onDestroy() {
+        isConnected = false
+        super.onDestroy()
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        if (sbn == null) return
+        if (sbn != null) listen(sbn, null)
+    }
+
+    /// Con [since], solo los mensajes posteriores a esa hora.
+    private fun listen(sbn: StatusBarNotification, since: Long?) {
         // Antes de tocar el contenido.
         val source = CaptureSettings.sourceOf(this, sbn.packageName) ?: return
         val n = sbn.notification ?: return
         val ignored = Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT
         if (n.flags and ignored != 0) return
-        val messages = if (source == CaptureSettings.WALLET) listOf(wallet(sbn)) else sms(sbn)
+        val messages = if (source == CaptureSettings.WALLET) {
+            listOf(wallet(sbn))
+        } else {
+            sms(sbn, since ?: (sbn.postTime - RECENT))
+        }
         for (m in messages) {
-            if (m != null && sbn.postTime - m.time < MAX_AGE) CaptureHub.add(this, m)
+            if (m == null || sbn.postTime - m.time >= MAX_AGE) continue
+            if (since != null && m.time <= since) continue
+            CaptureSettings.heard(this, m.time)
+            CaptureHub.add(this, m)
         }
     }
 
@@ -34,14 +71,14 @@ class CaptureListenerService : NotificationListenerService() {
     }
 
     /// Las apps de mensajes muestran la conversación entera: interesan los
-    /// mensajes recientes que no escribió el usuario.
-    private fun sms(sbn: StatusBarNotification): List<Captured?> {
+    /// mensajes posteriores a [since] que no escribió el usuario.
+    private fun sms(sbn: StatusBarNotification, since: Long): List<Captured?> {
         val n = sbn.notification
         val style = NotificationCompat.MessagingStyle
             .extractMessagingStyleFromNotification(n)
         if (style != null && style.messages.isNotEmpty()) {
             val received = style.messages.filter { it.person != null }
-            val recent = received.filter { sbn.postTime - it.timestamp < RECENT }
+            val recent = received.filter { it.timestamp > since }
             return recent.ifEmpty { received.takeLast(1) }.map {
                 val text = it.text?.toString()
                 if (text.isNullOrBlank()) null else Captured(
@@ -74,8 +111,12 @@ class CaptureListenerService : NotificationListenerService() {
         return if (shown in (sbn.postTime - MAX_AGE)..sbn.postTime) shown else sbn.postTime
     }
 
-    private companion object {
-        const val RECENT = 2 * 60 * 1000L
-        const val MAX_AGE = 60 * 60 * 1000L
+    companion object {
+        private const val RECENT = 2 * 60 * 1000L
+        private const val MAX_AGE = 60 * 60 * 1000L
+
+        /// ¿Android lo tiene conectado? El permiso puede estar dado y esto no.
+        var isConnected = false
+            private set
     }
 }

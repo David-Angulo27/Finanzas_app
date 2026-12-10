@@ -141,7 +141,10 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
                     : _run(() => _repo.setEnabled(enabled: false)),
               ),
             ),
-            if (on && allowed == false) const _MissingPermission(),
+            if (on && allowed == false)
+              const _MissingPermission()
+            else if (ref.watch(captureBlockProvider).value case final block?)
+              _Blocked(block),
             const Divider(),
             SwitchListTile(
               secondary: const ContactlessWalletIcon(),
@@ -424,6 +427,65 @@ class _MissingPermission extends StatelessWidget {
   }
 }
 
+/// Qué decir de [CaptureBlock] y qué botón ofrecer.
+extension CaptureBlockTexts on CaptureBlock {
+  String get message => switch (this) {
+    CaptureBlock.autoStart =>
+      'Tu teléfono puede detener la detección. Busca Hoymoni en '
+          '"Autoinicio" y actívalo.',
+    CaptureBlock.disconnected =>
+      'Tu teléfono detuvo la detección. Quítale a Hoymoni el acceso a '
+          'notificaciones y vuelve a dárselo.',
+  };
+
+  String get action => switch (this) {
+    CaptureBlock.autoStart => 'Abrir Autoinicio',
+    CaptureBlock.disconnected => 'Abrir el acceso',
+  };
+}
+
+/// Abre la pantalla del teléfono donde se arregla [block], y al volver mira
+/// si ya quedó.
+Future<void> fixCaptureBlock(
+  BuildContext context,
+  WidgetRef ref,
+  CaptureBlock block,
+) async {
+  final bridge = ref.read(captureBridgeProvider);
+  try {
+    await ref
+        .read(externalActivityProvider)
+        .run(
+          block == CaptureBlock.autoStart
+              ? bridge.openAutoStart
+              : bridge.openPermission,
+        );
+    if (context.mounted) ref.invalidate(capturePermissionProvider);
+  } on Object catch (e) {
+    if (context.mounted) showErrorSnack(context, e);
+  }
+}
+
+/// El teléfono detiene la captura aunque tenga permiso.
+class _Blocked extends ConsumerWidget {
+  const _Blocked(this.block);
+
+  final CaptureBlock block;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final color = FinanceColors.of(context).warning;
+    return ListTile(
+      key: const Key('capture-blocked'),
+      leading: Icon(Icons.warning_amber_rounded, color: color),
+      title: Text(block.action, style: TextStyle(color: color)),
+      subtitle: Text(block.message),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => unawaited(fixCaptureBlock(context, ref, block)),
+    );
+  }
+}
+
 class _AddAppDialog extends StatefulWidget {
   const _AddAppDialog();
 
@@ -588,8 +650,9 @@ class _CapturePermissionPageState extends ConsumerState<CapturePermissionPage> {
           ],
           const SizedBox(height: 16),
           Text(
-            'En teléfonos Xiaomi, activa también "Inicio automático" para '
-            'Hoymoni; si no, el teléfono puede detener la detección.',
+            'En teléfonos Xiaomi, activa también "Autoinicio" (o "Inicio '
+            'automático") para Hoymoni; si no, el teléfono puede detener la '
+            'detección.',
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 16),
@@ -641,6 +704,14 @@ class CaptureSettingsTile extends ConsumerWidget {
     final colors = CaptureColors.of(context);
     final on = ref.watch(capturePreferencesProvider).value?.isEnabled ?? false;
     final missing = on && ref.watch(capturePermissionProvider).value == false;
+    final block = ref.watch(captureBlockProvider).value;
+    final problem = missing
+        ? 'Falta el permiso'
+        : switch (block) {
+            CaptureBlock.autoStart => 'Tu teléfono puede detenerla',
+            CaptureBlock.disconnected => 'Detenida por tu teléfono',
+            null => null,
+          };
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: CaptureContainer(
@@ -651,9 +722,9 @@ class CaptureSettingsTile extends ConsumerWidget {
             'Gastos por SMS y Google Wallet',
             style: TextStyle(color: colors.textStrong),
           ),
-          subtitle: missing
+          subtitle: problem != null
               ? Text(
-                  'Falta el permiso',
+                  problem,
                   style: TextStyle(color: FinanceColors.of(context).warning),
                 )
               : Text(

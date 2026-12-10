@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D68).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D69).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -323,6 +323,11 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **Abonos a capital**: antes de abonar, la app compara terminar antes con pagar menos al mes y cuánto ahorra cada uno.
 - **Escribir números**: en tasas, dólares y euros el punto del teclado vale como coma (en pesos sigue siendo de miles), y
   al corregir una cifra el cursor se queda en su sitio.
+
+### Arreglos (D69)
+- **La captura se reconecta sola** al abrir la app y avisa si el teléfono (sobre todo Xiaomi) la detiene, con un botón
+  para arreglarlo. Recupera los avisos de la última hora que sigan a la vista.
+- El teclado ya no reaparece al elegir una fecha, y lo atrasado dice "venció".
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

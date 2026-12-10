@@ -769,6 +769,16 @@ puede conocer sin internet.
 - **Los préstamos no son reglas recurrentes**, por lo mismo que las compras a cuotas: se registrarían dos veces.
 - **Se dejaron listas en v13 las columnas de la fase 3** (esencial o flexible, abonos) para no migrar dos veces.
 
+## D69 — La captura avisa cuando el teléfono la detiene
+Un cobro no se detectó: tras instalar una versión, MIUI no dejó que Android volviera a conectar el servicio, y la app
+decía "encendida" porque solo miraba el permiso.
+- **Reconectar al abrir la app, y avisar igual si el Autoinicio está apagado.** Reconectar solo sirve hasta la próxima
+  vez que el teléfono cierre la app; callarlo repetiría el problema.
+- **El ajuste lo cambia el usuario.** Android no deja que una app se lo conceda; el botón lo lleva hasta ahí.
+- **Se lee un permiso interno de MIUI** (no hay forma pública). Si falla no se avisa de más.
+- **No se lee la bandeja de SMS para recuperar lo perdido**: pide un permiso que Google Play restringe. Solo se miran
+  los avisos que sigan a la vista.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

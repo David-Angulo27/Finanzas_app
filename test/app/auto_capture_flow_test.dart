@@ -157,6 +157,70 @@ void main() {
     expect(find.text('Dar el permiso'), findsOneWidget);
   });
 
+  testWidgets('si el teléfono no la deja arrancar sola, avisa hasta que se '
+      'arregle', (tester) async {
+    bridge
+      ..allowed = true
+      ..connected = false
+      ..autoStart = false;
+    await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+    await pumpHome(tester);
+    // Se intenta reconectar sin que nadie lo pida.
+    expect(bridge.reconnections, greaterThan(0));
+    await showOnHome(tester, find.byKey(const Key('capture-inbox')));
+    expect(find.textContaining('puede detener la detección'), findsOneWidget);
+
+    await openInbox(tester);
+    expect(
+      find.textContaining('Busca Hoymoni en "Autoinicio"'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Abrir Autoinicio'));
+    await tester.pumpAndSettle();
+    expect(bridge.autoStart, isTrue);
+    expect(find.textContaining('Busca Hoymoni en "Autoinicio"'), findsNothing);
+    expect(find.text('Abrir Autoinicio'), findsNothing);
+  });
+
+  testWidgets('si el teléfono la desconectó, avisa; al volver a la app se '
+      'reconecta', (tester) async {
+    bridge
+      ..allowed = true
+      ..connected = false;
+    await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+    await pumpHome(tester);
+    await openInbox(tester);
+    expect(find.textContaining('detuvo la detección'), findsOneWidget);
+    expect(find.text('Abrir el acceso'), findsOneWidget);
+
+    final tries = bridge.reconnections;
+    bridge.connected = true;
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    await settleBackgroundTasks(tester);
+    expect(bridge.reconnections, greaterThan(tries));
+    expect(find.textContaining('detuvo la detección'), findsNothing);
+  });
+
+  testWidgets('apagada o sin permiso, no se intenta reconectar', (
+    tester,
+  ) async {
+    bridge.connected = false;
+    await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+    await pumpHome(tester);
+    expect(bridge.reconnections, 0);
+    expect(find.textContaining('la detección'), findsNothing);
+  });
+
   testWidgets('el mismo pago por SMS y Google Wallet es uno solo', (
     tester,
   ) async {

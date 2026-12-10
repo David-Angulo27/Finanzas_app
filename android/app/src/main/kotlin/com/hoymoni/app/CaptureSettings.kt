@@ -21,6 +21,7 @@ object CaptureSettings {
     private const val DEFAULT_SMS = "default"
     private const val FILE = "captura"
     private const val DIRECT_SMS = "directSms"
+    private const val LAST_HEARD = "lastHeard"
     const val SMS_PERMISSION = "android.permission.RECEIVE_SMS"
 
     private fun prefs(context: Context) =
@@ -35,6 +36,14 @@ object CaptureSettings {
         putStringSet(WALLET, wallet.toSet())
         putStringSet(SMS, sms.toSet())
         putBoolean(DIRECT_SMS, directSms)
+    }
+
+    /// La hora del último mensaje atendido (solo la hora): al reconectarse no
+    /// se vuelve a leer lo anterior.
+    fun lastHeard(context: Context): Long = prefs(context).getLong(LAST_HEARD, 0)
+
+    fun heard(context: Context, time: Long) {
+        if (time > lastHeard(context)) prefs(context).edit { putLong(LAST_HEARD, time) }
     }
 
     /// ¿Esta compilación puede leer SMS directamente? (apagado por defecto).

@@ -29,6 +29,17 @@ abstract interface class CaptureBridge implements TransactionSource {
   /// Abre "Acceso a notificaciones" y espera a que el usuario vuelva.
   Future<void> openPermission();
 
+  /// El permiso no basta: el teléfono puede desconectar a la app (D69). La
+  /// vuelve a conectar si hace falta y dice si quedó conectada.
+  Future<bool> reconnect();
+
+  /// ¿El teléfono deja que la app arranque sola ("Inicio automático" de
+  /// Xiaomi)? `null`: no se sabe, o no es de los que lo impiden.
+  Future<bool?> canAutoStart();
+
+  /// Abre "Inicio automático" y espera a que el usuario vuelva.
+  Future<void> openAutoStart();
+
   /// Qué apps escuchar. Las dos listas vacías = ninguna.
   Future<void> listen({
     required Set<String> wallet,
@@ -121,6 +132,15 @@ final class SystemCaptureBridge implements CaptureBridge {
 
   @override
   Future<void> openPermission() => _call<void>('openPermission');
+
+  @override
+  Future<bool> reconnect() async => await _call<bool>('reconnect') ?? false;
+
+  @override
+  Future<bool?> canAutoStart() => _call<bool>('autoStart');
+
+  @override
+  Future<void> openAutoStart() => _call<void>('openAutoStart');
 
   @override
   Future<void> listen({

@@ -68,6 +68,29 @@ final capturePermissionProvider = FutureProvider<bool>(
   (ref) => ref.watch(captureBridgeProvider).isAllowed(),
 );
 
+/// Por qué el teléfono detiene la captura, aunque tenga permiso (D69).
+enum CaptureBlock {
+  /// No deja que la app arranque sola: si la cierra, deja de detectar.
+  autoStart,
+
+  /// No la conecta con las notificaciones.
+  disconnected,
+}
+
+/// Lo que detiene la captura encendida y con permiso, o `null`. Al mirarlo la
+/// vuelve a conectar; se repite cada vez que se vuelve a la app.
+final captureBlockProvider = FutureProvider<CaptureBlock?>((ref) async {
+  final bridge = ref.watch(captureBridgeProvider);
+  final on = ref.watch(
+    capturePreferencesProvider.select((p) => p.value?.isEnabled ?? false),
+  );
+  if (!on || !bridge.isSupported) return null;
+  if (!await ref.watch(capturePermissionProvider.future)) return null;
+  final connected = await bridge.reconnect();
+  if (await bridge.canAutoStart() == false) return CaptureBlock.autoStart;
+  return connected ? null : CaptureBlock.disconnected;
+});
+
 /// ¿Esta compilación puede leer SMS directamente?
 final canReadSmsProvider = FutureProvider<bool>(
   (ref) => ref.watch(captureBridgeProvider).canReadSms(),
@@ -101,6 +124,8 @@ final captureSyncProvider = Provider<void>((ref) {
   );
   ref
     ..onDispose(() => unawaited(signals.cancel()))
+    // Reconecta al abrir la app, aunque ninguna pantalla lo esté mostrando.
+    ..listen(captureBlockProvider, (_, _) {})
     // Lo que sale de la bandeja ya no necesita su aviso.
     ..listen(_pendingProvider, (_, next) {
       if (next is! AsyncData<List<DetectedTransaction>>) return;

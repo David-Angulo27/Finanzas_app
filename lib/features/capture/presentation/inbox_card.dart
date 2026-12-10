@@ -8,6 +8,7 @@ import '../../../app/di.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/capture_colors.dart';
+import '../../../app/theme/finance_colors.dart';
 import '../../../domain/capture/capture_inbox.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../capture_providers.dart';
@@ -40,6 +41,13 @@ class _CaptureInboxCardState extends ConsumerState<CaptureInboxCard> {
     final items = ref.watch(captureInboxProvider);
     final prefs = ref.watch(capturePreferencesProvider).value;
     if (prefs != null && prefs.inboxFirstSeenAt == null) _markSeen();
+    final problem = switch (ref.watch(captureBlockProvider).value) {
+      CaptureBlock.autoStart =>
+        'Tu teléfono puede detener la detección. Toca para arreglarlo.',
+      CaptureBlock.disconnected =>
+        'Tu teléfono detuvo la detección. Toca para arreglarlo.',
+      null => null,
+    };
     final isNew = prefs?.showsNewLabel(ref.watch(clockProvider).now()) ?? false;
 
     return Padding(
@@ -67,12 +75,15 @@ class _CaptureInboxCardState extends ConsumerState<CaptureInboxCard> {
                           ),
                         ),
                         Text(
-                          items.isEmpty
-                              ? 'Nada por revisar. Puedes pegar un mensaje '
-                                    'de tu banco.'
-                              : 'Revísalos: nada se registra sin ti.',
+                          problem ??
+                              (items.isEmpty
+                                  ? 'Nada por revisar. Puedes pegar un '
+                                        'mensaje de tu banco.'
+                                  : 'Revísalos: nada se registra sin ti.'),
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.textSoft,
+                            color: problem == null
+                                ? colors.textSoft
+                                : FinanceColors.of(context).warning,
                           ),
                         ),
                       ],
