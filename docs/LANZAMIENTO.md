@@ -18,6 +18,8 @@ Ya está listo:
 
 ## 1. Durante la prueba
 
+- [ ] Instalar la última versión. La del teléfono es de antes de poner los datos en la política y aún muestra los espacios
+      sin llenar.
 - [ ] **Hacer una copia de seguridad** al empezar y repetirla cada semana. Los datos solo están en el teléfono: entrar con
       Google no los recupera.
 - [ ] Restaurar una copia al menos una vez, para comprobar que sirve y que se recuerda la contraseña.
@@ -52,6 +54,16 @@ Ya está listo:
 
 Los puntos 1 y 2 son los que más se demoran y no estorban la prueba: conviene empezar por ahí.
 
+Antes de subir la versión final, revisar:
+
+- [ ] **El nombre "Hoymoni":** que no lo tenga registrado otra persona (Superintendencia de Industria y Comercio) ni lo use
+      otra app de Google Play.
+- [ ] **Pantalla de consentimiento de Google** (Google Cloud › Google Auth Platform): que esté **En producción**. En modo de
+      prueba limita quién puede entrar.
+- [ ] **Firebase:** plan gratuito y límites vigentes.
+- [ ] **Política de privacidad:** que siga diciendo lo que la app hace. Si cambió, subir su versión.
+- [ ] `flutter analyze` y todas las pruebas sin errores, y el número de versión más alto que el anterior.
+
 ## 3. Recomendado antes de lanzar
 
 1. **Copia automática en Drive** (abajo). Muchas personas no harán la copia manual y perderían todo al cambiar de teléfono.
@@ -60,6 +72,17 @@ Los puntos 1 y 2 son los que más se demoran y no estorban la prueba: conviene e
 
 **Riesgo principal:** que Google rechace el acceso a notificaciones. Si pasa, se puede publicar primero sin la captura
 automática; lo demás no depende de ella.
+
+### Mejoras pequeñas, si salen en la prueba
+
+Ninguna impide publicar:
+
+- Recordatorio de vencimiento de las deudas con personas.
+- Importar pagos de tarjeta y compras a cuotas desde un archivo.
+- Elegir la tarjeta débito en los recurrentes y al pagar una tarjeta de crédito.
+- Fijar la primera columna de la tabla al deslizarla de lado.
+- Ajustar los formatos de los bancos con mensajes reales (sin subirlos al repositorio: es público).
+- Actualizar las dos herramientas de capturas que fallan ([ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas)).
 
 ## 4. Copia automática en Drive (planeada, sin programar)
 
@@ -78,5 +101,8 @@ Aplazada por el usuario el 11-dic-2026: primero la prueba. Lo propuesto:
 
 ## 5. Puede esperar
 
-- iPhone: necesita una Mac. Pasos y decisiones en [guia-app-store.md](guia-app-store.md).
+- **iPhone**, que necesita una Mac ([guia-app-store.md](guia-app-store.md)):
+  - *corregir:* el PIN sobrevive al desinstalar, "Abrir ajustes" y el correo no funcionan, y con la cámara negada saldría una
+    pantalla negra;
+  - *decidir:* el ingreso con Google, el botón "Ahora no" y el respaldo de iCloud.
 - Las demás limitaciones, en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas).

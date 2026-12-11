@@ -13,6 +13,21 @@
 | Pruebas | 1010, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
+## Qué falta
+
+Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md).
+
+| Qué | Estado |
+|---|---|
+| Periodo de prueba con datos reales | **En curso** |
+| Corregir lo que salga de la prueba | Espera la lista del usuario |
+| Cuenta de Google Play y 12 personas para la prueba cerrada | Por hacer (usuario); conviene empezar ya |
+| Llave de firma, huellas en Firebase y reinstalar con copia | Por hacer, al final de la prueba |
+| Ficha de la tienda, formularios y archivo para subir | Por hacer |
+| Copia automática en Drive | Planeada, aplazada por el usuario |
+| Restaurar una copia desde la pantalla de error | Recomendado, sin empezar |
+| iPhone | Archivos listos; falta una Mac |
+
 ## Fases
 
 | Fase | Contenido | Estado | Commit |

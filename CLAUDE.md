@@ -11,6 +11,20 @@ Prioridad: 1) integridad financiera 2) funcionalidad 3) arquitectura 4) segurida
 **Al empezar, leer [`docs/ESTADO.md`](docs/ESTADO.md)**: fases hechas y pendientes, próxima fase, limitaciones
 abiertas y cómo retomar. Actualizarlo al cerrar cada fase. No empezar una fase nueva sin que el usuario lo pida.
 
+### Qué falta (11-dic-2026)
+
+**Periodo de prueba** (D75): el usuario usa la app y anota lo que falle. **Al retomar: preguntar qué falló y corregir eso
+primero.** La lista completa, con quién hace cada cosa, está en [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md); marcar ahí lo
+que se termine y mantener este resumen al día.
+
+1. **Para publicar en Google Play:** cuenta de desarrollador, 12 personas para la prueba cerrada de 14 días, llave de firma,
+   ficha de la tienda, formularios y versión final.
+2. **Recomendado antes de lanzar:** copia automática en Drive (planeada, aplazada por el usuario), restaurar una copia desde
+   la pantalla de error, y probar en otras marcas de teléfono.
+3. **iPhone:** todo lo que necesita una Mac ([`docs/guia-app-store.md`](docs/guia-app-store.md)).
+
+Ya hecho, no repetir: permisos con explicación, política de privacidad con datos y páginas publicadas, eliminación de cuenta.
+
 ## Comandos
 
 Flutter está en `C:\Users\davis\Desktop\flutter\bin` (en el PATH de usuario).
