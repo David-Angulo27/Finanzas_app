@@ -81,7 +81,7 @@ de Firebase antes de publicar.
   publicada.
 - Cuenta de desarrollador de Google Play, ficha de la tienda y formularios: ver
   [guia-play-console.md](guia-play-console.md).
-- Llenar los marcadores de la política y publicar las páginas: ver [legal/README.md](../legal/README.md).
+- Publicar las páginas de la política: ver [legal/README.md](../legal/README.md).
 
 ## ¿Por qué no se importan archivos `.xls`?
 

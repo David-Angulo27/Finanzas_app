@@ -31,7 +31,7 @@ class PrivacyPolicyPage extends StatelessWidget {
           children: [
             Text(
               'Versión ${PrivacyPolicy.version} · '
-              'Vigente desde ${LegalInfo.effectiveDate}',
+              'Vigente desde el ${LegalInfo.effectiveDate}',
               style: styles.bodySmall,
             ),
             const SizedBox(height: 16),

@@ -38,7 +38,7 @@ String _policy() {
   final body = StringBuffer()
     ..writeln('<h1>${PrivacyPolicy.title} de ${LegalInfo.app}</h1>')
     ..writeln(
-      '<p class="meta">Versión ${PrivacyPolicy.version} · Vigente desde '
+      '<p class="meta">Versión ${PrivacyPolicy.version} · Vigente desde el '
       '${_e(LegalInfo.effectiveDate)}</p>',
     )
     ..writeln('<div class="resumen">')

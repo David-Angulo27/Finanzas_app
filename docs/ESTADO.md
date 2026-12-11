@@ -174,7 +174,7 @@ Instalado en el teléfono.
 
 Por fases, y el usuario aprueba cada una: 0 auditoría ✅, 1 permisos con explicación (D72) ✅, 2 política de privacidad,
 aceptación y eliminación de cuenta (D73) ✅ (probada en el teléfono), 3 iOS sin compilar
-(D74) ✅: [guia-app-store.md](guia-app-store.md). Falta que el usuario llene los marcadores y publique las
+(D74) ✅: [guia-app-store.md](guia-app-store.md). Falta que el usuario publique las
 páginas ([legal/README.md](../legal/README.md)); qué responder en Play: [guia-play-console.md](guia-play-console.md).
 
 ## Pendientes y limitaciones abiertas
@@ -194,7 +194,7 @@ páginas ([legal/README.md](../legal/README.md)); qué responder en Play: [guia-
 - Si el almacenamiento seguro (Keystore) falla, la app abre sin bloqueo (decisión D46).
 - Si la base no abre, la pantalla de error ofrece Reintentar, pero aún no restaurar una copia desde ahí
   (D59).
-- Antes de publicar en Play Store: llenar los marcadores, publicar las páginas de `legal/`, formulario de seguridad de
+- Antes de publicar en Play Store: publicar las páginas de `legal/`, formulario de seguridad de
   datos y prueba cerrada ([guia-play-console.md](guia-play-console.md)).
 - La base de datos no está cifrada en reposo (depende del cifrado de Android; SQLCipher aplazado, D46).
 - Fase 10, revisar en el teléfono: pantallas secundarias (editores, hojas, diálogos) con la paleta nueva,

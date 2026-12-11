@@ -6,14 +6,14 @@
 abstract final class LegalInfo {
   static const app = 'Hoymoni';
 
-  static const responsible = '[NOMBRE_RESPONSABLE]';
-  static const address = '[DIRECCION]';
-  static const city = '[CIUDAD]';
-  static const email = '[CORREO_CONTACTO]';
-  static const phone = '[TELEFONO_CONTACTO]';
+  static const responsible = 'David Alejandro Angulo Sanchez';
+  static const address = 'Tv. 34A Bis # 40A Sur - 10';
+  static const city = 'Bogotá';
+  static const email = 'dangulo973@gmail.com';
+  static const phone = '+57 314 339 3862';
 
   /// Desde cuándo rige la versión actual de la política.
-  static const effectiveDate = '[FECHA_VIGENCIA]';
+  static const effectiveDate = '11 de diciembre de 2026';
 
   /// Lo que falta por llenar en [text].
   static Set<String> pendingIn(String text) => {

@@ -375,7 +375,7 @@ abstract final class PrivacyPolicy {
     ]),
     const PolicySection('12. Vigencia', [
       PolicyText(
-        'Versión $version, vigente desde ${LegalInfo.effectiveDate}. Se rige '
+        'Versión $version, vigente desde el ${LegalInfo.effectiveDate}. Se rige '
         'por la Ley 1581 de 2012 y el Decreto 1377 de 2013 de Colombia.',
       ),
     ]),
