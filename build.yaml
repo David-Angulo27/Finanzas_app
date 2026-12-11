@@ -6,6 +6,9 @@ targets:
           # Fechas guardadas como texto ISO-8601: legibles en la base de datos
           # y en los backups, y sin ambigüedad de zona horaria.
           store_date_time_values_as_text: true
+          # La app consulta con select/update: sin el código de `managers`, el
+          # archivo generado queda en la mitad.
+          generate_manager: false
           # Configuración para `dart run drift_dev make-migrations`:
           # guarda una foto del esquema por versión y genera pruebas de migración.
           databases:

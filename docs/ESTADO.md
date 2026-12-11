@@ -217,9 +217,8 @@ para publicar y el plan de la copia automática en Drive (aplazada): **[LANZAMIE
 - Si la base no abre, la pantalla de error ofrece Reintentar, pero aún no restaurar una copia desde ahí
   (D59).
 - Antes de publicar en Play Store: ver [LANZAMIENTO.md](LANZAMIENTO.md).
-- Herramientas de capturas desactualizadas: `tool/interface_preview_test.dart` se queda esperando después de
-  "entidades", y `tool/onboarding_preview_test.dart` falla en el paso 3, que ahora pide aceptar la política (D73). Las
-  demás funcionan. No hacen parte de las pruebas.
+- `tool/interface_preview_test.dart` guarda todas sus capturas, pero después se queda esperando: hay que detenerla. Las
+  demás herramientas de capturas funcionan. No hacen parte de las pruebas.
 - La base de datos no está cifrada en reposo (depende del cifrado de Android; SQLCipher aplazado, D46).
 - Fase 10, revisar en el teléfono: pantallas secundarias (editores, hojas, diálogos) con la paleta nueva,
   en claro y oscuro, y con la letra del sistema grande.

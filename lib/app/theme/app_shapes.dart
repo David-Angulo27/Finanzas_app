@@ -3,9 +3,6 @@ import 'package:material_ui/material_ui.dart';
 /// Esquinas de la app (D62): suaves y consistentes. Los botones, chips y el
 /// buscador son pastillas (`StadiumBorder`).
 abstract final class AppRadii {
-  /// Muestras, barras y marcas pequeñas.
-  static const small = 10.0;
-
   /// Campos, menús y botones de acción.
   static const field = 18.0;
 

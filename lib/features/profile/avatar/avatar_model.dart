@@ -16,7 +16,6 @@ final class AvatarFace {
   final FaceKind kind;
 
   int get axis => side >> 1;
-  int get sign => side.isOdd ? 1 : -1;
 }
 
 /// Caras que se mueven distinto al resto de su parte.
@@ -96,8 +95,6 @@ final class _Box {
   final List<double> high;
   final int material;
   final FaceKind kind;
-
-  bool get isArm => kind == FaceKind.leftArm || kind == FaceKind.rightArm;
 }
 
 /// Pasa de bloques sueltos a las caras que se pueden llegar a ver, y las

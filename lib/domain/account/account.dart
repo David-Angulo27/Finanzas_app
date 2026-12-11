@@ -5,18 +5,12 @@ library;
 
 /// Persona identificada con Google. Solo datos de perfil: nunca tokens.
 final class AccountUser {
-  const AccountUser({
-    required this.uid,
-    this.displayName,
-    this.email,
-    this.photoUrl,
-  });
+  const AccountUser({required this.uid, this.displayName, this.email});
 
   /// Identificador estable de Firebase Authentication.
   final String uid;
   final String? displayName;
   final String? email;
-  final String? photoUrl;
 
   /// Nombre para mostrar: el de Google, o el correo si no hay nombre.
   String get label => displayName?.trim().isNotEmpty == true

@@ -45,6 +45,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Política de privacidad y eliminación de cuenta | 11-dic-2026 | v13 | `e419f02` |
 | iPhone preparado | 11-dic-2026 | v13 | `bfb07a2` |
 | Política con datos y páginas publicadas | 11-dic-2026 | v13 | `dc788b5` |
+| Limpieza antes de la prueba | 11-dic-2026 | v13 | `mantenimiento/limpieza` |
 | **Periodo de prueba** | desde el 11-dic-2026 | v13 | |
 
 ---
@@ -370,6 +371,15 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 ### Política publicada
 - La política lleva los datos del responsable y, con la de eliminar la cuenta, se puede abrir en internet (GitHub Pages).
   Google Play pide las dos direcciones.
+
+### Limpieza antes de la prueba (11-dic-2026)
+
+- Se quitó el código sin uso (muy poco) y el generado de `managers` de Drift, que la app no utiliza: el archivo
+  generado pasó de 34.987 a 17.966 líneas (`build.yaml`). El esquema no cambió.
+- Sin cambios visibles: 139 capturas idénticas antes y después, 1010 pruebas y `flutter analyze` sin avisos.
+- `integration_test/perf_test.dart` al día: 11 pasos del recorrido (D73), saldo suficiente (D70) y sin captura (D66).
+- Medición en el Redmi Note 13 Pro con 9.000 movimientos: Inicio 331 ms, Movimientos 69 ms, Datos 84 ms, Informes
+  70 ms; registrarlos todos, 1,7 s. Al recorrer las cuatro pestañas, 1 de 1.176 cuadros pasó de 16 ms.
 
 ### Periodo de prueba (D75)
 - El usuario usa la app unos días antes de publicarla. Todo lo que falta, en [LANZAMIENTO.md](LANZAMIENTO.md).

@@ -18,8 +18,7 @@ Ya está listo:
 
 ## 1. Durante la prueba
 
-- [ ] Instalar la última versión. La del teléfono es de antes de poner los datos en la política y aún muestra los espacios
-      sin llenar.
+- [x] Instalar la última versión: instalación limpia el 11-dic-2026.
 - [ ] **Hacer una copia de seguridad** al empezar y repetirla cada semana. Los datos solo están en el teléfono: entrar con
       Google no los recupera.
 - [ ] Restaurar una copia al menos una vez, para comprobar que sirve y que se recuerda la contraseña.
@@ -82,7 +81,9 @@ Ninguna impide publicar:
 - Elegir la tarjeta débito en los recurrentes y al pagar una tarjeta de crédito.
 - Fijar la primera columna de la tabla al deslizarla de lado.
 - Ajustar los formatos de los bancos con mensajes reales (sin subirlos al repositorio: es público).
-- Actualizar las dos herramientas de capturas que fallan ([ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas)).
+- Corregir la herramienta de capturas que se queda esperando
+  ([ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas)).
+- Ver por qué Inicio y Movimientos tardan unas centésimas más que el 1-dic ([HISTORIAL.md](HISTORIAL.md)).
 
 ## 4. Copia automática en Drive (planeada, sin programar)
 

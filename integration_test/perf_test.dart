@@ -26,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../test/helpers/fake_capture.dart';
 import '../test/helpers/fake_notifications.dart';
 import '../test/helpers/fake_security.dart';
 import '../test/helpers/test_database.dart';
@@ -45,6 +46,10 @@ void main() {
       ...securityOverrides(),
       notificationSchedulerProvider.overrideWithValue(
         FakeNotificationScheduler(),
+      ),
+      // Sin captura: no lee avisos reales ni muestra su novedad.
+      captureBridgeProvider.overrideWithValue(
+        FakeCaptureBridge(isSupported: false),
       ),
     ],
     child: const FinanzasApp(),
@@ -83,7 +88,7 @@ void main() {
     }
   }
 
-  testWidgets('recorrido inicial: 10 pasos', semanticsEnabled: false, (
+  testWidgets('recorrido inicial: 11 pasos', semanticsEnabled: false, (
     tester,
   ) async {
     // Diagnóstico: --dart-define=PERF_BUILDS=true marca en la línea de tiempo
@@ -101,9 +106,15 @@ void main() {
       );
       await tester.pumpAndSettle();
     }, reportKey: 'paso_01');
-    for (var step = 2; step <= 10; step++) {
+    // El paso de la captura no tiene «Siguiente».
+    final later = find.byKey(const Key('capture-intro-later'));
+    for (var step = 2; step <= 11; step++) {
       await binding.traceAction(() async {
-        await tester.tap(find.byKey(const Key('onboarding-next')));
+        await tester.tap(
+          later.evaluate().isEmpty
+              ? find.byKey(const Key('onboarding-next'))
+              : later,
+        );
         await tester.pumpAndSettle();
       }, reportKey: 'paso_${step.toString().padLeft(2, '0')}');
     }
@@ -175,21 +186,19 @@ Future<int> _seed(AppDatabase db) async {
     for (final (name, kind) in [
       ('Bancolombia', AccountKind.bank),
       ('Nequi', AccountKind.wallet),
+      ('Billetera', AccountKind.cash),
     ])
       await accounts.create(
         AccountInput(
           name: name,
           kind: kind,
           currencyCode: 'COP',
-          openingBalance: Money.major(5000000, 'COP'),
+          // Alcanza para todos los gastos: sin saldo no se gasta (D70).
+          openingBalance: Money.major(900000000, 'COP'),
           openingDate: start,
         ),
       ),
   ];
-  final cash = (await accounts.watchBalances().first).firstWhere(
-    (a) => a.account.kind == AccountKind.cash,
-  );
-  ids.add(cash.account.id);
   final categories = await DriftCategoryRepository(db).watchAll().first;
   final expenses = [
     for (final c in categories)

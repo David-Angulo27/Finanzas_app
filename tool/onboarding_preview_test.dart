@@ -112,6 +112,10 @@ void main() {
     await shot('01');
     await tap(find.byKey(const Key('onboarding-next')));
     await shot('02');
+    // Sin aceptar la política no se puede entrar (D73).
+    final tick = find.byKey(const Key('privacy-tick'));
+    await tester.ensureVisible(tick);
+    await tap(tick);
     await tester.ensureVisible(find.byKey(const Key('welcome-local')));
     await tap(find.byKey(const Key('welcome-local')));
     for (var i = 3; i <= 11; i++) {

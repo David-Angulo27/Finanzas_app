@@ -370,8 +370,3 @@ final class LegacyPlanInput {
   final LocalDate? purchaseDate;
   final InstallmentTerms terms;
 }
-
-/// Atajo: ¿es esta cuenta una tarjeta?
-extension AccountCardX on Account {
-  bool get isCard => kind == AccountKind.creditCard;
-}

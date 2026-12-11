@@ -29,7 +29,6 @@ final class BackupInspection {
     required this.source,
     required this.encrypted,
     required this.createdAt,
-    required this.schemaVersion,
     required this.counts,
     required this.problems,
     required this.staging,
@@ -40,7 +39,6 @@ final class BackupInspection {
 
   /// Fecha de la copia (no se conoce en las `.sqlite` antiguas).
   final DateTime? createdAt;
-  final int? schemaVersion;
   final Map<String, int> counts;
   final List<BackupProblem> problems;
   final Directory staging;
@@ -147,7 +145,6 @@ final class BackupRestorer {
       source: BackupSource.full,
       encrypted: encrypted,
       createdAt: manifest.createdAt.toLocal(),
-      schemaVersion: manifest.schemaVersion,
       counts: manifest.counts,
       problems: problems,
       staging: staging,
@@ -202,7 +199,6 @@ final class BackupRestorer {
       source: source,
       encrypted: encrypted,
       createdAt: createdAt,
-      schemaVersion: version,
       counts: counts,
       problems: [...problems, ...found],
       staging: staging,

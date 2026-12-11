@@ -186,7 +186,6 @@ final class FirebaseAuthService implements AuthService {
           uid: user.uid,
           displayName: user.displayName,
           email: user.email,
-          photoUrl: user.photoURL,
         );
 }
 

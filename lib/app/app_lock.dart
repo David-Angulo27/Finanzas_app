@@ -148,12 +148,6 @@ final class AppLockController extends Notifier<AppLockState> {
     }
   }
 
-  void lockNow() {
-    if (state.settings.pinEnabled) {
-      state = state.copyWith(status: LockStatus.locked);
-    }
-  }
-
   /// Comprueba el PIN (respetando la espera tras varios fallos).
   Future<PinAttempt> submitPin(String pin) async {
     final repo = ref.read(securityRepositoryProvider);

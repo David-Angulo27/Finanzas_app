@@ -212,7 +212,7 @@ final class _Part {
 final class _Render {
   _Render(
     this.model,
-    this.config,
+    AvatarConfig config,
     this.framing,
     this.pose,
     this.pitch,
@@ -220,7 +220,6 @@ final class _Render {
   ) : _colors = _linearColors(model, config);
 
   final AvatarModel model;
-  final AvatarConfig config;
   final AvatarFraming framing;
   final AvatarPose pose;
   final double pitch;
