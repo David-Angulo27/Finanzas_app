@@ -1,11 +1,11 @@
 # Guía para publicar Hoymoni en Google Play
 
 Qué responder en Play Console y en qué orden. Las respuestas salen de lo que la app hace hoy: si cambia, hay que
-revisarlas. Play Console está en <https://play.google.com/console>; los nombres pueden variar un poco.
+revisarlas. La lista general está en [LANZAMIENTO.md](LANZAMIENTO.md). Play Console está en <https://play.google.com/console>; los nombres pueden variar un poco.
 
 ## 1. Antes de entrar a Play Console
 
-- [ ] Publicar las dos páginas (los datos ya están): [legal/README.md](../legal/README.md).
+- [x] Llenar los datos y publicar las dos páginas: [legal/README.md](../legal/README.md). Hecho el 11-dic-2026.
 - [ ] Crear la **llave de firma** propia. Hoy la app se firma con la de pruebas y Google Play no la acepta. Guardarla con
       su contraseña en dos lugares seguros y **nunca** en GitHub.
 - [ ] Agregar en Firebase las huellas SHA-1 y SHA-256 de esa llave y las de **Firma de apps de Google Play** (Play
@@ -107,7 +107,7 @@ contacto**, el mismo correo de la política.
 
 ## 8. Orden recomendado
 
-1. Páginas publicadas.
+1. Páginas publicadas. ✅
 2. Llave de firma y huellas en Firebase.
 3. Crear la cuenta de desarrollador y la app (nombre Hoymoni, español, aplicación, gratis).
 4. Contenido de la app (secciones 3, 4 y 5).

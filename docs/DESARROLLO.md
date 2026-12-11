@@ -38,7 +38,7 @@ Mensajes en español, en imperativo, con prefijo de tipo:
 
 ## Versión para el uso diario (release)
 
-La versión de depuración (`flutter run`, `flutter build apk --debug`) es para desarrollar: pesa unos 208 MB
+La versión de depuración (`flutter run`, `flutter build apk --debug`) es para desarrollar: pesa unos 190 MB
 (trae el compilador para *hot reload* y las 3 arquitecturas) y corre más lento. Para usar la app en el
 teléfono se instala la versión *release* (D53):
 
@@ -47,9 +47,11 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 --sp
 adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 ```
 
-- Pesa unos **23 MB**: motor de Flutter 11 MB, código de la app 9 MB, SQLite 1,8 MB, el resto < 1,5 MB.
+- Pesa unos **28 MB** (11-dic-2026).
 - Se firma con la llave de depuración (`build.gradle.kts`), igual que la de desarrollo: se instala encima
   sin borrar los datos. Antes de publicarla en una tienda hay que crear una llave propia.
+- En Xiaomi, después de instalar, comprobar que la captura siga conectada (D69):
+  `adb shell dumpsys activity services com.hoymoni.app` debe mostrar `CaptureListenerService`.
 - Los símbolos quedan en `build/debug-symbols` (no se suben). Sirven para leer un error de la versión
   release con `flutter symbolize`.
 - Volver a la versión de depuración también conserva los datos (misma firma).
@@ -78,6 +80,16 @@ adb shell pm list packages hoymoni   # la app real sigue instalada
 - `--dart-define=PERF_BUILDS=true` marca cada widget reconstruido (más lento; solo para buscar causas).
 - Si tras actualizar un plugin falla con `cannot find symbol ...Plugin`, borrar `build/<plugin>` y
   compilar de nuevo (caché de Gradle desactualizada).
+
+## Páginas legales
+
+La política sale de `lib/domain/privacy/`. Al cambiarla: `dart run tool/legal_pages.dart` y subir a `main`; GitHub Pages
+las publica solo en unos minutos. Detalle en [legal/README.md](../legal/README.md).
+
+## Guía en Word
+
+`docs/Hoymoni_Guia_del_desarrollador.docx` resume todo el proyecto a una fecha. No se edita a mano: se rehace cuando el
+usuario la pide. Si no coincide con estos documentos, mandan estos.
 
 ## Firebase (cuenta de Google)
 

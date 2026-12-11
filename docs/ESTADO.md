@@ -1,14 +1,14 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 11-dic-2026, iPhone preparado sin compilar (D74).
+> Última actualización: 11-dic-2026, empieza el periodo de prueba (D75).
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. Préstamos de libre inversión (D68) terminados, probados en el teléfono y en `main`. Sigue: lo que pida el usuario |
+| Próximo paso | **Periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v13 (préstamos del banco, D68) |
 | Pruebas | 1010, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D74 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D75 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -170,12 +170,19 @@ cuentas en esa moneda. Las cuotas calculadas pueden variar unos pesos frente al 
 Para la pantalla de inicio del teléfono: el total de hoy, los últimos gastos y el avatar; achicado, la cabeza y el total.
 Instalado en el teléfono.
 
-## Lista para Google Play (en curso)
+## Lista para Google Play (D72–D74)
 
-Por fases, y el usuario aprueba cada una: 0 auditoría ✅, 1 permisos con explicación (D72) ✅, 2 política de privacidad,
-aceptación y eliminación de cuenta (D73) ✅ (probada en el teléfono), 3 iOS sin compilar
-(D74) ✅: [guia-app-store.md](guia-app-store.md). Falta que el usuario publique las
-páginas ([legal/README.md](../legal/README.md)); qué responder en Play: [guia-play-console.md](guia-play-console.md).
+Las cuatro fases terminadas: 0 auditoría, 1 permisos con explicación (D72), 2 política de privacidad, aceptación y
+eliminación de cuenta (D73), 3 iOS sin compilar (D74). La política tiene los datos del responsable y las páginas están
+[publicadas](https://david-angulo27.github.io/Finanzas_app/legal/politica-privacidad.html) desde el 11-dic-2026.
+
+## Periodo de prueba (D75, en curso)
+
+Desde el 11-dic-2026. El usuario decidió usar la app unos días y dejar la publicación para el final. Qué probar, qué falta
+para publicar y el plan de la copia automática en Drive (aplazada): **[LANZAMIENTO.md](LANZAMIENTO.md)**.
+
+- La versión instalada en el teléfono es la de D73 (`e419f02`): su política aún muestra los espacios sin llenar. Se corrige
+  la próxima vez que se instale.
 
 ## Pendientes y limitaciones abiertas
 
@@ -194,8 +201,10 @@ páginas ([legal/README.md](../legal/README.md)); qué responder en Play: [guia-
 - Si el almacenamiento seguro (Keystore) falla, la app abre sin bloqueo (decisión D46).
 - Si la base no abre, la pantalla de error ofrece Reintentar, pero aún no restaurar una copia desde ahí
   (D59).
-- Antes de publicar en Play Store: publicar las páginas de `legal/`, formulario de seguridad de
-  datos y prueba cerrada ([guia-play-console.md](guia-play-console.md)).
+- Antes de publicar en Play Store: ver [LANZAMIENTO.md](LANZAMIENTO.md).
+- Herramientas de capturas desactualizadas: `tool/interface_preview_test.dart` se queda esperando después de
+  "entidades", y `tool/onboarding_preview_test.dart` falla en el paso 3, que ahora pide aceptar la política (D73). Las
+  demás funcionan. No hacen parte de las pruebas.
 - La base de datos no está cifrada en reposo (depende del cifrado de Android; SQLCipher aplazado, D46).
 - Fase 10, revisar en el teléfono: pantallas secundarias (editores, hojas, diálogos) con la paleta nueva,
   en claro y oscuro, y con la letra del sistema grande.

@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D74).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D75).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -32,6 +32,20 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Recurrentes esenciales y flexibles | 1-dic-2026 | v8 | `48ce398` |
 | Rediseño de la interfaz | 9-dic-2026 | v8 | `a298cb1` |
 | Identidad de cuentas y tarjetas | 9-dic-2026 | v9 | `ccc12da` |
+| Marca nueva | 9-dic-2026 | v9 | `e2f92b7` … `03a4bdd` |
+| Avatares 3D, PIN y recorrido a color | 9-dic-2026 | v9 | `529e84b` … `d359528` |
+| Captura automática, 7 fases | 9 y 10-dic-2026 | v10 | `b7c4f75` … `d91e802` |
+| Divisas, tasas e intereses | 10-dic-2026 | v11 | `cdc5874` |
+| Cuotas en Recurrentes y préstamos, 3 fases | 10-dic-2026 | v12, v13 | `73341e1`, `b090f16`, `97d6b12` |
+| Arreglos de teclado y fechas | 10-dic-2026 | v13 | `bb34550`, `f551297`, `2c1576b` |
+| La captura se reconecta y avisa | 10-dic-2026 | v13 | `61d4c4b` |
+| Sin saldo no se gasta | 10-dic-2026 | v13 | `8641e89` |
+| Widget "Gastos de hoy" | 10-dic-2026 | v13 | `2695681` |
+| Permisos con explicación | 11-dic-2026 | v13 | `b302dbf` |
+| Política de privacidad y eliminación de cuenta | 11-dic-2026 | v13 | `e419f02` |
+| iPhone preparado | 11-dic-2026 | v13 | `bfb07a2` |
+| Política con datos y páginas publicadas | 11-dic-2026 | v13 | `dc788b5` |
+| **Periodo de prueba** | desde el 11-dic-2026 | v13 | |
 
 ---
 
@@ -353,8 +367,17 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 ### iPhone preparado (D74)
 - Los textos de los permisos, el archivo de privacidad de Apple y la guía para App Store. **Sin compilar:** falta una Mac.
 
+### Política publicada
+- La política lleva los datos del responsable y, con la de eliminar la cuenta, se puede abrir en internet (GitHub Pages).
+  Google Play pide las dos direcciones.
+
+### Periodo de prueba (D75)
+- El usuario usa la app unos días antes de publicarla. Todo lo que falta, en [LANZAMIENTO.md](LANZAMIENTO.md).
+- La copia automática en Drive quedó planeada y aplazada.
+- Guía del desarrollador (Word) al día, con la historia completa.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
-- probar en el teléfono la copia cifrada y el PIN;
+- restaurar una copia en el teléfono, como parte de la prueba;
 - compilar en iOS;
 - la importación aún no acepta pagos de tarjeta ni compras a cuotas.

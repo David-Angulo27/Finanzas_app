@@ -821,7 +821,8 @@ Primera fase de la preparación para Google Play (permisos, privacidad, iOS).
 ## D73 — Política de privacidad, autorización y eliminación de cuenta
 Segunda fase de la preparación para Google Play, según la Ley 1581 de 2012 y el Decreto 1377 de 2013.
 - **Un solo texto** (`privacy_policy.dart`): la app lo muestra sin internet y `tool/legal_pages.dart` hace con él las
-  páginas de `legal/`. Una prueba falla si dejan de coincidir. Los datos del responsable son marcadores.
+  páginas de `legal/`. Una prueba falla si dejan de coincidir. Los datos del responsable van en
+  `legal_info.dart` y son públicos: el usuario autorizó publicarlos.
 - **La casilla empieza sin marcar y vale para todos**, también sin cuenta: la app guarda igual datos personales. "Omitir"
   tampoco la salta.
 - **Se guardan la versión y la fecha** en el almacenamiento seguro, como prueba de la autorización. No viajan en las copias.
@@ -848,7 +849,17 @@ Tercera fase de la preparación para publicar. No hay Mac, así que solo se deja
 - **No se agregó código en Swift:** sin compilarlo no hay cómo saber si funciona. Lo que falta, y las tres decisiones
   pendientes (Google, "Ahora no" e iCloud), están en [guia-app-store.md](guia-app-store.md).
 
+## D75 — Periodo de prueba antes de publicar
+El usuario prefirió usar la app unos días y dejar la publicación para el final ([LANZAMIENTO.md](LANZAMIENTO.md)).
+- **Las páginas legales se publicaron ya** (GitHub Pages): no estorban la prueba y Google Play pide las direcciones.
+- **La llave de firma se crea al final.** Cambiarla obliga a desinstalar la app del teléfono; hacerlo en plena prueba
+  arriesgaría los datos sin ganar nada.
+- **La copia automática en Drive se aplaza**, aunque es lo más recomendable antes de lanzar: hoy los datos solo están en el
+  teléfono y Firebase solo identifica a la persona. Frente a guardar todo en Firebase, Drive deja los datos en la cuenta de
+  cada quien, sin costo y sin volver al usuario responsable de las finanzas de otros.
+
 ## Pendientes de decidir (en su fase)
+- Copia automática en Drive: contraseña y carpeta visible (recomendado), o no.
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.
 - Importar pagos de tarjeta y compras a cuotas desde archivos (hoy son error): requieren elegir tarjeta y

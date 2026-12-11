@@ -442,6 +442,7 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Recurrentes sin duplicados, automáticos, borrar conserva movimientos; registro de avisos | `test/data/planning_repository_test.dart` |
 | Cobro detectado que parece un recurrente; un solo gasto | `test/domain/capture/recurring_matcher_test.dart`, `test/data/detected_repository_test.dart`, `test/app/recurring_match_flow_test.dart` |
 | Confirmar recurrente desde Inicio; aviso de presupuesto una sola vez | `test/app/planning_flow_test.dart` |
+| Saldo insuficiente: ninguna cuenta queda en negativo (D70) | `test/data/funds_guard_test.dart` |
 | Préstamos: cuota, plan de pagos, reparto, qué es gasto | `test/domain/loan_rules_test.dart` |
 | Préstamos: crear, pagar, corregir, eliminar, conciliar | `test/data/loan_repository_test.dart`, `test/app/loan_flow_test.dart` |
 | Totales de recurrentes esenciales y flexibles, equivalente mensual, cuotas de manejo, monedas | `test/domain/recurring_totals_rules_test.dart` |

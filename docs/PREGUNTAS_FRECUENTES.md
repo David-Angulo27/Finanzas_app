@@ -45,6 +45,16 @@ Google, Firebase ni Drive, y no aparece en registros (hay una prueba que lo veri
 Como los datos viven solo en el teléfono, **la copia de seguridad es la única protección contra perderlo
 todo**.
 
+## Si cambio de teléfono y entro con Google, ¿aparecen mis datos?
+
+**No.** Firebase solo guarda quién eres; tus cuentas y gastos están únicamente en el teléfono. Para pasarlos:
+
+1. En el teléfono viejo: Ajustes › Copias de seguridad › **Crear copia de seguridad**, con contraseña, y guardarla en
+   Google Drive.
+2. En el nuevo: instalar Hoymoni, descargar la copia y usar **Restaurar copia**.
+
+El PIN se crea de nuevo. Una copia automática en Drive está planeada y aplazada ([LANZAMIENTO.md](LANZAMIENTO.md)).
+
 ## ¿Cerrar sesión borra los datos?
 
 No (decisión del usuario en D56): si cerrar sesión borrara datos, alguien sin copia podría perderlo todo.
@@ -76,12 +86,22 @@ de Firebase antes de publicar.
 
 ## ¿Qué falta para publicar en Play Store?
 
-- Una llave de firma propia (hoy se usa la de depuración) y agregar sus huellas SHA-1 y SHA-256 en Firebase,
-  junto con las de "Firma de apps de Google Play". Sin eso, el inicio con Google falla en la versión
-  publicada.
-- Cuenta de desarrollador de Google Play, ficha de la tienda y formularios: ver
-  [guia-play-console.md](guia-play-console.md).
-- Publicar las páginas de la política: ver [legal/README.md](../legal/README.md).
+La lista completa, con quién hace cada cosa, está en [LANZAMIENTO.md](LANZAMIENTO.md). En resumen: la cuenta de Google
+Play, la llave de firma, la ficha de la tienda, los formularios y la prueba cerrada con 12 personas.
+
+## ¿La llave de firma es lo mismo que el cifrado?
+
+No:
+
+| Qué es | Para qué sirve | ¿Hecho? |
+|---|---|---|
+| Cifrado de las copias | Protege la copia de seguridad con una contraseña | Sí |
+| PIN y huella | Bloquean la entrada a la app | Sí |
+| Huellas SHA en Firebase | Permiten entrar con Google. Hoy son las de la llave de prueba | Sí, falta agregar las definitivas |
+| **Llave de firma** | Le demuestra a Google Play que las actualizaciones son del dueño | **No** |
+
+El cifrado protege los datos; la llave de firma no esconde nada, solo prueba quién hizo la app. Si se pierde, no se puede
+actualizar: por eso se guarda en dos lugares.
 
 ## ¿Por qué no se importan archivos `.xls`?
 

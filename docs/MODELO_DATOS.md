@@ -255,8 +255,7 @@ Cada deuda es una **cuenta interna** (`accounts.kind` = `personReceivable` "me d
 | size_bytes | INTEGER | `CHECK (size_bytes > 0)` |
 | created_at | DATETIME | |
 
-El archivo **no** está en la base de datos: la copia de seguridad actual (solo el SQLite) no lo incluye
-(pendiente de la Fase 9).
+El archivo **no** está en la base de datos; la copia de seguridad lo incluye aparte (D45).
 
 ### `installment_plans` (cambios)
 `transaction_id` pasa a ser opcional: un plan sin compra es una compra a cuotas **anterior a la app** (D24,

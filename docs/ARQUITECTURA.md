@@ -29,6 +29,8 @@ lib/
     io/                Excel (.xlsx), exportación, selector de archivos y "Compartir"
     account/           inicio de sesión con Google (Firebase Authentication) y modo de cuenta guardado
     backup/            rutas de la app, crear/revisar/restaurar copias, cifrado de copias
+    erase/             borrar todos los datos del teléfono (D60)
+    notifications/     programar los recordatorios
     privacy/           qué versión de la política aceptó el usuario y cuándo
     security/          almacenamiento seguro, huella del PIN, biometría, ocultar la ventana
   features/            un módulo por funcionalidad (onboarding, home, transactions, data_grid, debts, reconciliation, attachments, reports, backup, security, settings…)
@@ -155,6 +157,31 @@ features/permissions/presentation/         la hoja que explica y la pantalla Per
 data/io/phone_permissions                  ajustes del teléfono (canal finanzas/security)
 ```
 
+## Divisas, cuotas y préstamos (D67, D68)
+
+```
+domain/rates/                             tasa de cambio, conversión y tasas guardadas
+domain/cards/installment_terms            intereses de las cuotas
+domain/loans/                             cuota, plan de pagos, abonos y qué parte es gasto
+features/rates, features/loans            pantallas
+```
+
+## Privacidad (D73, D74)
+
+```
+domain/privacy/privacy_policy             el texto de la política, única fuente
+domain/privacy/legal_info                 datos públicos de quien publica la app
+data/privacy/privacy_consent_repository   qué versión se aceptó y cuándo
+features/privacy/                         casilla, política, contacto
+tool/legal_pages.dart → legal/*.html      las mismas páginas en la web (GitHub Pages)
+ios/Runner/PrivacyInfo.xcprivacy          lo que pide Apple
+```
+
+## Saldo insuficiente (D70)
+
+`guardFunds` revisa los saldos al final de cada transacción que mueve dinero. Como todas las pantallas escriben por los
+repositorios, ninguna puede dejar una cuenta en negativo.
+
 ## Identidad de cuentas y tarjetas (D63)
 
 ```
@@ -183,7 +210,7 @@ puntos, botones y paralaje), `onboarding_hero` (el avatar y su lugar en cada pas
 - **iOS**: los canales propios tienen versión en Swift y los permisos están declarados, pero falta
   compilar y probar en una Mac (D49).
 - **Copia en la nube**: el archivo de copia es autocontenido y se cifra en el teléfono; hoy se guarda en
-  Drive con la app de Drive (D56). Una copia automática exigiría la API de Drive (otra implementación de
-  `BackupExchange`).
+  Drive con la app de Drive (D56). La copia automática, con la API de Drive, está planeada y aplazada
+  ([LANZAMIENTO.md](LANZAMIENTO.md), D75).
 - **Cifrado de la base de datos**: `sqlite3` 3.x permite usar SQLCipher/SQLite3MultipleCiphers mediante
   opciones de hook; aplazado (D46).

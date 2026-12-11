@@ -8,17 +8,17 @@ solo identifica a la persona: no sube ni sincroniza datos ([por qué](docs/PREGU
 ## Qué hace
 
 Ingresos, gastos, transferencias, cuentas y efectivo, tarjetas de crédito con compras a cuotas,
-presupuestos, recurrentes, deudas personales, gastos compartidos, devoluciones, comprobantes,
-multimoneda, conciliación, informes, una **vista tipo hoja de cálculo** editable, importación/exportación
-Excel/CSV y copias de seguridad.
+préstamos del banco, presupuestos, recurrentes, deudas personales, gastos compartidos, devoluciones,
+comprobantes, pesos, dólares y euros, conciliación, informes, una **vista tipo hoja de cálculo** editable,
+importación/exportación Excel/CSV, **captura automática** de pagos, widget y copias de seguridad cifradas.
 
 Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no es dinero disponible.
 
 ## Estado
 
-Las 10 fases del plan están terminadas, y después se agregaron la identidad Hoymoni, categorías propias,
-avatares 3D, la presentación de marca, la cuenta de Google opcional y el recorrido inicial.
-Qué se hizo en cada etapa: **[Historial por fases](docs/HISTORIAL.md)**.
+**En periodo de prueba** desde el 11 de diciembre de 2026, antes de publicarla en Google Play. Qué falta:
+**[Periodo de prueba y lanzamiento](docs/LANZAMIENTO.md)**. Qué se hizo en cada etapa:
+**[Historial por fases](docs/HISTORIAL.md)**.
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -46,8 +46,18 @@ Qué se hizo en cada etapa: **[Historial por fases](docs/HISTORIAL.md)**.
 | Auditoría de rendimiento en el teléfono | D58 | ✅ |
 | Arranque sin carga infinita y recordatorio de copia | D59 | ✅ |
 | Eliminar la cuenta y borrar todos los datos | D60 | ✅ |
+| Recurrentes esenciales y flexibles | D61 | ✅ |
+| Rediseño de la interfaz | D62 | ✅ |
+| Identidad propia de cuentas y tarjetas | D63 | ✅ |
 | Marca nueva: ícono, animación de entrada y bloqueo | D64 | ✅ |
-| Captura de gastos por SMS y Google Wallet (bandeja "Movimientos detectados") | D66 | ✅ |
+| Captura de gastos por SMS y Google Wallet (bandeja "Movimientos detectados") | D66, D69 | ✅ |
+| Divisas con tasa a mano e intereses en las cuotas | D67 | ✅ |
+| Préstamos de libre inversión y cuotas en Recurrentes | D68 | ✅ |
+| Sin saldo no se gasta | D70 | ✅ |
+| Widget "Gastos de hoy" | D71 | ✅ |
+| Permisos con explicación y política de privacidad | D72, D73 | ✅ |
+| iPhone preparado, sin compilar | D74 | ✅ |
+| Periodo de prueba | D75 | En curso |
 
 ## Requisitos
 
@@ -63,7 +73,7 @@ dart run build_runner build   # genera el código de Drift
 flutter run                   # en el teléfono conectado (versión de desarrollo)
 ```
 
-Para usarla a diario conviene la versión *release* (~23 MB en vez de ~208 MB): ver
+Para usarla a diario conviene la versión *release* (~28 MB en vez de ~190 MB): ver
 [Entorno de desarrollo](docs/DESARROLLO.md#versión-para-el-uso-diario-release).
 
 ## Pruebas
@@ -75,16 +85,18 @@ flutter test
 
 ## Documentación
 
+- [Periodo de prueba y lanzamiento](docs/LANZAMIENTO.md)
 - [Historial por fases](docs/HISTORIAL.md)
 - [Estado y pendientes](docs/ESTADO.md)
 - [Preguntas frecuentes](docs/PREGUNTAS_FRECUENTES.md): cuenta de Google, PIN, contraseña de la copia
 - [Guía del desarrollador (Word)](docs/Hoymoni_Guia_del_desarrollador.docx): todo el funcionamiento en un solo
-  documento, con el camino a Google Play
+  documento, con la historia completa y el camino a Google Play
 - [Publicar en Google Play](docs/guia-play-console.md) y [páginas legales](legal/README.md)
 - [Arquitectura](docs/ARQUITECTURA.md)
 - [Modelo de datos](docs/MODELO_DATOS.md)
 - [Reglas financieras](docs/REGLAS_FINANCIERAS.md)
 - [Decisiones técnicas](docs/DECISIONES.md)
+- [Captura automática](docs/CAPTURA.md)
 - [Entorno de desarrollo](docs/DESARROLLO.md)
 
 ### Captura automática y Google Play
@@ -95,13 +107,15 @@ La app detecta pagos leyendo **notificaciones** (el usuario da el acceso). La le
 1. **Contenido de la app → Permisos sensibles → SMS y registro de llamadas:** declarar `RECEIVE_SMS` con el uso
    *"gestión financiera basada en SMS"* como función principal, y un video que la muestre.
 2. **Seguridad de los datos:** información financiera y mensajes, procesados solo en el dispositivo, sin compartir.
-3. **Política de privacidad** publicada que lo explique, y un aviso dentro de la app antes de pedir el permiso.
+3. **Política de privacidad:** ya está publicada, pero habría que agregarle la lectura de SMS, y un aviso dentro de la app
+   antes de pedir el permiso.
 
 Google puede rechazarlo; por eso la vía principal son las notificaciones.
 
 ## Privacidad
 
-[Política de privacidad](legal/politica-privacidad.html).
+[Política de privacidad](https://david-angulo27.github.io/Finanzas_app/legal/politica-privacidad.html) y
+[cómo eliminar la cuenta](https://david-angulo27.github.io/Finanzas_app/legal/eliminar-cuenta.html).
 
 Los mensajes del banco se leen en el teléfono; su texto no se guarda ni se envía. Si la captura está encendida, la
 app descarga una vez por semana los formatos de mensajes de este repositorio: solo baja el archivo, no envía nada.
