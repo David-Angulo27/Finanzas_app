@@ -31,8 +31,8 @@ final class PermissionText {
 /// Una línea de la pantalla Permisos.
 typedef PermissionNote = ({IconData icon, String title, String use});
 
-/// Todos los textos de permisos, en un solo lugar (D72). Los de iOS van en
-/// `ios/Runner/Info.plist` y deben decir lo mismo.
+/// Todos los textos de permisos, en un solo lugar (D72). Los de [ios] se copian
+/// en `ios/Runner/Info.plist` (una prueba comprueba que sean iguales).
 abstract final class PermissionTexts {
   static const notifications = PermissionText(
     icon: Icons.notifications_active_outlined,
@@ -178,6 +178,52 @@ abstract final class PermissionTexts {
           'internet.',
     ),
   };
+
+  /// Lo que dice el iPhone al pedir cada permiso (D74). El de notificaciones
+  /// no deja poner un texto.
+  static const ios = {
+    'NSCameraUsageDescription':
+        'Para tomar la foto de un comprobante y adjuntarla a un movimiento. '
+        'No la enviamos a ningún servidor.',
+    'NSFaceIDUsageDescription':
+        'Para abrir Hoymoni con tu rostro, sin escribir el PIN. Hoymoni nunca '
+        've ni guarda tu rostro.',
+    'NSPhotoLibraryAddUsageDescription':
+        'Para guardar un comprobante en tus fotos si eliges "Guardar imagen" '
+        'al compartirlo. Hoymoni no ve tus demás fotos.',
+  };
+
+  /// En iPhone la cámara y guardar fotos sí se piden.
+  static const List<PermissionNote> iosChoices = [
+    (
+      icon: Icons.photo_camera_outlined,
+      title: 'Cámara',
+      use: 'Tomar la foto de un comprobante. El iPhone te pregunta al usarla.',
+    ),
+    (
+      icon: Icons.add_photo_alternate_outlined,
+      title: 'Guardar en tus fotos',
+      use: 'Solo si compartes un comprobante y eliges "Guardar imagen".',
+    ),
+  ];
+
+  static const List<PermissionNote> iosUnused = [
+    (
+      icon: Icons.photo_library_outlined,
+      title: 'Ver tus fotos y archivos',
+      use: 'Para un comprobante, Hoymoni solo recibe el archivo que elijas.',
+    ),
+    (
+      icon: Icons.sms_outlined,
+      title: 'Mensajes y notificaciones de otras apps',
+      use: 'El iPhone no deja que ninguna app los lea.',
+    ),
+    (
+      icon: Icons.location_off_outlined,
+      title: 'Ubicación, contactos y micrófono',
+      use: 'No los necesita.',
+    ),
+  ];
 
   static const unusedTitle = 'Los que Hoymoni no pide';
   static const List<PermissionNote> unused = [

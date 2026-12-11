@@ -55,6 +55,7 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage> {
       appLockProvider.select((s) => s.settings.biometricsEnabled),
     );
     final notificationsOn = notifications == NotificationAccess.granted;
+    final iPhone = defaultTargetPlatform == TargetPlatform.iOS;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Permisos')),
@@ -104,6 +105,8 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage> {
             offLabel: 'Sin usar',
             onTap: () => context.go(Routes.security),
           ),
+          if (iPhone)
+            for (final note in PermissionTexts.iosChoices) _Note(note),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: OutlinedButton.icon(
@@ -125,7 +128,8 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage> {
           ],
           const Divider(),
           const _Section(PermissionTexts.unusedTitle),
-          for (final note in PermissionTexts.unused)
+          for (final note
+              in iPhone ? PermissionTexts.iosUnused : PermissionTexts.unused)
             _Note(note, color: theme.colorScheme.onSurfaceVariant),
         ],
       ),

@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D73).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D74).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -349,6 +349,9 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   PIN.
 - Páginas web de la política y de eliminar la cuenta, y guía para Google Play.
 - El respaldo de Android en la nube queda apagado y el correo sale tapado en la pantalla de bloqueo.
+
+### iPhone preparado (D74)
+- Los textos de los permisos, el archivo de privacidad de Apple y la guía para App Store. **Sin compilar:** falta una Mac.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

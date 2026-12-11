@@ -838,6 +838,16 @@ Segunda fase de la preparación para Google Play, según la Ley 1581 de 2012 y e
 - **Se dice que los mensajes personales se revisan y se descartan,** no que se "ignoran": para saber si son un pago hay que
   mirarlos. También que el widget y los avisos se ven sin el PIN, y que lo exportado no va cifrado.
 
+## D74 — iPhone preparado, sin compilar
+Tercera fase de la preparación para publicar. No hay Mac, así que solo se dejan los archivos.
+- **Los textos de permisos salen de `permission_texts.dart`** y se copian en `Info.plist`; una prueba comprueba que sean
+  iguales. Se agregó el de guardar en fotos: sin él, "Guardar imagen" al compartir un comprobante cierra la app.
+- **`PrivacyInfo.xcprivacy` declara solo la cuenta de Google,** lo único que sale del teléfono, y el acceso de SQLite a
+  sus archivos. Las librerías traen el suyo.
+- **La pantalla Permisos cambia en iPhone:** allá la cámara sí se pide y la captura no existe. La política también lo dice.
+- **No se agregó código en Swift:** sin compilarlo no hay cómo saber si funciona. Lo que falta, y las tres decisiones
+  pendientes (Google, "Ahora no" e iCloud), están en [guia-app-store.md](guia-app-store.md).
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

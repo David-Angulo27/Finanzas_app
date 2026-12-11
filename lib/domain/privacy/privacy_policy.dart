@@ -245,8 +245,10 @@ abstract final class PrivacyPolicy {
       const PolicyText(
         'La app no pide ubicación, contactos, micrófono, SMS, cámara ni acceso '
         'a tus archivos: para un comprobante se abre la cámara o el selector '
-        'del teléfono y solo recibe lo que elijas. Los permisos se explican y '
-        'se cambian en Ajustes › Privacidad y seguridad › Permisos.',
+        'del teléfono y solo recibe lo que elijas. En iPhone, el sistema sí te '
+        'pide permiso para usar la cámara y para guardar un comprobante en tus '
+        'fotos. Los permisos se explican y se cambian en Ajustes › Privacidad y '
+        'seguridad › Permisos.',
       ),
     ]),
     PolicySection('6. Cómo se protegen', [

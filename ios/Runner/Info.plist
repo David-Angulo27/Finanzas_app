@@ -14,6 +14,10 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>es</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>Hoymoni</string>
 	<key>CFBundlePackageType</key>
@@ -25,9 +29,11 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Para fotografiar comprobantes y adjuntarlos a tus movimientos.</string>
+	<string>Para tomar la foto de un comprobante y adjuntarla a un movimiento. No la enviamos a ningún servidor.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Para desbloquear Hoymoni con Face ID en vez del PIN.</string>
+	<string>Para abrir Hoymoni con tu rostro, sin escribir el PIN. Hoymoni nunca ve ni guarda tu rostro.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Para guardar un comprobante en tus fotos si eliges "Guardar imagen" al compartirlo. Hoymoni no ve tus demás fotos.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

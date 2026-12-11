@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 11-dic-2026, política de privacidad y eliminación de cuenta (D73).
+> Última actualización: 11-dic-2026, iPhone preparado sin compilar (D74).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. Préstamos de libre inversión (D68) terminados, probados en el teléfono y en `main`. Sigue: lo que pida el usuario |
 | Esquema de base de datos | v13 (préstamos del banco, D68) |
-| Pruebas | 1007, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1010, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D73 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D74 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -173,7 +173,8 @@ Instalado en el teléfono.
 ## Lista para Google Play (en curso)
 
 Por fases, y el usuario aprueba cada una: 0 auditoría ✅, 1 permisos con explicación (D72) ✅, 2 política de privacidad,
-aceptación y eliminación de cuenta (D73) ✅ (probada en el teléfono), 3 iOS sin compilar. Falta que el usuario llene los marcadores y publique las
+aceptación y eliminación de cuenta (D73) ✅ (probada en el teléfono), 3 iOS sin compilar
+(D74) ✅: [guia-app-store.md](guia-app-store.md). Falta que el usuario llene los marcadores y publique las
 páginas ([legal/README.md](../legal/README.md)); qué responder en Play: [guia-play-console.md](guia-play-console.md).
 
 ## Pendientes y limitaciones abiertas
@@ -207,7 +208,7 @@ páginas ([legal/README.md](../legal/README.md)); qué responder en Play: [guia-
 - La tarjeta débito no se puede elegir en las reglas recurrentes ni en el panel de pago de tarjeta (solo
   al editar el movimiento).
 - La tabla no fija la primera columna al desplazarse horizontalmente.
-- iOS: canales en Swift y permisos escritos pero **nunca compilados** (no hay Mac). Antes de usar en un
+- iOS (lista completa en [guia-app-store.md](guia-app-store.md)): canales en Swift y permisos escritos pero **nunca compilados** (no hay Mac). Antes de usar en un
   iPhone: compilar, probar selector, cámara, copia, Face ID, tapar en el selector de apps, notificaciones
   (D49), la pantalla de arranque con el color `LaunchBackground` seguida de la animación de entrada (D64),
   y para Google: agregar `GoogleService-Info.plist` y el esquema de URL (`REVERSED_CLIENT_ID`) en
