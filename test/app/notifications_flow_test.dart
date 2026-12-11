@@ -349,6 +349,19 @@ void main() {
     await pumpHome(tester);
     await openNotifications(tester);
     await tester.tap(find.byKey(const Key('notifications-blocked')));
+    await tester.pumpAndSettle();
+    // Todavía se puede preguntar: se explica y luego pregunta el teléfono.
+    expect(find.text('¿Quieres que te avisemos?'), findsOneWidget);
+    expect(system.permissionRequests, 0);
+    system.grants = false;
+    await tester.tap(find.text('Continuar'));
+    await settleBackgroundTasks(tester);
+    expect(system.permissionRequests, 1);
+
+    // Dijo que no: ya solo se cambia en los ajustes.
+    await tester.tap(find.byKey(const Key('notifications-blocked')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir ajustes'));
     await settleBackgroundTasks(tester);
     expect(system.settingsOpened, 1);
   });

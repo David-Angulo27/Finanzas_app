@@ -8,6 +8,9 @@ final class FakeNotificationScheduler implements NotificationScheduler {
   final shown = <OneTimeAlert>[];
   int permissionRequests = 0;
   bool allowed = true;
+
+  /// Lo que responde el usuario cuando el teléfono pregunta.
+  bool grants = true;
   int settingsOpened = 0;
   final tapped = StreamController<ReminderKind>.broadcast();
 
@@ -23,7 +26,7 @@ final class FakeNotificationScheduler implements NotificationScheduler {
   @override
   Future<bool> requestPermission() async {
     permissionRequests++;
-    return true;
+    return allowed = grants;
   }
 
   @override

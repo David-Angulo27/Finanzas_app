@@ -16,6 +16,7 @@ import '../features/home/presentation/home_page.dart';
 import '../features/loans/presentation/loan_detail_page.dart';
 import '../features/notifications/presentation/notifications_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
+import '../features/permissions/presentation/permissions_page.dart';
 import '../features/rates/presentation/saved_rates_page.dart';
 import '../features/recurring/presentation/recurring_page.dart';
 import '../features/reports/presentation/reports_page.dart';
@@ -59,6 +60,7 @@ abstract final class Routes {
   static const backups = '/ajustes/copias';
   static const capture = '/ajustes/captura';
   static const notifications = '/ajustes/notificaciones';
+  static const permissions = '/ajustes/permisos';
 }
 
 /// Router de la app. Si el recorrido inicial no se ha completado, el
@@ -212,6 +214,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'seguridad',
                     builder: (_, _) => const SecurityPage(),
+                  ),
+                  GoRoute(
+                    path: 'permisos',
+                    builder: (_, _) => const PermissionsPage(),
                   ),
                   GoRoute(
                     path: 'captura',

@@ -144,6 +144,15 @@ android: TodayWidget.kt, TodayWidgetStore.kt, res/layout/today_widget*.xml
 tool/today_widget_images_test.dart         genera el personaje genérico y la vista previa
 ```
 
+## Permisos (D72)
+
+```
+features/permissions/permission_texts      todos los textos, en un solo lugar
+features/permissions/permission_flow       cuándo y cómo se pide cada uno
+features/permissions/presentation/         la hoja que explica y la pantalla Permisos
+data/io/phone_permissions                  ajustes del teléfono (canal finanzas/security)
+```
+
 ## Identidad de cuentas y tarjetas (D63)
 
 ```

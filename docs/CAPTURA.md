@@ -80,7 +80,7 @@ CaptureListenerService → CaptureHub (memoria) → Dart: captureSyncProvider (a
 - Con la app cerrada no se crea ni se migra la base de datos: si hace falta, el mensaje se pierde.
 - `CaptureSettings` es una copia de los ajustes para el servicio; la app la actualiza sola
   (`captureSyncProvider`). Los ajustes verdaderos están en `capture_preferences`.
-- El permiso ("Acceso a notificaciones") se explica antes de pedirlo. Si se quita, avisan Ajustes, Captura
+- El permiso ("Acceso a notificaciones") se explica antes de pedirlo (D72), y sin él la captura no se enciende. Si se quita, avisan Ajustes, Captura
   automática y la bandeja.
 
 ### Cuando el teléfono la desconecta (D69)

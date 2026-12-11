@@ -1,6 +1,7 @@
 import 'package:finanzas_app/app/account.dart';
 import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/data/account/auth_service.dart';
+import 'package:finanzas_app/data/io/phone_permissions.dart';
 import 'package:finanzas_app/data/security/device_security.dart';
 import 'package:finanzas_app/data/security/pin_hasher.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
@@ -10,6 +11,7 @@ import 'package:finanzas_app/features/onboarding/presentation/onboarding_hero.da
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'fake_auth.dart';
+import 'fake_permissions.dart';
 
 /// Huella simulada: responde lo que diga [result].
 final class FakeBiometricAuth implements BiometricAuth {
@@ -47,6 +49,7 @@ List<Override> securityOverrides({
   MemorySecureStore? store,
   BiometricAuth? biometrics,
   WindowPrivacy? privacy,
+  PhonePermissions? phone,
   AccountMode? accountMode = AccountMode.local,
   AuthService? auth,
 }) {
@@ -62,6 +65,7 @@ List<Override> securityOverrides({
     ),
     biometricAuthProvider.overrideWithValue(biometrics ?? FakeBiometricAuth()),
     windowPrivacyProvider.overrideWithValue(privacy ?? FakeWindowPrivacy()),
+    phonePermissionsProvider.overrideWithValue(phone ?? FakePhonePermissions()),
     idleMotionProvider.overrideWithValue(false),
   ];
 }

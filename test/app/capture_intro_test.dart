@@ -8,7 +8,6 @@ import 'package:finanzas_app/data/repositories/drift_capture_settings_repository
 import 'package:finanzas_app/data/repositories/drift_profile_repository.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
 import 'package:finanzas_app/data/security/security_repository.dart';
-import 'package:finanzas_app/features/capture/presentation/auto_capture_page.dart';
 import 'package:finanzas_app/features/capture/presentation/capture_intro.dart';
 import 'package:finanzas_app/features/capture/presentation/detected_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -114,9 +113,9 @@ void main() {
     ) async {
       await openStep(tester);
       await tap(tester, activate);
-      expect(find.byType(CapturePermissionPage), findsOneWidget);
+      expect(find.text('Qué no hace'), findsOneWidget);
       expect(bridge.opened, 0);
-      await tap(tester, find.text('Dar acceso'));
+      await tap(tester, find.text('Continuar'));
       expect(bridge.opened, 1);
       expect(find.text('Importa tus datos desde Excel'), findsOneWidget);
       expect((await saved(tester)).enabled, isTrue);
@@ -166,7 +165,7 @@ void main() {
       await oldUser(tester);
       await pumpApp(tester);
       await tap(tester, activate);
-      await tap(tester, find.text('Dar acceso'));
+      await tap(tester, find.text('Continuar'));
       expect(news, findsNothing);
       expect(find.text('Hola, Ana'), findsOneWidget);
       expect((await saved(tester)).enabled, isTrue);
@@ -178,10 +177,13 @@ void main() {
       await oldUser(tester);
       await pumpApp(tester);
       await tap(tester, activate);
-      await tap(tester, find.text('Dar acceso'));
-      expect(find.textContaining('Ajuste restringido'), findsOneWidget);
-      await tap(tester, find.byType(BackButton));
+      await tap(tester, find.text('Continuar'));
       expect(find.text('Hola, Ana'), findsOneWidget);
+      // No queda encendida sin poder leer nada, y se ofrece ayuda.
+      expect((await saved(tester)).enabled, isFalse);
+      await tap(tester, find.text('Ayuda'));
+      expect(find.textContaining('Ajuste restringido'), findsOneWidget);
+      await tap(tester, find.text('Ahora no'));
     });
 
     testWidgets('si ya la tenía encendida, no ofrece activarla', (

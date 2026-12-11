@@ -130,9 +130,9 @@ void main() {
     await tester.pumpAndSettle();
 
     // Primero se explica; solo después se abre la pantalla del teléfono.
-    expect(find.text('Qué no se lee'), findsOneWidget);
+    expect(find.text('Qué no hace'), findsOneWidget);
     expect(bridge.opened, 0);
-    await tester.tap(find.text('Dar acceso'));
+    await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
     expect(bridge.opened, 1);
     expect(find.text('Detectar movimientos'), findsOneWidget);

@@ -8,6 +8,8 @@ import '../../../app/di.dart';
 import '../../../app/theme/app_shapes.dart';
 import '../../../domain/security/security.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../permissions/permission_texts.dart';
+import '../../permissions/presentation/permission_sheet.dart';
 import 'pin_entry.dart';
 
 /// Ajustes › Seguridad: PIN, huella, bloqueo al salir y ocultar contenido.
@@ -44,13 +46,9 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
     if (pin == null || !mounted) return;
     await ref.read(securityRepositoryProvider).setPin(pin);
     if (_hasBiometrics && mounted) {
-      final useBiometrics = await confirmAction(
+      final useBiometrics = await showPermissionSheet(
         context,
-        title: '¿Usar también huella o rostro?',
-        message:
-            'Podrás desbloquear la app con tu huella o tu rostro; el PIN '
-            'sigue sirviendo siempre.',
-        confirmLabel: 'Usar',
+        PermissionTexts.biometrics,
       );
       if (useBiometrics) await _confirmBiometrics();
     }

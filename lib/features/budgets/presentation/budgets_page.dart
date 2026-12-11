@@ -19,6 +19,7 @@ import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../permissions/permission_flow.dart';
 
 /// Presupuestos mensuales: límite, gastado (derivado) y lo que queda.
 class BudgetsPage extends ConsumerStatefulWidget {
@@ -204,14 +205,19 @@ class BudgetCard extends StatelessWidget {
   }
 }
 
-Future<void> showBudgetEditor(BuildContext context, {Budget? existing}) =>
-    showSoftSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => _BudgetEditor(existing: existing),
-    );
+Future<void> showBudgetEditor(BuildContext context, {Budget? existing}) async {
+  final saved = await showSoftSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => _BudgetEditor(existing: existing),
+  );
+  // Para avisarle si llega al límite (D72).
+  if (saved == true && existing == null && context.mounted) {
+    await offerNotifications(context);
+  }
+}
 
 class _BudgetEditor extends ConsumerStatefulWidget {
   const _BudgetEditor({this.existing});
@@ -251,7 +257,7 @@ class _BudgetEditorState extends ConsumerState<_BudgetEditor> {
     });
     try {
       await action();
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(true);
     } on Object catch (e) {
       if (mounted) {
         setState(() {

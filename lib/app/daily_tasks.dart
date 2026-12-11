@@ -18,7 +18,6 @@ final class DailyTasks {
   DailyTasks(this._ref);
 
   final Ref _ref;
-  bool _permissionAsked = false;
 
   /// Registra cuotas de manejo y recurrentes automáticos vencidos.
   Future<DailyTasksResult> generateDue() async {
@@ -87,12 +86,9 @@ final class DailyTasks {
         await scheduler.cancelScheduled();
         return;
       }
-      // El permiso se pide solo cuando hay algo que avisar.
-      if (!_permissionAsked) {
-        _permissionAsked = true;
-        await scheduler.requestPermission();
-      }
       await scheduler.replaceScheduled(reminders);
+      // Sin permiso no se verían, y quedarían como ya enviados.
+      if (alerts.isEmpty || !await scheduler.isAllowed()) return;
       for (final alert in alerts) {
         if (await log.markSent(alert.key)) await scheduler.showNow(alert);
       }

@@ -17,6 +17,9 @@ import '../../../domain/capture/device_ai.dart';
 import '../../../domain/capture/recurring_matcher.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../permissions/permission_flow.dart';
+import '../../permissions/permission_texts.dart';
+import '../../permissions/presentation/permission_sheet.dart';
 import '../capture_ai.dart';
 import '../capture_providers.dart';
 import 'capture_debug_page.dart';
@@ -30,17 +33,14 @@ const googleWalletNotice =
     'Google Wallet es una marca de Google LLC. Esta app no está afiliada a '
     'Google.';
 
-/// Enciende la captura. Si falta el permiso, primero explica para qué es.
+/// Enciende la captura, si se acepta lo que lee y queda con permiso (D72).
 Future<void> enableCapture(BuildContext context, WidgetRef ref) async {
-  final profiles = ref.read(profileRepositoryProvider);
-  final scheduler = ref.read(notificationSchedulerProvider);
+  final settings = ref.read(captureSettingsRepositoryProvider);
   try {
-    await ref.read(captureSettingsRepositoryProvider).setEnabled(enabled: true);
-    final allowed = await ref.read(captureBridgeProvider).isAllowed();
-    if (!allowed && context.mounted) await showCapturePermission(context);
+    if (!await requestCaptureAccess(context)) return;
+    await settings.setEnabled(enabled: true);
     // Para avisar de cada movimiento.
-    final profile = await profiles.get();
-    if (profile.notificationsEnabled) await scheduler.requestPermission();
+    if (context.mounted) await offerNotifications(context);
   } on Object catch (e) {
     if (context.mounted) showErrorSnack(context, e);
   }
@@ -225,7 +225,9 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
               leading: const Icon(Icons.privacy_tip_outlined),
               title: const Text('Qué se lee y qué no'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => unawaited(showCapturePermission(context)),
+              onTap: () => unawaited(
+                showPermissionInfo(context, PermissionTexts.captureAccess),
+              ),
             ),
           ],
           const Divider(),
@@ -422,7 +424,7 @@ class _MissingPermission extends StatelessWidget {
         'Sin acceso a las notificaciones no se detecta nada.',
       ),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => unawaited(showCapturePermission(context)),
+      onTap: () => unawaited(requestCaptureAccess(context)),
     );
   }
 }
@@ -546,153 +548,6 @@ class _AddAppDialogState extends State<_AddAppDialog> {
       FilledButton(onPressed: _add, child: const Text('Agregar')),
     ],
   );
-}
-
-/// Explica para qué es el permiso antes de pedirlo.
-Future<void> showCapturePermission(BuildContext context) => Navigator.of(
-  context,
-  rootNavigator: true,
-).push(MaterialPageRoute<void>(builder: (_) => const CapturePermissionPage()));
-
-class CapturePermissionPage extends ConsumerStatefulWidget {
-  const CapturePermissionPage({super.key});
-
-  @override
-  ConsumerState<CapturePermissionPage> createState() =>
-      _CapturePermissionPageState();
-}
-
-class _CapturePermissionPageState extends ConsumerState<CapturePermissionPage> {
-  bool _tried = false;
-
-  Future<void> _open() async {
-    try {
-      await ref
-          .read(externalActivityProvider)
-          .run(ref.read(captureBridgeProvider).openPermission);
-      ref.invalidate(capturePermissionProvider);
-      final allowed = await ref.read(captureBridgeProvider).isAllowed();
-      if (!mounted) return;
-      if (allowed) return Navigator.of(context).pop();
-      setState(() => _tried = true);
-    } on Object catch (e) {
-      if (mounted) showErrorSnack(context, e);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = CaptureColors.of(context);
-    final allowed = ref.watch(capturePermissionProvider).value ?? false;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Acceso a notificaciones')),
-      body: ListView(
-        padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 32)),
-        children: [
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: ContactlessWalletIcon(size: 72, color: colors.accent),
-            ),
-          ),
-          Text(
-            'Para detectar tus pagos, Android le pide a Hoymoni acceso a las '
-            'notificaciones.',
-            style: theme.textTheme.bodyLarge,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 24),
-          const _Point(
-            icon: Icons.check_circle_outline,
-            title: 'Qué se lee',
-            text:
-                'Solo los avisos de Google Wallet y de tus apps de mensajes. '
-                'Tú eliges cuáles.',
-          ),
-          const _Point(
-            icon: Icons.block,
-            title: 'Qué no se lee',
-            text:
-                'El contenido de las demás apps. Los códigos, las claves y '
-                'los mensajes personales se ignoran y no se guardan.',
-          ),
-          const _Point(
-            icon: Icons.phonelink_lock_outlined,
-            title: 'Todo queda en tu teléfono',
-            text:
-                'Solo se guardan el valor, el comercio, la fecha y los '
-                'últimos 4 dígitos. El mensaje nunca se guarda ni se envía.',
-          ),
-          const SizedBox(height: 8),
-          if (allowed)
-            const _Point(
-              icon: Icons.done_all,
-              title: 'Ya diste el permiso',
-              text:
-                  'Puedes quitarlo cuando quieras en los ajustes del '
-                  'teléfono.',
-            )
-          else
-            CaptureButton(
-              label: 'Dar acceso',
-              onPressed: () => unawaited(_open()),
-            ),
-          if (_tried && !allowed) ...[
-            const SizedBox(height: 16),
-            Text(
-              '¿No te deja activarlo? Si dice "Ajuste restringido": abre los '
-              'ajustes del teléfono, Aplicaciones, Hoymoni, toca los tres '
-              'puntos y elige "Permitir ajustes restringidos". Luego vuelve a '
-              'intentarlo.',
-              style: theme.textTheme.bodyMedium,
-            ),
-          ],
-          const SizedBox(height: 16),
-          Text(
-            'En teléfonos Xiaomi, activa también "Autoinicio" (o "Inicio '
-            'automático") para Hoymoni; si no, el teléfono puede detener la '
-            'detección.',
-            style: theme.textTheme.bodySmall,
-          ),
-          const SizedBox(height: 16),
-          Text(googleWalletNotice, style: theme.textTheme.bodySmall),
-        ],
-      ),
-    );
-  }
-}
-
-class _Point extends StatelessWidget {
-  const _Point({required this.icon, required this.title, required this.text});
-
-  final IconData icon;
-  final String title;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: CaptureColors.of(context).accent),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: theme.textTheme.titleSmall),
-                Text(text, style: theme.textTheme.bodyMedium),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Entrada en Ajustes, en violeta.

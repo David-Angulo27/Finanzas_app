@@ -18,6 +18,7 @@ import '../data/io/device_ai.dart';
 import '../data/io/file_picker.dart';
 import '../data/io/file_sharer.dart';
 import '../data/io/guarded_io.dart';
+import '../data/io/phone_permissions.dart';
 import '../data/io/shared_text.dart';
 import '../data/io/template_download.dart';
 import '../data/io/widget_bridge.dart';
@@ -239,6 +240,11 @@ final notificationSchedulerProvider = Provider<NotificationScheduler>(
 /// volver a la app.
 final notificationsAllowedProvider = FutureProvider<bool>(
   (ref) => ref.watch(notificationSchedulerProvider).isAllowed(),
+);
+
+/// Los ajustes del teléfono para esta app (D72).
+final phonePermissionsProvider = Provider<PhonePermissions>(
+  (ref) => const SystemPhonePermissions(),
 );
 
 /// Selector de archivos del sistema. Las pruebas lo sustituyen.

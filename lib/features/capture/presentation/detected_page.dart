@@ -17,6 +17,7 @@ import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../permissions/permission_flow.dart';
 import '../capture_ai.dart';
 import '../capture_providers.dart';
 import 'auto_capture_page.dart';
@@ -361,7 +362,7 @@ class _CaptureStatus extends ConsumerWidget {
         TextButton.icon(
           onPressed: () => unawaited(
             missing
-                ? showCapturePermission(context)
+                ? requestCaptureAccess(context)
                 : block != null
                 ? fixCaptureBlock(context, ref, block)
                 : Navigator.of(context).push(

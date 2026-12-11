@@ -21,6 +21,8 @@ final class SecurityRepository {
   static const _lastBackup = 'last_backup_at';
   static const _backupReminderSnooze = 'backup_reminder_snoozed_until';
   static const _hideAmounts = 'hide_amounts';
+  static const _notificationsOffered = 'notifications_offered';
+  static const _notificationsRefused = 'notifications_refused';
 
   Future<SecuritySettings> load() async {
     final hash = await _store.read(_pinHash);
@@ -102,4 +104,20 @@ final class SecurityRepository {
 
   Future<void> setHideAmounts({required bool hidden}) =>
       _store.write(_hideAmounts, '$hidden');
+
+  /// Si ya se explicó para qué son las notificaciones (D72): solo se ofrecen
+  /// una vez sin que el usuario las pida.
+  Future<bool> notificationsOffered() async =>
+      await _store.read(_notificationsOffered) == 'true';
+
+  Future<void> setNotificationsOffered() =>
+      _store.write(_notificationsOffered, 'true');
+
+  /// Si el teléfono preguntó por las notificaciones y el usuario no las
+  /// permitió.
+  Future<bool> notificationsRefused() async =>
+      await _store.read(_notificationsRefused) == 'true';
+
+  Future<void> setNotificationsRefused({required bool refused}) =>
+      _store.write(_notificationsRefused, '$refused');
 }

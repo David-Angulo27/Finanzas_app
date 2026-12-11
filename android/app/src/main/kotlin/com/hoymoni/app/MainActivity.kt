@@ -1,5 +1,6 @@
 package com.hoymoni.app
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -9,9 +10,11 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.FileProvider
@@ -40,6 +43,9 @@ import kotlin.math.roundToInt
 /// Canal "finanzas/security" (D46):
 /// - setSecure: oculta la app en "recientes" y bloquea capturas
 ///   (FLAG_SECURE).
+/// - notificationPrompt: si Android todavía deja preguntar por las
+///   notificaciones (D72).
+/// - openNotificationSettings, openAppSettings: los ajustes del teléfono.
 ///
 /// Es una FlutterFragmentActivity porque la huella (local_auth) la necesita.
 class MainActivity : FlutterFragmentActivity() {
@@ -49,7 +55,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var photoFile: File? = null
     private var saveSource: File? = null
     private var capture: MethodChannel? = null
-    private var pendingPermission: MethodChannel.Result? = null
+    private var pendingScreen: MethodChannel.Result? = null
     private var ai: DeviceAi? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -107,16 +113,21 @@ class MainActivity : FlutterFragmentActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/security")
             .setMethodCallHandler { call, result ->
-                if (call.method != "setSecure") {
-                    result.notImplemented()
-                    return@setMethodCallHandler
+                when (call.method) {
+                    "setSecure" -> {
+                        if (call.argument<Boolean>("enabled") == true) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
+                        result.success(null)
+                    }
+                    "notificationPrompt" -> result.success(notificationPrompt())
+                    "openNotificationSettings" ->
+                        openSystemScreen(listOf(notificationSettings(), appSettings()), result)
+                    "openAppSettings" -> openSystemScreen(listOf(appSettings()), result)
+                    else -> result.notImplemented()
                 }
-                if (call.argument<Boolean>("enabled") == true) {
-                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                } else {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
-                result.success(null)
             }
     }
 
@@ -166,24 +177,46 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "isAllowed" -> result.success(CaptureSettings.isAllowed(this))
                 "openPermission" ->
-                    openCaptureScreen(CaptureSettings.permissionScreens(this), result)
+                    openSystemScreen(CaptureSettings.permissionScreens(this), result)
                 "reconnect" -> CaptureLink.reconnect(this) { result.success(it) }
                 "autoStart" -> result.success(CaptureLink.autoStart(this))
                 "openAutoStart" ->
-                    openCaptureScreen(CaptureLink.autoStartScreens(this), result)
+                    openSystemScreen(CaptureLink.autoStartScreens(this), result)
                 else -> result.notImplemented()
             }
         }
     }
 
+    /// "none": antes de Android 13 no hay pregunta, solo ajustes. "again": ya
+    /// dijo que no una vez y Android deja preguntar otra. "unknown": nunca se ha
+    /// preguntado, o Android ya no deja (no hay forma de distinguirlo).
+    private fun notificationPrompt(): String = when {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU -> "none"
+        shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) -> "again"
+        else -> "unknown"
+    }
+
+    private fun appSettings() = Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.fromParts("package", packageName, null),
+    )
+
+    private fun notificationSettings(): Intent =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        } else {
+            appSettings()
+        }
+
     /// Se espera a que la persona vuelva, para que el regreso no pida el PIN.
-    private fun openCaptureScreen(screens: List<Intent>, result: MethodChannel.Result) {
-        pendingPermission?.success(null)
-        pendingPermission = null
+    private fun openSystemScreen(screens: List<Intent>, result: MethodChannel.Result) {
+        pendingScreen?.success(null)
+        pendingScreen = null
         for (screen in screens) {
             try {
-                startActivityForResult(screen, CAPTURE_PERMISSION)
-                pendingPermission = result
+                startActivityForResult(screen, SYSTEM_SCREEN)
+                pendingScreen = result
                 return
             } catch (e: ActivityNotFoundException) {
                 continue
@@ -250,9 +283,9 @@ class MainActivity : FlutterFragmentActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == CAPTURE_PERMISSION) {
-            pendingPermission?.success(null)
-            pendingPermission = null
+        if (requestCode == SYSTEM_SCREEN) {
+            pendingScreen?.success(null)
+            pendingScreen = null
             return
         }
         if (requestCode !in setOf(PICK_FILE, TAKE_PHOTO, SAVE_DRIVE, SAVE_FILE)) return
@@ -432,7 +465,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     companion object {
         private const val PICK_FILE = 4201
-        private const val CAPTURE_PERMISSION = 4210
+        private const val SYSTEM_SCREEN = 4210
         private const val CAPTURE_SMS = 4211
         private const val TAKE_PHOTO = 4202
         private const val SAVE_DRIVE = 4203

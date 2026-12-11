@@ -8,6 +8,11 @@
     <!-- Recordatorios locales: reprogramarlos tras reiniciar el teléfono. Sin
          alarmas exactas (no se piden SCHEDULE_EXACT_ALARM ni USE_EXACT_ALARM). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Lo agrega reCAPTCHA, que viene dentro de Firebase; con el ingreso de
+         Google no se usa (D72). -->
+    <uses-permission
+        android:name="com.google.android.providers.gsf.permission.READ_GSERVICES"
+        tools:node="remove"/>
     <!-- Respaldo automático de Android: incluye la base de datos, pero no el
          almacenamiento seguro (PIN; su clave no se puede restaurar en otro
          teléfono) ni la carpeta de trabajo de copias. Ver D46. -->

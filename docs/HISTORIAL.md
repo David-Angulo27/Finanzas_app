@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D71).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D72).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -336,6 +336,11 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 ### Widget "Gastos de hoy" (D71)
 - En la pantalla de inicio del teléfono: cuánto se lleva gastado hoy, los últimos gastos y el avatar. Se actualiza solo,
   oculta las cifras si el ojo está activo y abre la app pidiendo el PIN.
+
+### Permisos con explicación (D72)
+- Antes de que el teléfono pida un permiso, la app explica para qué es, qué no hace y qué pasa si no se acepta.
+- **Ajustes › Privacidad y seguridad › Permisos**: todos los que usa la app y cómo cambiarlos.
+- La app ya no pide las notificaciones al abrirla.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

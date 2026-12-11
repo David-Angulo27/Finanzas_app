@@ -16,6 +16,7 @@ import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../capture/capture_providers.dart';
 import '../../capture/presentation/capture_widgets.dart';
+import '../../permissions/permission_flow.dart';
 
 /// Configuración → Notificaciones (D66): qué hay por revisar y qué avisos
 /// quiere el usuario.
@@ -47,13 +48,18 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
 
   void _setAll({required bool enabled}) => unawaited(
     _run(() async {
+      if (enabled && !await requestNotifications(context)) return;
+      if (!mounted) return;
       await ref
           .read(profileRepositoryProvider)
           .setNotificationsEnabled(enabled: enabled);
-      if (enabled) {
-        await ref.read(notificationSchedulerProvider).requestPermission();
-        ref.invalidate(notificationsAllowedProvider);
-      }
+      await ref.read(dailyTasksProvider).syncNotifications();
+    }),
+  );
+
+  void _allow() => unawaited(
+    _run(() async {
+      if (!await requestNotifications(context) || !mounted) return;
       await ref.read(dailyTasksProvider).syncNotifications();
     }),
   );
@@ -97,7 +103,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     if (enabled == null || p == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final blocked = ref.watch(notificationsAllowedProvider).value == false;
+    final access = ref.watch(notificationAccessProvider).value;
     final warning = FinanceColors.of(context).warning;
     ValueChanged<bool>? toggle(
       NotificationPreferences Function(bool value) change,
@@ -117,17 +123,19 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             value: enabled,
             onChanged: (v) => _setAll(enabled: v),
           ),
-          if (enabled && blocked)
+          if (enabled && access != null && access != NotificationAccess.granted)
             ListTile(
               key: const Key('notifications-blocked'),
               leading: Icon(Icons.warning_amber_rounded, color: warning),
               title: Text(
-                'Tu teléfono las tiene bloqueadas',
+                access == NotificationAccess.blocked
+                    ? 'Tu teléfono las tiene bloqueadas'
+                    : 'Falta tu permiso para avisarte',
                 style: TextStyle(color: warning),
               ),
               subtitle: const Text('Toca para permitirlas.'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: _openSystemSettings,
+              onTap: _allow,
             ),
           const Divider(),
           const _SectionTitle('Movimientos detectados', capture: true),

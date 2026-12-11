@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 10-dic-2026, widget "Gastos de hoy" (D71).
+> Última actualización: 10-dic-2026, permisos con explicación (D72).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. Préstamos de libre inversión (D68) terminados, probados en el teléfono y en `main`. Sigue: lo que pida el usuario |
 | Esquema de base de datos | v13 (préstamos del banco, D68) |
-| Pruebas | 978, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 992, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D71 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D72 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -168,7 +168,14 @@ cuentas en esa moneda. Las cuotas calculadas pueden variar unos pesos frente al 
 ## Widget "Gastos de hoy" (D71)
 
 Para la pantalla de inicio del teléfono: el total de hoy, los últimos gastos y el avatar; achicado, la cabeza y el total.
-Probado en el emulador; falta en el teléfono.
+Instalado en el teléfono.
+
+## Lista para Google Play (en curso)
+
+Por fases, y el usuario aprueba cada una: 0 auditoría ✅, 1 permisos con explicación (D72) ✅, 2 política de privacidad,
+aceptación y eliminación de cuenta, 3 iOS sin compilar. Acordado para la 2: apagar el respaldo de Android en la nube,
+pedir la aceptación también a quien entra sin cuenta, dejar copiar o borrar los datos a quien no acepte una política
+nueva, y mostrar tapado el correo en la pantalla de bloqueo.
 
 ## Pendientes y limitaciones abiertas
 

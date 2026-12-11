@@ -15,6 +15,7 @@ import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../cards/presentation/card_editor.dart';
 import '../../loans/presentation/loan_editor.dart';
+import '../../permissions/permission_flow.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
 import 'account_editor.dart';
 import 'debit_card_editor.dart';
@@ -89,7 +90,10 @@ class AccountsPage extends ConsumerWidget {
             title: const Text('Agregar tarjeta de crédito'),
             onTap: () => unawaited(() async {
               final id = await showCardEditor(context);
-              if (id != null && context.mounted) context.go(Routes.card(id));
+              if (id == null || !context.mounted) return;
+              // Para recordarle la fecha de pago (D72).
+              await offerNotifications(context);
+              if (context.mounted) context.go(Routes.card(id));
             }()),
           ),
           Padding(
@@ -110,9 +114,9 @@ class AccountsPage extends ConsumerWidget {
             subtitle: const Text('De libre inversión, con cuota fija'),
             onTap: () => unawaited(() async {
               final result = await showLoanEditor(context);
-              if (result != null && context.mounted) {
-                context.go(Routes.loan(result.id));
-              }
+              if (result == null || !context.mounted) return;
+              await offerNotifications(context);
+              if (context.mounted) context.go(Routes.loan(result.id));
             }()),
           ),
           if (archived.isNotEmpty) ...[

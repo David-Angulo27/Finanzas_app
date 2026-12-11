@@ -806,6 +806,20 @@ El usuario propuso dos widgets con lista desplazable y un avatar que reaccionara
 - **Claro u oscuro según el teléfono,** no según el tema elegido en la app: así funcionan los widgets.
 - Sus datos quedan en la carpeta privada y fuera del respaldo de Android.
 
+## D72 — Permisos con explicación
+Primera fase de la preparación para Google Play (permisos, privacidad, iOS).
+- **Una sola hoja antes del diálogo del sistema:** para qué, qué no hace y qué pasa si no se acepta. Solo "Continuar"
+  acepta; "Ahora no", tocar afuera o volver atrás no. No se cierra sola. Reemplaza la pantalla propia de la captura.
+- **Todos los textos en `permission_texts.dart`**, para revisarlos juntos y repetirlos igual en iOS.
+- **Abrir la app nunca pide nada.** Las notificaciones se ofrecen **una vez**, al crear algo que se puede recordar
+  (recurrente, tarjeta, préstamo o presupuesto) o al encender la captura. Después, solo si el usuario las busca.
+- **La captura se enciende cuando ya tiene el permiso**, no antes, y cada vez que se enciende se vuelve a explicar.
+  Su texto es la divulgación que exige Google Play: dice que lee los avisos también con la app cerrada.
+- **Android no dice si el permiso quedó negado para siempre.** Se recuerda que ya se preguntó y, si tampoco deja repetir,
+  se lleva a los ajustes. Cerrar el diálogo sin responder cuenta igual; los ajustes sirven en los dos casos.
+- **Se quitó `READ_GSERVICES`**, que traía reCAPTCHA dentro de Firebase y no hace falta para entrar con Google.
+- **Sin alarmas exactas,** a propósito: los recordatorios pueden llegar unos minutos tarde.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

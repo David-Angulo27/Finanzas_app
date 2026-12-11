@@ -32,6 +32,7 @@ import '../../../shared/widgets/sheet_form.dart';
 import '../../capture/presentation/recurring_aliases_field.dart';
 import '../../categories/presentation/categories_page.dart';
 import '../../loans/presentation/loan_payment_sheet.dart';
+import '../../permissions/permission_flow.dart';
 import '../../rates/presentation/currency_fields.dart';
 
 /// Movimientos recurrentes: pendientes por confirmar y reglas.
@@ -855,13 +856,19 @@ class _ConfirmOccurrenceSheetState
 Future<void> showRecurringEditor(
   BuildContext context, {
   RecurringRule? existing,
-}) => showSoftSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  builder: (_) => _RecurringEditor(existing: existing),
-);
+}) async {
+  final saved = await showSoftSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => _RecurringEditor(existing: existing),
+  );
+  // Para recordarle cuándo confirmarlo (D72).
+  if (saved == true && existing == null && context.mounted) {
+    await offerNotifications(context);
+  }
+}
 
 class _RecurringEditor extends ConsumerStatefulWidget {
   const _RecurringEditor({this.existing});
@@ -952,7 +959,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
     });
     try {
       await action();
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(true);
     } on Object catch (e) {
       if (mounted) {
         setState(() {

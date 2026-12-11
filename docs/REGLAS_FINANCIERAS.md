@@ -215,7 +215,7 @@ Son complementarias: un fallo nunca afecta el registro de datos.
 - **Avisos de presupuesto**: inmediatos, una vez por presupuesto, mes y nivel (`notification_log`). Si ya se
   excedió, solo se avisa eso.
 - Se reprograman al abrir la app y tras cambios en movimientos, reglas, presupuestos o tarjetas (agrupando
-  cambios seguidos en 2 s). El permiso se pide solo cuando hay algo que avisar. En Ajustes → Notificaciones
+  cambios seguidos en 2 s). El permiso se ofrece una vez, al crear algo que se puede recordar (D72). En Ajustes → Notificaciones
   se apagan todos o cada clase por separado (D66).
 - **Copia de seguridad** (D66): cada semana, el día y la hora elegidos, si hay algo que valga la pena guardar
   (10 movimientos o una copia anterior).

@@ -6,6 +6,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../domain/reminders/reminder_planner.dart';
+import '../io/phone_permissions.dart';
 
 /// Notificaciones locales del sistema. Nada sale del teléfono.
 ///
@@ -74,6 +75,11 @@ final class LocalNotificationScheduler implements NotificationScheduler {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
+  IOSFlutterLocalNotificationsPlugin? get _ios => _plugin
+      .resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin
+      >();
+
   void _tapped(String? payload) {
     final kind = ReminderKind.values.asNameMap()[payload];
     if (kind != null) _taps.add(kind);
@@ -100,13 +106,15 @@ final class LocalNotificationScheduler implements NotificationScheduler {
   @override
   Future<bool> isAllowed() async {
     await _init();
-    return await _android?.areNotificationsEnabled() ?? true;
+    final android = _android;
+    if (android != null) return await android.areNotificationsEnabled() ?? true;
+    final ios = await _ios?.checkPermissions();
+    return ios?.isEnabled ?? true;
   }
 
   @override
   Future<void> openSettings() async {
-    await _init();
-    await _android?.openAppNotificationSettings();
+    await const SystemPhonePermissions().openNotificationSettings();
   }
 
   @override
@@ -116,11 +124,7 @@ final class LocalNotificationScheduler implements NotificationScheduler {
     if (android != null) {
       return await android.requestNotificationsPermission() ?? false;
     }
-    final ios = _plugin
-        .resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin
-        >();
-    return await ios?.requestPermissions(alert: true, badge: true) ?? false;
+    return await _ios?.requestPermissions(alert: true, badge: true) ?? false;
   }
 
   @override
