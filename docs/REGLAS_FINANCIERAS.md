@@ -22,6 +22,17 @@ con un importe con signo. Tarjetas y deudas con personas también son cuentas.
 Un saldo de tarjeta negativo = deuda. **Una tarjeta nunca suma al dinero disponible.**
 Los totales se calculan **por moneda**; nunca se suman monedas distintas sin conversión explícita.
 
+### Saldo insuficiente (`LedgerRules.checkFunds`, D70)
+
+**Ninguna cuenta de dinero disponible queda en negativo por un cambio.** Vale al registrar, editar, eliminar, deshacer,
+importar y al bajar el saldo inicial: si al final de la transacción el saldo es menor que cero, no se guarda nada y se
+dice cuánto hay y en cuánto quedaría (con tarjeta débito, se nombra la tarjeta).
+
+- Se mira el **saldo final**, no la fecha de cada movimiento: importar un gasto antes que su ingreso es válido.
+- Una cuenta que **ya estaba en negativo** admite cambios que la acerquen a cero, no que la alejen.
+- Un **recurrente automático** sin saldo queda pendiente, sin frenar a los demás, y se reintenta al abrir la app.
+- Tarjetas de crédito, préstamos y deudas con personas no entran: su saldo negativo es lo que se debe.
+
 ## Operaciones
 
 | Operación | Partidas | Suma | Resultado |

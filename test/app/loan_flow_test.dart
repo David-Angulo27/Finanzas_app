@@ -31,6 +31,7 @@ void main() {
 
   setUp(() async {
     db = createTestDatabase();
+    await fundCash(db, 500000);
     bank = await DriftAccountRepository(db).create(
       AccountInput(
         name: 'Bancolombia',

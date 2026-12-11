@@ -85,7 +85,13 @@ Future<bool> confirmAndDeleteTransaction(
         content: const Text('Movimiento eliminado'),
         action: SnackBarAction(
           label: 'Deshacer',
-          onPressed: () => unawaited(repo.undoDelete(tx.id)),
+          onPressed: () => unawaited(() async {
+            try {
+              await repo.undoDelete(tx.id);
+            } on Object catch (e) {
+              messenger.showSnackBar(SnackBar(content: Text(errorMessage(e))));
+            }
+          }()),
         ),
       ),
     );

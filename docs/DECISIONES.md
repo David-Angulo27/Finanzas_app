@@ -779,6 +779,17 @@ decía "encendida" porque solo miraba el permiso.
 - **No se lee la bandeja de SMS para recuperar lo perdido**: pide un permiso que Google Play restringe. Solo se miran
   los avisos que sigan a la vista.
 
+## D70 — Sin saldo no se gasta
+Pedido del usuario: avisar "saldo insuficiente" en vez de dejar cuentas en negativo, con una restricción en la base de datos.
+- **No hay un `CHECK` de "mayor o igual a cero":** los gastos se guardan con signo menos y lo que se debe es un saldo
+  negativo. Prohibir los negativos impediría registrar cualquier gasto.
+- **Tampoco un disparador de SQLite:** revisa fila por fila, y editar o importar pasa por estados intermedios en negativo
+  que al final quedan bien. Los rechazaría sin motivo.
+- **Se revisa al final de la transacción** (`guardFunds`): si algo quedó corto, la base de datos deshace todo. Cubre
+  cualquier pantalla, porque todas escriben por ahí.
+- **Lo que ya estaba en negativo se puede arreglar:** bloquear también los ingresos lo impediría.
+- **El cupo de las tarjetas de crédito no se limita:** la app solo avisa cuando se supera, como antes.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

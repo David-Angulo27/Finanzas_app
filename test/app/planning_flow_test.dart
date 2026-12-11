@@ -33,6 +33,7 @@ void main() {
 
   setUp(() async {
     db = createTestDatabase();
+    await fundCash(db, 500000);
     notifications = FakeNotificationScheduler();
     final bank = await DriftAccountRepository(db).create(
       AccountInput(

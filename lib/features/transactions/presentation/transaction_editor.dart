@@ -802,6 +802,9 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                         ),
                         for (final c in debitCards)
                           ChoiceChip(
+                            // El ícono ya está: el chulo se dibujaría
+                            // encima. Elegida se nota por el color.
+                            showCheckmark: false,
                             avatar: const Icon(
                               Icons.payment_outlined,
                               size: 18,

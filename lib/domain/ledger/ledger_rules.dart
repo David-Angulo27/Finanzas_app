@@ -506,6 +506,27 @@ abstract final class LedgerRules {
     }
   }
 
+  /// Si un cambio deja una cuenta de dinero disponible en negativo. Las que ya
+  /// estaban en negativo admiten cambios que las acerquen a cero.
+  static bool runsShort({required Money before, required Money after}) =>
+      after.isNegative && after < before;
+
+  /// No se puede gastar dinero que no hay: ninguna cuenta de dinero disponible
+  /// queda en negativo por un cambio (D70). [name] es la cuenta o la tarjeta
+  /// con la que se paga, como se lee en la frase.
+  static void checkFunds({
+    required String name,
+    required Money before,
+    required Money after,
+  }) {
+    if (!runsShort(before: before, after: after)) return;
+    throw DomainException(
+      'Saldo insuficiente en $name: hay ${MoneyFormatter.format(before)} y '
+      'con este cambio quedaría en ${MoneyFormatter.format(after)}. Si en '
+      'realidad hay más dinero, concilia la cuenta con su saldo real.',
+    );
+  }
+
   /// Cuenta de dinero disponible y deuda con una persona.
   static (Account, Account) _debtPair(
     TransactionDraft draft,

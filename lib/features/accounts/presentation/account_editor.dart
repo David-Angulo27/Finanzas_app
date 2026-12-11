@@ -262,7 +262,10 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
                 signed: true,
               ),
               inputFormatters: [
-                MoneyInputFormatter.forCurrency(currency, allowNegative: true),
+                MoneyInputFormatter.forCurrency(
+                  currency,
+                  allowNegative: _isEditing,
+                ),
               ],
               decoration: InputDecoration(
                 labelText: 'Saldo inicial',

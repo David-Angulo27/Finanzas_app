@@ -14,6 +14,7 @@ import '../../domain/recurring/recurring.dart';
 import '../database/app_database.dart';
 import 'charge_category.dart';
 import 'drift_rates_repository.dart';
+import 'funds_guard.dart';
 import 'mappers.dart';
 
 /// Préstamos del banco (D68).
@@ -263,7 +264,7 @@ final class DriftLoanRepository implements LoanRepository {
   );
 
   @override
-  Future<void> delete(String loanId) => _db.transaction(() async {
+  Future<void> delete(String loanId) => guardFunds(_db, () async {
     final (_, details) = await _get(loanId);
     final used = await _db
         .customSelect(

@@ -24,6 +24,7 @@ import 'package:path/path.dart' as p;
 import '../helpers/fake_auth.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
+import '../helpers/test_database.dart';
 
 AppDatabase openFile(File file) => AppDatabase(
   DatabaseConnection(NativeDatabase(file), closeStreamsSynchronously: true),
@@ -73,6 +74,7 @@ void main() {
     final food = (await DriftCategoryRepository(
       db,
     ).watchAll().first).firstWhere((c) => c.name == 'Alimentación').id;
+    await fundCash(db);
     await DriftLedgerRepository(db).record(
       ExpenseDraft(
         date: LocalDate(2026, 11, 28),

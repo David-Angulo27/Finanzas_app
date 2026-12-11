@@ -384,4 +384,23 @@ void main() {
       expect(totals.single.available, cop(100));
     });
   });
+
+  group('Saldo insuficiente (D70)', () {
+    void check(int before, int after) => LedgerRules.checkFunds(
+      name: '"Nequi"',
+      before: cop(before),
+      after: cop(after),
+    );
+
+    test('gastar hasta cero se permite; un peso más, no', () {
+      expect(() => check(100, 0), returnsNormally);
+      expect(() => check(100, -1), throwsA(isA<DomainException>()));
+    });
+
+    test('una cuenta en negativo puede acercarse a cero, no alejarse', () {
+      expect(() => check(-100, -50), returnsNormally);
+      expect(() => check(-100, -100), returnsNormally);
+      expect(() => check(-100, -101), throwsA(isA<DomainException>()));
+    });
+  });
 }

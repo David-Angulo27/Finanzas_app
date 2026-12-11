@@ -254,11 +254,19 @@ final class DriftRecurringRepository implements RecurringRepository {
       } on DomainException {
         continue;
       }
+      // Sin saldo suficiente, esa fecha y las siguientes quedan pendientes: se
+      // reintentan la próxima vez que se abra la app (D70).
+      LocalDate? last;
       for (final d in dates) {
-        await _record(rule, d);
+        try {
+          await _record(rule, d);
+        } on DomainException {
+          break;
+        }
+        last = d;
         generated++;
       }
-      await _advance(rule, dates.last);
+      if (last != null) await _advance(rule, last);
     }
     return generated;
   });

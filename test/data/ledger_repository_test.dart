@@ -191,6 +191,7 @@ void main() {
           categoryId: food,
         ),
       );
+      await fundCash(db);
       await ledger.update(
         id,
         ExpenseDraft(
@@ -201,7 +202,7 @@ void main() {
         ),
       );
       expect(await balance(bancolombia), cop(1000000));
-      expect(await balance(efectivo), cop(-8000));
+      expect(await balance(efectivo), cop(92000));
     });
 
     test('cambiar el tipo de gasto a transferencia', () async {
@@ -398,6 +399,7 @@ void main() {
     test(
       'una categoría usada no se elimina ni cambia de tipo; se desactiva',
       () async {
+        await fundCash(db);
         await ledger.record(
           ExpenseDraft(
             date: today,

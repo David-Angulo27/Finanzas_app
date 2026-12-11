@@ -53,6 +53,7 @@ void main() {
     final food = (await DriftCategoryRepository(
       db,
     ).watchAll().first).firstWhere((c) => c.name == 'Alimentación').id;
+    await fundCash(db);
     await DriftLedgerRepository(db).recordAll([
       for (var i = 0; i < count; i++)
         ExpenseDraft(

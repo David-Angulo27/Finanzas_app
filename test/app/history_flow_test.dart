@@ -258,6 +258,8 @@ void main() {
       find.widgetWithText(ChoiceChip, 'Débito Bancolombia ••1234'),
     );
     expect(chip.selected, isTrue);
+    // El chulo se dibujaría encima del ícono de la tarjeta.
+    expect(chip.showCheckmark, isFalse);
 
     await tester.enterText(find.byKey(const Key('amount')), '12000');
     await tester.enterText(find.byKey(const Key('description')), 'Taxi');

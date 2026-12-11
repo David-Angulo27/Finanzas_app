@@ -27,6 +27,7 @@ import '../helpers/fake_auth.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/onboarding.dart';
+import '../helpers/test_database.dart';
 
 /// Google Drive, "Guardar como" y selector simulados.
 final class FakeBackupExchange implements BackupExchange {
@@ -103,6 +104,7 @@ void main() {
     );
     exchange = FakeBackupExchange();
     final db = openFile(dbFile);
+    await fundCash(db);
     await record(db, 'Café', 8000);
     await db.close();
   });

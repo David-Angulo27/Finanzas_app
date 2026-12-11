@@ -24,6 +24,8 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import '../helpers/test_database.dart';
+
 Money cop(int major) => Money.major(major, 'COP');
 
 /// Pocas iteraciones: en las pruebas importa el formato, no la lentitud.
@@ -54,6 +56,7 @@ void main() {
 
   /// Un gasto "Café" con un comprobante.
   Future<String> seed() async {
+    await fundCash(db);
     final account = (await DriftAccountRepository(
       db,
     ).watchBalances().first).single.account.id;
@@ -419,7 +422,7 @@ void main() {
     final balance = (await DriftAccountRepository(
       copy,
     ).watchBalances().first).single;
-    expect(balance.balance, cop(-8000));
+    expect(balance.balance, cop(92000));
     final fk = await copy.customSelect('PRAGMA foreign_key_check').get();
     expect(fk, isEmpty);
     expect(

@@ -16,6 +16,7 @@ import '../../domain/loans/loan_payment_kind.dart';
 import '../../domain/recurring/recurring.dart';
 import '../database/app_database.dart';
 import 'drift_rates_repository.dart';
+import 'funds_guard.dart';
 import 'mappers.dart';
 
 /// Condición SQL "la cuota `i` está pagada": a mano, o por un pago de
@@ -28,7 +29,8 @@ const installmentPaidSql =
 
 /// Registro de operaciones. Toda escritura:
 /// 1. ocurre dentro de una transacción de base de datos (todo o nada);
-/// 2. pasa por `LedgerRules`, que valida y genera las partidas.
+/// 2. pasa por `LedgerRules`, que valida y genera las partidas;
+/// 3. no deja en negativo una cuenta de dinero disponible (`guardFunds`).
 /// Cuentas y categorías para validar con `LedgerRules`.
 typedef _RulesContext = ({
   Map<String, Account> accounts,
@@ -228,14 +230,14 @@ final class DriftLedgerRepository implements LedgerRepository {
 
   @override
   Future<String> record(TransactionDraft draft) =>
-      _db.transaction(() => _insert(draft));
+      guardFunds(_db, () => _insert(draft), debitCardId: draft.debitCardId);
 
   /// Registra todos los borradores en UNA transacción: si uno falla, no se
   /// registra ninguno. Se usa para importar archivos.
   Future<void> recordAll(
     List<TransactionDraft> drafts, {
     String? importBatchId,
-  }) => _db.transaction(() async {
+  }) => guardFunds(_db, () async {
     // Cuentas y categorías no cambian durante la importación: se leen una vez.
     final context = await _loadContext();
     for (final draft in drafts) {
@@ -451,7 +453,9 @@ final class DriftLedgerRepository implements LedgerRepository {
   };
 
   @override
-  Future<void> update(String id, TransactionDraft input) => _db.transaction(
+  Future<void> update(String id, TransactionDraft input) => guardFunds(
+    _db,
+    debitCardId: input.debitCardId,
     () async {
       final previous = await _currentDraft(id);
       if ((previous is SharedExpenseDraft) != (input is SharedExpenseDraft)) {
@@ -689,7 +693,7 @@ final class DriftLedgerRepository implements LedgerRepository {
   }
 
   @override
-  Future<void> delete(String id) => _db.transaction(() async {
+  Future<void> delete(String id) => guardFunds(_db, () async {
     final refunds = await _db
         .customSelect(
           'SELECT COUNT(*) AS n FROM transactions '
@@ -723,7 +727,7 @@ final class DriftLedgerRepository implements LedgerRepository {
   /// registrara de nuevo: p. ej., una devolución no puede superar lo que
   /// queda por devolver ni volver sin su gasto.
   @override
-  Future<void> undoDelete(String id) => _db.transaction(() async {
+  Future<void> undoDelete(String id) => guardFunds(_db, () async {
     await _setDeleted(id, null);
     final draft = await _currentDraft(id);
     if (draft is RefundDraft || draft is DebtPaymentDraft) {

@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D69).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D70).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -328,6 +328,10 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - **La captura se reconecta sola** al abrir la app y avisa si el teléfono (sobre todo Xiaomi) la detiene, con un botón
   para arreglarlo. Recupera los avisos de la última hora que sigan a la vista.
 - El teclado ya no reaparece al elegir una fecha, y lo atrasado dice "venció".
+
+### Sin saldo no se gasta (D70)
+- **"Saldo insuficiente"**: ninguna cuenta queda en negativo; la app dice cuánto hay y no guarda el movimiento.
+- Al elegir la tarjeta en "Medio de pago", el chulo ya no tapa el ícono.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

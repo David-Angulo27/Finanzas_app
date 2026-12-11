@@ -73,7 +73,7 @@ void main() {
         name: 'Nequi',
         kind: AccountKind.wallet,
         currencyCode: 'COP',
-        openingBalance: cop(80000),
+        openingBalance: cop(180000),
         openingDate: LocalDate(2026, 1, 1),
       ),
     );
@@ -240,7 +240,7 @@ void main() {
     ))!;
     expect(
       balances.firstWhere((b) => b.account.id == nequi).balance,
-      cop(85000),
+      cop(185000),
     );
   });
 

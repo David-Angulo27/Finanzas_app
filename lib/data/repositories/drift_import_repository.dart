@@ -6,6 +6,7 @@ import '../../domain/import/import_batch.dart';
 import '../../domain/ledger/transaction.dart';
 import '../database/app_database.dart';
 import 'drift_ledger_repository.dart';
+import 'funds_guard.dart';
 
 final class DriftImportRepository implements ImportRepository {
   const DriftImportRepository(this._db, this._ledger);
@@ -54,7 +55,7 @@ final class DriftImportRepository implements ImportRepository {
       });
 
   @override
-  Future<void> undo(String batchId) => _db.transaction(() async {
+  Future<void> undo(String batchId) => guardFunds(_db, () async {
     final batch = await (_db.select(
       _db.importBatchTable,
     )..where((b) => b.id.equals(batchId))).getSingleOrNull();

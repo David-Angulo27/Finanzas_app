@@ -258,7 +258,8 @@ class _DataGridPageState extends ConsumerState<DataGridPage> {
     );
     if (result == null || !mounted) return;
     final repo = ref.read(importRepositoryProvider);
-    ScaffoldMessenger.of(context)
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
@@ -266,7 +267,15 @@ class _DataGridPageState extends ConsumerState<DataGridPage> {
           content: Text('Se importaron ${_count(result.count)}.'),
           action: SnackBarAction(
             label: 'Deshacer',
-            onPressed: () => unawaited(repo.undo(result.batchId)),
+            onPressed: () => unawaited(() async {
+              try {
+                await repo.undo(result.batchId);
+              } on Object catch (e) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text(errorMessage(e))),
+                );
+              }
+            }()),
           ),
         ),
       );

@@ -6,6 +6,7 @@ import '../../domain/accounts/account.dart';
 import '../../domain/errors.dart';
 import '../../domain/institutions/account_look.dart';
 import '../database/app_database.dart';
+import 'funds_guard.dart';
 import 'mappers.dart';
 
 final class DriftAccountRepository implements AccountRepository {
@@ -48,6 +49,9 @@ final class DriftAccountRepository implements AccountRepository {
     final name = cleanName(input.name, what: 'cuenta');
     await _checkUniqueName(name);
     _checkInput(input);
+    if (input.openingBalance.isNegative) {
+      throw const DomainException('El saldo inicial no puede ser negativo.');
+    }
     final id = newId();
     final maxOrder = await _maxSortOrder();
     await _db
@@ -76,7 +80,8 @@ final class DriftAccountRepository implements AccountRepository {
   });
 
   @override
-  Future<void> update(String id, AccountInput input) => _db.transaction(
+  Future<void> update(String id, AccountInput input) => guardFunds(
+    _db,
     () async {
       final current = await _get(id);
       final name = cleanName(input.name, what: 'cuenta');
