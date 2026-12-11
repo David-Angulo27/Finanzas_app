@@ -564,6 +564,19 @@ final class TransactionView {
     (sum, p) => sum + p.share,
   );
 
+  /// Cómo se llama en las listas.
+  String get title => switch (type) {
+    TransactionType.refund || TransactionType.adjustment =>
+      type.label + (description == null ? '' : ': $description'),
+    // Su categoría es solo la de los intereses.
+    TransactionType.bankLoanPayment =>
+      description ??
+          (loanSplit?.kind == LoanPaymentKind.extra
+              ? LoanPaymentKind.extra.label
+              : type.label),
+    _ => description ?? categoryName ?? type.label,
+  };
+
   /// Moneda de la cuenta principal.
   String get currencyCode => mainLine.amount.currencyCode;
 

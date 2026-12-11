@@ -5,10 +5,14 @@
         <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
         <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml" />
         <exclude domain="file" path="respaldos/" />
+        <exclude domain="sharedpref" path="hoymoni_widget.xml" />
+        <exclude domain="file" path="widget/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
         <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml" />
         <exclude domain="file" path="respaldos/" />
+        <exclude domain="sharedpref" path="hoymoni_widget.xml" />
+        <exclude domain="file" path="widget/" />
     </device-transfer>
 </data-extraction-rules>

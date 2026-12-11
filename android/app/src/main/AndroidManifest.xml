@@ -67,6 +67,20 @@
         </service>
         <!-- "Confirmar" en el aviso de un movimiento detectado (D66). -->
         <receiver android:name=".ConfirmReceiver" android:exported="false" />
+        <!-- Widget "Gastos de hoy" (D71). -->
+        <receiver
+            android:name=".TodayWidget"
+            android:exported="false"
+            android:label="@string/today_widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_widget" />
+        </receiver>
         <!-- Fotos de comprobantes (la app de cámara escribe en una carpeta
              temporal de la app; no se pide permiso de cámara) y la copia de
              seguridad que se guarda en Google Drive. -->

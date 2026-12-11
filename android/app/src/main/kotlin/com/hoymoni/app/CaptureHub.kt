@@ -87,6 +87,7 @@ object CaptureHub {
             loader.ensureInitializationComplete(context, null)
             val engine = FlutterEngine(context)
             background = engine
+            TodayWidgetStore.attach(context, engine.dartExecutor.binaryMessenger)
             MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL)
                 .setMethodCallHandler { call, result ->
                     if (CaptureNotices.handle(context, call, result)) return@setMethodCallHandler

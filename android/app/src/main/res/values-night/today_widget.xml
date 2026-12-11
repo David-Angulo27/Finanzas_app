@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Gastos de hoy" (D71). Colores de AppPalette (modo oscuro). -->
+<resources>
+    <color name="today_widget_background">#242320</color>
+    <color name="today_widget_text">#F2F1EC</color>
+    <color name="today_widget_soft">#B3AFA6</color>
+</resources>

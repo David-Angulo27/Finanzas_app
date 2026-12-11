@@ -4,4 +4,6 @@
     <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
     <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml" />
     <exclude domain="file" path="respaldos/" />
+    <exclude domain="sharedpref" path="hoymoni_widget.xml" />
+    <exclude domain="file" path="widget/" />
 </full-backup-content>

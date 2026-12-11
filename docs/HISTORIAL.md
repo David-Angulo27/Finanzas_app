@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D70).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D71).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -332,6 +332,10 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 ### Sin saldo no se gasta (D70)
 - **"Saldo insuficiente"**: ninguna cuenta queda en negativo; la app dice cuánto hay y no guarda el movimiento.
 - Al elegir la tarjeta en "Medio de pago", el chulo ya no tapa el ícono.
+
+### Widget "Gastos de hoy" (D71)
+- En la pantalla de inicio del teléfono: cuánto se lleva gastado hoy, los últimos gastos y el avatar. Se actualiza solo,
+  oculta las cifras si el ojo está activo y abre la app pidiendo el PIN.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

@@ -20,6 +20,7 @@ import '../data/io/file_sharer.dart';
 import '../data/io/guarded_io.dart';
 import '../data/io/shared_text.dart';
 import '../data/io/template_download.dart';
+import '../data/io/widget_bridge.dart';
 import '../data/notifications/drift_notification_log.dart';
 import '../data/notifications/drift_notification_preferences.dart';
 import '../data/notifications/local_notification_scheduler.dart';
@@ -246,6 +247,11 @@ final filePickerProvider = Provider<FilePicker>(
     const SystemFilePicker(),
     ref.watch(externalActivityProvider),
   ),
+);
+
+/// El widget de la pantalla de inicio (D71).
+final widgetBridgeProvider = Provider<WidgetBridge>(
+  (ref) => const NativeWidgetBridge(),
 );
 
 /// Notificaciones de otras apps (D66).

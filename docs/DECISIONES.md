@@ -790,6 +790,22 @@ Pedido del usuario: avisar "saldo insuficiente" en vez de dejar cuentas en negat
 - **Lo que ya estaba en negativo se puede arreglar:** bloquear también los ingresos lo impediría.
 - **El cupo de las tarjetas de crédito no se limita:** la app solo avisa cuando se supera, como antes.
 
+## D71 — Widget "Gastos de hoy"
+El usuario propuso dos widgets con lista desplazable y un avatar que reaccionara al tocarlo; aceptó uno solo, más simple.
+- **Uno que cambia de tamaño:** en 4×2, el total, los 3 últimos gastos y el avatar de cuerpo completo; en 2×2, la cabeza y
+  el total. El avatar saluda si aún no hay gastos hoy.
+- **Solo muestra.** Tocarlo abre la app igual que su ícono, así que pasa por el PIN.
+- **Nativo en Kotlin, sin paquetes:** Dart le deja escrito qué mostrar (`TodayWidgetContent`) por el canal
+  `finanzas/widget`. El lado nativo no sabe de dinero ni abre la base de datos.
+- **El ojo también oculta sus cifras:** la pantalla de inicio se ve sin desbloquear la app.
+- **Lo guardado va por fecha** (hoy y los 6 días siguientes): a medianoche cambia de día sin abrir la app.
+- **Medianoche con 10 minutos de margen:** la hora exacta exige un permiso especial.
+- **El avatar son imágenes** hechas con el mismo dibujo de la app, porque un widget no puede mostrar 3D. Se rehacen al
+  cambiarlo; mientras tanto, un personaje genérico.
+- **Qué cuenta como gasto:** lo mismo que en Informes. Lo devuelto resta de su gasto y las monedas no se mezclan.
+- **Claro u oscuro según el teléfono,** no según el tema elegido en la app: así funcionan los widgets.
+- Sus datos quedan en la carpeta privada y fuera del respaldo de Android.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

@@ -16,7 +16,10 @@ enum AvatarFraming {
   bust(2.0, 3.5, 3.5),
 
   /// De pies a cabeza (recorrido inicial).
-  full(1.02, 3.3, 5.3);
+  full(1.02, 3.3, 5.3),
+
+  /// Solo la cabeza, sin cuerpo (widget pequeño).
+  head(2.06, 3.2, 3.2);
 
   const AvatarFraming(this.center, this.width, this.height);
 
@@ -133,23 +136,35 @@ class _Avatar3dState extends State<Avatar3d> {
 
 /// Dibuja el modelo de atrás hacia adelante (algoritmo del pintor).
 class AvatarPainter extends CustomPainter {
-  const AvatarPainter(this.model, this.config, this.framing, this.pose);
+  const AvatarPainter(
+    this.model,
+    this.config,
+    this.framing,
+    this.pose, {
+    this.pitch = defaultPitch,
+  });
+
+  static const defaultPitch = 0.11;
 
   final AvatarModel model;
   final AvatarConfig config;
   final AvatarFraming framing;
   final AvatarPose pose;
 
+  /// Desde qué tan arriba se mira, en radianes.
+  final double pitch;
+
   @override
   void paint(Canvas canvas, Size size) =>
-      _Render(model, config, framing, pose, size).paint(canvas);
+      _Render(model, config, framing, pose, pitch, size).paint(canvas);
 
   @override
   bool shouldRepaint(AvatarPainter old) =>
       old.model != model ||
       old.config != config ||
       old.framing != framing ||
-      old.pose != pose;
+      old.pose != pose ||
+      old.pitch != pitch;
 }
 
 /// Matriz de giro de 3 × 3, por filas.
@@ -195,18 +210,24 @@ final class _Part {
 }
 
 final class _Render {
-  _Render(this.model, this.config, this.framing, this.pose, this.size)
-    : _colors = _linearColors(model, config);
+  _Render(
+    this.model,
+    this.config,
+    this.framing,
+    this.pose,
+    this.pitch,
+    this.size,
+  ) : _colors = _linearColors(model, config);
 
   final AvatarModel model;
   final AvatarConfig config;
   final AvatarFraming framing;
   final AvatarPose pose;
+  final double pitch;
   final Size size;
 
-  /// Distancia de la cámara y cuánto mira hacia abajo.
+  /// Distancia de la cámara.
   static const _distance = 14.0;
-  static const _pitch = 0.11;
 
   /// Hacia la luz: de frente, desde arriba y un poco a la izquierda.
   static const _light = [-0.36, 0.60, 0.715];
@@ -225,7 +246,7 @@ final class _Render {
     if (scale <= 0) return;
 
     // El cuerpo gira sobre sí mismo; la cámara mira al centro del encuadre.
-    final view = _times(_aroundX(_pitch), _aroundY(pose.yaw));
+    final view = _times(_aroundX(pitch), _aroundY(pose.yaw));
     final target = framing.center;
     final body = _Part(view, [0, target, 0], [0, 0, 0]);
     const eye = [0.0, 0.0, _distance];
@@ -247,9 +268,12 @@ final class _Render {
     final inBody = body.seenFrom(eye);
     final lights = _lights(body.turn);
 
+    final headOnly = framing == AvatarFraming.head;
     final arms = [
-      if (pose.leftArm.abs() > 0.01) (model.leftArm, 1.0, pose.leftArm),
-      if (pose.rightArm.abs() > 0.01) (model.rightArm, -1.0, pose.rightArm),
+      if (!headOnly && pose.leftArm.abs() > 0.01)
+        (model.leftArm, 1.0, pose.leftArm),
+      if (!headOnly && pose.rightArm.abs() > 0.01)
+        (model.rightArm, -1.0, pose.rightArm),
     ];
     void drawArm((AvatarNode?, double, double) arm) {
       final (tree, side, raise) = arm;
@@ -280,6 +304,7 @@ final class _Render {
       lights,
       skipLeft: pose.leftArm.abs() > 0.01,
       skipRight: pose.rightArm.abs() > 0.01,
+      onlyHair: headOnly,
     );
     arms.where(near).forEach(drawArm);
     _walk(model.head, head.seenFrom(eye), head, _lights(head.turn));
@@ -368,6 +393,7 @@ final class _Render {
     List<(double, double)> lights, {
     bool skipLeft = false,
     bool skipRight = false,
+    bool onlyHair = false,
   }) {
     final tints = <int, int>{};
     void visit(AvatarNode? node) {
@@ -375,7 +401,8 @@ final class _Render {
       final above = eye[node.axis] >= node.position;
       visit(above ? node.below : node.above);
       for (final face in node.faces) {
-        if ((skipLeft && face.kind == FaceKind.leftArm) ||
+        if ((onlyHair && face.kind != FaceKind.lowHair) ||
+            (skipLeft && face.kind == FaceKind.leftArm) ||
             (skipRight && face.kind == FaceKind.rightArm)) {
           continue;
         }

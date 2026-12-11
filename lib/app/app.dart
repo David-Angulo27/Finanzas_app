@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/profile/user_profile.dart';
 import '../features/capture/capture_providers.dart';
 import '../features/security/presentation/lock_screen.dart';
+import '../features/today_widget/today_widget_sync.dart';
 import 'di.dart';
 import 'launch_intro.dart';
 import 'router.dart';
@@ -39,6 +40,8 @@ class _App extends ConsumerWidget {
     final profile = ref.watch(profileProvider);
     // Captura automática: con los datos ya abiertos (D66).
     if (profile.hasValue) ref.watch(captureSyncProvider);
+    // Y el widget de la pantalla de inicio (D71).
+    if (profile.hasValue) ref.watch(todayWidgetSyncProvider);
 
     return switch (profile) {
       AsyncData(:final value) => MaterialApp.router(

@@ -28,17 +28,7 @@ class TransactionTile extends StatelessWidget {
     // cuentas propias o deudas: no son ingreso ni gasto, se muestran sin
     // signo ni color.
     final isMove = tx.type.showsPlainAmount;
-    final title = switch (tx.type) {
-      TransactionType.refund || TransactionType.adjustment =>
-        tx.type.label + (tx.description == null ? '' : ': ${tx.description}'),
-      // Su categoría es solo la de los intereses.
-      TransactionType.bankLoanPayment =>
-        tx.description ??
-            (tx.loanSplit?.kind == LoanPaymentKind.extra
-                ? LoanPaymentKind.extra.label
-                : tx.type.label),
-      _ => tx.description ?? tx.categoryName ?? tx.type.label,
-    };
+    final title = tx.title;
     // "Pagado con …" / "Recibido en …" / "Origen → destino".
     final subtitle = [
       if (!isMove &&

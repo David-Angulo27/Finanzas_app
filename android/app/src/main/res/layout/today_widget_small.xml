@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Gastos de hoy" (D71), tamaño pequeño: la cabeza y el total. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    style="@style/TodayWidget.Background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <ImageView
+        android:id="@+id/widget_avatar"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:src="@drawable/widget_avatar_head" />
+
+    <TextView
+        style="@style/TodayWidget.Label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/today_widget_title" />
+
+    <TextView
+        android:id="@+id/widget_total"
+        style="@style/TodayWidget.Total"
+        android:layout_width="match_parent"
+        android:layout_height="32dp"
+        android:gravity="center" />
+</LinearLayout>

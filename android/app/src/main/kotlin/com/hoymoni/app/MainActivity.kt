@@ -65,6 +65,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         configureCapture(flutterEngine)
+        TodayWidgetStore.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         ai = DeviceAi(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/files")
             .setMethodCallHandler { call, result ->

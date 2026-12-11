@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'di.dart';
@@ -17,9 +15,13 @@ final class HiddenAmounts extends Notifier<bool> {
   /// elección manda sobre el valor guardado.
   bool _touched = false;
 
+  /// Termina cuando ya se sabe si están ocultas.
+  Future<void> get loaded => _loading;
+  late Future<void> _loading;
+
   @override
   bool build() {
-    unawaited(_load());
+    _loading = _load();
     return false;
   }
 

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/database/app_database.dart';
 import '../features/capture/capture_notifier.dart';
 import '../features/capture/capture_providers.dart';
+import '../features/today_widget/today_widget_sync.dart';
 import 'di.dart';
 
 /// Lee los mensajes que llegan con la app cerrada (D66). Android arranca esto
@@ -22,6 +23,7 @@ Future<void> runBackgroundCapture() async {
     if (await isDatabaseReady(file)) {
       await container.read(captureIntakeProvider).receiveFrom(bridge);
       await container.read(captureNotifierProvider).confirmTapped();
+      await _refreshWidget(container);
       await container.read(databaseProvider).close();
     }
   } on Object catch (e) {
@@ -34,6 +36,15 @@ Future<void> runBackgroundCapture() async {
     await bridge.takeConfirmations();
     container.dispose();
     await bridge.finished();
+  }
+}
+
+/// El widget es un complemento: si falla, la base se cierra igual.
+Future<void> _refreshWidget(ProviderContainer container) async {
+  try {
+    await refreshTodayWidget(container);
+  } on Object catch (e) {
+    debugPrint('Widget: ${e.runtimeType}');
   }
 }
 

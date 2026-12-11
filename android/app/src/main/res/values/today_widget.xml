@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Gastos de hoy" (D71). Colores de AppPalette (modo claro). -->
+<resources>
+    <string name="today_widget_title">Gastos de hoy</string>
+    <string name="today_widget_description">Cuánto llevas gastado hoy, con tu avatar</string>
+    <string name="today_widget_empty">Sin gastos hoy</string>
+    <string name="today_widget_start">Abre Hoymoni para empezar</string>
+    <string name="today_widget_more">y %1$d más</string>
+
+    <!-- Vista previa del menú de widgets. -->
+    <string name="today_widget_sample_total" translatable="false">$36.500</string>
+    <string name="today_widget_sample_1">Almuerzo</string>
+    <string name="today_widget_sample_amount_1" translatable="false">$22.000</string>
+    <string name="today_widget_sample_2">Transporte</string>
+    <string name="today_widget_sample_amount_2" translatable="false">$8.500</string>
+    <string name="today_widget_sample_3">Café</string>
+    <string name="today_widget_sample_amount_3" translatable="false">$6.000</string>
+
+    <color name="today_widget_background">#FFFFFF</color>
+    <color name="today_widget_text">#1C1C1E</color>
+    <color name="today_widget_soft">#5F5F66</color>
+    <dimen name="today_widget_radius">24dp</dimen>
+
+    <style name="TodayWidget" />
+    <style name="TodayWidget.Background">
+        <item name="android:background">@drawable/today_widget_background</item>
+    </style>
+    <style name="TodayWidget.Label">
+        <item name="android:textColor">@color/today_widget_soft</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <style name="TodayWidget.Total">
+        <item name="android:textColor">@color/today_widget_text</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">12sp</item>
+        <item name="android:autoSizeMaxTextSize">26sp</item>
+    </style>
+    <style name="TodayWidget.Row">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/today_widget_text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+</resources>

@@ -132,6 +132,18 @@ features/capture/template_updater         descarga de formatos nuevos
 app/theme/capture_colors                  violeta propio de la captura
 ```
 
+## Widget "Gastos de hoy" (D71)
+
+```
+domain/today/today_spending                los gastos de un día y su total por moneda
+features/today_widget/today_widget_sync    cuándo se actualiza (también con la app cerrada)
+features/today_widget/today_widget_content lo que dice, ya escrito, por fecha
+features/today_widget/avatar_images        dibuja el avatar en PNG
+data/io/widget_bridge                      canal finanzas/widget
+android: TodayWidget.kt, TodayWidgetStore.kt, res/layout/today_widget*.xml
+tool/today_widget_images_test.dart         genera el personaje genérico y la vista previa
+```
+
 ## Identidad de cuentas y tarjetas (D63)
 
 ```

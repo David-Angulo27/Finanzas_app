@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 10-dic-2026, sin saldo no se gasta (D70).
+> Última actualización: 10-dic-2026, widget "Gastos de hoy" (D71).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. Préstamos de libre inversión (D68) terminados, probados en el teléfono y en `main`. Sigue: lo que pida el usuario |
 | Esquema de base de datos | v13 (préstamos del banco, D68) |
-| Pruebas | 969, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 978, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D70 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D71 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -164,6 +164,11 @@ usadas quedan en Ajustes › Tasas guardadas. Nada de esto usa internet.
 
 Limitaciones de los préstamos: solo tasa y cuota fijas (ni UVR ni tasa variable), en la moneda principal y pagados desde
 cuentas en esa moneda. Las cuotas calculadas pueden variar unos pesos frente al banco: se corrigen al pagar o conciliando.
+
+## Widget "Gastos de hoy" (D71)
+
+Para la pantalla de inicio del teléfono: el total de hoy, los últimos gastos y el avatar; achicado, la cabeza y el total.
+Probado en el emulador; falta en el teléfono.
 
 ## Pendientes y limitaciones abiertas
 
