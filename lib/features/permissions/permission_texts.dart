@@ -69,10 +69,11 @@ abstract final class PermissionTexts {
         'incluso cuando la app está cerrada o no la estás usando. De cada pago '
         'guarda el valor, el comercio, la fecha y los últimos 4 dígitos.',
     limits:
-        'Ignora los códigos, las claves, los mensajes personales y las demás '
-        'apps. No guarda el mensaje completo: si no lo entiende bien, conserva '
-        'un fragmento con los datos sensibles tapados hasta que lo revises. '
-        'No envía nada de esto por internet.',
+        'Los códigos, las claves y los mensajes personales se descartan sin '
+        'guardarlos, y el contenido de las demás apps no se lee. No guarda el '
+        'mensaje completo: si no lo entiende bien, conserva un fragmento con '
+        'los datos sensibles tapados hasta que lo revises. No envía nada de '
+        'esto por internet.',
     refusal:
         'La app funciona igual: registras tus gastos a mano o pegas el mensaje '
         'de tu banco.',
@@ -123,7 +124,14 @@ abstract final class PermissionTexts {
   static const PermissionNote captureNote = (
     icon: Icons.contactless_outlined,
     title: 'Acceso a notificaciones',
-    use: 'Detectar tus pagos en los avisos de tu banco y de Google Wallet.',
+    use: 'Detectar tus pagos en los mensajes de tu banco y en Google Wallet.',
+  );
+
+  /// Ajuste de algunos teléfonos, como los Xiaomi (D69).
+  static const PermissionNote autoStartNote = (
+    icon: Icons.rocket_launch_outlined,
+    title: 'Autoinicio',
+    use: 'Que el teléfono no detenga la detección de pagos al cerrar la app.',
   );
 
   static const PermissionNote biometricsNote = (

@@ -357,6 +357,6 @@ Ver [Reglas financieras](REGLAS_FINANCIERAS.md) para cómo las partidas (`entrie
 - **Ajustes de seguridad** (huella del PIN, longitud, huella activada, cuándo bloquear, ocultar en recientes,
   intentos fallidos, espera hasta, fecha de la última copia): en `flutter_secure_storage`. No viajan en las
   copias (D46).
-- **Copias automáticas** antes de restaurar: carpeta privada `respaldos/previas` (últimas 3), excluida de
-  Android Auto Backup.
+- **Copias automáticas** antes de restaurar: carpeta privada `respaldos/previas` (últimas 3), que no pasa a otro teléfono.
+- **Política aceptada** (versión y fecha): en `flutter_secure_storage` (D73).
 - **Archivo de copia**: ver D45 (zip con manifiesto, base de datos y comprobantes; cifrado opcional).

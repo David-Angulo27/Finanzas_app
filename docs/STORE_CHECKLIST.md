@@ -2,6 +2,8 @@
 
 Antes de cada publicación. La app no tiene licencia de ninguna marca de terceros (D63).
 
+Qué responder en Play Console: [guia-play-console.md](guia-play-console.md).
+
 ## Ícono y nombre
 - [ ] El ícono y el nombre son 100 % de Hoymoni. No aparecen nombres ni colores de bancos.
 

@@ -48,6 +48,7 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage> {
     final bridge = ref.watch(captureBridgeProvider);
     final notifications = ref.watch(notificationAccessProvider).value;
     final capture = ref.watch(capturePermissionProvider).value;
+    final autoStart = ref.watch(captureAutoStartProvider).value;
     final capturing =
         ref.watch(capturePreferencesProvider).value?.isEnabled ?? false;
     final biometrics = ref.watch(
@@ -87,6 +88,13 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage> {
                     ? _open(bridge.openPermission)
                     : enableCapture(context, ref),
               ),
+            ),
+          if (autoStart case final autoStart?)
+            _Choice(
+              key: const Key('permission-auto-start'),
+              note: PermissionTexts.autoStartNote,
+              on: autoStart,
+              onTap: () => unawaited(_open(bridge.openAutoStart)),
             ),
           _Choice(
             key: const Key('permission-biometrics'),

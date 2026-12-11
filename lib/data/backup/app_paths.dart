@@ -12,6 +12,7 @@ final class AppPaths {
     required this.attachmentsDirectory,
     required this.workDirectory,
     required this.exportDirectory,
+    this.cacheDirectory,
   });
 
   /// Rutas reales del teléfono. La base de datos sigue en el mismo lugar que
@@ -21,6 +22,7 @@ final class AppPaths {
     attachmentsDirectory: defaultAttachmentDirectory,
     workDirectory: _deviceWorkDirectory,
     exportDirectory: _deviceExportDirectory,
+    cacheDirectory: getTemporaryDirectory,
   );
 
   final Future<File> Function() databaseFile;
@@ -34,6 +36,9 @@ final class AppPaths {
   /// (el sistema la limpia; no queda una copia en un lugar público). En
   /// Android, el `FileProvider` solo comparte esta carpeta.
   final Future<Directory> Function() exportDirectory;
+
+  /// Archivos temporales: lo exportado para compartir, fotos de la cámara.
+  final Future<Directory> Function()? cacheDirectory;
 }
 
 Future<File> _deviceDatabaseFile() async => File(

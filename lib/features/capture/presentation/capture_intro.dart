@@ -60,8 +60,8 @@ class CaptureIntroStep extends ConsumerWidget {
           ),
         ],
         const StepText(
-          'Nada se descuenta sin tu aprobación y tus datos nunca salen del '
-          'teléfono.',
+          'Nada se descuenta sin tu aprobación, y los mensajes se leen solo en '
+          'tu teléfono.',
         ),
       ],
     );

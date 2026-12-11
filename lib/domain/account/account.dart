@@ -23,6 +23,16 @@ final class AccountUser {
       ? displayName!.trim()
       : (email ?? 'Cuenta de Google');
 
+  /// El correo tapado, para la pantalla de bloqueo: "an•••@ejemplo.com".
+  String? get maskedEmail {
+    final email = this.email;
+    if (email == null) return null;
+    final at = email.indexOf('@');
+    if (at < 1) return null;
+    final shown = email.substring(0, at > 2 ? 2 : 1);
+    return '$shown•••${email.substring(at)}';
+  }
+
   /// Primer nombre, para proponerlo en la configuración inicial.
   String? get firstName {
     final name = displayName?.trim();

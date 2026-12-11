@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/account.dart';
 import '../../../app/di.dart';
+import '../../../app/privacy.dart';
 import '../../../app/theme/onboarding_palette.dart';
 import '../../../domain/account/account.dart';
 import '../../../domain/profile/avatar_config.dart';
 import '../../onboarding/presentation/onboarding_art.dart';
 import '../../onboarding/presentation/onboarding_widgets.dart';
+import '../../privacy/presentation/privacy_tick.dart';
 
 /// Entrar de nuevo después de cerrar sesión (o si Google revocó la sesión):
 /// el mismo paso de Google del recorrido inicial, sin el resto. El router
@@ -55,10 +57,17 @@ class GoogleAccountStep extends ConsumerStatefulWidget {
 
 class _GoogleAccountStepState extends ConsumerState<GoogleAccountStep> {
   bool _busy = false;
+  bool _accepted = false;
 
   Future<void> _run(Future<void> Function() action) async {
+    final privacy = ref.read(privacyProvider.notifier);
+    if (!ref.read(privacyProvider).accepted && !ref.read(privacyTickProvider)) {
+      return _snack(PrivacyTickBox.missing);
+    }
     setState(() => _busy = true);
     try {
+      // Primero queda la autorización: sin ella no se crea la cuenta (D73).
+      if (!ref.read(privacyProvider).accepted) await privacy.accept();
       await action();
       widget.onDone?.call();
     } on AuthException catch (e) {
@@ -84,6 +93,9 @@ class _GoogleAccountStepState extends ConsumerState<GoogleAccountStep> {
     final account = ref.watch(accountProvider);
     final controller = ref.read(accountProvider.notifier);
     final user = account.mode == AccountMode.google ? account.user : null;
+    // Al aceptarla, la casilla no se va de golpe mientras Google responde.
+    final accepted = ref.watch(privacyProvider.select((p) => p.accepted));
+    if (!_busy) _accepted = accepted;
 
     return OnboardingStep(
       step: GoogleAccountStep.step,
@@ -91,13 +103,15 @@ class _GoogleAccountStepState extends ConsumerState<GoogleAccountStep> {
       children: [
         const StepTitle('Inicia con tu cuenta de Google'),
         const StepText(
-          'Usa tu cuenta de Google para acceder de forma segura y asociar tu '
-          'cuenta de Hoymoni.',
+          'Para entrar de forma segura. También puedes continuar sin cuenta.',
         ),
-        const SizedBox(height: 6),
         if (user != null)
           _Note(icon: Icons.check_circle, text: 'Conectado como ${user.label}.')
         else ...[
+          if (!_accepted) ...[
+            const PrivacyTickBox(color: OnboardingPalette.on),
+            const SizedBox(height: 4),
+          ],
           OutlinedButton(
             key: const Key('welcome-google'),
             onPressed: _busy ? null : () => _run(controller.signInWithGoogle),
@@ -131,13 +145,6 @@ class _GoogleAccountStepState extends ConsumerState<GoogleAccountStep> {
                     ),
                   ),
           ),
-          const SizedBox(height: 12),
-          const _Note(
-            icon: Icons.verified_user_outlined,
-            text:
-                'Google solo te identifica: tus cuentas y movimientos se '
-                'quedan guardados en este teléfono.',
-          ),
           if (account.mode != AccountMode.local)
             TextButton(
               key: const Key('welcome-local'),
@@ -146,6 +153,12 @@ class _GoogleAccountStepState extends ConsumerState<GoogleAccountStep> {
                   : () => _run(controller.continueWithoutAccount),
               child: const Text('Continuar sin cuenta'),
             ),
+          const _Note(
+            icon: Icons.verified_user_outlined,
+            text:
+                'Google solo te identifica: tus cuentas y movimientos se '
+                'quedan guardados en este teléfono.',
+          ),
         ],
       ],
     );

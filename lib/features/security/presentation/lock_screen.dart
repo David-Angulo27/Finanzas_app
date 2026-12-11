@@ -8,6 +8,7 @@ import '../../../app/account.dart';
 import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
 import '../../../app/home_entrance.dart';
+import '../../../app/privacy.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/palette.dart';
 import '../../../domain/security/security.dart';
@@ -56,7 +57,9 @@ class _LockGateState extends ConsumerState<LockGate>
   @override
   Widget build(BuildContext context) {
     final status = ref.watch(appLockProvider.select((s) => s.status));
-    final accountLoaded = ref.watch(accountProvider.select((a) => a.loaded));
+    final accountLoaded =
+        ref.watch(accountProvider.select((a) => a.loaded)) &&
+        ref.watch(privacyProvider.select((p) => p.loaded));
     final brightness = Theme.of(context).brightness;
     final dark = brightness == Brightness.dark;
     // La animación de entrada tapa la app: el bloqueo (y su huella) espera
@@ -88,8 +91,8 @@ class _LockGateState extends ConsumerState<LockGate>
             ),
           ),
         ),
-        // Hasta saber si está bloqueada y cómo entró (cuenta), no se pinta
-        // ninguna pantalla: así no se ve un instante la equivocada.
+        // Hasta saber si está bloqueada, cómo entró (cuenta) y si aceptó la
+        // política, no se pinta ninguna pantalla: así no se ve un instante la equivocada.
         if (status == LockStatus.loading || !accountLoaded)
           const ColoredBox(
             color: AppPalette.brandNight,
@@ -210,7 +213,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   @override
   Widget build(BuildContext context) {
     final lock = ref.watch(appLockProvider);
-    final email = ref.watch(accountProvider.select((a) => a.user?.email));
+    final email = ref.watch(accountProvider.select((a) => a.user?.maskedEmail));
     final remaining = lock.lockout.remaining(ref.read(clockProvider).now());
     final waiting = remaining > Duration.zero;
     final message = waiting
@@ -328,7 +331,7 @@ class _GlowingCoin extends StatelessWidget {
   );
 }
 
-/// "Ingresa tu código" y, si entró con Google, su correo.
+/// "Ingresa tu código" y, si entró con Google, su correo tapado.
 class _Header extends StatelessWidget {
   const _Header({required this.email});
 

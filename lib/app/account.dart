@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/account/auth_service.dart';
 import '../domain/account/account.dart';
 import 'di.dart';
+import 'privacy.dart';
 
 final authServiceProvider = Provider<AuthService>(
   (ref) => FirebaseAuthService(),
@@ -118,5 +119,6 @@ final class AccountController extends Notifier<AccountState> {
     await _auth.signOut();
     await _repo.saveMode(AccountMode.undecided);
     state = const AccountState(loaded: true, sessionKnown: true);
+    await ref.read(privacyProvider.notifier).forget();
   }
 }

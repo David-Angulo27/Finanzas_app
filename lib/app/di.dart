@@ -15,6 +15,7 @@ import '../data/database/app_database.dart';
 import '../data/io/attachment_picker.dart';
 import '../data/io/capture_bridge.dart';
 import '../data/io/device_ai.dart';
+import '../data/io/external_links.dart';
 import '../data/io/file_picker.dart';
 import '../data/io/file_sharer.dart';
 import '../data/io/guarded_io.dart';
@@ -245,6 +246,10 @@ final notificationsAllowedProvider = FutureProvider<bool>(
 /// Los ajustes del teléfono para esta app (D72).
 final phonePermissionsProvider = Provider<PhonePermissions>(
   (ref) => const SystemPhonePermissions(),
+);
+
+final externalLinksProvider = Provider<ExternalLinks>(
+  (ref) => const SystemExternalLinks(),
 );
 
 /// Selector de archivos del sistema. Las pruebas lo sustituyen.

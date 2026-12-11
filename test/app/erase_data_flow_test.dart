@@ -4,15 +4,20 @@ import 'dart:io';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:finanzas_app/app/app.dart';
+import 'package:finanzas_app/app/app_lock.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
 import 'package:finanzas_app/data/backup/app_paths.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/data/io/widget_bridge.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_capture_settings_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
+import 'package:finanzas_app/data/security/security_repository.dart';
 import 'package:finanzas_app/domain/account/account.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/features/security/presentation/brand_intro.dart';
@@ -22,9 +27,27 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/fake_auth.dart';
+import '../helpers/fake_capture.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/test_database.dart';
+
+/// Lo que quedó escrito en el widget de la pantalla de inicio.
+final class _PhoneWidget implements WidgetBridge {
+  String content = '';
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<void> save(String content) async => this.content = content;
+
+  @override
+  Future<String?> avatarKey() async => null;
+
+  @override
+  Future<void> saveAvatar(String key, WidgetAvatar avatar) async {}
+}
 
 AppDatabase openFile(File file) => AppDatabase(
   DatabaseConnection(NativeDatabase(file), closeStreamsSynchronously: true),
@@ -37,6 +60,8 @@ void main() {
   late MemorySecureStore store;
   late File receipt;
   late File safetyCopy;
+  late _PhoneWidget phoneWidget;
+  late FakeCaptureBridge capture;
 
   // Recién instalada: el recorrido inicial (que incluye elegir la cuenta).
   final fresh = find.byKey(const Key('onboarding-skip'));
@@ -84,7 +109,13 @@ void main() {
         description: 'Café',
       ),
     );
+    // Con la captura encendida y su presentación ya vista.
+    final captureSettings = DriftCaptureSettingsRepository(db);
+    await captureSettings.setEnabled(enabled: true);
+    await captureSettings.markIntroSeen(DateTime(2026, 11, 28));
     await db.close();
+    phoneWidget = _PhoneWidget();
+    capture = FakeCaptureBridge(allowed: true);
     store = MemorySecureStore({
       'last_backup_at': DateTime(2026, 11).toUtc().toIso8601String(),
     });
@@ -142,6 +173,11 @@ void main() {
           notificationSchedulerProvider.overrideWithValue(
             FakeNotificationScheduler(),
           ),
+          clockProvider.overrideWithValue(
+            FixedClock(DateTime(2026, 11, 28, 15)),
+          ),
+          widgetBridgeProvider.overrideWithValue(phoneWidget),
+          captureBridgeProvider.overrideWithValue(capture),
         ],
         child: const FinanzasApp(),
       ),
@@ -189,6 +225,8 @@ void main() {
     await pumpApp(tester, mode: AccountMode.local, auth: auth);
     // Sin cuenta de Google no aparece "Eliminar mi cuenta".
     expect(find.byKey(const Key('erase-account')), findsNothing);
+    expect(phoneWidget.content, contains('Café'));
+    expect(capture.wallet, isNotEmpty);
 
     // "Hacer copia primero" lleva a las copias sin borrar nada.
     await openDialog(tester, 'erase-data');
@@ -221,7 +259,52 @@ void main() {
     expect(receipt.existsSync(), isFalse);
     expect(safetyCopy.existsSync(), isFalse);
     expect(auth.deleted, isEmpty);
+    // Fuera de la app tampoco queda nada: ni en el widget ni escuchando.
+    await work(tester);
+    expect(phoneWidget.content, isNot(contains('Café')));
+    expect(capture.wallet, isEmpty);
+    expect(capture.sms, isEmpty);
     expect(await tester.runAsync(descriptions), isEmpty);
+  });
+
+  testWidgets('con PIN, lo pide antes de borrar', (tester) async {
+    await pumpApp(tester, mode: AccountMode.local, auth: FakeAuthService());
+    final ref = ProviderScope.containerOf(
+      tester.element(find.byType(FinanzasApp)),
+    );
+    await tester.runAsync(() async {
+      await SecurityRepository(store, testPinHasher).setPin('2580');
+      await ref.read(appLockProvider.notifier).reload();
+    });
+
+    Future<void> confirmErase() async {
+      await openDialog(tester, 'erase-data');
+      await tester.enterText(
+        find.byKey(const Key('erase-confirm-field')),
+        'BORRAR',
+      );
+      await tester.pump();
+      await tester.tap(confirm);
+      await work(tester);
+      expect(find.text('Ingresa tu PIN actual'), findsOneWidget);
+    }
+
+    // Si se devuelve, no se borra nada.
+    await confirmErase();
+    await tester.binding.handlePopRoute();
+    await work(tester);
+    expect(receipt.existsSync(), isTrue);
+    expect(store.values, isNotEmpty);
+
+    await confirmErase();
+    for (final digit in '2580'.split('')) {
+      await tester.tap(find.byKey(Key('pin-key-$digit')));
+      await tester.pump();
+    }
+    await workUntil(tester, fresh);
+    expect(fresh, findsOneWidget);
+    expect(store.values, isEmpty);
+    expect(receipt.existsSync(), isFalse);
   });
 
   testWidgets('eliminar la cuenta: si falla no se borra nada; si funciona '

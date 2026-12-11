@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 10-dic-2026, permisos con explicación (D72).
+> Última actualización: 11-dic-2026, política de privacidad y eliminación de cuenta (D73).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | Captura automática (D66) y divisas e intereses (D67) terminadas, probadas en el teléfono y en `main`. Préstamos de libre inversión (D68) terminados, probados en el teléfono y en `main`. Sigue: lo que pida el usuario |
 | Esquema de base de datos | v13 (préstamos del banco, D68) |
-| Pruebas | 992, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1007, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Fases
@@ -29,7 +29,7 @@
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D72 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D73 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -173,9 +173,8 @@ Instalado en el teléfono.
 ## Lista para Google Play (en curso)
 
 Por fases, y el usuario aprueba cada una: 0 auditoría ✅, 1 permisos con explicación (D72) ✅, 2 política de privacidad,
-aceptación y eliminación de cuenta, 3 iOS sin compilar. Acordado para la 2: apagar el respaldo de Android en la nube,
-pedir la aceptación también a quien entra sin cuenta, dejar copiar o borrar los datos a quien no acepte una política
-nueva, y mostrar tapado el correo en la pantalla de bloqueo.
+aceptación y eliminación de cuenta (D73) ✅ (probada en el teléfono), 3 iOS sin compilar. Falta que el usuario llene los marcadores y publique las
+páginas ([legal/README.md](../legal/README.md)); qué responder en Play: [guia-play-console.md](guia-play-console.md).
 
 ## Pendientes y limitaciones abiertas
 
@@ -194,12 +193,9 @@ nueva, y mostrar tapado el correo en la pantalla de bloqueo.
 - Si el almacenamiento seguro (Keystore) falla, la app abre sin bloqueo (decisión D46).
 - Si la base no abre, la pantalla de error ofrece Reintentar, pero aún no restaurar una copia desde ahí
   (D59).
-- Antes de publicar en Play Store: página web para pedir eliminar la cuenta sin la app (en la app ya
-  existe, D60; falta un correo de contacto), política de privacidad publicada, formulario de seguridad de
-  datos y prueba cerrada.
+- Antes de publicar en Play Store: llenar los marcadores, publicar las páginas de `legal/`, formulario de seguridad de
+  datos y prueba cerrada ([guia-play-console.md](guia-play-console.md)).
 - La base de datos no está cifrada en reposo (depende del cifrado de Android; SQLCipher aplazado, D46).
-- Android Auto Backup incluye los comprobantes; con muchos podría superar su cuota de 25 MB (entonces
-  Android no hace esa copia automática; la copia propia de la app no se ve afectada).
 - Fase 10, revisar en el teléfono: pantallas secundarias (editores, hojas, diálogos) con la paleta nueva,
   en claro y oscuro, y con la letra del sistema grande.
 - La cámara y el selector de comprobantes (canal `finanzas/files`): probarlos en el teléfono; en las

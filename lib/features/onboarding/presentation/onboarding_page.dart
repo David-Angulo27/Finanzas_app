@@ -7,6 +7,7 @@ import '../../../app/account.dart';
 import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
 import '../../../app/home_entrance.dart';
+import '../../../app/privacy.dart';
 import '../../../app/theme/onboarding_palette.dart';
 import '../../../data/io/table_file.dart';
 import '../../../domain/account/account.dart';
@@ -14,6 +15,7 @@ import '../../../domain/profile/avatar_config.dart';
 import '../../account/presentation/welcome_page.dart';
 import '../../capture/presentation/auto_capture_page.dart';
 import '../../capture/presentation/capture_intro.dart';
+import '../../privacy/presentation/privacy_tick.dart';
 import '../../profile/avatar/avatar_models.dart';
 import '../../profile/presentation/avatar_view.dart';
 import '../../security/presentation/security_page.dart';
@@ -134,7 +136,14 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   Future<void> _skip() async {
     if (_step < _accountStep && _accountPending) return _goTo(_accountStep);
     if (_step == _accountStep && _accountPending) {
+      if (!ref.read(privacyProvider).accepted &&
+          !ref.read(privacyTickProvider)) {
+        return _snack(PrivacyTickBox.missing);
+      }
       try {
+        if (!ref.read(privacyProvider).accepted) {
+          await ref.read(privacyProvider.notifier).accept();
+        }
         await ref.read(accountProvider.notifier).continueWithoutAccount();
       } on Object catch (e) {
         if (mounted) _snack('No se pudo guardar: $e');

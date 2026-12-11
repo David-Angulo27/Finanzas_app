@@ -37,5 +37,14 @@ final class LocalDataEraser {
     ]) {
       if (dir.existsSync()) await dir.delete(recursive: true);
     }
+    final cache = await _paths.cacheDirectory?.call();
+    if (cache == null || !cache.existsSync()) return;
+    for (final item in cache.listSync()) {
+      try {
+        await item.delete(recursive: true);
+      } on FileSystemException {
+        // En uso por el sistema: Android lo limpia solo.
+      }
+    }
   }
 }

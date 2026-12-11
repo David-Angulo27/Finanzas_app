@@ -17,6 +17,8 @@ import '../features/loans/presentation/loan_detail_page.dart';
 import '../features/notifications/presentation/notifications_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/permissions/presentation/permissions_page.dart';
+import '../features/privacy/presentation/privacy_consent_page.dart';
+import '../features/privacy/presentation/privacy_policy_page.dart';
 import '../features/rates/presentation/saved_rates_page.dart';
 import '../features/recurring/presentation/recurring_page.dart';
 import '../features/reports/presentation/reports_page.dart';
@@ -26,6 +28,7 @@ import '../features/transactions/presentation/transactions_page.dart';
 import '../shared/widgets/enter_fade.dart';
 import 'account.dart';
 import 'di.dart';
+import 'privacy.dart';
 import 'shell.dart';
 import 'tab_transition.dart';
 
@@ -61,6 +64,10 @@ abstract final class Routes {
   static const capture = '/ajustes/captura';
   static const notifications = '/ajustes/notificaciones';
   static const permissions = '/ajustes/permisos';
+  static const privacyPolicy = '/ajustes/privacidad';
+
+  /// Aceptar la política de privacidad antes de seguir (D73).
+  static const privacyConsent = '/privacidad';
 }
 
 /// Router de la app. Si el recorrido inicial no se ha completado, el
@@ -75,6 +82,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       accountProvider.select((a) => (a.loaded, a.needsWelcome)),
       (_, _) => refresh.value++,
     )
+    ..listen(
+      privacyProvider.select((p) => (p.loaded, p.accepted)),
+      (_, _) => refresh.value++,
+    )
     ..onDispose(refresh.dispose);
 
   final router = GoRouter(
@@ -83,12 +94,16 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final profile = ref.read(profileProvider).value;
       final account = ref.read(accountProvider);
-      if (profile == null || !account.loaded) return null;
+      final privacy = ref.read(privacyProvider);
+      if (profile == null || !account.loaded || !privacy.loaded) return null;
       final location = state.matchedLocation;
       String? only(String route) => location == route ? null : route;
       if (!profile.onboardingCompleted) return only(Routes.onboarding);
       if (account.needsWelcome) return only(Routes.welcome);
-      if (location == Routes.welcome || location == Routes.onboarding) {
+      if (!privacy.accepted) return only(Routes.privacyConsent);
+      if (location == Routes.welcome ||
+          location == Routes.onboarding ||
+          location == Routes.privacyConsent) {
         return Routes.home;
       }
       return null;
@@ -98,6 +113,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.welcome,
         pageBuilder: (_, state) =>
             MaterialPage<void>(key: state.pageKey, child: const WelcomePage()),
+      ),
+      GoRoute(
+        path: Routes.privacyConsent,
+        pageBuilder: (_, state) => MaterialPage<void>(
+          key: state.pageKey,
+          child: const PrivacyConsentPage(),
+        ),
       ),
       GoRoute(
         path: Routes.onboarding,
@@ -214,6 +236,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'seguridad',
                     builder: (_, _) => const SecurityPage(),
+                  ),
+                  GoRoute(
+                    path: 'privacidad',
+                    builder: (_, _) => const PrivacyPolicyPage(),
                   ),
                   GoRoute(
                     path: 'permisos',

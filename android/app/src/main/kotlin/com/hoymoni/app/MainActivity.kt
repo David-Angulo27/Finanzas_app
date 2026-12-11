@@ -46,6 +46,7 @@ import kotlin.math.roundToInt
 /// - notificationPrompt: si Android todavía deja preguntar por las
 ///   notificaciones (D72).
 /// - openNotificationSettings, openAppSettings: los ajustes del teléfono.
+/// - openMail: un correo nuevo.
 ///
 /// Es una FlutterFragmentActivity porque la huella (local_auth) la necesita.
 class MainActivity : FlutterFragmentActivity() {
@@ -125,6 +126,7 @@ class MainActivity : FlutterFragmentActivity() {
                     "notificationPrompt" -> result.success(notificationPrompt())
                     "openNotificationSettings" ->
                         openSystemScreen(listOf(notificationSettings(), appSettings()), result)
+                    "openMail" -> result.success(openMail(call.argument<String>("uri")))
                     "openAppSettings" -> openSystemScreen(listOf(appSettings()), result)
                     else -> result.notImplemented()
                 }
@@ -194,6 +196,17 @@ class MainActivity : FlutterFragmentActivity() {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU -> "none"
         shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) -> "again"
         else -> "unknown"
+    }
+
+    /// Abre la app de correo; `false` si no hay ninguna.
+    private fun openMail(uri: String?): Boolean {
+        if (uri == null || !uri.startsWith("mailto:")) return false
+        return try {
+            startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(uri)))
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
     }
 
     private fun appSettings() = Intent(

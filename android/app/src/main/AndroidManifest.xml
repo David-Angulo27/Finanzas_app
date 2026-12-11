@@ -13,14 +13,14 @@
     <uses-permission
         android:name="com.google.android.providers.gsf.permission.READ_GSERVICES"
         tools:node="remove"/>
-    <!-- Respaldo automático de Android: incluye la base de datos, pero no el
-         almacenamiento seguro (PIN; su clave no se puede restaurar en otro
-         teléfono) ni la carpeta de trabajo de copias. Ver D46. -->
+    <!-- Sin respaldo automático en la nube de Google: los datos no salen del
+         teléfono sin que la persona lo pida (D73). El traspaso directo a un
+         teléfono nuevo sigue, sin el PIN (su clave no se puede llevar). -->
     <application
         android:label="Hoymoni"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:fullBackupContent="@xml/backup_rules"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"

@@ -114,10 +114,10 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
                   const SizedBox(height: 8),
                   Text(
                     supported
-                        ? 'La app lee los avisos de tu banco y de Google '
-                              'Wallet, y deja cada movimiento en "Movimientos '
-                              'detectados". Nada se registra sin que lo '
-                              'confirmes.'
+                        ? 'La app lee los mensajes de tu banco y los avisos '
+                              'de Google Wallet, y deja cada movimiento en '
+                              '"Movimientos detectados". Nada se registra sin '
+                              'que lo confirmes.'
                         : 'En este teléfono ninguna app puede leer los '
                               'mensajes ni las notificaciones de otras. Usa '
                               '"Pegar mensaje" en Movimientos detectados.',

@@ -7,6 +7,7 @@ import '../domain/account/account.dart';
 import 'account.dart';
 import 'app_lock.dart';
 import 'di.dart';
+import 'privacy.dart';
 
 /// Borra todos los datos de Hoymoni en este teléfono y, si [deleteAccount],
 /// también la cuenta de Google en Firebase (D60). Al terminar la app queda
@@ -63,6 +64,8 @@ Future<void> eraseAllData(
     container
       ..invalidate(accountProvider)
       ..invalidate(appLockProvider)
+      ..invalidate(privacyProvider)
+      ..invalidate(privacyTickProvider)
       ..invalidate(backupReminderDatesProvider);
   }
 }

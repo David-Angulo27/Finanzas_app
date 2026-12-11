@@ -80,6 +80,7 @@ flutter test
 - [Preguntas frecuentes](docs/PREGUNTAS_FRECUENTES.md): cuenta de Google, PIN, contraseña de la copia
 - [Guía del desarrollador (Word)](docs/Hoymoni_Guia_del_desarrollador.docx): todo el funcionamiento en un solo
   documento, con el camino a Google Play
+- [Publicar en Google Play](docs/guia-play-console.md) y [páginas legales](legal/README.md)
 - [Arquitectura](docs/ARQUITECTURA.md)
 - [Modelo de datos](docs/MODELO_DATOS.md)
 - [Reglas financieras](docs/REGLAS_FINANCIERAS.md)
@@ -99,6 +100,8 @@ La app detecta pagos leyendo **notificaciones** (el usuario da el acceso). La le
 Google puede rechazarlo; por eso la vía principal son las notificaciones.
 
 ## Privacidad
+
+[Política de privacidad](legal/politica-privacidad.html).
 
 Los mensajes del banco se leen en el teléfono; su texto no se guarda ni se envía. Si la captura está encendida, la
 app descarga una vez por semana los formatos de mensajes de este repositorio: solo baja el archivo, no envía nada.

@@ -77,6 +77,15 @@ enum CaptureBlock {
   disconnected,
 }
 
+/// ¿El teléfono deja que la app arranque sola? `null` si no es de los que lo
+/// impiden. Se vuelve a mirar junto con el permiso.
+final captureAutoStartProvider = FutureProvider<bool?>((ref) async {
+  final bridge = ref.watch(captureBridgeProvider);
+  if (!bridge.isSupported) return null;
+  await ref.watch(capturePermissionProvider.future);
+  return bridge.canAutoStart();
+});
+
 /// Lo que detiene la captura encendida y con permiso, o `null`. Al mirarlo la
 /// vuelve a conectar; se repite cada vez que se vuelve a la app.
 final captureBlockProvider = FutureProvider<CaptureBlock?>((ref) async {

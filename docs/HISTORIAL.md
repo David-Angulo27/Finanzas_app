@@ -3,7 +3,7 @@
 Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico de cada punto está en:
 - las reglas: [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md);
 - las tablas: [MODELO_DATOS.md](MODELO_DATOS.md);
-- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D72).
+- el porqué de cada elección: [DECISIONES.md](DECISIONES.md) (D1–D73).
 
 | Etapa | Fecha | Esquema | Commit |
 |---|---|---|---|
@@ -341,6 +341,14 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - Antes de que el teléfono pida un permiso, la app explica para qué es, qué no hace y qué pasa si no se acepta.
 - **Ajustes › Privacidad y seguridad › Permisos**: todos los que usa la app y cómo cambiarlos.
 - La app ya no pide las notificaciones al abrirla.
+
+### Política de privacidad y eliminación de cuenta (D73)
+- **Para entrar hay que aceptar la política** con una casilla sin marcar. Si cambia, la app dice qué cambió y la vuelve a
+  pedir; quien no acepte puede hacer una copia o borrar sus datos.
+- **Ajustes › Privacidad y seguridad** reúne la política, los permisos, el contacto y eliminar la cuenta, que ahora pide el
+  PIN.
+- Páginas web de la política y de eliminar la cuenta, y guía para Google Play.
+- El respaldo de Android en la nube queda apagado y el correo sale tapado en la pantalla de bloqueo.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

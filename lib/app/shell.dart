@@ -17,6 +17,7 @@ import 'data_restore.dart';
 import 'di.dart';
 import 'floating_nav_bar.dart';
 import 'home_entrance.dart';
+import 'privacy.dart';
 import 'router.dart';
 
 /// Estructura principal con navegación inferior. Cada pestaña conserva su
@@ -104,7 +105,8 @@ class _AppShellState extends ConsumerState<AppShell>
     final account = ref.read(accountProvider);
     return (profile?.onboardingCompleted ?? false) &&
         account.loaded &&
-        !account.needsWelcome;
+        !account.needsWelcome &&
+        ref.read(privacyProvider).accepted;
   }
 
   /// Presenta la captura automática, una sola vez, a quien ya usaba la app
@@ -207,6 +209,7 @@ class _AppShellState extends ConsumerState<AppShell>
       ..watch(loansProvider)
       ..listen(profileProvider, (_, _) => unawaited(_readIncoming()))
       ..listen(accountProvider, (_, _) => unawaited(_readIncoming()))
+      ..listen(privacyProvider, (_, _) => unawaited(_readIncoming()))
       // La novedad espera a que se vea el inicio.
       ..listen(capturePreferencesProvider, (_, _) => unawaited(_showNews()))
       ..listen(appLockProvider, (_, _) => unawaited(_showNews()))

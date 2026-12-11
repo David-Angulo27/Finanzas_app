@@ -6,6 +6,7 @@ import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
 import 'package:finanzas_app/data/account/auth_service.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/data/privacy/privacy_consent_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
@@ -13,6 +14,8 @@ import 'package:finanzas_app/data/security/secure_store.dart';
 import 'package:finanzas_app/domain/account/account.dart';
 import 'package:finanzas_app/domain/categories/category.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
+import 'package:finanzas_app/domain/privacy/privacy_policy.dart';
+import 'package:finanzas_app/features/privacy/presentation/privacy_policy_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,13 +41,22 @@ void main() {
   tearDown(() => db.close());
 
   final welcome = find.byKey(const Key('welcome-google'));
+  final tick = find.byKey(const Key('privacy-tick'));
+
+  Future<void> tickPrivacy(WidgetTester tester) async {
+    await tester.tap(tick);
+    await tester.pumpAndSettle();
+  }
 
   /// Abre la app; [mode] es cómo se eligió entrar antes (null: primera vez).
   Future<void> pumpApp(WidgetTester tester, {AccountMode? mode}) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
-    if (mode != null) store.values[AccountRepository.key] = mode.name;
+    if (mode != null) {
+      store.values[AccountRepository.key] = mode.name;
+      acceptPrivacy(store);
+    }
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -71,8 +83,40 @@ void main() {
     // Sin elegir, no hay "Siguiente": la cuenta no se salta sin querer.
     expect(find.byKey(const Key('onboarding-next')), findsNothing);
 
+    // La casilla empieza sin marcar; sin ella no se entra de ninguna forma.
+    expect(tester.widget<CheckboxListTile>(tick).value, isFalse);
+    for (final button in [
+      welcome,
+      find.byKey(const Key('welcome-local')),
+      onboardingSkip,
+    ]) {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('marca la casilla'), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(welcome)).clearSnackBars();
+      await tester.pumpAndSettle();
+    }
+    expect(auth.signIns, 0);
+    expect(store.values, isEmpty);
+
+    // Y se puede leer la política antes de aceptarla.
+    await tester.tap(find.byKey(const Key('privacy-read')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PrivacyPolicyPage), findsOneWidget);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+
+    await tickPrivacy(tester);
     await tester.tap(welcome);
     await tester.pumpAndSettle();
+    expect(
+      store.values[PrivacyConsentRepository.versionKey],
+      PrivacyPolicy.version,
+    );
+    expect(
+      DateTime.tryParse(store.values[PrivacyConsentRepository.dateKey]!),
+      isNotNull,
+    );
     expect(auth.signIns, 1);
     expect(store.values[AccountRepository.key], 'google');
     // Pasa sola al avatar; al volver, se ve la cuenta conectada.
@@ -92,10 +136,12 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.byKey(const Key('onboarding-next')));
     await tester.pumpAndSettle();
+    await tickPrivacy(tester);
     await tester.tap(find.byKey(const Key('welcome-local')));
     await tester.pumpAndSettle();
     expect(auth.signIns, 0);
     expect(store.values[AccountRepository.key], 'local');
+    expect(store.values[PrivacyConsentRepository.versionKey], isNotNull);
     expect(find.text('Elige y modifica tu avatar'), findsOneWidget);
   });
 
@@ -106,6 +152,7 @@ void main() {
     await tester.tap(find.byKey(const Key('onboarding-next')));
     await tester.pumpAndSettle();
 
+    await tickPrivacy(tester);
     auth.failWith = AuthErrorKind.network;
     await tester.tap(welcome);
     await tester.pumpAndSettle();
@@ -176,7 +223,11 @@ void main() {
     );
     expect(rows, hasLength(1));
 
-    // Entra de nuevo: directo al inicio (ya configurado), con sus datos.
+    // Entra de nuevo: directo al inicio (ya configurado), con sus datos. Puede
+    // ser otra persona: vuelve a autorizar.
+    expect(store.values[PrivacyConsentRepository.versionKey], isNull);
+    expect(tester.widget<CheckboxListTile>(tick).value, isFalse);
+    await tickPrivacy(tester);
     await tester.tap(welcome);
     await tester.pumpAndSettle();
     expect(find.text('Dinero disponible'), findsOneWidget);

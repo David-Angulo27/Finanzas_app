@@ -14,6 +14,7 @@ import '../../../shared/widgets/list_divider.dart';
 import '../../account/presentation/account_section.dart';
 import '../../account/presentation/erase_data.dart';
 import '../../capture/presentation/auto_capture_page.dart';
+import '../../privacy/presentation/contact_dialog.dart';
 import '../../profile/presentation/avatar_view.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -132,6 +133,26 @@ class SettingsPage extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go(Routes.permissions),
           ),
+          const RowDivider(),
+          ListTile(
+            key: const Key('settings-privacy-policy'),
+            leading: const Icon(Icons.policy_outlined),
+            title: const Text('Política de privacidad'),
+            subtitle: const Text('Qué pasa con tus datos'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go(Routes.privacyPolicy),
+          ),
+          const RowDivider(),
+          ListTile(
+            key: const Key('settings-contact'),
+            leading: const Icon(Icons.mail_outlined),
+            title: const Text('Contacto'),
+            subtitle: const Text('Preguntas y reclamos sobre tus datos'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => unawaited(showContact(context)),
+          ),
+          const RowDivider(),
+          const EraseDataSection(),
           const Divider(),
           const _SectionTitle('Apariencia'),
           Padding(
@@ -180,9 +201,6 @@ class SettingsPage extends ConsumerWidget {
               },
             ),
           ),
-          const Divider(),
-          const _SectionTitle('Borrar'),
-          const EraseDataSection(),
           const Divider(),
           const _SectionTitle('Acerca de'),
           Padding(

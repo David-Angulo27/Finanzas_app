@@ -5,16 +5,23 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/account.dart';
+import '../../../app/app_lock.dart';
 import '../../../app/data_erase.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../domain/account/account.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../security/presentation/security_page.dart';
 
-/// Ajustes › Borrar (D60): eliminar la cuenta (solo si entró con Google) y
+/// Ajustes › Privacidad y seguridad (D60, D73): eliminar la cuenta (solo si entró con Google) y
 /// borrar todos los datos de este teléfono.
 class EraseDataSection extends ConsumerWidget {
-  const EraseDataSection({super.key});
+  const EraseDataSection({this.padding, this.onBackup, super.key});
+
+  final EdgeInsetsGeometry? padding;
+
+  /// Qué hacer con "Hacer copia primero" donde no se puede ir a Ajustes.
+  final VoidCallback? onBackup;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,6 +34,7 @@ class EraseDataSection extends ConsumerWidget {
         if (hasAccount)
           ListTile(
             key: const Key('erase-account'),
+            contentPadding: padding,
             leading: Icon(Icons.person_remove_outlined, color: error),
             title: Text('Eliminar mi cuenta', style: TextStyle(color: error)),
             subtitle: const Text(
@@ -37,6 +45,7 @@ class EraseDataSection extends ConsumerWidget {
           ),
         ListTile(
           key: const Key('erase-data'),
+          contentPadding: padding,
           leading: Icon(Icons.delete_forever_outlined, color: error),
           title: Text('Borrar todos mis datos', style: TextStyle(color: error)),
           subtitle: Text(
@@ -62,8 +71,14 @@ class EraseDataSection extends ConsumerWidget {
     if (!context.mounted) return;
     switch (choice) {
       case _Choice.backupFirst:
-        context.go(Routes.backups);
+        (onBackup ?? () => context.go(Routes.backups))();
       case _Choice.erase:
+        // Que no lo haga alguien con el teléfono prestado (D73).
+        if (ref.read(appLockProvider).settings.pinEnabled &&
+            !await checkCurrentPin(context)) {
+          return;
+        }
+        if (!context.mounted) return;
         final container = ProviderScope.containerOf(context, listen: false);
         final messenger = ScaffoldMessenger.of(context);
         try {
@@ -130,11 +145,12 @@ class _EraseDialogState extends State<_EraseDialog> {
             Text(
               [
                 if (account)
-                  'Se elimina tu cuenta de Hoymoni en Google. Puede pedirte '
-                      'confirmar la cuenta y necesita internet.\n',
-                'Se borran de este teléfono tus cuentas, movimientos, '
+                  'En internet: se elimina tu cuenta de Hoymoni (nombre, '
+                      'correo e identificador). Tu cuenta de Google sigue '
+                      'igual.\n',
+                'En este teléfono: se borran tus cuentas, movimientos, '
                     'tarjetas, presupuestos, comprobantes, PIN y ajustes. '
-                    'No se puede deshacer.\n',
+                    'Solo están aquí: no se puede deshacer.\n',
                 'Las copias que guardaste en Drive o en otra carpeta no se '
                     'tocan: con una puedes recuperar tus datos.',
               ].join('\n'),

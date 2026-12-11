@@ -29,10 +29,12 @@ lib/
     io/                Excel (.xlsx), exportación, selector de archivos y "Compartir"
     account/           inicio de sesión con Google (Firebase Authentication) y modo de cuenta guardado
     backup/            rutas de la app, crear/revisar/restaurar copias, cifrado de copias
+    privacy/           qué versión de la política aceptó el usuario y cuándo
     security/          almacenamiento seguro, huella del PIN, biometría, ocultar la ventana
   features/            un módulo por funcionalidad (onboarding, home, transactions, data_grid, debts, reconciliation, attachments, reports, backup, security, settings…)
   shared/widgets/      widgets reutilizables (importes, gráficos, filas que se reacomodan con letra grande)
 test/                  espejo de lib/ + helpers (base de datos en memoria)
+legal/                 páginas web de la política y de eliminar la cuenta (las hace tool/legal_pages.dart)
 drift_schemas/         foto de cada versión del esquema (para probar migraciones)
 docs/
 ```

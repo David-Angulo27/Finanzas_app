@@ -6,7 +6,9 @@ import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/io/phone_permissions.dart';
 import 'package:finanzas_app/data/repositories/drift_capture_settings_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_profile_repository.dart';
+import 'package:finanzas_app/domain/privacy/privacy_policy.dart';
 import 'package:finanzas_app/features/budgets/presentation/budgets_page.dart';
+import 'package:finanzas_app/features/capture/capture_providers.dart';
 import 'package:finanzas_app/features/permissions/permission_flow.dart';
 import 'package:finanzas_app/features/permissions/permission_texts.dart';
 import 'package:finanzas_app/features/permissions/presentation/permission_sheet.dart';
@@ -257,6 +259,48 @@ void main() {
       await tap(tester, find.byKey(const Key('permission-capture')));
       expect(bridge.opened, 1);
     });
+  });
+
+  testWidgets('Autoinicio solo sale en los teléfonos que lo tienen', (
+    tester,
+  ) async {
+    final row = find.byKey(const Key('permission-auto-start'));
+    await pumpHome(tester);
+    await openPermissions(tester);
+    expect(row, findsNothing);
+
+    bridge.autoStart = false;
+    ProviderScope.containerOf(
+      tester.element(find.byType(PermissionsPage)),
+    ).invalidate(capturePermissionProvider);
+    await settleBackgroundTasks(tester);
+    expect(
+      find.descendant(of: row, matching: find.text('Sin permitir')),
+      findsOneWidget,
+    );
+    await tap(tester, row);
+    expect(
+      find.descendant(of: row, matching: find.text('Permitido')),
+      findsOneWidget,
+    );
+  });
+
+  test('la política explica cada permiso', () {
+    final explained = [
+      for (final section in PrivacyPolicy.sections)
+        for (final block in section.blocks)
+          if (block is PolicyList)
+            for (final item in block.items) item.title,
+    ];
+    for (final note in [
+      PermissionTexts.notificationsNote,
+      PermissionTexts.captureNote,
+      PermissionTexts.biometricsNote,
+      PermissionTexts.autoStartNote,
+      ...PermissionTexts.automatic.values,
+    ]) {
+      expect(explained, contains(note.title));
+    }
   });
 
   test('los permisos de la app están explicados, y no pide otros', () {

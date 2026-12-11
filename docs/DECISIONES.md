@@ -247,7 +247,7 @@ Un comprobante dañado o ausente no bloquea la restauración (se avisa); una bas
 **Nube (futuro)**: el archivo es autocontenido y el cifrado es del lado del teléfono, así que subirlo a
 Drive u otro servicio no exige cambiar el formato: bastaría otra implementación de `BackupExchange`.
 
-**Android Auto Backup** queda activo pero sin las claves del almacenamiento seguro ni la carpeta de copias
+**Android Auto Backup** (apagado en D73) queda activo pero sin las claves del almacenamiento seguro ni la carpeta de copias
 automáticas (`backup_rules.xml`, `data_extraction_rules.xml`).
 
 ## D46 — Bloqueo con PIN y huella, fuera de la base de datos
@@ -571,7 +571,7 @@ Preparación para publicar: dos riesgos de perder o no poder ver los datos.
 
 ## D60 — Eliminar la cuenta y borrar todos los datos
 Lo exige Google Play a las apps que crean cuentas (Hoymoni crea una en Firebase al entrar con Google), y es
-lo justo: la persona decide cuándo sus datos dejan de existir. Ajustes › Borrar.
+lo justo: la persona decide cuándo sus datos dejan de existir. Ajustes › Privacidad y seguridad (D73).
 
 - **Borrar todos mis datos** (siempre visible): deja la app como recién instalada. Borra la base de datos (y
   sus `-wal`, `-shm`, `-journal` y restos de una restauración), los comprobantes, las copias automáticas y la
@@ -586,9 +586,7 @@ lo justo: la persona decide cuándo sus datos dejan de existir. Ajustes › Borr
   las copias guardadas fuera permiten recuperar los datos.
 - **Mismo mecanismo que restaurar** (D45): se suspende y cierra la base, se borran los archivos y se
   reanuda; se crea una base nueva y la app vuelve al recorrido inicial (que incluye elegir la cuenta).
-- **Pendiente para Play**: la página web para pedir la eliminación sin la app instalada (necesita un correo
-  de contacto del desarrollador). La copia automática de Android en la nube se actualiza sola en su próximo
-  ciclo; hasta entonces podría tener datos anteriores.
+- La página web para pedir la eliminación sin la app instalada y el respaldo de Android en la nube: ver D73.
 
 ## D61 — Recurrentes: reactivar, esenciales y flexibles, totales
 - **Reactivar**: la lista desactivaba las reglas en pausa o terminadas (`ListTile.enabled`), así que no se
@@ -819,6 +817,26 @@ Primera fase de la preparación para Google Play (permisos, privacidad, iOS).
   se lleva a los ajustes. Cerrar el diálogo sin responder cuenta igual; los ajustes sirven en los dos casos.
 - **Se quitó `READ_GSERVICES`**, que traía reCAPTCHA dentro de Firebase y no hace falta para entrar con Google.
 - **Sin alarmas exactas,** a propósito: los recordatorios pueden llegar unos minutos tarde.
+
+## D73 — Política de privacidad, autorización y eliminación de cuenta
+Segunda fase de la preparación para Google Play, según la Ley 1581 de 2012 y el Decreto 1377 de 2013.
+- **Un solo texto** (`privacy_policy.dart`): la app lo muestra sin internet y `tool/legal_pages.dart` hace con él las
+  páginas de `legal/`. Una prueba falla si dejan de coincidir. Los datos del responsable son marcadores.
+- **La casilla empieza sin marcar y vale para todos**, también sin cuenta: la app guarda igual datos personales. "Omitir"
+  tampoco la salta.
+- **Se guardan la versión y la fecha** en el almacenamiento seguro, como prueba de la autorización. No viajan en las copias.
+  Al cerrar sesión se borran: quien entre después debe autorizar.
+- **Si cambia la versión**, una pantalla muestra qué cambió y pide aceptarla. Quien no acepte no sigue, pero puede hacer una
+  copia o borrar sus datos: no se le quita lo suyo.
+- **Eliminar pide el PIN**, si hay, además de escribir BORRAR. También se borran los archivos temporales. Las dos opciones
+  de borrado pasan a "Privacidad y seguridad".
+- **Sin respaldo de Android en la nube** (cambia D46): los datos no salen del teléfono sin que la persona lo pida. Sigue el
+  traspaso directo a un teléfono nuevo, sin el PIN. Lo que ya se había subido se borra en Google One.
+- **El correo va tapado en el bloqueo** (`an•••@ejemplo.com`): se ve sin desbloquear.
+- **La política da el porqué de cada permiso,** uno por uno y con los mismos nombres de la pantalla Permisos (lo comprueba
+  una prueba). Incluye el Autoinicio de Xiaomi, que no es un permiso de Android pero la persona lo ve como uno.
+- **Se dice que los mensajes personales se revisan y se descartan,** no que se "ignoran": para saber si son un pago hay que
+  mirarlos. También que el widget y los avisos se ven sin el PIN, y que lo exportado no va cifrado.
 
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el

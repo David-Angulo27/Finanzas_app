@@ -183,7 +183,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('muestra el correo de la cuenta, cortado por el centro si no '
+  testWidgets('muestra el correo tapado, cortado por el centro si no '
       'cabe', (tester) async {
     String shown() => tester
         .widget<Text>(
@@ -195,13 +195,13 @@ void main() {
         .data!;
 
     await pumpLock(tester, email: 'ana@ejemplo.com');
-    expect(shown(), 'ana@ejemplo.com');
+    expect(shown(), 'an•••@ejemplo.com');
 
     const long =
-        'un.correo.electronico.realmente.muy.largo.para.probar@ejemplo.com';
+        'un.correo@un.dominio.realmente.muy.largo.para.probar.ejemplo.com';
     await pumpLock(tester, size: const Size(320, 640), email: long);
     expect(shown(), contains('…'));
-    expect(shown(), startsWith('un.'));
+    expect(shown(), startsWith('un•'));
     expect(shown(), endsWith('.com'));
     expect(
       tester.getSize(find.byKey(const Key('lock-email'))).width,

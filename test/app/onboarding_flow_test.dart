@@ -218,6 +218,7 @@ void main() {
     expect(find.text(titles[1]), findsOneWidget);
     expect(next, findsNothing);
 
+    await tap(tester, find.byKey(const Key('privacy-tick')));
     await tap(tester, find.byKey(const Key('welcome-local')));
     expect(find.text(titles[2]), findsOneWidget);
     await tap(tester, next);
@@ -232,6 +233,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await pumpApp(tester, accountMode: null);
     await tap(tester, next);
+    await tap(tester, find.byKey(const Key('privacy-tick')));
     await tap(tester, find.byKey(const Key('welcome-local')));
     expect(find.text(titles[2]), findsOneWidget);
     for (var i = 3; i < titles.length; i++) {
