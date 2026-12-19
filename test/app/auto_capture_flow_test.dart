@@ -183,6 +183,9 @@ void main() {
           )
           .first,
     );
+    // Al centro: la barra de abajo tapa lo que apenas asoma.
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(finder);
     await settleBackgroundTasks(tester);
   }
@@ -257,6 +260,10 @@ void main() {
     await turnOnCapture(db);
     await openSettings(tester);
     await tapTile(tester, find.widgetWithText(CheckboxListTile, 'Nequi'));
+    expect(
+      find.textContaining('una notificación de su propia app'),
+      findsOneWidget,
+    );
     expect(bridge.banks, {'com.nequi.MobileApp'});
 
     for (final bad in ['com.mi.app.de.mensajes', 'com.whatsapp']) {

@@ -180,7 +180,8 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
           content: Text(
             added > 0
                 ? 'Encontramos ${added == 1 ? '1 movimiento' : '$added movimientos'}. '
-                      'Revísalos en Movimientos detectados.'
+                      '${added == 1 ? 'Revísalo' : 'Revísalos'} en Movimientos '
+                      'detectados.'
                 : alreadyThere > 0
                 ? 'No hay nada nuevo: lo que encontramos ya estaba.'
                 : 'No encontramos movimientos en tus mensajes.',
@@ -424,13 +425,17 @@ class _BankApps extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Text(
-            'Apps de tus bancos',
+            'Bancos que avisan desde su app',
             style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
         const Padding(
           padding: EdgeInsets.fromLTRB(16, 2, 16, 0),
-          child: Text('Marca las que te avisan de tus pagos.'),
+          child: Text(
+            'Si tu banco no te manda SMS, sino una notificación de su propia '
+            'app, márcalo aquí y Hoymoni leerá esa notificación. Los que te '
+            'avisan por SMS ya están cubiertos: no tienes que marcarlos.',
+          ),
         ),
         for (final app in {...installed, ...chosen})
           CheckboxListTile(
