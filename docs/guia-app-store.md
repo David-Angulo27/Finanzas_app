@@ -8,7 +8,7 @@ consultadas el 11-dic-2026: cambian seguido, así que hay que revisarlas antes d
 | Archivo | Qué tiene |
 |---|---|
 | `ios/Runner/Info.plist` | El porqué de la cámara, Face ID y guardar en fotos; la app en español |
-| `ios/Runner/PrivacyInfo.xcprivacy` | Qué datos salen del teléfono. Ya está agregado al proyecto de Xcode |
+| `ios/Runner/PrivacyInfo.xcprivacy` | Qué datos salen del teléfono y por qué usa la fecha de archivos, los ajustes y el reloj de arranque. Ya está agregado al proyecto de Xcode |
 | `lib/features/permissions/permission_texts.dart` | Los mismos textos (`PermissionTexts.ios`); una prueba comprueba que sean iguales |
 | Pantalla Permisos | En iPhone muestra los permisos de iPhone |
 
@@ -41,10 +41,8 @@ datos protegidos, como la ubicación; con las notificaciones el riesgo es menor,
 **Recomendación:** en iPhone, quitar "Ahora no" de esa hoja. La persona igual puede decir que no en la pregunta de Apple.
 
 ### c. El respaldo de iCloud
-El iPhone copia los datos de las apps a iCloud. En Android eso quedó apagado (D73).
-
-**Recomendación:** apagarlo también, para que "tus finanzas no salen del teléfono" sea cierto en los dos. Si se deja
-encendido, hay que decirlo en la política.
+**Decidido (D76): apagado**, como en Android. `AppDelegate.swift` excluye `datos`, `comprobantes` y `respaldos` de la copia de
+iCloud, y en iPhone la base de datos se guarda en `datos`. **Escrito pero no compilado ni probado:** comprobarlo con la Mac.
 
 ## 3. Lo que hay que programar con la Mac
 
@@ -60,12 +58,16 @@ Encontrado al revisar el código. Los tres primeros impiden publicar.
       sube a GitHub). En `Info.plist`, poner `GIDClientID` y el esquema de URL con `REVERSED_CLIENT_ID`; sin el esquema, la
       app se cierra al entrar.
 - [ ] Lo que se decida en la sección 2.
+- [ ] Comprobar los motivos de `PrivacyInfo.xcprivacy` con el informe de privacidad de Xcode (Product › Archive › Generate
+      Privacy Report).
+- [ ] **Captura por Atajos:** un App Intent que reciba el texto y llame a `CapturePipeline.read`.
+- [ ] **Copias en Drive:** en iPhone están apagadas; falta programar las tareas en segundo plano.
 
 ## 4. Privacidad en App Store Connect
 
 En **Privacidad de la app**. Apple solo pregunta por lo que **sale del teléfono**; las finanzas no salen.
 
-- **URL de la política (obligatoria):** <https://david-angulo27.github.io/Finanzas_app/legal/politica-privacidad.html>
+- **URL de la política (obligatoria):** <https://david-angulo27.github.io/Finanzas_app/privacy.html>
 - **¿Recopilas datos?** **Sí**, si se deja el ingreso con Google. Marcar **solo** estos:
 
 | Grupo | Dato | Para qué | ¿Vinculado a la persona? | ¿Para rastrear? |

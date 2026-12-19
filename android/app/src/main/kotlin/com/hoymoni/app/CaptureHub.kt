@@ -35,9 +35,15 @@ object CaptureHub {
     private const val MAX_PENDING = 50
     private const val MAX_SEEN = 200
     private const val TIMEOUT = 60_000L
+    private const val CHECK_EVERY = 200L
 
     private val handler = Handler(Looper.getMainLooper())
     private val pending = ArrayDeque<Captured>()
+
+    /// ¿Ya se leyó todo? Se puede mirar desde cualquier hilo.
+    @Volatile
+    var isIdle = true
+        private set
 
     /// Movimientos confirmados desde su aviso.
     private val confirmed = LinkedHashSet<String>()
@@ -46,6 +52,10 @@ object CaptureHub {
     /// vuelven a publicar la misma notificación varias veces.
     private val seen = LinkedHashSet<Int>()
     private var background: FlutterEngine? = null
+        set(value) {
+            field = value
+            refresh()
+        }
 
     /// La app, mientras está abierta.
     var app: MethodChannel? = null
@@ -56,6 +66,7 @@ object CaptureHub {
         if (seen.size > MAX_SEEN) seen.remove(seen.first())
         if (pending.size >= MAX_PENDING) pending.removeFirst()
         pending.addLast(message)
+        refresh()
         deliver(context.applicationContext)
     }
 
@@ -69,7 +80,20 @@ object CaptureHub {
 
     /// Entrega lo pendiente, una sola vez.
     fun take(): List<Map<String, Any?>> =
-        pending.map { it.toMap() }.also { pending.clear() }
+        pending.map { it.toMap() }.also {
+            pending.clear()
+            refresh()
+        }
+
+    private fun refresh() {
+        isIdle = pending.isEmpty() && background == null
+    }
+
+    /// Llama a [done] cuando se haya leído todo, o pasado [limit].
+    fun whenIdle(limit: Long, done: () -> Unit) {
+        if (isIdle || limit <= 0) return done()
+        handler.postDelayed({ whenIdle(limit - CHECK_EVERY, done) }, CHECK_EVERY)
+    }
 
     private fun deliver(context: Context) {
         val open = app
@@ -123,6 +147,7 @@ object CaptureHub {
     private fun forget() {
         pending.clear()
         confirmed.clear()
+        refresh()
     }
 
     private fun stopBackground(context: Context, engine: FlutterEngine) {

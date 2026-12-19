@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/di.dart';
+import '../../data/io/capture_bridge.dart';
 import '../../data/io/phone_permissions.dart';
 import '../../shared/widgets/dialogs.dart';
 import '../capture/capture_providers.dart';
 import 'permission_texts.dart';
+import 'presentation/disclosure_page.dart';
 import 'presentation/permission_sheet.dart';
 
 /// Qué se puede hacer con el permiso de notificaciones.
@@ -97,8 +99,60 @@ Future<void> offerNotifications(BuildContext context) async {
   }
 }
 
-/// Explica qué lee la captura automática y, si se acepta, abre el acceso a
-/// las notificaciones del teléfono. Devuelve si quedó concedido.
+/// Explica para qué se leen los SMS que llegan y, solo si se acepta, deja que
+/// el teléfono pregunte. Devuelve si quedó permitido.
+Future<bool> requestSmsAccess(BuildContext context) => _requestSms(
+  context,
+  PermissionTexts.smsAccess,
+  (bridge) => bridge.askReceiveSms(),
+);
+
+/// Lo mismo, para leer una vez los SMS que ya están en el teléfono.
+Future<bool> requestSmsImport(BuildContext context) => _requestSms(
+  context,
+  PermissionTexts.smsImport,
+  (bridge) => bridge.askReadSms(),
+);
+
+Future<bool> _requestSms(
+  BuildContext context,
+  Disclosure text,
+  Future<PhoneAnswer> Function(CaptureBridge bridge) ask,
+) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final bridge = container.read(captureBridgeProvider);
+  final external = container.read(externalActivityProvider);
+  final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  try {
+    if (!await showDisclosure(context, text)) return false;
+    var answer = PhoneAnswer.denied;
+    await external.run(() async => answer = await ask(bridge));
+    if (answer == PhoneAnswer.blocked &&
+        navigator.mounted &&
+        await showPermissionSheet(
+          navigator.context,
+          PermissionTexts.smsBlocked,
+        )) {
+      await external.run(
+        container.read(phonePermissionsProvider).openAppSettings,
+      );
+      // Pudo permitirlo allá: si es así, ya no pregunta.
+      answer = await ask(bridge);
+    }
+    container.invalidate(smsPermissionProvider);
+    if (answer == PhoneAnswer.granted) return true;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text(PermissionTexts.smsDenied)));
+  } on Object catch (e) {
+    if (context.mounted) showErrorSnack(context, e);
+  }
+  return false;
+}
+
+/// Explica qué avisos se leen y, si se acepta, abre el acceso a las
+/// notificaciones del teléfono. Devuelve si quedó concedido.
 Future<bool> requestCaptureAccess(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final bridge = container.read(captureBridgeProvider);
@@ -107,7 +161,7 @@ Future<bool> requestCaptureAccess(BuildContext context) async {
   // Sirve aunque la pantalla que lo pidió ya se haya cerrado.
   final navigator = Navigator.of(context, rootNavigator: true);
   try {
-    if (!await showPermissionSheet(context, PermissionTexts.captureAccess)) {
+    if (!await showDisclosure(context, PermissionTexts.captureAccess)) {
       return false;
     }
     if (await bridge.isAllowed()) return true;

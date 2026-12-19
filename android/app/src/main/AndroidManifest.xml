@@ -5,6 +5,17 @@
     <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt, com.google.mlkit.genai.common, com.google.mlkit.genai.schema"/>
     <!-- Descargar formatos de mensajes (D66). Nunca se envía nada. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Registrar solas las compras que el banco avisa por SMS (D76): al llegar, y
+         si el usuario lo pide, los de los últimos 90 días. Del grupo SMS, solo
+         estos dos. Ningún SMS sale del teléfono. -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS"/>
+    <uses-permission android:name="android.permission.READ_SMS"/>
+    <!-- Sin esto, Google Play solo la ofrecería a teléfonos con línea. -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
+    <!-- Lo agrega WorkManager para algo que la app no usa. -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE"
+        tools:node="remove"/>
     <!-- Recordatorios locales: reprogramarlos tras reiniciar el teléfono. Sin
          alarmas exactas (no se piden SCHEDULE_EXACT_ALARM ni USE_EXACT_ALARM). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -58,9 +69,18 @@
                 <data android:mimeType="text/plain"/>
             </intent-filter>
         </activity>
-        <!-- Captura automática (D66): lee las notificaciones de las apps que
-             el usuario elige, si le da el permiso. Solo el sistema puede
-             conectarse. -->
+        <!-- SMS que llegan (D76). Solo el sistema puede enviar este aviso. -->
+        <receiver
+            android:name=".SmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED"/>
+            </intent-filter>
+        </receiver>
+        <!-- Captura automática (D66): lee las notificaciones de Google Wallet y
+             de las apps de bancos que el usuario elige, si le da el permiso.
+             Solo el sistema puede conectarse. -->
         <service
             android:name=".CaptureListenerService"
             android:exported="true"
@@ -108,6 +128,15 @@
             android:name="com.google.mlkit.common.internal.MlKitInitProvider"
             android:authorities="${applicationId}.mlkitinitprovider"
             tools:node="remove"/>
+        <!-- Firebase no arranca con la app: lo hace auth_service.dart, solo si
+             el usuario entra con Google (D76). -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove"/>
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            tools:node="remove"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -129,6 +158,32 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Saber cuáles son las apps de mensajes, para no leerlas nunca. -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="smsto"/>
+        </intent>
+        <intent>
+            <action android:name="android.provider.Telephony.SMS_DELIVER"/>
+        </intent>
+        <!-- Ofrecer solo las apps de bancos instaladas (ListenedApps.banks). -->
+        <package android:name="com.nequi.MobileApp"/>
+        <package android:name="co.com.bancolombia.personas.superapp"/>
+        <package android:name="com.davivienda.daviplataapp"/>
+        <package android:name="com.davivienda.daviviendaapp"/>
+        <package android:name="co.com.bbva.mb"/>
+        <package android:name="com.bancodebogota.bancamovil"/>
+        <package android:name="com.grupoavaloc1.bancamovil"/>
+        <package android:name="com.grupoavalav1.bancamovil"/>
+        <package android:name="com.grupoavalpo.bancamovil"/>
+        <package android:name="com.bcs.retail"/>
+        <package android:name="co.com.bancofalabella.mobile.omc"/>
+        <package android:name="com.nu.production"/>
+        <package android:name="co.com.lulobank.production"/>
+        <package android:name="com.avalsolucionesdigitalessa.dale_app_embedded"/>
+        <package android:name="com.movilred.subscriber"/>
+        <package android:name="com.mercadopago.wallet"/>
+        <package android:name="com.global66.cards"/>
         <!-- Abrir la cámara del sistema para fotografiar comprobantes. -->
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE"/>

@@ -41,10 +41,21 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.0';
+  static const version = '1.1';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
-  static const changes = <String>[];
+  static const changes = <String>[
+    'Los SMS de tu banco ahora se leen con el permiso de SMS, y solo si lo '
+        'activas. Las notificaciones solo se usan para Google Wallet y las '
+        'apps de bancos que elijas.',
+    'Si quieres, puedes importar los mensajes bancarios de los últimos 90 '
+        'días.',
+    'Puedes activar copias automáticas cifradas en tu propio Google Drive. '
+        'Nosotros no tenemos acceso a ellas.',
+    'Los movimientos que eliminas se borran del todo a los 30 días.',
+    'Explicamos mejor cómo funciona la inteligencia artificial de tu '
+        'teléfono.',
+  ];
 
   static const title = 'Política de privacidad';
 
@@ -56,6 +67,8 @@ abstract final class PrivacyPolicy {
   static const summary = [
     'Tus cuentas, gastos, tarjetas y comprobantes se guardan en tu teléfono. '
         'No los recibimos ni podemos verlos.',
+    'Si lo activas, se guarda una copia cifrada en tu propio Google Drive. No '
+        'tenemos acceso a ella.',
     'Entrar con Google es opcional. Si lo haces, Google guarda tu nombre, tu '
         'correo y los datos de tu cuenta de Hoymoni.',
     'No vendemos tus datos, no mostramos publicidad y no medimos cómo usas '
@@ -100,10 +113,20 @@ abstract final class PrivacyPolicy {
         ),
         _t(
           'Pagos detectados',
-          'si activas la captura automática, o pegas o compartes un mensaje: '
-              'el valor, el comercio, la fecha y los últimos 4 dígitos. El '
-              'mensaje completo no se guarda; si no se entiende bien, queda un '
+          'el tipo, el valor, la moneda, el comercio, la fecha y los últimos 4 '
+              'dígitos. Pueden venir de los SMS de tu banco, si das el permiso '
+              'de SMS; de los avisos de Google Wallet y de las apps de bancos '
+              'que elijas; o de un mensaje que pegues o compartas. El mensaje '
+              'completo no se guarda; si no se entiende bien, queda un '
               'fragmento con los datos sensibles tapados hasta que lo revises.',
+        ),
+        _t(
+          'Copias automáticas en Drive (si las activas)',
+          'una copia de tus finanzas, tus ajustes y tus comprobantes, sin el '
+              'PIN. Se cifra en tu teléfono con una contraseña que solo tú '
+              'conoces y se guarda en una carpeta oculta de tu propio Google '
+              'Drive. En el teléfono queda el correo de la cuenta donde se '
+              'guardan.',
         ),
         _t(
           'Seguridad y ajustes',
@@ -164,13 +187,24 @@ abstract final class PrivacyPolicy {
         ),
         _t(
           'GitHub',
-          'entrega los formatos de mensajes de los bancos, como se explica '
-              'arriba.',
+          'entrega los formatos para entender los mensajes de los bancos. Al '
+              'descargarlos ve tu dirección IP, pero no recibe tus mensajes ni '
+              'datos tuyos.',
+        ),
+        _t(
+          'Google Drive (si activas las copias automáticas)',
+          'guarda la copia cifrada en una carpeta oculta de tu Drive, a la que '
+              'solo accede Hoymoni con tu autorización. El uso y la '
+              'transferencia de la información recibida de las APIs de Google '
+              'se ajustan a la Política de datos de usuario de los servicios '
+              'de API de Google (Google API Services User Data Policy), '
+              'incluidos los requisitos de uso limitado.',
         ),
         _t(
           'Quien tú elijas',
-          'cuando guardas una copia en Google Drive, exportas un archivo o lo '
-              'compartes, rige la política de ese servicio.',
+          'cuando guardas tú una copia en Google Drive o en otro lugar, '
+              'exportas un archivo o lo compartes, rige la política de ese '
+              'servicio.',
         ),
         _t(
           'Autoridades',
@@ -179,8 +213,17 @@ abstract final class PrivacyPolicy {
         ),
       ]),
       const PolicyText(
-        'Cuando la app usa la inteligencia artificial de tu teléfono para leer '
-        'un mensaje, lo hace en el propio teléfono.',
+        'Para leer un mensaje, la app usa primero plantillas y reglas propias. '
+        'Si no alcanzan, y solo en teléfonos compatibles, usa Gemini Nano, la '
+        'inteligencia artificial de Google, por medio de ML Kit. Funciona en '
+        'tu teléfono y sin internet: recibe el texto con los datos sensibles '
+        'tapados y no se entrena con tus mensajes. El modelo se descarga solo '
+        'si tú lo pides. La app desactiva el envío de estadísticas de ML Kit.',
+      ),
+      const PolicyText(
+        'También puedes enseñarle un formato: señalas en un mensaje cuál es el '
+        'valor o el comercio, y la app guarda en tu teléfono solo las palabras '
+        'que rodean cada dato, no el mensaje.',
       ),
     ]),
     PolicySection('5. Permisos del teléfono y por qué los usamos', [
@@ -189,14 +232,32 @@ abstract final class PrivacyPolicy {
       ),
       PolicyList([
         _t(
+          'Mensajes SMS (recibir y leer)',
+          'para registrar automáticamente las compras que te notifica tu '
+              'banco, incluso cuando la app está cerrada o no la estás usando. '
+              'Los mensajes se revisan en tu teléfono y se guardan solo el '
+              'tipo, el valor, la moneda, el comercio, los últimos 4 dígitos y '
+              'la fecha; el texto completo no se guarda. La app descarta los '
+              'códigos de verificación y los mensajes que no son de bancos. Si '
+              'lo pides, importa los mensajes bancarios de los últimos '
+              '90 días. Sin este permiso, registras tus gastos a mano o pegas '
+              'el mensaje.',
+        ),
+        _t(
           'Acceso a notificaciones',
-          'para detectar tus pagos en los avisos de Google Wallet y de las '
-              'apps de mensajes que elijas, incluso cuando la app está cerrada '
-              'o no la estás usando. Para saber cuáles son pagos, los revisa '
-              'en tu teléfono; los códigos, las claves y los mensajes '
-              'personales se descartan sin guardarlos. El contenido de los '
-              'avisos de otras apps no se lee. Si no lo das, registras tus '
-              'gastos a mano.',
+          'para detectar tus pagos, incluso cuando la app está cerrada o no la '
+              'estás usando. Solo lee los avisos de Google Wallet y de las apps '
+              'de bancos que elijas, nunca los de las apps de mensajes. Los '
+              'revisa en tu teléfono y descarta los que no son pagos. Si no lo '
+              'das, registras tus gastos a mano.',
+        ),
+        _t(
+          'Google Drive (carpeta de la app)',
+          'para guardar, mostrarte y borrar tus copias automáticas, si las '
+              'activas o si quieres restaurar una. Solo permite usar la '
+              'carpeta oculta de Hoymoni: la app no puede ver tus demás '
+              'archivos. Te lo pide Google, no el teléfono. Si no lo das, '
+              'puedes hacer copias a mano.',
         ),
         _t(
           'Notificaciones',
@@ -220,16 +281,21 @@ abstract final class PrivacyPolicy {
       PolicyList([
         _t(
           'Internet',
-          'para entrar con Google y descargar los formatos de los mensajes de '
-              'los bancos.',
+          'para entrar con Google, descargar los formatos de los mensajes de '
+              'los bancos y subir tus copias a Drive, si las activas.',
         ),
         _t(
           'Estado de la conexión',
-          'para saber si hay internet al entrar con Google.',
+          'para saber si hay internet, al entrar con Google o subir una copia.',
         ),
         _t(
           'Saber que el teléfono se reinició',
-          'para volver a programar tus recordatorios.',
+          'para volver a programar tus recordatorios y tus copias.',
+        ),
+        _t(
+          'Terminar lo que empezó',
+          'para acabar de leer un SMS o de subir una copia aunque la pantalla '
+              'esté apagada.',
         ),
         _t('Vibración', 'para vibrar cuando llega un aviso.'),
         _t(
@@ -243,8 +309,8 @@ abstract final class PrivacyPolicy {
         ),
       ]),
       const PolicyText(
-        'La app no pide ubicación, contactos, micrófono, SMS, cámara ni acceso '
-        'a tus archivos: para un comprobante se abre la cámara o el selector '
+        'La app no pide ubicación, contactos, micrófono, cámara ni acceso a tus '
+        'archivos, y no puede enviar SMS: para un comprobante se abre la cámara o el selector '
         'del teléfono y solo recibe lo que elijas. En iPhone, el sistema sí te '
         'pide permiso para usar la cámara y para guardar un comprobante en tus '
         'fotos. Los permisos se explican y se cambian en Ajustes › Privacidad y '
@@ -265,8 +331,15 @@ abstract final class PrivacyPolicy {
           'cifrados: cualquiera que los tenga puede leerlos.',
         ),
         _p(
+          'Las copias automáticas en Drive, si las activas, también van '
+          'cifradas con tu contraseña antes de salir del teléfono. La '
+          'contraseña no se guarda; la clave que sale de ella queda protegida '
+          'en el almacén seguro de tu teléfono.',
+        ),
+        _p(
           'El respaldo automático de Android en la nube está apagado para '
-          'Hoymoni.',
+          'Hoymoni. Es distinto de las copias de Hoymoni en Drive, que son '
+          'opcionales y van cifradas.',
         ),
         _p('Las conexiones a internet van cifradas.'),
       ]),
@@ -284,8 +357,16 @@ abstract final class PrivacyPolicy {
       PolicyList([
         _t(
           'En tu teléfono',
-          'hasta que los borres o desinstales la app. Los pagos detectados que '
-              'descartes se borran a los 30 días.',
+          'hasta que los borres o desinstales la app. Los movimientos que '
+              'elimines dejan de verse y de contar enseguida, y se borran del '
+              'todo a los 30 días, con sus comprobantes. Los pagos detectados '
+              'que descartes también se borran a los 30 días.',
+        ),
+        _t(
+          'En tu Google Drive',
+          'se guardan las últimas 5 copias automáticas, hasta que las borres. '
+              'Al desactivar la función dejan de hacerse y puedes borrar '
+              'también las que ya están.',
         ),
         _t(
           'Tu cuenta',
@@ -346,34 +427,51 @@ abstract final class PrivacyPolicy {
         _t(
           'En la app',
           'Ajustes › Privacidad y seguridad › "Eliminar mi cuenta" o "Borrar '
-              'todos mis datos".',
+              'todos mis datos". Ahí mismo puedes borrar también tus copias '
+              'automáticas de Drive y quitar el acceso.',
+        ),
+        _t(
+          'Tus copias automáticas de Drive',
+          'en Ajustes › Copias de seguridad puedes borrarlas, desactivarlas y '
+              'quitar el acceso de Hoymoni. También desde tu cuenta de Google: '
+              'Drive › Configuración › Administrar apps.',
         ),
         _t(
           'Sin la app',
-          'escríbenos a ${LegalInfo.email} desde el correo de tu cuenta y la '
+          'sigue los pasos de ${LegalInfo.deletePage} o escríbenos a '
+              '${LegalInfo.email} desde el correo de tu cuenta y la '
               'eliminaremos. Al desinstalar Hoymoni se borra lo que había en '
-              'el teléfono.',
+              'el teléfono; las copias de Drive las borras desde tu cuenta de '
+              'Google.',
         ),
       ]),
       const PolicyText(
-        'Las copias que guardaste en Drive o en otro lugar son tuyas: bórralas '
-        'allí.',
+        'Las copias que guardaste tú en Drive o en otro lugar son tuyas: '
+        'bórralas allí.',
       ),
     ]),
-    const PolicySection('10. Menores de edad', [
+    const PolicySection('10. En iPhone', [
+      PolicyText(
+        'La captura automática de pagos todavía no está disponible en iPhone: '
+        'ahí registras tus gastos a mano o pegas el mensaje de tu banco. Las '
+        'copias automáticas en Google Drive tampoco están disponibles todavía; '
+        'puedes hacer copias a mano.',
+      ),
+    ]),
+    const PolicySection('11. Menores de edad', [
       PolicyText(
         'Hoymoni es para mayores de 18 años. Si crees que un menor creó una '
         'cuenta, escríbenos y la eliminaremos.',
       ),
     ]),
-    const PolicySection('11. Cambios en esta política', [
+    const PolicySection('12. Cambios en esta política', [
       PolicyText(
         'Si cambia, la app te mostrará un resumen y te pedirá aceptarla para '
         'continuar. Si no estás de acuerdo, podrás hacer una copia de tus '
         'datos o borrarlos.',
       ),
     ]),
-    const PolicySection('12. Vigencia', [
+    const PolicySection('13. Vigencia', [
       PolicyText(
         'Versión $version, vigente desde el ${LegalInfo.effectiveDate}. Se rige '
         'por la Ley 1581 de 2012 y el Decreto 1377 de 2013 de Colombia.',

@@ -788,6 +788,10 @@ final class TransactionLine {
   final bool isPersonDebt;
 }
 
+/// Cuánto sigue guardado un movimiento eliminado antes de borrarse para
+/// siempre, por si hay que revisar un error (D76).
+const deletedRetention = Duration(days: 30);
+
 abstract interface class LedgerRepository {
   /// Movimientos no eliminados, del más reciente al más antiguo.
   Stream<List<TransactionView>> watchTransactions();

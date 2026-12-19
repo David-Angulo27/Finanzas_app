@@ -1,28 +1,26 @@
 package com.hoymoni.app
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
-import android.provider.Telephony
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 
-/// Qué apps se escuchan (D66). Es una copia de los ajustes de la app: el
+/// Qué se escucha (D66, D76). Es una copia de los ajustes de la app: el
 /// servicio los necesita sin abrir la base de datos.
 object CaptureSettings {
     const val SMS = "sms"
     const val WALLET = "googleWallet"
+    const val BANK = "bankApp"
 
-    /// En la lista: la app de mensajes predeterminada, sea cual sea.
-    private const val DEFAULT_SMS = "default"
     private const val FILE = "captura"
-    private const val DIRECT_SMS = "directSms"
+    private const val READS_SMS = "readsSms"
     private const val LAST_HEARD = "lastHeard"
-    const val SMS_PERMISSION = "android.permission.RECEIVE_SMS"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -30,12 +28,15 @@ object CaptureSettings {
     fun save(
         context: Context,
         wallet: List<String>,
-        sms: List<String>,
-        directSms: Boolean,
+        banks: List<String>,
+        sms: Boolean,
     ) = prefs(context).edit {
         putStringSet(WALLET, wallet.toSet())
-        putStringSet(SMS, sms.toSet())
-        putBoolean(DIRECT_SMS, directSms)
+        putStringSet(BANK, banks.toSet())
+        putBoolean(READS_SMS, sms)
+        // De cuando los SMS se leían por las notificaciones.
+        remove("sms")
+        remove("directSms")
     }
 
     /// La hora del último mensaje atendido (solo la hora): al reconectarse no
@@ -46,32 +47,23 @@ object CaptureSettings {
         if (time > lastHeard(context)) prefs(context).edit { putLong(LAST_HEARD, time) }
     }
 
-    /// ¿Esta compilación puede leer SMS directamente? (apagado por defecto).
-    fun canReadSms(context: Context): Boolean = try {
-        @Suppress("DEPRECATION")
-        context.packageManager
-            .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
-            .requestedPermissions.orEmpty().contains(SMS_PERMISSION)
-    } catch (e: PackageManager.NameNotFoundException) {
-        false
-    }
-
-    /// ¿Los está leyendo? Entonces sus notificaciones sobran.
+    /// ¿Se leen los SMS al llegar? El usuario lo activó y el permiso sigue dado.
     fun readsSms(context: Context): Boolean =
-        prefs(context).getBoolean(DIRECT_SMS, false) &&
-            ContextCompat.checkSelfPermission(context, SMS_PERMISSION) ==
+        prefs(context).getBoolean(READS_SMS, false) &&
+            isGranted(context, Manifest.permission.RECEIVE_SMS)
+
+    fun isGranted(context: Context, permission: String): Boolean =
+        ContextCompat.checkSelfPermission(context, permission) ==
             PackageManager.PERMISSION_GRANTED
 
-    /// De qué fuente es una app, o `null` si no se escucha.
+    /// De qué fuente es una app, o `null` si no se escucha. Una de mensajes,
+    /// nunca: aunque esté en la lista.
     fun sourceOf(context: Context, app: String): String? {
         val p = prefs(context)
-        val sms = if (readsSms(context)) emptySet() else {
-            p.getStringSet(SMS, emptySet()).orEmpty()
-        }
         return when {
             app in p.getStringSet(WALLET, emptySet()).orEmpty() -> WALLET
-            app in sms -> SMS
-            DEFAULT_SMS in sms && app == Telephony.Sms.getDefaultSmsPackage(context) -> SMS
+            app in p.getStringSet(BANK, emptySet()).orEmpty() &&
+                !MessagingApps.contains(context, app) -> BANK
             else -> null
         }
     }

@@ -26,6 +26,7 @@ import '../data/io/widget_bridge.dart';
 import '../data/notifications/drift_notification_log.dart';
 import '../data/notifications/drift_notification_preferences.dart';
 import '../data/notifications/local_notification_scheduler.dart';
+import '../data/repositories/deleted_purge.dart';
 import '../data/repositories/drift_account_repository.dart';
 import '../data/repositories/drift_attachment_repository.dart';
 import '../data/repositories/drift_budget_repository.dart';
@@ -65,6 +66,7 @@ import '../domain/reconciliation/reconciliation.dart';
 import '../domain/recurring/recurring.dart';
 import '../domain/reminders/notification_preferences.dart';
 import '../domain/reminders/reminder_planner.dart';
+import 'drive_backup.dart';
 
 /// Proveedores de infraestructura. Las pruebas los sustituyen con
 /// `ProviderScope(overrides: [...])` (por ejemplo, una base de datos en memoria).
@@ -303,6 +305,13 @@ final attachmentRepositoryProvider = Provider<AttachmentRepository>(
   ),
 );
 
+final deletedPurgeProvider = Provider<DeletedPurge>(
+  (ref) => DeletedPurge(
+    ref.watch(databaseProvider),
+    ref.watch(attachmentDirectoryProvider),
+  ),
+);
+
 /// Comprobantes de una operación.
 final attachmentsProvider = StreamProvider.family<List<Attachment>, String>(
   (ref, transactionId) =>
@@ -366,8 +375,13 @@ final backupReminderDatesProvider =
       ref,
     ) async {
       final security = ref.watch(securityRepositoryProvider);
+      final byHand = await security.lastBackupAt();
+      final drive =
+          (await ref.watch(driveBackupRepositoryProvider).load()).lastSuccessAt;
       return (
-        lastBackup: await security.lastBackupAt(),
+        lastBackup: byHand == null || (drive?.isAfter(byHand) ?? false)
+            ? drive
+            : byHand,
         snoozedUntil: await security.backupReminderSnoozedUntil(),
       );
     });

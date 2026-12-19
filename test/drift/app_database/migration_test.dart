@@ -549,10 +549,11 @@ void main() {
     );
 
     // Los ajustes nuevos quedan creados, y la captura apagada.
-    expect(
-      (await db.select(db.capturePreferencesTable).getSingle()).isEnabled,
-      isFalse,
-    );
+    // La tabla cambió en v14: se lee solo lo que había en v10.
+    final capture = await db
+        .customSelect('SELECT is_enabled FROM capture_preferences')
+        .getSingle();
+    expect(capture.read<bool>('is_enabled'), isFalse);
     expect(
       (await db.select(db.notificationPreferencesTable).getSingle()).backup,
       isTrue,
@@ -698,5 +699,59 @@ void main() {
     expect(await db.select(db.loanPaymentTable).get(), isEmpty);
 
     await db.close();
+  });
+
+  test('v13 → v14 saca las apps de mensajes y conserva lo detectado '
+      '(D76)', () async {
+    for (final (packages, sms, banks, invited) in [
+      // Las de fábrica.
+      (null, 1, <String>{}, true),
+      (
+        'default,com.samsung.android.messaging,com.nequi.MobileApp',
+        1,
+        {'com.nequi.MobileApp'},
+        true,
+      ),
+      // No leía SMS: no hay nada que ofrecerle.
+      ('', 0, <String>{}, false),
+    ]) {
+      final schema = await verifier.schemaAt(13);
+      const at = "'2026-12-10T10:00:00', '2026-12-10T10:00:00'";
+      schema.rawDatabase
+        ..execute(
+          "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+        )
+        ..execute(
+          'INSERT INTO capture_preferences (id, is_enabled, sms_enabled, '
+          'wallet_enabled, packages, tolerance_percent, intro_seen_at, '
+          'created_at, updated_at) VALUES (1, 1, ?, 1, ?, 7, '
+          "'2026-12-01T10:00:00', $at)",
+          [sms, packages],
+        )
+        ..execute(
+          'INSERT INTO detected_transactions (id, sources, type, amount, '
+          'currency_code, merchant, occurred_at, received_at, confidence, '
+          'layer, fingerprint, created_at, updated_at) VALUES '
+          "('d1', 'sms', 'expense', 4590000, 'COP', 'RAPPI', "
+          "'2026-12-09T10:00:00', '2026-12-09T10:00:00', 'high', 'template', "
+          "'out', $at)",
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 14);
+
+      final prefs = await db.select(db.capturePreferencesTable).getSingle();
+      expect(prefs.isEnabled, isTrue);
+      expect(prefs.walletEnabled, isTrue);
+      expect(prefs.smsEnabled, isFalse);
+      expect(prefs.smsInvitePending, invited);
+      expect(prefs.bankApps, banks);
+      expect(prefs.tolerancePercent, 7);
+      expect(prefs.introSeenAt?.year, 2026);
+      final kept = await db.select(db.detectedTransactionTable).getSingle();
+      expect((kept.amount, kept.merchant), (4590000, 'RAPPI'));
+
+      await db.close();
+    }
   });
 }

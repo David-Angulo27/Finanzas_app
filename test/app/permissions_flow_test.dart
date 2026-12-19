@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/data/io/capture_bridge.dart';
 import 'package:finanzas_app/data/io/phone_permissions.dart';
 import 'package:finanzas_app/data/repositories/drift_capture_settings_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_profile_repository.dart';
@@ -11,6 +12,7 @@ import 'package:finanzas_app/features/budgets/presentation/budgets_page.dart';
 import 'package:finanzas_app/features/capture/capture_providers.dart';
 import 'package:finanzas_app/features/permissions/permission_flow.dart';
 import 'package:finanzas_app/features/permissions/permission_texts.dart';
+import 'package:finanzas_app/features/permissions/presentation/disclosure_page.dart';
 import 'package:finanzas_app/features/permissions/presentation/permission_sheet.dart';
 import 'package:finanzas_app/features/permissions/presentation/permissions_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -96,7 +98,7 @@ void main() {
       bool? accepted;
       showPermissionSheet(
         home(tester),
-        PermissionTexts.captureAccess,
+        PermissionTexts.notifications,
       ).then((v) => accepted = v).ignore();
       await tester.pumpAndSettle();
       for (final t in const ['Para qué', 'Qué no hace', 'Si no aceptas']) {
@@ -143,12 +145,140 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpAndSettle();
-      showPermissionSheet(home(tester), PermissionTexts.captureAccess).ignore();
+      showPermissionSheet(home(tester), PermissionTexts.notifications).ignore();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('Ahora no'));
       await tester.pumpAndSettle();
       expect(find.text('Ahora no'), findsNothing);
+    });
+  });
+
+  group('El aviso destacado', () {
+    const all = [
+      PermissionTexts.smsAccess,
+      PermissionTexts.smsImport,
+      PermissionTexts.captureAccess,
+      PermissionTexts.driveBackup,
+    ];
+
+    Future<bool?> ask(
+      WidgetTester tester,
+      Disclosure text,
+      Future<void> Function() answer,
+    ) async {
+      bool? accepted;
+      showDisclosure(home(tester), text).then((v) => accepted = v).ignore();
+      await tester.pumpAndSettle();
+      expect(find.text(text.title), findsOneWidget);
+      await answer();
+      await tester.pumpAndSettle();
+      return accepted;
+    }
+
+    testWidgets('solo el botón de aceptar cuenta como aceptar', (tester) async {
+      await pumpHome(tester);
+      for (final text in all) {
+        expect(
+          await ask(tester, text, () => tester.tap(find.text(text.accept))),
+          isTrue,
+        );
+        expect(
+          await ask(tester, text, () => tester.tap(find.text('Ahora no'))),
+          isFalse,
+        );
+        expect(
+          await ask(tester, text, () => tester.binding.handlePopRoute()),
+          isFalse,
+        );
+      }
+    });
+
+    testWidgets('con la letra más grande, los botones quedan a la vista', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      for (final text in all) {
+        await ask(tester, text, () => tester.tap(find.text('Ahora no')));
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    test('dice todo lo que exige Google Play', () {
+      for (final text in [
+        PermissionTexts.smsAccess,
+        PermissionTexts.smsImport,
+        PermissionTexts.captureAccess,
+      ]) {
+        final body = [for (final (t, b) in text.parts) '$t $b'].join(' ');
+        for (final said in [
+          'banco', 'el valor, la moneda, el comercio, los últimos 4 ', //
+          'la fecha', 'Nunca el mensaje completo', 'se queda en tu teléfono',
+          'códigos de verificación', 'no son de bancos',
+        ]) {
+          expect(body, contains(said), reason: text.title);
+        }
+      }
+      expect(
+        PermissionTexts.smsAccess.parts.last.$2,
+        contains('desactivarlo en cualquier momento'),
+      );
+    });
+  });
+
+  group('Permiso de SMS', () {
+    final sms = find.byKey(const Key('permission-sms'));
+
+    testWidgets('abrir la app nunca lo pide', (tester) async {
+      await DriftProfileRepository(db).completeOnboarding(displayName: 'Ana');
+      await pumpHome(tester);
+      expect((bridge.smsAsked, bridge.inboxAsked), (0, 0));
+    });
+
+    testWidgets('primero se explica, y con "Ahora no" no se pide', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      await openPermissions(tester);
+      await tap(tester, sms);
+      expect(find.text(PermissionTexts.smsAccess.title), findsOneWidget);
+      expect(bridge.smsAsked, 0);
+      await tap(tester, find.text('Ahora no'));
+      expect(bridge.smsAsked, 0);
+      expect(bridge.sms, isFalse);
+    });
+
+    testWidgets('al aceptar se enciende solo lo de SMS', (tester) async {
+      await pumpHome(tester);
+      await openPermissions(tester);
+      await tap(tester, sms);
+      await tap(tester, find.text('Aceptar y continuar'));
+      expect(bridge.smsAsked, 1);
+      expect(bridge.sms, isTrue);
+      expect(bridge.wallet, isEmpty);
+      expect(
+        find.descendant(of: sms, matching: find.text('Permitido')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('si el teléfono ya no pregunta, dice cómo activarlo', (
+      tester,
+    ) async {
+      bridge.smsAnswer = PhoneAnswer.blocked;
+      await pumpHome(tester);
+      await openPermissions(tester);
+      await tap(tester, sms);
+      await tap(tester, find.text('Aceptar y continuar'));
+      expect(find.text(PermissionTexts.smsBlocked.title), findsOneWidget);
+      bridge.smsAnswer = PhoneAnswer.granted;
+      await tap(tester, find.text('Abrir ajustes'));
+      expect(phone.settingsOpened, 1);
+      expect(bridge.sms, isTrue);
     });
   });
 
@@ -225,7 +355,7 @@ void main() {
     testWidgets('muestra todos y cómo cambiarlos', (tester) async {
       await pumpHome(tester);
       await openPermissions(tester);
-      expect(find.text('Sin permitir'), findsNWidgets(2));
+      expect(find.text('Sin permitir'), findsNWidgets(3));
       expect(find.text('Sin usar'), findsOneWidget);
       await tap(tester, find.byKey(const Key('permission-phone-settings')));
       expect(phone.settingsOpened, 1);
@@ -247,7 +377,7 @@ void main() {
       await tap(tester, find.byKey(const Key('permission-capture')));
       await tap(tester, find.text('Ahora no'));
       expect(bridge.opened, 0);
-      expect(bridge.sms, isEmpty);
+      expect(bridge.wallet, isEmpty);
     });
 
     testWidgets('con acceso y la captura apagada, lo dice', (tester) async {
@@ -255,7 +385,7 @@ void main() {
       await DriftCaptureSettingsRepository(db).setEnabled(enabled: false);
       await pumpHome(tester);
       await openPermissions(tester);
-      expect(find.textContaining('La captura está apagada'), findsOneWidget);
+      expect(find.textContaining('Está apagado en la app'), findsOneWidget);
       await tap(tester, find.byKey(const Key('permission-capture')));
       expect(bridge.opened, 1);
     });
@@ -270,9 +400,8 @@ void main() {
     expect(row, findsNothing);
 
     bridge.autoStart = false;
-    ProviderScope.containerOf(
-      tester.element(find.byType(PermissionsPage)),
-    ).invalidate(capturePermissionProvider);
+    ProviderScope.containerOf(tester.element(find.byType(PermissionsPage)))
+        .invalidate(capturePermissionProvider);
     await settleBackgroundTasks(tester);
     expect(
       find.descendant(of: row, matching: find.text('Sin permitir')),
@@ -294,24 +423,37 @@ void main() {
     ];
     for (final note in [
       PermissionTexts.notificationsNote,
+      PermissionTexts.smsNote,
       PermissionTexts.captureNote,
       PermissionTexts.biometricsNote,
       PermissionTexts.autoStartNote,
       ...PermissionTexts.automatic.values,
     ]) {
-      expect(explained, contains(note.title));
+      expect(
+        explained.any((t) => t?.startsWith(note.title) ?? false),
+        isTrue,
+        reason: note.title,
+      );
     }
   });
 
   test('los permisos de la app están explicados, y no pide otros', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml')
         .readAsStringSync();
-    final declared = [
+    final declared = {
       for (final m in RegExp(
-        r'<uses-permission\s+android:name="android\.permission\.(\w+)"',
+        r'<uses-permission\s+android:name="android\.permission\.(\w+)"'
+        r'(\s+tools:node="remove")?',
       ).allMatches(manifest))
-        m[1]!,
-    ];
+        if (m[2] == null) m[1]!,
+    };
+    // Del grupo SMS, solo estos dos (D76). Tienen su propio aviso.
+    final sms = {
+      for (final p in declared)
+        if (p.contains(RegExp('SMS|MMS|WAP'))) p,
+    };
+    expect(sms, {'RECEIVE_SMS', 'READ_SMS'});
+    declared.removeAll(sms);
     expect(declared, isNotEmpty);
     expect(PermissionTexts.automatic.keys, containsAll(declared));
     expect(manifest, isNot(contains('EXACT_ALARM"')));

@@ -41,45 +41,49 @@ final class DriftDetectedRepository implements DetectedRepository {
           .map((rows) => [for (final r in rows) _toDomain(r)]);
 
   @override
-  Future<AddedCapture> add(ExtractedTransaction extracted) => _db.transaction(
-    () async {
-      final known = await _sameAs(extracted);
-      if (known != null) {
-        await _merge(known, extracted);
-        return (id: known.id, isNew: false);
-      }
-      final id = newId();
-      final currency =
-          extracted.amount?.currencyCode ??
-          (await _db.select(_db.userProfileTable).getSingle()).mainCurrencyCode;
-      await _db
-          .into(_table)
-          .insert(
-            DetectedTransactionTableCompanion.insert(
-              id: id,
-              sources: {extracted.source},
-              type: extracted.type,
-              amount: Value(extracted.amount?.minor),
-              currencyCode: currency,
-              merchant: Value(extracted.merchant),
-              merchantKey: Value(extracted.merchantKey),
-              last4: Value(extracted.last4),
-              occurredAt: extracted.occurredAt,
-              receivedAt: extracted.receivedAt,
-              confidence: extracted.confidence,
-              layer: extracted.layer,
-              templateId: Value(extracted.templateId),
-              fingerprint: extracted.fingerprint,
-              maskedSnippet: Value(extracted.maskedSnippet),
-            ),
-          );
-      return (id: id, isNew: true);
-    },
-  );
+  Future<AddedCapture> add(
+    ExtractedTransaction extracted, {
+    Set<String> fresh = const {},
+  }) => _db.transaction(() async {
+    final known = await _sameAs(extracted, fresh);
+    if (known != null) {
+      await _merge(known, extracted);
+      return (id: known.id, isNew: false);
+    }
+    final id = newId();
+    final currency =
+        extracted.amount?.currencyCode ??
+        (await _db.select(_db.userProfileTable).getSingle()).mainCurrencyCode;
+    await _db
+        .into(_table)
+        .insert(
+          DetectedTransactionTableCompanion.insert(
+            id: id,
+            sources: {extracted.source},
+            type: extracted.type,
+            amount: Value(extracted.amount?.minor),
+            currencyCode: currency,
+            merchant: Value(extracted.merchant),
+            merchantKey: Value(extracted.merchantKey),
+            last4: Value(extracted.last4),
+            occurredAt: extracted.occurredAt,
+            receivedAt: extracted.receivedAt,
+            confidence: extracted.confidence,
+            layer: extracted.layer,
+            templateId: Value(extracted.templateId),
+            fingerprint: extracted.fingerprint,
+            maskedSnippet: Value(extracted.maskedSnippet),
+          ),
+        );
+    return (id: id, isNew: true);
+  });
 
   /// El mismo pago, ya detectado; también si ya se confirmó o descartó, para
   /// que el segundo aviso no lo reviva.
-  Future<DetectedTransaction?> _sameAs(ExtractedTransaction e) async {
+  Future<DetectedTransaction?> _sameAs(
+    ExtractedTransaction e,
+    Set<String> fresh,
+  ) async {
     final amount = e.amount;
     if (amount == null) return null;
     final rows =
@@ -89,7 +93,7 @@ final class DriftDetectedRepository implements DetectedRepository {
                   t.currencyCode.equals(amount.currencyCode),
             ))
             .get();
-    return CaptureDedupe.sameAs(e, rows.map(_toDomain));
+    return CaptureDedupe.sameAs(e, rows.map(_toDomain), fresh: fresh);
   }
 
   /// Suma la fuente y completa lo que faltaba.
@@ -97,8 +101,8 @@ final class DriftDetectedRepository implements DetectedRepository {
     if (k.sources.contains(e.source)) return;
     var changes = DetectedTransactionTableCompanion(
       sources: Value({...k.sources, e.source}),
-      // La hora del SMS: las apps de mensajes lo vuelven a mostrar, y así se
-      // reconoce que es el mismo.
+      // La hora del SMS: es la que queda guardada en el teléfono, y así se
+      // reconoce que es el mismo si luego se importa.
       receivedAt: e.source == CaptureSource.sms
           ? Value(e.receivedAt)
           : const Value.absent(),

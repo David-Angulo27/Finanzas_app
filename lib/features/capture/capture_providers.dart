@@ -68,6 +68,27 @@ final capturePermissionProvider = FutureProvider<bool>(
   (ref) => ref.watch(captureBridgeProvider).isAllowed(),
 );
 
+/// ¿Dio el permiso para leer los SMS que llegan? Igual, se vuelve a mirar.
+final smsPermissionProvider = FutureProvider<bool>(
+  (ref) => ref.watch(captureBridgeProvider).canReceiveSms(),
+);
+
+/// Los permisos que usa la captura.
+enum CaptureNeed { sms, notifications }
+
+/// Lo que está encendido pero le falta su permiso.
+final captureMissingProvider = Provider<Set<CaptureNeed>>((ref) {
+  final prefs = ref.watch(capturePreferencesProvider).value;
+  if (prefs == null) return const {};
+  return {
+    if (prefs.readsSms && ref.watch(smsPermissionProvider).value == false)
+      CaptureNeed.sms,
+    if (prefs.readsNotifications &&
+        ref.watch(capturePermissionProvider).value == false)
+      CaptureNeed.notifications,
+  };
+});
+
 /// Por qué el teléfono detiene la captura, aunque tenga permiso (D69).
 enum CaptureBlock {
   /// No deja que la app arranque sola: si la cierra, deja de detectar.
@@ -90,19 +111,25 @@ final captureAutoStartProvider = FutureProvider<bool?>((ref) async {
 /// vuelve a conectar; se repite cada vez que se vuelve a la app.
 final captureBlockProvider = FutureProvider<CaptureBlock?>((ref) async {
   final bridge = ref.watch(captureBridgeProvider);
-  final on = ref.watch(
-    capturePreferencesProvider.select((p) => p.value?.isEnabled ?? false),
+  final (sms, notifications) = ref.watch(
+    capturePreferencesProvider.select(
+      (p) => (p.value?.readsSms ?? false, p.value?.readsNotifications ?? false),
+    ),
   );
-  if (!on || !bridge.isSupported) return null;
-  if (!await ref.watch(capturePermissionProvider.future)) return null;
-  final connected = await bridge.reconnect();
+  if (!bridge.isSupported) return null;
+  final hears =
+      notifications && await ref.watch(capturePermissionProvider.future);
+  final reads = sms && await ref.watch(smsPermissionProvider.future);
+  if (!hears && !reads) return null;
+  final connected = !hears || await bridge.reconnect();
   if (await bridge.canAutoStart() == false) return CaptureBlock.autoStart;
   return connected ? null : CaptureBlock.disconnected;
 });
 
-/// ¿Esta compilación puede leer SMS directamente?
-final canReadSmsProvider = FutureProvider<bool>(
-  (ref) => ref.watch(captureBridgeProvider).canReadSms(),
+/// Las apps de bancos que se ofrecen: las conocidas que están instaladas.
+final installedBanksProvider = FutureProvider.autoDispose<Set<String>>(
+  (ref) =>
+      ref.watch(captureBridgeProvider).installedApps(ListenedApps.banks.keys),
 );
 
 /// Mantiene al teléfono escuchando lo que el usuario eligió y lleva a la
@@ -149,11 +176,25 @@ final captureSyncProvider = Provider<void>((ref) {
         guarded(
           () => bridge.listen(
             wallet: prefs.listenedWallet,
-            sms: prefs.listenedSms,
-            directSms: prefs.readsSms,
+            banks: prefs.listenedBanks,
+            sms: prefs.readsSms,
           ),
         ),
       );
+      // Una app de mensajes agregada antes a mano, que solo el teléfono
+      // reconoce.
+      if (prefs.bankApps.isNotEmpty) {
+        unawaited(
+          guarded(() async {
+            final messaging = await bridge.messagingApps();
+            if (prefs.bankApps.any(messaging.contains)) {
+              await ref
+                  .read(captureSettingsRepositoryProvider)
+                  .setBankApps(prefs.bankApps.difference(messaging));
+            }
+          }),
+        );
+      }
     }, fireImmediately: true);
   // Lo que llegó mientras la app abría.
   unawaited(attend());
@@ -232,6 +273,13 @@ Future<List<InboxItem>> readInbox(Ref ref) async {
 /// Qué pasó con un mensaje.
 enum CaptureResult { added, alreadyThere, sensitive, notATransaction }
 
+/// Lo que dejó una importación: cuántos quedaron en la bandeja, cuántos ya
+/// estaban, y cuántos de los mensajes no eran un movimiento.
+typedef ImportedCaptures = ({int added, int alreadyThere, int ignored});
+
+/// Cuánto hacia atrás se importan los mensajes del banco.
+const importWindow = Duration(days: 90);
+
 /// Recibe mensajes de cualquier fuente y los deja en la bandeja.
 final captureIntakeProvider = Provider<CaptureIntake>(CaptureIntake.new);
 
@@ -271,6 +319,41 @@ final class CaptureIntake {
       }
     }
   }
+
+  /// Deja en la bandeja los movimientos de [messages], que el usuario pidió
+  /// importar. Sin avisos: los está esperando.
+  Future<ImportedCaptures> importMessages(List<RawCapture> messages) async {
+    final pipeline = await _pipeline();
+    final repo = _ref.read(detectedRepositoryProvider);
+    final fresh = <String>{};
+    var alreadyThere = 0;
+    var ignored = 0;
+    var withAi = 0;
+    for (final raw in messages) {
+      try {
+        var outcome = pipeline.read(raw);
+        // La IA del teléfono tarda unos segundos por mensaje.
+        if (outcome case CaptureExtracted(:final transaction)
+            when transaction.confidence == CaptureConfidence.low) {
+          if (withAi++ < _maxAiInImport) {
+            outcome = await _withAi(pipeline, raw, outcome);
+          }
+        }
+        if (outcome is! CaptureExtracted) {
+          ignored++;
+          continue;
+        }
+        final added = await repo.add(outcome.transaction, fresh: fresh);
+        added.isNew ? fresh.add(added.id) : alreadyThere++;
+      } on Object catch (e) {
+        ignored++;
+        debugPrint('No se pudo importar un mensaje: ${e.runtimeType}');
+      }
+    }
+    return (added: fresh.length, alreadyThere: alreadyThere, ignored: ignored);
+  }
+
+  static const _maxAiInImport = 20;
 
   /// El lector, con los ajustes de este momento. No es un provider que los
   /// observe: con la app cerrada nadie lo mira, y Riverpod lo pausaría.

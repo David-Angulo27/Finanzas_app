@@ -47,6 +47,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Política con datos y páginas publicadas | 11-dic-2026 | v13 | `dc788b5` |
 | Limpieza antes de la prueba | 11-dic-2026 | v13 | `mantenimiento/limpieza` |
 | **Periodo de prueba** | desde el 11-dic-2026 | v13 | |
+| SMS oficial y copias en Drive | 19-dic-2026 | v14 | `feature/sms-oficial-y-drive` |
 
 ---
 
@@ -390,6 +391,17 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - Al restaurar, el resumen también nombra los préstamos, las deudas con personas y las tarjetas débito.
 - Al crear una copia, avisa si el archivo de un comprobante ya no está en el teléfono.
 - Una prueba permanente comprueba que la copia guarda todas las tablas y columnas, también las que se agreguen después.
+
+### SMS por el permiso oficial (D76)
+- Los SMS del banco se leen con el permiso de SMS, después de un aviso propio. Las notificaciones quedan solo para Google
+  Wallet y las apps de bancos elegidas. Se pueden importar los últimos 90 días.
+- Los mensajes personales se descartan también antes de las plantillas. Lo eliminado se borra del todo a los 30 días.
+- iPhone: finanzas fuera de iCloud. Sin compilar.
+
+### Copias automáticas en Drive (D77)
+- Cifradas con la contraseña de la persona, cada día o cada semana, en la carpeta oculta de la app. Se ven, se restauran y se
+  borran desde Ajustes › Copias de seguridad.
+- Política 1.1, con sus páginas en `docs/`; textos para Play Console y pasos de Google Cloud.
 
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:

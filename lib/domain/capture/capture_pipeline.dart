@@ -1,5 +1,6 @@
 import '../../core/money/currency.dart';
 import '../../core/money/money.dart';
+import 'bank_signal.dart';
 import 'capture.dart';
 import 'capture_text.dart';
 import 'device_ai.dart';
@@ -34,7 +35,10 @@ final class CaptureExtracted extends CaptureOutcome {
 }
 
 /// Lee un mensaje por capas y se queda con la primera que lo entiende:
-/// 0) seguridad, 1) plantillas, 2) reglas generales.
+/// 0) seguridad y que lo escriba un banco, 1) plantillas, 2) reglas generales.
+///
+/// [read] es la única entrada y solo usa Dart: recibe el texto y, si se sabe,
+/// el remitente. Sirve igual en Android, en iPhone o con un texto pegado.
 final class CapturePipeline {
   CapturePipeline({
     required Iterable<ParserTemplate> templates,
@@ -53,6 +57,9 @@ final class CapturePipeline {
     final text = CaptureText.clean(raw.text);
     if (CaptureText.isSensitive(text)) {
       return const CaptureDropped(DropReason.sensitive);
+    }
+    if (!BankSignal.isFromBank(raw, CaptureText.fold(text))) {
+      return const CaptureDropped(DropReason.notATransaction);
     }
     return _fromTemplates(raw, text) ??
         _fromRules(raw, text) ??
@@ -151,6 +158,7 @@ final class CapturePipeline {
         last4: last4,
         occurredAt: FieldFinders.occurredAt(text, raw.receivedAt),
         receivedAt: raw.receivedAt,
+        alsoReceivedAt: raw.alsoReceivedAt,
         confidence: confidence,
         layer: layer,
         templateId: templateId,

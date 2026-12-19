@@ -7,7 +7,8 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 
 - **Importes**: `INTEGER` en unidad mínima de la moneda (centavos). `$25.000` COP = `2500000`.
 - **Ids**: texto UUID v7 en las entidades financieras (preparado para sincronizar).
-- **Auditoría**: `created_at`, `updated_at`; borrado lógico con `deleted_at` donde haya historial.
+- **Auditoría**: `created_at`, `updated_at`; borrado lógico con `deleted_at` donde haya historial. Un movimiento
+  eliminado se borra del todo a los 30 días, con sus partidas y comprobantes (`DeletedPurge`, D76).
 - **Enums**: guardados por nombre (`'system'`, `'dark'`…), no por posición.
 
 ## Historial de versiones
@@ -27,6 +28,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 11 | D67 | `exchange_rates`, `interest_rates`; `transactions` y `recurring_rules`: `original_amount`, `original_currency`, `exchange_rate`; `installment_plans`: `interest_rate`, `interest_basis`, `interest_from`, `note`; `installments.interest_transaction_id` |
 | 12 | D68 | `installment_plans.priority` (`essential` / `flexible`, por defecto `essential`) |
 | 13 | D68 | `loan_details`, `loan_payments` (préstamos del banco) |
+| 14 | D76 | `capture_preferences`: nuevas `sms_invite_pending` y `bank_apps` (reemplaza a `packages`); `sms_enabled` ahora es el permiso de SMS y queda apagado al migrar |
 
 ## Tablas de la versión 1
 
@@ -356,6 +358,8 @@ Ver [Reglas financieras](REGLAS_FINANCIERAS.md) para cómo las partidas (`entrie
 - **Ajustes de seguridad** (huella del PIN, longitud, huella activada, cuándo bloquear, ocultar en recientes,
   intentos fallidos, espera hasta, fecha de la última copia): en `flutter_secure_storage`. No viajan en las
   copias (D46).
-- **Copias automáticas** antes de restaurar: carpeta privada `respaldos/previas` (últimas 3), que no pasa a otro teléfono.
+- **Copias en Drive** (D77): activadas, cuenta, frecuencia, Wi-Fi, última copia y fallas (`drive_backup`), y la clave derivada
+  (`drive_backup_key`), en `flutter_secure_storage`. No viajan en las copias.
+- **Copias internas** antes de restaurar: carpeta privada `respaldos/previas` (últimas 3), que no pasa a otro teléfono.
 - **Política aceptada** (versión y fecha): en `flutter_secure_storage` (D73).
 - **Archivo de copia**: ver D45 (zip con manifiesto, base de datos y comprobantes; cifrado opcional).

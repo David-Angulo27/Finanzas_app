@@ -109,6 +109,11 @@ class CaptureSourceTag extends StatelessWidget {
             color: color,
           ),
           CaptureSource.sms => Icon(Icons.sms_outlined, size: 18, color: color),
+          CaptureSource.bankApp => Icon(
+            Icons.account_balance_outlined,
+            size: 18,
+            color: color,
+          ),
           CaptureSource.manual => Icon(
             Icons.content_paste,
             size: 18,

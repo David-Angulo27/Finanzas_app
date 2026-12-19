@@ -137,14 +137,18 @@ final class ParserTemplate {
     if (match.isNotEmpty) 'match': match,
   };
 
+  bool _isFor(CaptureSource source) => switch (source) {
+    _ when sources.isEmpty || sources.contains(source) => true,
+    // Lo pegado a mano pudo venir de cualquier fuente.
+    CaptureSource.manual => true,
+    // La app de un banco escribe como sus SMS.
+    CaptureSource.bankApp => sources.contains(CaptureSource.sms),
+    _ => false,
+  };
+
   /// Lo que leyó de [text], o `null` si no es de este formato.
   TemplateMatch? read(RawCapture raw, String text, Currency main) {
-    // Lo pegado a mano pudo venir de cualquier fuente.
-    if (sources.isNotEmpty &&
-        raw.source != CaptureSource.manual &&
-        !sources.contains(raw.source)) {
-      return null;
-    }
+    if (!_isFor(raw.source)) return null;
     if (match.isNotEmpty) {
       final where = CaptureText.fold('${raw.sender ?? ''} $text');
       if (!match.any(where.contains)) return null;

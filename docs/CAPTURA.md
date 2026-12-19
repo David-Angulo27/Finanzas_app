@@ -1,6 +1,6 @@
 # Captura automática de movimientos (D66)
 
-Detecta gastos e ingresos en SMS bancarios y en notificaciones de Google Wallet, y los deja en la bandeja
+Detecta gastos e ingresos en los SMS del banco y en las notificaciones de Google Wallet y de apps de bancos, y los deja en la bandeja
 **Movimientos detectados**. Se construyó en 7 fases; el estado está al final.
 
 ## Reglas que no se negocian
@@ -23,15 +23,18 @@ Todo en `lib/domain/capture/` (Dart puro):
 
 | Capa | Qué hace | Archivo |
 |---|---|---|
-| 0 | Descarta códigos, claves y pagos rechazados, sin guardar nada | `capture_text.dart` |
+| 0 | Descarta códigos, claves y pagos rechazados, y lo que no parece de un banco, sin guardar nada | `capture_text.dart`, `bank_signal.dart` |
 | 1 | Plantillas: primero las enseñadas, luego las descargadas, luego las de la app | `parser_template.dart` |
 | 2 | Palabras clave y reglas generales | `generic_extractor.dart`, `field_finders.dart` |
 | 3 | IA del teléfono, si la hay | `device_ai.dart` |
 | 4 | "Enséñale a la app": crea plantillas para la capa 1 | `template_teacher.dart` |
 
-En la capa 2, un SMS solo interesa si parece de un banco (código corto, nombre de una entidad, palabras como
-"tarjeta" o "cuenta"): los mensajes personales y la publicidad se ignoran. Lo pegado a mano siempre se intenta
-leer.
+Antes de las plantillas, un SMS o un aviso solo sigue si parece de un banco (`BankSignal`): código corto o nombre de una
+entidad, y palabras como "compra", "tarjeta" o "cuenta". Si lo manda un número de teléfono se exige más. Los mensajes
+personales y la publicidad se descartan. Lo pegado a mano siempre se intenta leer.
+
+`CapturePipeline.read` es la única entrada y solo usa Dart: recibe el texto y, si se sabe, el remitente. Más adelante la
+usará un atajo de iPhone (App Intent).
 
 ### Confianza
 
@@ -65,6 +68,20 @@ pasa dinero a efectivo y el pago de una tarjeta baja una deuda. Contarlos como g
 el canal `finanzas/capture` cuando la app ya está lista. Se entrega una sola vez y no se lee hasta que el usuario
 toca "Leer mensaje". Es una pantalla aparte para que Android no abra la app dos veces.
 
+## SMS (Android, D76)
+
+| Archivo | Qué hace |
+|---|---|
+| `SmsReceiver` | Recibe el SMS, une sus partes y lo pasa a `CaptureHub`. Funciona con la app cerrada y con dos SIM |
+| `HoldWorker` | Mantiene el proceso vivo mientras Dart lee. **No lleva el texto** |
+| `SmsInbox` | Solo al importar los últimos 90 días: no abre mensajes de números de teléfono |
+| `MessagingApps` | Reconoce las apps de mensajes para bloquear sus notificaciones |
+
+- Permisos: `RECEIVE_SMS` y `READ_SMS`, ningún otro del grupo. Antes sale el aviso destacado (`permission_texts.dart`,
+  `disclosure_page.dart`): solo "Aceptar y continuar" acepta.
+- Al actualizar desde una versión anterior los SMS quedan apagados y se invita **una vez** a dar el permiso.
+- Qué responder en Google Play: [play-console.md](play-console.md).
+
 ## Notificaciones de otras apps (Android)
 
 ```
@@ -73,7 +90,8 @@ CaptureListenerService → CaptureHub (memoria) → Dart: captureSyncProvider (a
 ```
 
 - `CaptureListenerService` mira **qué app** publicó la notificación antes de tocar su contenido. Solo sigue con
-  Google Wallet y las apps de mensajes elegidas; las demás se ignoran sin leerlas.
+  Google Wallet y las apps de bancos elegidas; las demás se ignoran sin leerlas. Las de mensajes están bloqueadas aunque
+  alguien las agregue a la lista.
 - `CaptureHub` guarda el mensaje **en memoria**. Con la app cerrada arranca Dart sin pantalla unos segundos
   (`lib/app/background_capture.dart`), que lo lee, guarda los campos y se apaga. Por eso nunca hace falta dejar
   el texto escrito para después. Sin sondeos.
@@ -159,14 +177,8 @@ habla de pegar el mensaje y no hay novedad.
 
 ### Configurar (Ajustes → Captura automática)
 
-Fuentes y permiso, apps de mensajes, últimos 4 dígitos, comercios que recuerda (cambiar u olvidar) y palabras
+Fuentes y permisos, apps de bancos, importar los últimos 90 días, últimos 4 dígitos, comercios que recuerda (cambiar u olvidar) y palabras
 clave (apagar las de la app o agregar propias). El lector toma los ajustes al leer cada mensaje.
-
-### Lectura directa de SMS (apagada)
-
-Google Play solo permite `RECEIVE_SMS` con aprobación. Por eso el permiso **no está** en la app normal; entra
-solo al compilar con `--android-project-arg=directSms=true` (carpeta `android/app/src/directSms/`), y además hay
-que encenderlo en Captura automática. Qué declarar está en el README.
 
 ## Plantillas
 
@@ -245,3 +257,4 @@ privado de Android. Los pendientes viajan en las copias de seguridad como cualqu
 | 5 | Avisos, campana, Notificaciones, Captura automática, copia semanal | ✅ |
 | 6 | Pantalla de bienvenida | ✅ |
 | 7 | IA del teléfono, "Enséñale a la app", plantillas descargables, diagnóstico | ✅ |
+| D76 | SMS por el permiso oficial, importar 90 días, notificaciones solo de Wallet y bancos | ✅ sin probar en el teléfono |

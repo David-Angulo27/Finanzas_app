@@ -30,14 +30,8 @@ final class DriftCaptureSettingsRepository
           isEnabled: r.isEnabled,
           smsEnabled: r.smsEnabled,
           walletEnabled: r.walletEnabled,
-          directSms: r.directSmsEnabled,
-          smsApps: switch (r.packages) {
-            null => ListenedApps.smsNames.keys.toSet(),
-            final apps => {
-              for (final a in apps.split(','))
-                if (a.isNotEmpty) a,
-            },
-          },
+          bankApps: r.bankApps,
+          smsInvitePending: r.smsInvitePending,
           tolerance: RecurringTolerance(
             percent: r.tolerancePercent,
             days: r.windowDays,
@@ -66,20 +60,24 @@ final class DriftCaptureSettingsRepository
       _write(CapturePreferencesTableCompanion(walletEnabled: Value(enabled)));
 
   @override
-  Future<void> setDirectSms({required bool enabled}) => _write(
-    CapturePreferencesTableCompanion(directSmsEnabled: Value(enabled)),
-  );
+  Future<void> setBankApps(Set<String> apps) {
+    for (final app in apps) {
+      if (ListenedApps.isMessaging(app)) {
+        throw const DomainException(
+          'Es una app de mensajes. Para los SMS de tu banco, activa "SMS".',
+        );
+      }
+      if (!ListenedApps.isValid(app)) {
+        throw const DomainException('No parece el nombre interno de una app.');
+      }
+    }
+    return _write(CapturePreferencesTableCompanion(bankApps: Value(apps)));
+  }
 
   @override
-  Future<void> setSmsApps(Set<String> apps) {
-    final known = ListenedApps.smsNames.keys;
-    if (apps.any((a) => !known.contains(a) && !ListenedApps.isValid(a))) {
-      throw const DomainException('No parece el nombre interno de una app.');
-    }
-    return _write(
-      CapturePreferencesTableCompanion(packages: Value(apps.join(','))),
-    );
-  }
+  Future<void> markSmsInviteSeen() => _write(
+    const CapturePreferencesTableCompanion(smsInvitePending: Value(false)),
+  );
 
   @override
   Future<void> markInboxSeen(DateTime now) =>

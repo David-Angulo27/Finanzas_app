@@ -36,7 +36,11 @@ abstract final class CaptureNotices {
     final t = item.transaction;
     final fromWallet =
         t.sources.contains(CaptureSource.googleWallet) && prefs.wallet;
-    final fromSms = t.sources.contains(CaptureSource.sms) && prefs.sms;
+    final bankApp =
+        t.sources.contains(CaptureSource.bankApp) &&
+        !t.sources.contains(CaptureSource.sms);
+    final fromBank =
+        (bankApp || t.sources.contains(CaptureSource.sms)) && prefs.sms;
 
     if (item.hasQuestion && prefs.matches) {
       final (title, body) = _question(item);
@@ -48,7 +52,7 @@ abstract final class CaptureNotices {
         canConfirm: false,
       );
     }
-    if (!fromWallet && !fromSms) return null;
+    if (!fromWallet && !fromBank) return null;
     if (t.amount == null || t.confidence == CaptureConfidence.low) {
       return CaptureNotice(
         id: t.id,
@@ -65,6 +69,8 @@ abstract final class CaptureNotices {
       title: wallet
           ? '💳 ${t.type == DetectedType.expense ? 'Pago' : t.type.label} '
                 'con Google Wallet'
+          : bankApp
+          ? '🏦 ${t.type.label} detectado en la app de tu banco'
           : '📱 ${t.type.label} detectado por SMS',
       body: [
         ?_what(t),

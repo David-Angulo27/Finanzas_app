@@ -11,7 +11,29 @@ import UniformTypeIdentifiers
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    keepOutOfICloud()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// Saca de la copia de iCloud las finanzas, los comprobantes y las copias
+  /// internas, como en Android (D73, D76). Se marca la carpeta: vale para todo
+  /// lo que SQLite cree adentro. Las mismas carpetas que `AppPaths` en Dart.
+  /// Escrito pero no compilado ni probado.
+  private func keepOutOfICloud() {
+    let files = FileManager.default
+    guard let support = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+    else { return }
+    for name in ["datos", "comprobantes", "respaldos"] {
+      var folder = support.appendingPathComponent(name, isDirectory: true)
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      do {
+        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        try folder.setResourceValues(values)
+      } catch {
+        NSLog("No se pudo excluir %@ de la copia de iCloud", name)
+      }
+    }
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {

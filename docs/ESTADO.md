@@ -1,16 +1,16 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 19-dic-2026, correcciones de las copias de seguridad durante el periodo de prueba (D75).
+> Última actualización: 19-dic-2026, SMS por el permiso oficial (D76) y copias automáticas en Drive (D77).
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | **Periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
-| Esquema de base de datos | v13 (préstamos del banco, D68) |
-| Pruebas | 1015, todas pasan; `flutter analyze` sin avisos |
+| Próximo paso | **Probar en el teléfono D76 y D77** y hacer lo manual de [google-cloud-oauth.md](google-cloud-oauth.md). Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
+| Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
+| Pruebas | 1078, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Qué falta
@@ -24,7 +24,8 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | Cuenta de Google Play y 12 personas para la prueba cerrada | Por hacer (usuario); conviene empezar ya |
 | Llave de firma, huellas en Firebase y reinstalar con copia | Por hacer, al final de la prueba |
 | Ficha de la tienda, formularios y archivo para subir | Por hacer |
-| Copia automática en Drive | Planeada, aplazada por el usuario |
+| Copia automática en Drive (D77) | Programada; falta configurar Google Cloud y probarla con una cuenta real |
+| SMS por el permiso oficial (D76) | Programado; falta probarlo en el teléfono y la declaración de Google Play |
 | Restaurar una copia desde la pantalla de error | Recomendado, sin empezar |
 | iPhone | Archivos listos; falta una Mac |
 
@@ -44,7 +45,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D75 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D77 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -190,13 +191,27 @@ Instalado en el teléfono.
 Las cuatro fases terminadas: 0 auditoría, 1 permisos con explicación (D72), 2 política de privacidad, aceptación y
 eliminación de cuenta (D73), 3 iOS sin compilar (D74). La política tiene los datos del responsable y las páginas están
 [publicadas](https://david-angulo27.github.io/Finanzas_app/legal/politica-privacidad.html) desde el 11-dic-2026.
+La versión 1.1 va en `docs/`: falta subirla y cambiar la carpeta de GitHub Pages ([pasos](google-cloud-oauth.md)).
 
 ## Periodo de prueba (D75, en curso)
 
 Desde el 11-dic-2026. El usuario decidió usar la app unos días y dejar la publicación para el final. Qué probar, qué falta
-para publicar y el plan de la copia automática en Drive (aplazada): **[LANZAMIENTO.md](LANZAMIENTO.md)**.
+para publicar: **[LANZAMIENTO.md](LANZAMIENTO.md)**.
 
 - En el teléfono está instalada la versión del 19-dic-2026, con las correcciones de las copias de seguridad.
+
+## SMS oficial y copias en Drive (D76, D77)
+
+En la rama `feature/sms-oficial-y-drive`. **Nada de esto se ha probado en el teléfono todavía**:
+
+- recibir un SMS bancario de verdad con la app abierta, cerrada y después de reiniciar; importar los últimos 90 días;
+- que Google Wallet siga detectándose;
+- entrar con Google, ahora que Firebase no arranca con la app;
+- subir, descargar y restaurar una copia con una cuenta real: necesita la API de Drive encendida
+  ([google-cloud-oauth.md](google-cloud-oauth.md)). Con un servidor simulado sí se comprobó que lo subido va cifrado.
+
+Límites: al actualizar hay que aceptar de nuevo los SMS; no hay página oficial encontrada sobre los datos que recoge el
+ingreso con Google.
 
 ## Pendientes y limitaciones abiertas
 

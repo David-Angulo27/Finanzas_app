@@ -7,6 +7,7 @@ import '../domain/account/account.dart';
 import 'account.dart';
 import 'app_lock.dart';
 import 'di.dart';
+import 'drive_backup.dart';
 import 'privacy.dart';
 
 /// Borra todos los datos de Hoymoni en este teléfono y, si [deleteAccount],
@@ -14,7 +15,10 @@ import 'privacy.dart';
 /// como recién instalada: bienvenida y recorrido inicial.
 ///
 /// Orden:
-/// 1. Si se elimina la cuenta, primero eso (necesita internet). Si falla,
+/// 0. Apaga las copias automáticas en Drive y quita el acceso (D77). Con
+///    [deleteDriveCopies], antes borra esas copias: si falla, lanza el error y
+///    **no se borra nada**.
+/// 1. Si se elimina la cuenta, sigue eso (necesita internet). Si falla,
 ///    lanza [AuthException] y **no se borra nada**.
 ///    Si no, solo se cierra la sesión de Google (la cuenta se conserva).
 /// 2. Cancela los recordatorios programados.
@@ -29,7 +33,13 @@ import 'privacy.dart';
 Future<void> eraseAllData(
   ProviderContainer container, {
   required bool deleteAccount,
+  bool deleteDriveCopies = false,
 }) async {
+  if ((await container.read(driveBackupRepositoryProvider).load()).isEnabled) {
+    await container
+        .read(driveBackupProvider.notifier)
+        .deactivate(deleteCopies: deleteDriveCopies);
+  }
   final auth = container.read(authServiceProvider);
   final external = container.read(externalActivityProvider);
   if (deleteAccount) {
@@ -66,6 +76,7 @@ Future<void> eraseAllData(
       ..invalidate(appLockProvider)
       ..invalidate(privacyProvider)
       ..invalidate(privacyTickProvider)
+      ..invalidate(driveBackupProvider)
       ..invalidate(backupReminderDatesProvider);
   }
 }

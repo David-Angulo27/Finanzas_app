@@ -15,22 +15,34 @@ import 'auto_capture_page.dart';
 import 'capture_widgets.dart';
 
 /// La captura automática ya escucha: está encendida y con permiso.
-final captureReadyProvider = Provider<bool>(
-  (ref) =>
-      (ref.watch(capturePreferencesProvider).value?.isEnabled ?? false) &&
-      (ref.watch(capturePermissionProvider).value ?? false),
-);
+final captureReadyProvider = Provider<bool>((ref) {
+  final prefs = ref.watch(capturePreferencesProvider).value;
+  if (prefs == null || !(prefs.readsSms || prefs.readsNotifications)) {
+    return false;
+  }
+  return (!prefs.readsSms ||
+          (ref.watch(smsPermissionProvider).value ?? false)) &&
+      (!prefs.readsNotifications ||
+          (ref.watch(capturePermissionProvider).value ?? false));
+});
 
 /// Presentación de la captura automática (D66): un paso del recorrido inicial
 /// y, para quien ya usaba la app, una novedad que se ve una sola vez.
 class CaptureIntroStep extends ConsumerWidget {
-  const CaptureIntroStep({this.isNews = false, super.key});
+  const CaptureIntroStep({
+    this.isNews = false,
+    this.smsOnly = false,
+    super.key,
+  });
 
   /// Su lugar en el recorrido.
   static const step = 7;
 
   /// Con la etiqueta "Nuevo".
   final bool isNews;
+
+  /// Para quien ya la tenía: solo cambió cómo se leen los SMS (D76).
+  final bool smsOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,7 +56,18 @@ class CaptureIntroStep extends ConsumerWidget {
             padding: EdgeInsets.only(bottom: 12),
             child: Center(child: _CaptureTheme(child: CaptureBadge('Nuevo'))),
           ),
-        if (supported) ...const [
+        if (smsOnly) ...const [
+          StepTitle('Activa los SMS de tu banco'),
+          StepText(
+            'Antes los detectábamos en las notificaciones de tu app de '
+            'mensajes. Ahora Hoymoni los lee con su propio permiso, y ya no '
+            'mira los avisos de ninguna app de mensajes.',
+          ),
+          StepText(
+            'Actívalo para que sigan llegando a tu bandeja. Lo que ya tenías '
+            'detectado sigue igual.',
+          ),
+        ] else if (supported) ...const [
           StepTitle('Tus gastos se registran solos, tú decides'),
           StepText(
             'Conecta los SMS de tu banco y Google Wallet: detectamos cada '
@@ -237,16 +260,18 @@ class CaptureArt extends StatelessWidget {
 }
 
 /// La novedad, para quien ya había pasado el recorrido inicial.
-Future<void> showCaptureNews(BuildContext context) =>
+Future<void> showCaptureNews(BuildContext context, {bool smsOnly = false}) =>
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
-        builder: (_) => const CaptureNewsPage(),
+        builder: (_) => CaptureNewsPage(smsOnly: smsOnly),
       ),
     );
 
 class CaptureNewsPage extends ConsumerStatefulWidget {
-  const CaptureNewsPage({super.key});
+  const CaptureNewsPage({this.smsOnly = false, super.key});
+
+  final bool smsOnly;
 
   @override
   ConsumerState<CaptureNewsPage> createState() => _CaptureNewsPageState();
@@ -273,14 +298,14 @@ class _CaptureNewsPageState extends ConsumerState<CaptureNewsPage> {
 
   Future<void> _activate() async {
     setState(() => _busy = true);
-    await enableCapture(context, ref);
+    await (widget.smsOnly ? enableSms : enableCapture)(context, ref);
     if (mounted) Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     // Ya la tenía encendida: no hay nada que activar.
-    final ready = !_busy && ref.watch(captureReadyProvider);
+    final ready = !_busy && !widget.smsOnly && ref.watch(captureReadyProvider);
     void close() => Navigator.of(context).pop();
     return OnboardingScene(
       page: _page,
@@ -304,7 +329,7 @@ class _CaptureNewsPageState extends ConsumerState<CaptureNewsPage> {
                 onLater: _busy ? null : close,
               ),
       ),
-      child: const CaptureIntroStep(isNews: true),
+      child: CaptureIntroStep(isNews: true, smsOnly: widget.smsOnly),
     );
   }
 }

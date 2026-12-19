@@ -179,7 +179,7 @@ void main() {
   ) async {
     await pumpApp(tester, accepted: true);
     await openSettings(tester, 'settings-privacy-policy');
-    expect(find.textContaining('Versión 1.0'), findsOneWidget);
+    expect(find.textContaining('Versión ${PrivacyPolicy.version}'), findsOneWidget);
     for (final section in PrivacyPolicy.sections) {
       await tester.scrollUntilVisible(
         find.text(section.title),

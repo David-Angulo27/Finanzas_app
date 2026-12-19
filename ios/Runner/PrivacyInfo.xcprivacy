@@ -62,8 +62,13 @@
 			</array>
 		</dict>
 	</array>
-	<!-- C617.1: tamaño y fecha de los archivos propios. Lo usa SQLite, que va
-	     dentro de la app y no trae su archivo de privacidad. -->
+	<!-- Los motivos por los que se usan ciertas funciones del iPhone. Escrito
+	     pero no compilado ni probado (D76).
+	     C617.1: tamaño y fecha de los archivos propios. Lo usa SQLite, que va
+	     dentro de la app y no trae su archivo de privacidad.
+	     CA92.1: ajustes propios (UserDefaults). Lo usa el complemento de
+	     avisos; solo los lee y escribe Hoymoni.
+	     35F9.1: medir cuánto tiempo pasó dentro de la app (Flutter). -->
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<dict>
@@ -72,6 +77,22 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>C617.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
 			</array>
 		</dict>
 	</array>

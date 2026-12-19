@@ -6,6 +6,9 @@ import '../ledger/transaction.dart';
 enum CaptureSource {
   sms('SMS'),
   googleWallet('Google Wallet'),
+
+  /// Un aviso de la app de un banco que eligió el usuario.
+  bankApp('App del banco'),
   manual('Manual');
 
   const CaptureSource(this.label);
@@ -54,6 +57,7 @@ final class RawCapture {
     required this.source,
     required this.text,
     required this.receivedAt,
+    this.alsoReceivedAt,
     this.sender,
   });
 
@@ -63,6 +67,11 @@ final class RawCapture {
   final String text;
   final DateTime receivedAt;
 
+  /// La otra hora de un SMS ya guardado en el teléfono: cuándo lo envió el
+  /// banco y cuándo llegó. Al importarlos, así se reconoce el que ya se había
+  /// detectado con cualquiera de las dos.
+  final DateTime? alsoReceivedAt;
+
   /// Remitente del SMS (código corto o nombre), si se conoce.
   final String? sender;
 
@@ -71,7 +80,7 @@ final class RawCapture {
   String toString() => 'RawCapture(${source.name}, $receivedAt)';
 }
 
-/// De dónde salen los mensajes: notificaciones, SMS o pegado a mano. Todas
+/// De dónde salen los mensajes: SMS, notificaciones o pegado a mano. Todas
 /// entregan [RawCapture] al mismo lector y terminan en la misma bandeja.
 ///
 /// Una fuente futura (por ejemplo, finanzas abiertas de los bancos) solo
@@ -93,6 +102,7 @@ final class ExtractedTransaction {
     required this.confidence,
     required this.layer,
     required this.fingerprint,
+    this.alsoReceivedAt,
     this.amount,
     this.merchant,
     this.merchantKey,
@@ -115,6 +125,9 @@ final class ExtractedTransaction {
   final String? last4;
   final DateTime occurredAt;
   final DateTime receivedAt;
+
+  /// Ver [RawCapture.alsoReceivedAt].
+  final DateTime? alsoReceivedAt;
   final CaptureConfidence confidence;
   final ExtractionLayer layer;
   final String? templateId;
@@ -214,8 +227,12 @@ abstract interface class DetectedRepository {
   Stream<List<DetectedTransaction>> watchDiscarded();
 
   /// Deja [extracted] en la bandeja, o lo une al que ya había si es el mismo
-  /// pago (`CaptureDedupe`). No registra ningún gasto.
-  Future<AddedCapture> add(ExtractedTransaction extracted);
+  /// pago (`CaptureDedupe`). No registra ningún gasto. Al importar varios,
+  /// [fresh] son los que ya dejó esa misma importación.
+  Future<AddedCapture> add(
+    ExtractedTransaction extracted, {
+    Set<String> fresh = const {},
+  });
 
   /// Registra [draft] y saca el movimiento de la bandeja, todo o nada. Es lo
   /// único que afecta un saldo. Devuelve la operación registrada.

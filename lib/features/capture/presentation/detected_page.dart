@@ -17,7 +17,6 @@ import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
-import '../../permissions/permission_flow.dart';
 import '../capture_ai.dart';
 import '../capture_providers.dart';
 import 'auto_capture_page.dart';
@@ -211,7 +210,7 @@ class _HowItWorksState extends ConsumerState<_HowItWorks> {
     final theme = Theme.of(context);
     final supported = ref.watch(captureBridgeProvider).isSupported;
     final prefs = ref.watch(capturePreferencesProvider).value;
-    final allowed = ref.watch(capturePermissionProvider).value ?? true;
+    final allowed = ref.watch(captureMissingProvider).isEmpty;
     final stopped =
         ref.watch(captureBlockProvider).value == CaptureBlock.disconnected;
     final isOpen = _isOpen ?? widget.startsOpen;
@@ -342,8 +341,8 @@ class _CaptureStatus extends ConsumerWidget {
     final prefs = ref.watch(capturePreferencesProvider).value;
     final supported = ref.watch(captureBridgeProvider).isSupported;
     if (prefs == null || !supported) return const SizedBox.shrink();
-    final missing =
-        prefs.isEnabled && ref.watch(capturePermissionProvider).value == false;
+    final needs = ref.watch(captureMissingProvider);
+    final missing = needs.isNotEmpty;
     final block = missing ? null : ref.watch(captureBlockProvider).value;
     if (prefs.isEnabled && !missing && block == null) {
       return const SizedBox.shrink();
@@ -362,7 +361,7 @@ class _CaptureStatus extends ConsumerWidget {
         TextButton.icon(
           onPressed: () => unawaited(
             missing
-                ? requestCaptureAccess(context)
+                ? fixMissing(context, needs)
                 : block != null
                 ? fixCaptureBlock(context, ref, block)
                 : Navigator.of(context).push(

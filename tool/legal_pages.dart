@@ -3,8 +3,9 @@ import 'dart:io';
 import 'package:finanzas_app/domain/privacy/legal_info.dart';
 import 'package:finanzas_app/domain/privacy/privacy_policy.dart';
 
-/// Hace las páginas web de `legal/` con la misma política que muestra la app
-/// (D73). Correrla al cambiar la política o los marcadores:
+/// Hace las páginas web con la misma política que muestra la app (D73). Las
+/// que valen son las de `docs/` (GitHub Pages); las de `legal/` son las
+/// direcciones de antes, iguales. Correrla al cambiar la política o los marcadores:
 ///
 ///     dart run tool/legal_pages.dart
 ///
@@ -21,9 +22,27 @@ void main() {
 }
 
 Map<String, String> legalPages() => {
-  'legal/politica-privacidad.html': _policy(),
-  'legal/eliminar-cuenta.html': _deleteAccount(),
+  'docs/index.html': _home(),
+  'docs/privacy.html': _policy('delete-account.html'),
+  'docs/delete-account.html': _deleteAccount('privacy.html'),
+  'legal/politica-privacidad.html': _policy('eliminar-cuenta.html'),
+  'legal/eliminar-cuenta.html': _deleteAccount('politica-privacidad.html'),
 };
+
+/// La portada: Google la pide para la pantalla de permiso de Drive.
+String _home() => _page(LegalInfo.app, '''
+<h1>${LegalInfo.app}: tus finanzas personales, en tu teléfono</h1>
+<p>${LegalInfo.app} registra tus gastos, ingresos, tarjetas, préstamos y presupuestos. Si lo activas, detecta tus compras en los SMS de tu banco y las deja listas para que las confirmes.</p>
+<div class="resumen">
+<h2>Para qué usa tu cuenta de Google</h2>
+<ul>
+  <li><strong>Entrar (opcional):</strong> tu nombre y tu correo, solo para identificarte.</li>
+  <li><strong>Copias automáticas en Drive (opcional):</strong> guarda una copia cifrada en una carpeta oculta de tu propio Drive. No puede ver tus demás archivos, y nosotros no tenemos acceso a la copia.</li>
+</ul>
+</div>
+<p><a href="privacy.html">${PrivacyPolicy.title}</a> · <a href="delete-account.html">Cómo eliminar tu cuenta y tus datos</a></p>
+<p>Contacto: <a href="mailto:${_e(LegalInfo.email)}">${_e(LegalInfo.email)}</a></p>
+''');
 
 String _e(String text) => text
     .replaceAll('&', '&amp;')
@@ -34,7 +53,7 @@ String _e(String text) => text
 String _list(Iterable<({String? title, String text})> items) =>
     '<ul>\n${[for (final (:title, :text) in items) '  <li>${title == null ? '' : '<strong>${_e(title)}:</strong> '}${_e(text)}</li>'].join('\n')}\n</ul>';
 
-String _policy() {
+String _policy(String deletePage) {
   final body = StringBuffer()
     ..writeln('<h1>${PrivacyPolicy.title} de ${LegalInfo.app}</h1>')
     ..writeln(
@@ -61,13 +80,13 @@ String _policy() {
     body.writeln('</section>');
   }
   body.writeln(
-    '<p class="pie"><a href="eliminar-cuenta.html">Cómo eliminar tu cuenta y '
+    '<p class="pie"><a href="$deletePage">Cómo eliminar tu cuenta y '
     'tus datos</a></p>',
   );
   return _page('${PrivacyPolicy.title} — ${LegalInfo.app}', body.toString());
 }
 
-String _deleteAccount() {
+String _deleteAccount(String policyPage) {
   final email = _e(LegalInfo.email);
   return _page('Eliminar tu cuenta — ${LegalInfo.app}', '''
 <h1>Eliminar tu cuenta de ${LegalInfo.app}</h1>
@@ -78,6 +97,7 @@ String _deleteAccount() {
   <li>Abre <strong>${LegalInfo.app}</strong> y toca <strong>Ajustes</strong>, abajo.</li>
   <li>En <strong>Privacidad y seguridad</strong>, toca <strong>Eliminar mi cuenta</strong>. Si no entraste con Google, toca <strong>Borrar todos mis datos</strong>.</li>
   <li>Si quieres conservar tus finanzas, toca <strong>Hacer copia primero</strong>.</li>
+  <li>Si tienes activas las copias automáticas, marca <strong>Borrar también mis copias automáticas de Drive</strong>.</li>
   <li>Escribe <strong>BORRAR</strong> y confirma. Si usas PIN, te lo pedirá.</li>
 </ol>
 <p>La cuenta se elimina de inmediato y necesitas internet.</p>
@@ -85,6 +105,14 @@ String _deleteAccount() {
 <section>
 <h2>Si ya no tienes la app</h2>
 <p>Escríbenos a <a href="mailto:$email?subject=Eliminar%20mi%20cuenta%20de%20${LegalInfo.app}">$email</a> desde el correo de tu cuenta, con el asunto «Eliminar mi cuenta de ${LegalInfo.app}». La eliminaremos en máximo 15 días hábiles y te avisaremos.</p>
+</section>
+<section>
+<h2>Tus copias automáticas de Google Drive</h2>
+<p>Están en una carpeta oculta de tu propio Drive y solo tú puedes borrarlas: nosotros no tenemos acceso.</p>
+<ul>
+  <li><strong>Con la app:</strong> Ajustes › Copias de seguridad › <strong>Desactivar las copias automáticas</strong>, y marca <strong>Borrar también mis copias de Drive</strong>. También se quita el acceso de ${LegalInfo.app}.</li>
+  <li><strong>Sin la app:</strong> en un computador abre <a href="https://drive.google.com">drive.google.com</a>, entra a <strong>Configuración › Administrar apps</strong>, busca ${LegalInfo.app} y elige <strong>Borrar los datos ocultos de la app</strong> y <strong>Desconectar de Drive</strong>.</li>
+</ul>
 </section>
 <section>
 <h2>Qué se borra</h2>
@@ -98,10 +126,10 @@ String _deleteAccount() {
 <ul>
   <li><strong>Copias internas de Google:</strong> puede tardar hasta 180 días en borrar tu cuenta también de ellas. Las direcciones IP las conserva unas semanas.</li>
   <li><strong>Tu solicitud:</strong> si nos escribes, guardamos el mensaje el tiempo necesario para demostrar que la atendimos.</li>
-  <li><strong>Lo que tú guardaste:</strong> las copias y archivos que dejaste en Google Drive o en otro lugar. Bórralos allí.</li>
+  <li><strong>Lo que tú guardaste:</strong> las copias y archivos que dejaste tú en Google Drive o en otro lugar. Bórralos allí.</li>
 </ul>
 </section>
-<p class="pie"><a href="politica-privacidad.html">${PrivacyPolicy.title}</a></p>
+<p class="pie"><a href="$policyPage">${PrivacyPolicy.title}</a></p>
 ''');
 }
 

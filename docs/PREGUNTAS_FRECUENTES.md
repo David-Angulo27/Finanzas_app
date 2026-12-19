@@ -27,7 +27,7 @@ almacenamiento seguro solo que eligió entrar con Google (`account_mode`).
 |---|---|---|---|
 | Cuenta de Google | Identificar a la persona | Google/Firebase; la sesión se recuerda en el teléfono | Se recupera con Google; no afecta los datos |
 | PIN (4–6 dígitos) | Que nadie más abra la app | Keystore del teléfono, como huella PBKDF2 (120 000 iteraciones) | No se recupera: borrar los datos de la app y restaurar una copia |
-| Contraseña de la copia | Cifrar el archivo (AES-256-GCM, PBKDF2 de 600 000 iteraciones) | En ningún lado | Nadie puede abrir esa copia |
+| Contraseña de la copia | Cifrar el archivo (AES-256-GCM, PBKDF2 de 600 000 iteraciones) | En ningún lado. Con copias automáticas, la clave que sale de ella queda en el Keystore | Nadie puede abrir esa copia |
 
 El PIN y el modo de cuenta no viajan en las copias. La contraseña de la copia no se guarda, no se envía a
 Google, Firebase ni Drive, y no aparece en registros (hay una prueba que lo verifica).
@@ -53,7 +53,8 @@ todo**.
    Google Drive.
 2. En el nuevo: instalar Hoymoni, descargar la copia y usar **Restaurar copia**.
 
-El PIN se crea de nuevo. Una copia automática en Drive está planeada y aplazada ([LANZAMIENTO.md](LANZAMIENTO.md)).
+El PIN se crea de nuevo. Si tenías activadas las copias automáticas, en el nuevo entra a Ajustes › Copias de seguridad ›
+**Restaurar una copia de Google Drive**, con la misma cuenta de Google y la contraseña de la copia (D77).
 
 ## ¿Cerrar sesión borra los datos?
 
@@ -68,7 +69,7 @@ hay que escribir BORRAR y, si hay PIN, ingresarlo; las copias guardadas en Drive
 
 ## ¿Por qué la app no confirma que la copia quedó en Drive?
 
-"Guardar en Google Drive" abre la app de Drive del sistema en vez de usar la API de Drive: no pide permisos
+Pasa con la copia **manual**; las automáticas sí lo comprueban (D77). "Guardar en Google Drive" abre la app de Drive del sistema en vez de usar la API de Drive: no pide permisos
 ni otro inicio de sesión. La contrapartida es que Drive no le dice a Hoymoni si terminó de subir el archivo.
 
 ## ¿Por qué no hay `firebase_options.dart`?

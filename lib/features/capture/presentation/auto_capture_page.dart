@@ -19,7 +19,7 @@ import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../permissions/permission_flow.dart';
 import '../../permissions/permission_texts.dart';
-import '../../permissions/presentation/permission_sheet.dart';
+import '../../permissions/presentation/disclosure_page.dart';
 import '../capture_ai.dart';
 import '../capture_providers.dart';
 import 'capture_debug_page.dart';
@@ -33,16 +33,83 @@ const googleWalletNotice =
     'Google Wallet es una marca de Google LLC. Esta app no está afiliada a '
     'Google.';
 
-/// Enciende la captura, si se acepta lo que lee y queda con permiso (D72).
+/// Enciende la captura: primero los SMS del banco, después los avisos de
+/// Google Wallet. Cada cosa se explica y se acepta por separado (D76); con una
+/// basta para encenderla.
 Future<void> enableCapture(BuildContext context, WidgetRef ref) async {
   final settings = ref.read(captureSettingsRepositoryProvider);
+  final bridge = ref.read(captureBridgeProvider);
   try {
-    if (!await requestCaptureAccess(context)) return;
+    final prefs = await ref.read(capturePreferencesProvider.future);
+    // Lo que ya había aceptado, y solo apagó, no se vuelve a explicar.
+    var sms = prefs.smsEnabled && await bridge.canReceiveSms();
+    if (!sms && context.mounted) sms = await requestSmsAccess(context);
+    final wants = prefs.walletEnabled || prefs.bankApps.isNotEmpty;
+    var notices = wants && await bridge.isAllowed();
+    // Si apagó Google Wallet a propósito, no se insiste.
+    if (!notices && (wants || !sms) && context.mounted) {
+      notices = await requestCaptureAccess(context);
+      await settings.setWalletEnabled(
+        enabled: notices && (prefs.walletEnabled || prefs.bankApps.isEmpty),
+      );
+    }
+    await settings.setSmsEnabled(enabled: sms);
+    if (!sms && !notices) return;
     await settings.setEnabled(enabled: true);
     // Para avisar de cada movimiento.
     if (context.mounted) await offerNotifications(context);
   } on Object catch (e) {
     if (context.mounted) showErrorSnack(context, e);
+  }
+}
+
+/// Enciende solo los SMS del banco.
+Future<void> enableSms(BuildContext context, WidgetRef ref) => _enableOne(
+  context,
+  ref,
+  ask: requestSmsAccess,
+  save: (settings, isOn) async {
+    // Encender la captura no debe encender también lo que nunca se aceptó.
+    if (!isOn) await settings.setWalletEnabled(enabled: false);
+    await settings.setSmsEnabled(enabled: true);
+  },
+);
+
+/// Enciende solo los avisos de Google Wallet.
+Future<void> enableWallet(BuildContext context, WidgetRef ref) => _enableOne(
+  context,
+  ref,
+  ask: requestCaptureAccess,
+  save: (settings, isOn) async {
+    if (!isOn) await settings.setSmsEnabled(enabled: false);
+    await settings.setWalletEnabled(enabled: true);
+  },
+);
+
+Future<void> _enableOne(
+  BuildContext context,
+  WidgetRef ref, {
+  required Future<bool> Function(BuildContext context) ask,
+  required Future<void> Function(CaptureSettingsRepository settings, bool isOn)
+  save,
+}) async {
+  final settings = ref.read(captureSettingsRepositoryProvider);
+  try {
+    final prefs = await ref.read(capturePreferencesProvider.future);
+    if (!context.mounted || !await ask(context)) return;
+    await save(settings, prefs.isEnabled);
+    await settings.setEnabled(enabled: true);
+    if (context.mounted) await offerNotifications(context);
+  } on Object catch (e) {
+    if (context.mounted) showErrorSnack(context, e);
+  }
+}
+
+/// Pide el permiso que le falta a lo que está encendido.
+Future<void> fixMissing(BuildContext context, Set<CaptureNeed> missing) async {
+  if (missing.contains(CaptureNeed.sms)) await requestSmsAccess(context);
+  if (missing.contains(CaptureNeed.notifications) && context.mounted) {
+    await requestCaptureAccess(context);
   }
 }
 
@@ -66,13 +133,63 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
     }
   }
 
+  /// Elige las apps de bancos. La primera vez se explica qué se lee.
+  Future<void> _setBanks(Set<String> apps) => _run(() async {
+    if (apps.isNotEmpty && !await ref.read(captureBridgeProvider).isAllowed()) {
+      if (!mounted || !await requestCaptureAccess(context)) return;
+    }
+    await _repo.setBankApps(apps);
+  });
+
   Future<void> _addApp(Set<String> current) async {
+    final messaging = await ref.read(captureBridgeProvider).messagingApps();
+    if (!mounted) return;
     final app = await showSoftDialog<String>(
       context: context,
-      builder: (_) => const _AddAppDialog(),
+      builder: (_) => _AddAppDialog(messaging),
     );
     if (app == null) return;
-    await _run(() => _repo.setSmsApps({...current, app}));
+    await _setBanks({...current, app});
+  }
+
+  Future<void> _setWallet(bool enabled) => _run(() async {
+    if (!enabled || await ref.read(captureBridgeProvider).isAllowed()) {
+      await _repo.setWalletEnabled(enabled: enabled);
+    } else if (mounted) {
+      await enableWallet(context, ref);
+    }
+  });
+
+  bool _importing = false;
+
+  /// "Importar mis mensajes bancarios de los últimos 90 días".
+  Future<void> _import() async {
+    if (_importing || !await requestSmsImport(context) || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _importing = true);
+    await _run(() async {
+      final since = ref.read(clockProvider).now().subtract(importWindow);
+      final messages = await ref
+          .read(captureBridgeProvider)
+          .bankMessages(since);
+      final (:added, :alreadyThere, ignored: _) = await ref
+          .read(captureIntakeProvider)
+          .importMessages(messages);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            added > 0
+                ? 'Encontramos ${added == 1 ? '1 movimiento' : '$added movimientos'}. '
+                      'Revísalos en Movimientos detectados.'
+                : alreadyThere > 0
+                ? 'No hay nada nuevo: lo que encontramos ya estaba.'
+                : 'No encontramos movimientos en tus mensajes.',
+          ),
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    });
+    if (mounted) setState(() => _importing = false);
   }
 
   @override
@@ -81,7 +198,7 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
     final colors = CaptureColors.of(context);
     final prefs = ref.watch(capturePreferencesProvider).value;
     final supported = ref.watch(captureBridgeProvider).isSupported;
-    final allowed = ref.watch(capturePermissionProvider).value;
+    final missing = ref.watch(captureMissingProvider);
     if (prefs == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -114,8 +231,8 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
                   const SizedBox(height: 8),
                   Text(
                     supported
-                        ? 'La app lee los mensajes de tu banco y los avisos '
-                              'de Google Wallet, y deja cada movimiento en '
+                        ? 'La app lee los SMS de tu banco y los avisos de '
+                              'Google Wallet, y deja cada movimiento en '
                               '"Movimientos detectados". Nada se registra sin '
                               'que lo confirmes.'
                         : 'En este teléfono ninguna app puede leer los '
@@ -141,94 +258,67 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
                     : _run(() => _repo.setEnabled(enabled: false)),
               ),
             ),
-            if (on && allowed == false)
-              const _MissingPermission()
+            if (missing.isNotEmpty)
+              _MissingPermission(missing)
             else if (ref.watch(captureBlockProvider).value case final block?)
               _Blocked(block),
             const Divider(),
             SwitchListTile(
-              secondary: const ContactlessWalletIcon(),
-              title: const Text('Google Wallet'),
-              subtitle: const Text('Los pagos que haces con el teléfono'),
-              value: prefs.walletEnabled,
+              key: const Key('capture-sms'),
+              secondary: const Icon(Icons.sms_outlined),
+              title: const Text('SMS de tu banco'),
+              subtitle: const Text('Se leen al llegar, en tu teléfono'),
+              value: on && prefs.smsEnabled,
               onChanged: on
                   ? (v) => unawaited(
-                      _run(() => _repo.setWalletEnabled(enabled: v)),
+                      v
+                          ? enableSms(context, ref)
+                          : _run(() => _repo.setSmsEnabled(enabled: false)),
                     )
                   : null,
             ),
             SwitchListTile(
-              secondary: const Icon(Icons.sms_outlined),
-              title: const Text('SMS'),
-              subtitle: const Text('Los mensajes de tu banco'),
-              value: prefs.smsEnabled,
-              onChanged: on
-                  ? (v) =>
-                        unawaited(_run(() => _repo.setSmsEnabled(enabled: v)))
-                  : null,
+              key: const Key('capture-wallet'),
+              secondary: const ContactlessWalletIcon(),
+              title: const Text('Google Wallet'),
+              subtitle: const Text('Los pagos que haces con el teléfono'),
+              value: on && prefs.walletEnabled,
+              onChanged: on ? (v) => unawaited(_setWallet(v)) : null,
             ),
-            if (ref.watch(canReadSmsProvider).value ?? false)
-              SwitchListTile(
-                secondary: const Icon(Icons.mark_email_read_outlined),
-                title: const Text('Leer los SMS directamente'),
-                subtitle: const Text('Sin pasar por las notificaciones'),
-                value: prefs.directSms,
-                onChanged: on && prefs.smsEnabled
-                    ? (v) => unawaited(
-                        _run(() async {
-                          await _repo.setDirectSms(enabled: v);
-                          if (v) await ref.read(captureBridgeProvider).askSms();
-                        }),
-                      )
-                    : null,
-              ),
-            if (on && prefs.smsEnabled) ...[
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Text(
-                  'Apps de mensajes que se escuchan',
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-              for (final app in {
-                ...ListenedApps.smsNames.keys,
-                ...prefs.smsApps,
-              })
-                CheckboxListTile(
-                  title: Text(ListenedApps.smsNames[app] ?? app),
-                  value: prefs.smsApps.contains(app),
-                  onChanged: (v) => unawaited(
-                    _run(
-                      () => _repo.setSmsApps({
-                        for (final a in prefs.smsApps)
-                          if (a != app) a,
-                        if (v ?? false) app,
-                      }),
-                    ),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => unawaited(_addApp(prefs.smsApps)),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Agregar otra app'),
-                  ),
-                ),
-              ),
-            ],
+            if (on)
+              _BankApps(prefs.bankApps, onChanged: _setBanks, onAdd: _addApp),
             const Divider(),
             ListTile(
-              leading: const Icon(Icons.privacy_tip_outlined),
-              title: const Text('Qué se lee y qué no'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => unawaited(
-                showPermissionInfo(context, PermissionTexts.captureAccess),
+              key: const Key('capture-import'),
+              enabled: !_importing,
+              leading: const Icon(Icons.history),
+              title: const Text('Importar mis mensajes bancarios'),
+              subtitle: Text(
+                _importing
+                    ? 'Leyendo tus mensajes…'
+                    : 'Los de los últimos 90 días',
               ),
+              trailing: _importing
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.chevron_right),
+              onTap: () => unawaited(_import()),
             ),
+            for (final (title, text) in const [
+              ('Qué se lee de los SMS', PermissionTexts.smsAccess),
+              (
+                'Qué se lee de las notificaciones',
+                PermissionTexts.captureAccess,
+              ),
+            ])
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: Text(title),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => unawaited(showDisclosureInfo(context, text)),
+              ),
           ],
           const Divider(),
           Padding(
@@ -312,6 +402,57 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Las apps de bancos cuyos avisos se leen: las que están instaladas y las que
+/// agregó el usuario. Ninguna marcada de fábrica.
+class _BankApps extends ConsumerWidget {
+  const _BankApps(this.chosen, {required this.onChanged, required this.onAdd});
+
+  final Set<String> chosen;
+  final Future<void> Function(Set<String> apps) onChanged;
+  final Future<void> Function(Set<String> apps) onAdd;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final installed = ref.watch(installedBanksProvider).value ?? const {};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Text(
+            'Apps de tus bancos',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 2, 16, 0),
+          child: Text('Marca las que te avisan de tus pagos.'),
+        ),
+        for (final app in {...installed, ...chosen})
+          CheckboxListTile(
+            title: Text(ListenedApps.banks[app] ?? app),
+            value: chosen.contains(app),
+            onChanged: (v) => unawaited(
+              onChanged({
+                for (final a in chosen)
+                  if (a != app) a,
+                if (v ?? false) app,
+              }),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: TextButton.icon(
+            onPressed: () => unawaited(onAdd(chosen)),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Agregar otra app'),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -411,7 +552,9 @@ class _ToleranceTile extends StatelessWidget {
 
 /// El permiso falta o se quitó desde los ajustes del teléfono.
 class _MissingPermission extends StatelessWidget {
-  const _MissingPermission();
+  const _MissingPermission(this.missing);
+
+  final Set<CaptureNeed> missing;
 
   @override
   Widget build(BuildContext context) {
@@ -420,11 +563,15 @@ class _MissingPermission extends StatelessWidget {
       key: const Key('capture-missing-permission'),
       leading: Icon(Icons.warning_amber_rounded, color: color),
       title: Text('Falta el permiso', style: TextStyle(color: color)),
-      subtitle: const Text(
-        'Sin acceso a las notificaciones no se detecta nada.',
+      subtitle: Text(
+        missing.contains(CaptureNeed.sms)
+            ? 'Sin el permiso de SMS no se detectan los mensajes de tu banco. '
+                  'Toca para darlo.'
+            : 'Sin acceso a las notificaciones no se detecta lo de Google '
+                  'Wallet ni lo de las apps de tus bancos. Toca para darlo.',
       ),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => unawaited(requestCaptureAccess(context)),
+      onTap: () => unawaited(fixMissing(context, missing)),
     );
   }
 }
@@ -489,7 +636,10 @@ class _Blocked extends ConsumerWidget {
 }
 
 class _AddAppDialog extends StatefulWidget {
-  const _AddAppDialog();
+  const _AddAppDialog(this.messaging);
+
+  /// Las de mensajes de este teléfono: no se pueden agregar.
+  final Set<String> messaging;
 
   @override
   State<_AddAppDialog> createState() => _AddAppDialogState();
@@ -507,6 +657,14 @@ class _AddAppDialogState extends State<_AddAppDialog> {
 
   void _add() {
     final id = _id.text.trim();
+    if (widget.messaging.contains(id) || ListenedApps.isMessaging(id)) {
+      setState(
+        () => _error =
+            'Es una app de mensajes. Para los SMS de tu banco, activa "SMS de '
+            'tu banco".',
+      );
+      return;
+    }
     if (!ListenedApps.isValid(id)) {
       setState(() => _error = 'No parece el nombre interno de una app.');
       return;
@@ -522,8 +680,8 @@ class _AddAppDialogState extends State<_AddAppDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            'Escribe su nombre interno. Es lo que sale después de "id=" en '
-            'el enlace de la app en Play Store.',
+            'Solo la de un banco o una billetera. Escribe su nombre interno: es '
+            'lo que sale después de "id=" en el enlace de la app en Play Store.',
           ),
           const SizedBox(height: 16),
           TextField(
@@ -533,8 +691,9 @@ class _AddAppDialogState extends State<_AddAppDialog> {
             inputFormatters: [FilteringTextInputFormatter.deny(' ')],
             decoration: InputDecoration(
               labelText: 'Nombre interno',
-              hintText: 'com.ejemplo.mensajes',
+              hintText: 'com.ejemplo.banco',
               errorText: _error,
+              errorMaxLines: 3,
             ),
           ),
         ],
@@ -558,7 +717,7 @@ class CaptureSettingsTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = CaptureColors.of(context);
     final on = ref.watch(capturePreferencesProvider).value?.isEnabled ?? false;
-    final missing = on && ref.watch(capturePermissionProvider).value == false;
+    final missing = ref.watch(captureMissingProvider).isNotEmpty;
     final block = ref.watch(captureBlockProvider).value;
     final problem = missing
         ? 'Falta el permiso'

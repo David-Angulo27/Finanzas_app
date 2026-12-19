@@ -63,6 +63,35 @@ void main() {
     },
   );
 
+  test('las finanzas quedan fuera de la copia de iCloud', () {
+    final swift = File('ios/Runner/AppDelegate.swift').readAsStringSync();
+    expect(swift, contains('isExcludedFromBackup = true'));
+    final paths = File('lib/data/backup/app_paths.dart').readAsStringSync();
+    for (final folder in ['datos', 'respaldos']) {
+      expect(swift, contains('"$folder"'));
+      expect(paths, contains("'$folder'"));
+    }
+    expect(
+      File('lib/data/io/attachment_picker.dart').readAsStringSync(),
+      contains("'comprobantes'"),
+    );
+    expect(swift, contains('"comprobantes"'));
+  });
+
+  test('cada función con motivo obligatorio tiene un código válido', () {
+    final text = File('ios/Runner/PrivacyInfo.xcprivacy').readAsStringSync();
+    for (final (api, reason) in [
+      ('FileTimestamp', 'C617.1'),
+      ('UserDefaults', 'CA92.1'),
+      ('SystemBootTime', '35F9.1'),
+    ]) {
+      expect(
+        text,
+        matches(RegExp('Category$api</string>[\\s\\S]{0,200}<string>$reason<')),
+      );
+    }
+  });
+
   testWidgets('en iPhone, Permisos dice que la cámara se pide', (tester) async {
     tester.view.physicalSize = const Size(1080, 4800);
     tester.view.devicePixelRatio = 2.5;

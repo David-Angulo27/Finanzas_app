@@ -41,9 +41,19 @@ final class AppPaths {
   final Future<Directory> Function()? cacheDirectory;
 }
 
-Future<File> _deviceDatabaseFile() async => File(
-  p.join((await getApplicationDocumentsDirectory()).path, 'finanzas.sqlite'),
-);
+Future<File> _deviceDatabaseFile() async {
+  if (Platform.isIOS) {
+    // En su propia carpeta, que AppDelegate.swift saca de la copia de iCloud
+    // (D76). Todavía no hay iPhone con la app: no hay nada que mover.
+    final support = await getApplicationSupportDirectory();
+    final dir = Directory(p.join(support.path, 'datos'));
+    await dir.create(recursive: true);
+    return File(p.join(dir.path, 'finanzas.sqlite'));
+  }
+  return File(
+    p.join((await getApplicationDocumentsDirectory()).path, 'finanzas.sqlite'),
+  );
+}
 
 Future<Directory> _deviceWorkDirectory() async => Directory(
   p.join((await getApplicationSupportDirectory()).path, 'respaldos'),

@@ -4,6 +4,7 @@ import 'package:finanzas_app/app/theme/capture_colors.dart';
 import 'package:finanzas_app/app/theme/look_palette.dart';
 import 'package:finanzas_app/app/theme/onboarding_palette.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/data/io/capture_bridge.dart';
 import 'package:finanzas_app/data/repositories/drift_capture_settings_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_profile_repository.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
@@ -36,6 +37,7 @@ void main() {
   final activate = find.byKey(const Key('capture-intro-activate'));
   final later = find.byKey(const Key('capture-intro-later'));
   final news = find.byType(CaptureNewsPage);
+  final accept = find.text('Aceptar y continuar');
 
   Future<void> pumpApp(
     WidgetTester tester, {
@@ -113,9 +115,12 @@ void main() {
     ) async {
       await openStep(tester);
       await tap(tester, activate);
-      expect(find.text('Qué no hace'), findsOneWidget);
+      expect(find.text('Qué descarta'), findsOneWidget);
+      expect(bridge.smsAsked, 0);
+      await tap(tester, accept);
+      expect(bridge.smsAsked, 1);
       expect(bridge.opened, 0);
-      await tap(tester, find.text('Continuar'));
+      await tap(tester, accept);
       expect(bridge.opened, 1);
       expect(find.text('Importa tus datos desde Excel'), findsOneWidget);
       expect((await saved(tester)).enabled, isTrue);
@@ -165,7 +170,8 @@ void main() {
       await oldUser(tester);
       await pumpApp(tester);
       await tap(tester, activate);
-      await tap(tester, find.text('Continuar'));
+      await tap(tester, accept);
+      await tap(tester, accept);
       expect(news, findsNothing);
       expect(find.text('Hola, Ana'), findsOneWidget);
       expect((await saved(tester)).enabled, isTrue);
@@ -173,11 +179,14 @@ void main() {
     });
 
     testWidgets('sin dar el permiso también se puede salir', (tester) async {
-      bridge.grants = false;
+      bridge
+        ..grants = false
+        ..smsAnswer = PhoneAnswer.denied;
       await oldUser(tester);
       await pumpApp(tester);
       await tap(tester, activate);
-      await tap(tester, find.text('Continuar'));
+      await tap(tester, accept);
+      await tap(tester, accept);
       expect(find.text('Hola, Ana'), findsOneWidget);
       // No queda encendida sin poder leer nada, y se ofrece ayuda.
       expect((await saved(tester)).enabled, isFalse);
@@ -189,16 +198,57 @@ void main() {
     testWidgets('si ya la tenía encendida, no ofrece activarla', (
       tester,
     ) async {
-      bridge.allowed = true;
+      bridge
+        ..allowed = true
+        ..smsAllowed = true;
       await oldUser(tester);
-      await tester.runAsync(
-        () => DriftCaptureSettingsRepository(db).setEnabled(enabled: true),
-      );
+      await tester.runAsync(() => turnOnCapture(db));
       await pumpApp(tester);
       expect(news, findsOneWidget);
       expect(activate, findsNothing);
       await tap(tester, find.text('Entendido'));
       expect(news, findsNothing);
+    });
+
+    /// Quien ya la tenía encendida antes de la versión 14 de la base.
+    Future<void> readByNotifications(WidgetTester tester) =>
+        tester.runAsync(() async {
+          await DriftProfileRepository(db)
+              .completeOnboarding(displayName: 'Ana');
+          await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+          await db.customUpdate(
+            'UPDATE capture_preferences SET sms_invite_pending = 1',
+            updates: {db.capturePreferencesTable},
+          );
+        });
+
+    testWidgets('a quien ya la usaba lo invita una vez a activar los SMS', (
+      tester,
+    ) async {
+      bridge.allowed = true;
+      await readByNotifications(tester);
+      await pumpApp(tester);
+      expect(news, findsOneWidget);
+      expect(find.text('Activa los SMS de tu banco'), findsOneWidget);
+      await tap(tester, activate);
+      await tap(tester, accept);
+      expect(bridge.smsAsked, 1);
+      expect(bridge.sms, isTrue);
+      // Google Wallet sigue como estaba.
+      expect(bridge.wallet, isNotEmpty);
+      expect(bridge.opened, 0);
+    });
+
+    testWidgets('si dice que más tarde, no se insiste', (tester) async {
+      bridge.allowed = true;
+      await readByNotifications(tester);
+      await pumpApp(tester);
+      await tap(tester, later);
+      await tester.pumpWidget(const SizedBox());
+      await pumpApp(tester);
+      expect(news, findsNothing);
+      expect((bridge.smsAsked, bridge.sms), (0, false));
+      expect((await saved(tester)).enabled, isTrue);
     });
 
     testWidgets('si la app se abrió por un aviso, espera a la próxima', (

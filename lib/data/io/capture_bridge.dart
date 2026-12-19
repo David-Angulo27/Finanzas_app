@@ -15,7 +15,18 @@ enum CaptureSignal {
   changed,
 }
 
-/// Puente con el teléfono: notificaciones de otras apps (D66). Solo Android.
+/// Qué contestó el usuario cuando el teléfono le pidió un permiso.
+enum PhoneAnswer {
+  granted,
+  denied,
+
+  /// Dijo que no del todo: el teléfono ya no pregunta, solo se cambia en sus
+  /// ajustes.
+  blocked,
+}
+
+/// Puente con el teléfono: los SMS y las notificaciones de Google Wallet y de
+/// las apps de bancos (D66, D76). Solo Android.
 abstract interface class CaptureBridge implements TransactionSource {
   /// En iOS ninguna app puede leer SMS ni notificaciones de otras.
   bool get isSupported;
@@ -40,19 +51,32 @@ abstract interface class CaptureBridge implements TransactionSource {
   /// Abre "Inicio automático" y espera a que el usuario vuelva.
   Future<void> openAutoStart();
 
-  /// Qué apps escuchar. Las dos listas vacías = ninguna.
+  /// Qué escuchar: avisos de esas apps y, con [sms], los SMS que lleguen.
   Future<void> listen({
     required Set<String> wallet,
-    required Set<String> sms,
-    required bool directSms,
+    required Set<String> banks,
+    required bool sms,
   });
 
-  /// ¿Esta compilación puede leer SMS sin pasar por las notificaciones? Está
-  /// apagado: Google Play exige aprobarlo (ver docs/CAPTURA.md).
-  Future<bool> canReadSms();
+  /// ¿El usuario dio el permiso para leer los SMS que llegan?
+  Future<bool> canReceiveSms();
 
-  /// Pide el permiso para leer SMS.
-  Future<void> askSms();
+  /// Pide el permiso para los SMS que llegan. Antes hay que explicarlo
+  /// (`showDisclosure`).
+  Future<PhoneAnswer> askReceiveSms();
+
+  /// Pide el permiso para los SMS ya guardados. Igual: primero se explica.
+  Future<PhoneAnswer> askReadSms();
+
+  /// Los SMS guardados desde [since] que parecen de un banco por quién los
+  /// envía. Solo cuando el usuario pide importarlos.
+  Future<List<RawCapture>> bankMessages(DateTime since);
+
+  /// Las apps de mensajes de este teléfono: nunca se escuchan.
+  Future<Set<String>> messagingApps();
+
+  /// Cuáles de [apps] están instaladas.
+  Future<Set<String>> installedApps(Iterable<String> apps);
 
   /// Muestra el aviso de un movimiento. Con [onlyIfShown], solo lo corrige si
   /// sigue a la vista.
@@ -102,30 +126,35 @@ final class SystemCaptureBridge implements CaptureBridge {
   Set<CaptureSource> get provides => const {
     CaptureSource.sms,
     CaptureSource.googleWallet,
+    CaptureSource.bankApp,
   };
 
   @override
   Stream<CaptureSignal> get signals => _signals.stream;
 
   @override
-  Future<List<RawCapture>> take() async {
-    final items = await _call<List<Object?>>('takeCaptures');
-    return [
-      for (final item in items ?? const <Object?>[])
-        if (item case {
-          'source': final String source,
-          'text': final String text,
-          'time': final int time,
-        })
-          if (CaptureSource.values.asNameMap()[source] case final known?)
-            RawCapture(
-              source: known,
-              text: text,
-              sender: item['sender'] as String?,
-              receivedAt: DateTime.fromMillisecondsSinceEpoch(time),
-            ),
-    ];
-  }
+  Future<List<RawCapture>> take() async =>
+      _messages(await _call<List<Object?>>('takeCaptures'));
+
+  static List<RawCapture> _messages(List<Object?>? items) => [
+    for (final item in items ?? const <Object?>[])
+      if (item case {
+        'source': final String source,
+        'text': final String text,
+        'time': final int time,
+      })
+        if (CaptureSource.values.asNameMap()[source] case final known?)
+          RawCapture(
+            source: known,
+            text: text,
+            sender: item['sender'] as String?,
+            receivedAt: DateTime.fromMillisecondsSinceEpoch(time),
+            alsoReceivedAt: switch (item['alsoTime']) {
+              final int also => DateTime.fromMillisecondsSinceEpoch(also),
+              _ => null,
+            },
+          ),
+  ];
 
   @override
   Future<bool> isAllowed() async => await _call<bool>('isAllowed') ?? false;
@@ -145,19 +174,46 @@ final class SystemCaptureBridge implements CaptureBridge {
   @override
   Future<void> listen({
     required Set<String> wallet,
-    required Set<String> sms,
-    required bool directSms,
+    required Set<String> banks,
+    required bool sms,
   }) => _call<void>('listen', {
     'googleWallet': wallet.toList(),
-    'sms': sms.toList(),
-    'directSms': directSms,
+    'bankApp': banks.toList(),
+    'sms': sms,
   });
 
   @override
-  Future<bool> canReadSms() async => await _call<bool>('canReadSms') ?? false;
+  Future<bool> canReceiveSms() async =>
+      await _call<bool>('canReceiveSms') ?? false;
 
   @override
-  Future<void> askSms() => _call<void>('askSms');
+  Future<PhoneAnswer> askReceiveSms() => _ask('askReceiveSms');
+
+  @override
+  Future<PhoneAnswer> askReadSms() => _ask('askReadSms');
+
+  Future<PhoneAnswer> _ask(String method) async =>
+      PhoneAnswer.values.asNameMap()[await _call<String>(method)] ??
+      PhoneAnswer.denied;
+
+  @override
+  Future<List<RawCapture>> bankMessages(DateTime since) async => _messages(
+    await _call<List<Object?>>('bankMessages', {
+      'since': since.millisecondsSinceEpoch,
+    }),
+  );
+
+  @override
+  Future<Set<String>> messagingApps() async => {
+    ...?(await _call<List<Object?>>('messagingApps'))?.cast<String>(),
+  };
+
+  @override
+  Future<Set<String>> installedApps(Iterable<String> apps) async => {
+    ...?(await _call<List<Object?>>('installedApps', {
+      'apps': apps.toList(),
+    }))?.cast<String>(),
+  };
 
   @override
   Future<void> showNotice(CaptureNotice notice, {bool onlyIfShown = false}) =>

@@ -263,7 +263,7 @@ void main() {
     await work(tester);
     expect(phoneWidget.content, isNot(contains('Café')));
     expect(capture.wallet, isEmpty);
-    expect(capture.sms, isEmpty);
+    expect(capture.sms, isFalse);
     expect(await tester.runAsync(descriptions), isEmpty);
   });
 

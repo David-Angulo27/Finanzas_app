@@ -38,9 +38,11 @@ void main() {
 
   setUp(() async {
     db = createTestDatabase();
-    bridge = FakeCaptureBridge()..allowed = true;
+    bridge = FakeCaptureBridge()
+      ..allowed = true
+      ..smsAllowed = true;
     recurring = DriftRecurringRepository(db, DriftLedgerRepository(db));
-    await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+    await turnOnCapture(db);
     bank = await DriftAccountRepository(db).create(
       AccountInput(
         name: 'Ahorros',

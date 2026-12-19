@@ -45,9 +45,11 @@ void main() {
 
   setUp(() async {
     db = createTestDatabase();
-    bridge = FakeCaptureBridge()..allowed = true;
+    bridge = FakeCaptureBridge()
+      ..allowed = true
+      ..smsAllowed = true;
     system = FakeNotificationScheduler();
-    await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+    await turnOnCapture(db);
     bank = await DriftAccountRepository(db).create(
       AccountInput(
         name: 'Ahorros',
@@ -337,7 +339,7 @@ void main() {
     expect(
       tester
           .widget<SwitchListTile>(
-            find.widgetWithText(SwitchListTile, 'Por SMS'),
+            find.widgetWithText(SwitchListTile, 'De tu banco'),
           )
           .onChanged,
       isNull,

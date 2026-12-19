@@ -1,7 +1,5 @@
 import '../../core/money/currency.dart';
 import '../../core/money/money.dart';
-import '../institutions/institution.dart';
-import '../institutions/institution_detector.dart';
 import 'capture.dart';
 import 'capture_text.dart';
 import 'field_finders.dart';
@@ -67,25 +65,6 @@ typedef GenericMatch = ({
 
 /// Lector de respaldo (capa 2): palabras clave y reglas generales.
 abstract final class GenericExtractor {
-  /// Señales de que escribe un banco o una billetera, y no una persona: los
-  /// mensajes personales no se miran más allá de esto.
-  static final _bankWords = RegExp(
-    r'\b(?:banco|tarjeta|cuenta|cta|t\.?\s?cred|t\.?\s?deb|pse|cajero|'
-    r'datafono|corresponsal|sucursal virtual)\b',
-  );
-  static final _shortCode = RegExp(r'^\d{3,6}$');
-
-  static final _bankNames = RegExp(
-    r'\b(?:' +
-        [
-          for (final i in Institutions.all)
-            // Nombres muy cortos o que también son comercios.
-            if (!const {'nu', 'dale', 'rappipay'}.contains(i.id))
-              normalizeName(i.name).replaceAll(' ', r'\s+'),
-        ].join('|') +
-        r')\b',
-  );
-
   /// Publicidad: habla de dinero, pero nadie pagó nada.
   static final _promo = RegExp(
     r'\b(?:descuentos?|promocion\w*|promo|ofertas?|aprovecha\w*|sorteo|'
@@ -111,9 +90,6 @@ abstract final class GenericExtractor {
 
     if (!manual) {
       if (keyword == null || _promo.hasMatch(folded)) return null;
-      if (raw.source == CaptureSource.sms && !_fromBank(raw.sender, folded)) {
-        return null;
-      }
       // Sin importe solo interesa si de verdad parece un movimiento.
       if (amount == null && !text.contains(RegExp(r'\d'))) return null;
     } else if (amount == null && keyword == null) {
@@ -131,14 +107,6 @@ abstract final class GenericExtractor {
           : FieldFinders.merchant(text, income: type == DetectedType.income),
       last4: FieldFinders.last4(text),
     );
-  }
-
-  static bool _fromBank(String? sender, String folded) {
-    final from = sender?.trim() ?? '';
-    return _shortCode.hasMatch(from) ||
-        detectInstitution(from).sure != null ||
-        _bankWords.hasMatch(folded) ||
-        _bankNames.hasMatch(folded);
   }
 
   /// La primera palabra clave que aparece; a igual sitio, la más larga.

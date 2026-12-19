@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
+import '../../../app/drive_backup.dart';
 import '../../../app/hidden_amounts.dart';
 import '../../../app/home_entrance.dart';
 import '../../../app/router.dart';
@@ -18,6 +19,7 @@ import '../../../core/money/money_formatter.dart';
 import '../../../core/year_month.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/backup/backup_reminder.dart';
+import '../../../domain/backup/drive_backup.dart';
 import '../../../domain/budgets/budget.dart';
 import '../../../domain/debts/debt.dart';
 import '../../../domain/ledger/balance_calculator.dart';
@@ -102,7 +104,13 @@ class HomePage extends ConsumerWidget {
           notificationPreferencesProvider.select((p) => p.value?.backup),
         ) ??
         false;
-    final backupReason = backupDates == null || !wantsBackupReminder
+    final drive =
+        ref.watch(driveBackupProvider).value ?? const DriveBackupState();
+    final backupReason =
+        backupDates == null ||
+            !wantsBackupReminder ||
+            drive.needsAttention ||
+            DriveBackupRules.isCovered(drive, ref.watch(clockProvider).now())
         ? null
         : BackupReminder.due(
             movementCount: allTxs.length,
@@ -153,6 +161,10 @@ class HomePage extends ConsumerWidget {
               ),
             ),
           ),
+          if (drive.needsAttention) ...[
+            _DriveProblemCard(drive.lastProblem ?? DriveProblem.failed),
+            const SizedBox(height: 16),
+          ],
           if (backupReason != null) ...[
             _BackupReminderCard(
               reason: backupReason,
@@ -446,6 +458,28 @@ class _BackupReminderCard extends ConsumerWidget {
     await ref.read(securityRepositoryProvider).snoozeBackupReminderUntil(until);
     ref.invalidate(backupReminderDatesProvider);
   }
+}
+
+/// Las copias automáticas en Drive llevan varias fallas seguidas (D77).
+class _DriveProblemCard extends StatelessWidget {
+  const _DriveProblemCard(this.problem);
+
+  final DriveProblem problem;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    key: const Key('home-drive-problem'),
+    child: ListTile(
+      leading: Icon(
+        Icons.warning_amber_rounded,
+        color: FinanceColors.of(context).warning,
+      ),
+      title: const Text('Tus copias en Google Drive no se están guardando'),
+      subtitle: Text(problem.message),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.go(Routes.backups),
+    ),
+  );
 }
 
 /// Tarjeta del saldo: degradado verde de la marca. El ojo oculta las cifras

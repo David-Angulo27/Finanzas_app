@@ -173,8 +173,20 @@ domain/privacy/privacy_policy             el texto de la política, única fuent
 domain/privacy/legal_info                 datos públicos de quien publica la app
 data/privacy/privacy_consent_repository   qué versión se aceptó y cuándo
 features/privacy/                         casilla, política, contacto
-tool/legal_pages.dart → legal/*.html      las mismas páginas en la web (GitHub Pages)
+tool/legal_pages.dart → docs/*.html       las mismas páginas en la web (GitHub Pages); legal/, las direcciones viejas
 ios/Runner/PrivacyInfo.xcprivacy          lo que pide Apple
+```
+
+## Copias automáticas en Drive (D77)
+
+```
+domain/backup/drive_backup                reglas: permiso, cuántas copias, cuándo avisar
+data/backup/drive_client                  permiso de Google y API de Drive (solo drive.appdata)
+data/backup/drive_backup_repository       ajustes y clave, en el almacén seguro
+data/backup/drive_backup_service          cifra, sube, comprueba y borra las viejas
+app/drive_backup, app/background_backup   providers y copia sin pantalla (backupMain)
+DriveBackupWorker.kt                      WorkManager: cuándo corre y reintentos. No recibe datos
+features/backup/presentation/drive_backup_section   pantalla
 ```
 
 ## Saldo insuficiente (D70)
@@ -209,8 +221,7 @@ puntos, botones y paralaje), `onboarding_hero` (el avatar y su lugar en cada pas
   Los repositorios son interfaces: se puede añadir una implementación remota sin tocar la UI.
 - **iOS**: los canales propios tienen versión en Swift y los permisos están declarados, pero falta
   compilar y probar en una Mac (D49).
-- **Copia en la nube**: el archivo de copia es autocontenido y se cifra en el teléfono; hoy se guarda en
-  Drive con la app de Drive (D56). La copia automática, con la API de Drive, está planeada y aplazada
-  ([LANZAMIENTO.md](LANZAMIENTO.md), D75).
+- **Copia en la nube**: el archivo de copia es autocontenido y se cifra en el teléfono; se guarda
+  en Drive con la app de Drive (D56) o sola, con su API (D77).
 - **Cifrado de la base de datos**: `sqlite3` 3.x permite usar SQLCipher/SQLite3MultipleCiphers mediante
   opciones de hook; aplazado (D46).

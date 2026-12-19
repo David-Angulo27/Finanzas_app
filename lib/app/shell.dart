@@ -15,6 +15,7 @@ import 'app_lock.dart';
 import 'daily_tasks.dart';
 import 'data_restore.dart';
 import 'di.dart';
+import 'drive_backup.dart';
 import 'floating_nav_bar.dart';
 import 'home_entrance.dart';
 import 'privacy.dart';
@@ -70,6 +71,7 @@ class _AppShellState extends ConsumerState<AppShell>
     // Los permisos se pudieron quitar en los ajustes del teléfono.
     ref
       ..invalidate(capturePermissionProvider)
+      ..invalidate(smsPermissionProvider)
       ..invalidate(notificationsAllowedProvider);
   }
 
@@ -110,12 +112,15 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   /// Presenta la captura automática, una sola vez, a quien ya usaba la app
-  /// (D66). Solo con Inicio a la vista: si la app se abrió por un aviso o
+  /// (D66); o le avisa a quien ya la tenía que los SMS ahora se leen con su
+  /// propio permiso (D76). Solo con Inicio a la vista: si la app se abrió por un aviso o
   /// para algo más, será la próxima vez.
   Future<void> _showNews() async {
     final prefs = ref.read(capturePreferencesProvider).value;
     if (!_incomingRead || _newsShown) return;
-    if (prefs == null || prefs.introSeenAt != null) return;
+    if (prefs == null) return;
+    final isNew = prefs.introSeenAt == null;
+    if (!isNew && !prefs.smsInvitePending) return;
     if (!_isIn || !ref.read(captureBridgeProvider).isSupported) return;
     if (ref.read(introShowingProvider) ||
         ref.read(appLockProvider).status != LockStatus.unlocked) {
@@ -130,14 +135,14 @@ class _AppShellState extends ConsumerState<AppShell>
     if (path != Routes.home || ModalRoute.isCurrentOf(context) == false) return;
     _newsShown = true;
     try {
-      await ref
-          .read(captureSettingsRepositoryProvider)
-          .markIntroSeen(ref.read(clockProvider).now());
+      final settings = ref.read(captureSettingsRepositoryProvider);
+      await settings.markSmsInviteSeen();
+      if (isNew) await settings.markIntroSeen(ref.read(clockProvider).now());
     } on Object {
       // Sin poder anotarlo saldría cada vez: mejor no mostrarla.
       return;
     }
-    if (mounted) await showCaptureNews(context);
+    if (mounted) await showCaptureNews(context, smsOnly: !isNew);
   }
 
   /// El usuario tocó un recordatorio.
@@ -182,6 +187,12 @@ class _AppShellState extends ConsumerState<AppShell>
       if (mounted) showErrorSnack(context, e);
     }
     await tasks.syncNotifications();
+    if (!mounted) return;
+    try {
+      await ref.read(driveBackupProvider.notifier).keepScheduled();
+    } on Object catch (e) {
+      debugPrint('Copias en Drive: ${e.runtimeType}');
+    }
     if (mounted) await ref.read(templateUpdaterProvider).updateIfDue();
   }
 

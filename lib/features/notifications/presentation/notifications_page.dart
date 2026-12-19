@@ -140,7 +140,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           const Divider(),
           const _SectionTitle('Movimientos detectados', capture: true),
           SwitchListTile(
-            title: const Text('Por SMS'),
+            title: const Text('De tu banco'),
+            subtitle: const Text('Por SMS o por la app del banco'),
             value: p.sms,
             onChanged: toggle((v) => p.copyWith(sms: v)),
           ),

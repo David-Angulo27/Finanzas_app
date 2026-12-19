@@ -85,7 +85,10 @@ final class DriftReconciliationRepository implements ReconciliationRepository {
   @override
   Stream<List<Reconciliation>> watchAll() => _db
       .customSelect(
-        'SELECT r.*, t.deleted_at IS NOT NULL AS adjustment_deleted '
+        // Un ajuste eliminado hace tiempo ya no existe (D76): lo delata que
+        // los saldos no coincidieran.
+        'SELECT r.*, (t.deleted_at IS NOT NULL OR (r.adjustment_id IS NULL '
+        'AND r.app_balance <> r.real_balance)) AS adjustment_deleted '
         'FROM reconciliations r '
         'LEFT JOIN transactions t ON t.id = r.adjustment_id '
         'ORDER BY r.date DESC, r.created_at DESC',

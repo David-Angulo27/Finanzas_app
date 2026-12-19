@@ -49,15 +49,6 @@ android {
     }
 }
 
-// Lectura directa de SMS (D66), apagada: Google Play exige aprobar ese permiso.
-// `flutter build apk --android-project-arg=directSms=true`. Ver docs/CAPTURA.md.
-if (project.findProperty("directSms") == "true") {
-    android.sourceSets.getByName("release") {
-        manifest.srcFile("src/directSms/AndroidManifest.xml")
-        java.srcDir("src/directSms/kotlin")
-    }
-}
-
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
@@ -85,4 +76,6 @@ dependencies {
     implementation("com.google.mlkit:genai-prompt:1.0.0")
     implementation("com.google.mlkit:genai-common:1.0.0")
     implementation("com.google.mlkit:common:18.11.1")
+    // Leer un SMS con la app cerrada y las copias automáticas (D76, D77).
+    implementation("androidx.work:work-runtime:2.11.2")
 }

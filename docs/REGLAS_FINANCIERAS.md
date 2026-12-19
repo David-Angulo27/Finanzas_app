@@ -417,6 +417,10 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 - **Confirmación** (D56): diálogo "Vas a restaurar una copia de seguridad" con "Restaurar copia" /
   "Cancelar". Antes de reemplazar se crea una copia automática; se conservan las 3 más recientes. Cancelar o
   cualquier error deja los datos actuales intactos.
+- **Copias automáticas en Drive** (D77): mismo contenido y cifrado. Sin movimientos no se sube nada; una copia vieja se borra
+  solo cuando la nueva quedó completa.
+- **Un movimiento eliminado** deja de contar enseguida y se borra del todo a los 30 días (D76). Borrarlo no cambia ningún
+  saldo. Una devolución se borra antes que su gasto.
 - **Contraseña de la copia** (D56): obligatoria, mínimo 8 caracteres, escrita dos veces; clave con
   PBKDF2-HMAC-SHA256 de 600 000 iteraciones (cada copia guarda las suyas). Nunca se guarda, se envía ni se
   escribe en registros.

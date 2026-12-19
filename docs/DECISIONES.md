@@ -858,8 +858,43 @@ El usuario prefirió usar la app unos días y dejar la publicación para el fina
   teléfono y Firebase solo identifica a la persona. Frente a guardar todo en Firebase, Drive deja los datos en la cuenta de
   cada quien, sin costo y sin volver al usuario responsable de las finanzas de otros.
 
+## D76 — SMS por el permiso oficial y correcciones para Google Play
+Cambia D66 y D72. Pedido por el usuario el 19-dic-2026.
+- **Los SMS se leen con `RECEIVE_SMS` y `READ_SMS`**, la excepción de Google para administrar dinero con SMS. Leer las
+  notificaciones de la app de mensajes era un rodeo: se quitó y el código lo impide. Hay una sola versión de la app.
+- **Las notificaciones quedan para Google Wallet y las apps de bancos** que la persona elija; ninguna viene marcada. Los
+  demás chats (WhatsApp y otros) también están bloqueados.
+- **`READ_SMS` solo se usa al importar los últimos 90 días**, si la persona lo pide. No abre mensajes de números de teléfono.
+- **Al actualizar, los SMS quedan apagados** hasta aceptar el aviso nuevo: el permiso anterior no los cubría. Se invita una
+  sola vez. Lo ya capturado se conserva.
+- **Un solo filtro antes de todas las capas** (`BankSignal`): antes una plantilla podía leer un mensaje personal. Si el
+  remitente es un número de teléfono, se exige una señal más fuerte.
+- **Lo eliminado se borra del todo a los 30 días** (`DeletedPurge`), con sus comprobantes, y SQLite escribe ceros encima
+  (`secure_delete`). Se prefirió al borrado inmediato para no perder "Deshacer". Los saldos no cambian: lo eliminado ya no
+  contaba.
+- **Firebase no arranca con la app**, solo al usar la cuenta de Google.
+- **Sin servicio en primer plano:** un SMS se termina de leer con WorkManager, que no recibe ni guarda el texto.
+- **iPhone:** las finanzas quedan fuera de la copia de iCloud y el archivo de privacidad declara tres funciones. Cambia D74,
+  que no tocaba Swift: **escrito pero no compilado ni probado**.
+
+## D77 — Copias automáticas en Google Drive
+Reemplaza el plan de D75.
+- **Carpeta oculta (`drive.appdata`) y no una visible (`drive.file`):** es el permiso más pequeño y nadie borra la copia por
+  error. La contra: si la persona borra los datos ocultos de la app en Drive, pierde las copias; por eso sigue la manual.
+- **La contraseña no se guarda.** Se guarda la clave que sale de ella, en el almacén seguro del teléfono, para poder cifrar
+  sin preguntar. Cada archivo lleva su propio número aleatorio (nonce), así que repetir la clave es seguro.
+- **Sin la contraseña no se restaura en otro teléfono**, y se dice antes de activar.
+- **Semanal por defecto, solo con Wi-Fi y sin batería baja.** La frecuencia y el Wi-Fi se pueden cambiar.
+- **Se borra una copia vieja solo cuando la nueva quedó arriba y completa** (se compara su huella). Quedan 5 por cuenta de
+  Drive.
+- **Una app sin movimientos no sube nada:** así una instalación nueva no reemplaza las copias buenas.
+- **Se avisa a la tercera falla**, o enseguida si hace falta la persona (permiso quitado, Drive lleno).
+- **Desactivar siempre quita el acceso** a Drive; borrar las copias se pregunta.
+- **Al borrar los datos, si no se pueden borrar las copias de Drive que se pidieron, no se borra nada:** la persona lo sabe y
+  puede intentarlo de nuevo o desmarcar la casilla.
+- **Sin librerías de Drive:** `google_sign_in` da el permiso y `HttpClient` sube el archivo.
+
 ## Pendientes de decidir (en su fase)
-- Copia automática en Drive: contraseña y carpeta visible (recomendado), o no.
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.
 - Importar pagos de tarjeta y compras a cuotas desde archivos (hoy son error): requieren elegir tarjeta y

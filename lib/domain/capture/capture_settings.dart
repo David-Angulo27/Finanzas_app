@@ -4,34 +4,76 @@ import 'merchant_catalog.dart';
 import 'parser_template.dart';
 import 'recurring_matcher.dart';
 
-/// Apps que se escuchan. Ninguna otra: ni siquiera se mira su contenido.
+/// Apps cuyos avisos se pueden leer: Google Wallet y las de bancos que elija el
+/// usuario. Nunca una de mensajes: los SMS se leen con su propio permiso (D76).
 abstract final class ListenedApps {
   static const wallet = 'com.google.android.apps.walletnfcrel';
 
-  /// La app de mensajes predeterminada del teléfono, sea cual sea.
-  static const phoneDefault = 'default';
+  /// Bancos y billeteras de Colombia, por el nombre interno de su app en
+  /// Google Play.
+  static const banks = {
+    'com.nequi.MobileApp': 'Nequi',
+    'co.com.bancolombia.personas.superapp': 'Bancolombia',
+    'com.davivienda.daviplataapp': 'DaviPlata',
+    'com.davivienda.daviviendaapp': 'Davivienda',
+    'co.com.bbva.mb': 'BBVA',
+    'com.bancodebogota.bancamovil': 'Banco de Bogotá',
+    'com.grupoavaloc1.bancamovil': 'Banco de Occidente',
+    'com.grupoavalav1.bancamovil': 'AV Villas',
+    'com.grupoavalpo.bancamovil': 'Banco Popular',
+    'com.bcs.retail': 'Banco Caja Social',
+    'co.com.bancofalabella.mobile.omc': 'Banco Falabella',
+    'com.nu.production': 'Nu',
+    'co.com.lulobank.production': 'Lulo',
+    'com.avalsolucionesdigitalessa.dale_app_embedded': 'dale!',
+    'com.movilred.subscriber': 'MOVii',
+    'com.mercadopago.wallet': 'Mercado Pago',
+    'com.global66.cards': 'Global66',
+  };
 
-  /// Las de mensajes que vienen de fábrica.
-  static const smsNames = {
-    phoneDefault: 'La app de mensajes del teléfono',
-    'com.google.android.apps.messaging': 'Mensajes de Google',
-    'com.samsung.android.messaging': 'Mensajes de Samsung',
+  /// Apps de mensajes conocidas. El teléfono dice además cuáles suyas manejan
+  /// SMS (`CaptureBridge.messagingApps`).
+  static const _messaging = {
+    'default',
+    'com.google.android.apps.messaging',
+    'com.samsung.android.messaging',
+    'com.android.mms',
+    'com.android.messaging',
+    'com.huawei.message',
+    'com.oneplus.mms',
+    'com.motorola.messaging',
+    'com.sonyericsson.conversations',
+    'com.truecaller',
+    'com.textra',
+    'com.p1.chompsms',
+    'com.handcent.app.nextsms',
+    'com.jb.gosms',
+    'xyz.klinker.messenger',
+    'com.microsoft.android.smsorganizer',
+    'org.thoughtcrime.securesms',
+    'org.telegram.messenger',
+    'com.whatsapp',
+    'com.whatsapp.w4b',
+    'com.facebook.orca',
+    'com.facebook.mlite',
   };
 
   static final _id = RegExp(r'^[A-Za-z]\w*(?:\.[A-Za-z]\w*)+$');
 
   /// ¿Parece el nombre interno de una app?
   static bool isValid(String id) => id.length <= 120 && _id.hasMatch(id);
+
+  static bool isMessaging(String id) => _messaging.contains(id);
 }
 
 /// Ajustes de la captura automática.
 final class CapturePreferences {
   const CapturePreferences({
     this.isEnabled = false,
-    this.smsEnabled = true,
+    this.smsEnabled = false,
     this.walletEnabled = true,
-    this.smsApps = const {},
-    this.directSms = false,
+    this.bankApps = const {},
+    this.smsInvitePending = false,
     this.tolerance = const RecurringTolerance(),
     this.inboxFirstSeenAt,
     this.inboxOpenedAt,
@@ -39,14 +81,17 @@ final class CapturePreferences {
   });
 
   final bool isEnabled;
+
+  /// El usuario aceptó que se lean los SMS de su banco al llegar.
   final bool smsEnabled;
   final bool walletEnabled;
 
-  /// Apps de mensajes elegidas (ver [ListenedApps]).
-  final Set<String> smsApps;
+  /// Apps de bancos elegidas (ver [ListenedApps.banks]).
+  final Set<String> bankApps;
 
-  /// Leer los SMS directamente (solo en compilaciones que lo permiten).
-  final bool directSms;
+  /// Antes detectaba los SMS por sus notificaciones: falta invitarlo, una sola
+  /// vez, a activar el permiso de SMS.
+  final bool smsInvitePending;
 
   /// Para reconocer los pagos recurrentes.
   final RecurringTolerance tolerance;
@@ -61,14 +106,19 @@ final class CapturePreferences {
   /// Qué apps debe escuchar el teléfono.
   Set<String> get listenedWallet =>
       isEnabled && walletEnabled ? const {ListenedApps.wallet} : const {};
-  Set<String> get listenedSms => isEnabled && smsEnabled ? smsApps : const {};
-  bool get readsSms => isEnabled && smsEnabled && directSms;
+  Set<String> get listenedBanks => isEnabled ? bankApps : const {};
+
+  /// Si hace falta el acceso a notificaciones, y el permiso de SMS.
+  bool get readsNotifications =>
+      listenedWallet.isNotEmpty || listenedBanks.isNotEmpty;
+  bool get readsSms => isEnabled && smsEnabled;
 
   /// ¿Se aceptan mensajes de esa fuente? Lo pegado a mano, siempre.
   bool accepts(CaptureSource source) => switch (source) {
     CaptureSource.manual => true,
-    CaptureSource.sms => isEnabled && smsEnabled,
+    CaptureSource.sms => readsSms,
     CaptureSource.googleWallet => isEnabled && walletEnabled,
+    CaptureSource.bankApp => isEnabled && bankApps.isNotEmpty,
   };
 
   static const newLabelDuration = Duration(days: 7);
@@ -90,9 +140,11 @@ abstract interface class CaptureSettingsRepository {
 
   Future<void> setWalletEnabled({required bool enabled});
 
-  Future<void> setSmsApps(Set<String> apps);
+  /// Lanza `DomainException` si alguna es una app de mensajes.
+  Future<void> setBankApps(Set<String> apps);
 
-  Future<void> setDirectSms({required bool enabled});
+  /// Ya se le mostró la invitación a activar los SMS.
+  Future<void> markSmsInviteSeen();
 
   /// La bandeja se vio en Inicio. Solo cuenta la primera vez.
   Future<void> markInboxSeen(DateTime now);

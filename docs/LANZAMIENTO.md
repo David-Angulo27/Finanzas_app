@@ -1,6 +1,6 @@
 # Periodo de prueba y lanzamiento
 
-Qué falta para publicar Hoymoni en Google Play, al **11-dic-2026**. Marcar cada punto al terminarlo.
+Qué falta para publicar Hoymoni en Google Play, al **19-dic-2026**. Marcar cada punto al terminarlo.
 
 ## Dónde estamos
 
@@ -15,6 +15,8 @@ Ya está listo:
       [política](https://david-angulo27.github.io/Finanzas_app/legal/politica-privacidad.html) y
       [eliminar cuenta](https://david-angulo27.github.io/Finanzas_app/legal/eliminar-cuenta.html).
 - [x] Archivos de iPhone preparados, sin compilar (D74).
+- [x] SMS por el permiso oficial y copias automáticas en Drive (D76, D77). Programado; **falta probarlo en el teléfono**.
+- [x] Textos para [Play Console](play-console.md) y pasos de [Google Cloud](google-cloud-oauth.md).
 
 ## 1. Durante la prueba
 
@@ -24,7 +26,11 @@ Ya está listo:
 - [ ] Restaurar una copia al menos una vez, para comprobar que sirve y que se recuerda la contraseña.
 - [ ] Registrar todo de verdad: gastos, ingresos, tarjetas, cuotas, préstamos, deudas y recurrentes.
 - [ ] Comparar los saldos con los del banco (conciliar) al final de cada semana.
-- [ ] Captura automática: comprobar que detecta pagos de verdad y que sigue conectada después de reiniciar el teléfono.
+- [ ] **SMS (D76):** aceptar el aviso, dar el permiso y comprobar que detecta una compra real con la app abierta y cerrada.
+      Importar los últimos 90 días. Que Google Wallet siga funcionando.
+- [ ] **Copias en Drive (D77):** después de configurar [Google Cloud](google-cloud-oauth.md), activar, hacer una copia y ver
+      "Restaurar" hasta la vista previa.
+- [ ] Captura automática: comprobar que sigue conectada después de reiniciar el teléfono.
 - [ ] Adjuntar un comprobante con la cámara y otro desde un archivo.
 - [ ] Widget "Gastos de hoy": que cambie al registrar y a medianoche.
 - [ ] Mirar las pantallas en modo oscuro y con la letra del teléfono grande.
@@ -44,9 +50,9 @@ Ya está listo:
 | 3 | Llave de firma propia, guardada en dos lugares, y sus huellas en Firebase | Los dos |
 | 4 | Copia de los datos, reinstalar la app con esa llave y restaurar | Los dos |
 | 5 | Ficha de la tienda: textos, ícono, portada y capturas con datos de mentira ([lista](STORE_CHECKLIST.md)) | Claude; capturas, los dos |
-| 6 | Video corto del acceso a notificaciones, por si Google lo pide | Usuario |
+| 6 | Video del permiso de SMS, con el [guion](play-console.md), y declaración del permiso | Usuario |
 | 7 | Archivo para subir (`flutter build appbundle`) | Claude |
-| 8 | Formularios, con las respuestas de la [guía](guia-play-console.md) | Usuario |
+| 8 | Formularios, con los [textos listos](play-console.md) | Usuario |
 | 9 | Probar la versión instalada desde Google Play | Usuario |
 | 10 | Prueba cerrada: 12 personas, 14 días seguidos | Usuario |
 | 11 | Pedir acceso a producción | Usuario |
@@ -57,20 +63,21 @@ Antes de subir la versión final, revisar:
 
 - [ ] **El nombre "Hoymoni":** que no lo tenga registrado otra persona (Superintendencia de Industria y Comercio) ni lo use
       otra app de Google Play.
-- [ ] **Pantalla de consentimiento de Google** (Google Cloud › Google Auth Platform): que esté **En producción**. En modo de
-      prueba limita quién puede entrar.
+- [ ] **Google Cloud:** API de Drive, pantalla de consentimiento **En producción** y huellas
+      ([pasos](google-cloud-oauth.md)). En modo de prueba el permiso vence a los 7 días.
+- [ ] **GitHub Pages** desde la carpeta `/docs` de `main`, y que las tres páginas abran.
 - [ ] **Firebase:** plan gratuito y límites vigentes.
 - [ ] **Política de privacidad:** que siga diciendo lo que la app hace. Si cambió, subir su versión.
 - [ ] `flutter analyze` y todas las pruebas sin errores, y el número de versión más alto que el anterior.
 
 ## 3. Recomendado antes de lanzar
 
-1. **Copia automática en Drive** (abajo). Muchas personas no harán la copia manual y perderían todo al cambiar de teléfono.
+1. ~~Copia automática en Drive~~ (D77), hecha.
 2. **Restaurar desde la pantalla de error.** Si la base de datos no abre, hoy solo se puede reintentar (D59).
 3. **Probar en otras marcas** (Samsung, Motorola): hasta ahora solo se ha usado en un Xiaomi.
 
-**Riesgo principal:** que Google rechace el acceso a notificaciones. Si pasa, se puede publicar primero sin la captura
-automática; lo demás no depende de ella.
+**Riesgo principal:** que Google rechace el permiso de SMS o el acceso a notificaciones. Si pasa, se puede publicar primero
+sin la captura automática; pegar el mensaje y todo lo demás no dependen de ella.
 
 ### Correcciones de las copias de seguridad (hechas el 19-dic-2026)
 
@@ -95,25 +102,16 @@ Ninguna impide publicar:
   ([ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas)).
 - Ver por qué Inicio y Movimientos tardan unas centésimas más que el 1-dic ([HISTORIAL.md](HISTORIAL.md)).
 
-## 4. Copia automática en Drive (planeada, sin programar)
+## 4. Copia automática en Drive
 
-Aplazada por el usuario el 11-dic-2026: primero la prueba. Lo propuesto:
-
-- Se activa una vez en Ajustes › Copias de seguridad: permiso de Google y una contraseña.
-- Una copia cifrada al día como máximo, al abrir la app, si hubo cambios y hay Wi-Fi. Se conservan 7, y una vieja solo se
-  borra cuando la nueva quedó subida.
-- En una carpeta visible, "Hoymoni", con el permiso `drive.file`: la app solo ve los archivos que creó. La carpeta oculta
-  se borra si la persona desconecta la app de Drive.
-- En un teléfono nuevo, al entrar con Google, se ofrece restaurar. **Una instalación nueva no sube nada antes de preguntar.**
-- Sin librerías nuevas: `google_sign_in` autoriza y `HttpClient` sube el archivo.
-- El usuario activa la API de Drive y pone la pantalla de consentimiento **En producción**: en modo de prueba el permiso
-  vence a los 7 días.
-- Cambia la política de privacidad. Cambios en un teléfono no llegan al instante a otro: no es sincronización.
+Hecha (D77): cifrada, en la carpeta oculta de la app en el Drive de cada persona, últimas 5. Cómo funciona, en
+[DECISIONES.md](DECISIONES.md); qué configurar, en [google-cloud-oauth.md](google-cloud-oauth.md). Cambios en un teléfono no
+llegan a otro: no es sincronización.
 
 ## 5. Puede esperar
 
 - **iPhone**, que necesita una Mac ([guia-app-store.md](guia-app-store.md)):
   - *corregir:* el PIN sobrevive al desinstalar, "Abrir ajustes" y el correo no funcionan, y con la cámara negada saldría una
     pantalla negra;
-  - *decidir:* el ingreso con Google, el botón "Ahora no" y el respaldo de iCloud.
+  - *decidir:* el ingreso con Google y el botón "Ahora no".
 - Las demás limitaciones, en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas).

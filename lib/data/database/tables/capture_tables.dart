@@ -166,15 +166,21 @@ class CapturePreferencesTable extends Table with AuditColumns {
 
   /// Apagada hasta que el usuario la active.
   BoolColumn get isEnabled => boolean().withDefault(const Constant(false))();
-  BoolColumn get smsEnabled => boolean().withDefault(const Constant(true))();
+
+  /// Leer los SMS del banco al llegar. Apagado hasta que el usuario acepte el
+  /// aviso y dé el permiso (v14).
+  BoolColumn get smsEnabled => boolean().withDefault(const Constant(false))();
   BoolColumn get walletEnabled => boolean().withDefault(const Constant(true))();
 
-  /// Lectura directa de SMS: solo con permiso de Google Play.
-  BoolColumn get directSmsEnabled =>
-      boolean().withDefault(const Constant(false))();
+  /// Apps de bancos cuyos avisos se leen, separadas por coma (v14). Nunca una
+  /// de mensajes.
+  TextColumn get bankApps =>
+      text().map(const IdSetConverter()).withDefault(const Constant(''))();
 
-  /// Apps escuchadas, separadas por coma. Nulo = las de fábrica.
-  TextColumn get packages => text().nullable()();
+  /// Antes detectaba los SMS por sus notificaciones: falta invitarlo a activar
+  /// el permiso de SMS (v14).
+  BoolColumn get smsInvitePending =>
+      boolean().withDefault(const Constant(false))();
 
   /// Diferencia de importe y de días que se acepta al comparar con un
   /// recurrente.

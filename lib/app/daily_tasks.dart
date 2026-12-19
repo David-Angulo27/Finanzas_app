@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/year_month.dart';
 import '../domain/backup/backup_reminder.dart';
+import '../domain/backup/drive_backup.dart';
 import '../domain/budgets/budget.dart';
 import '../domain/reminders/reminder_planner.dart';
 import 'di.dart';
+import 'drive_backup.dart';
 
 /// Resultado de las tareas al abrir o volver a la app.
 typedef DailyTasksResult = ({int fees, int recurring});
@@ -30,6 +32,8 @@ final class DailyTasks {
     await _ref
         .read(detectedRepositoryProvider)
         .purgeDiscarded(_ref.read(clockProvider).now());
+    // Y los movimientos eliminados, también a los 30 días (D76).
+    await _ref.read(deletedPurgeProvider).run(_ref.read(clockProvider).now());
     return (fees: fees, recurring: recurring);
   }
 
@@ -53,18 +57,21 @@ final class DailyTasks {
           .watchTransactions()
           .first;
       final now = _ref.read(clockProvider).now();
+      final drive = await _ref.read(driveBackupRepositoryProvider).load();
       final reminders = ReminderPlanner.plan(
         now: now,
         rules: await _ref.read(recurringRepositoryProvider).watchRules().first,
         cards: await _ref.read(cardRepositoryProvider).watchCards().first,
         loans: await _ref.read(loanRepositoryProvider).watchLoans().first,
         preferences: preferences,
-        remindBackup: BackupReminder.isWorthIt(
-          movementCount: transactions.length,
-          lastBackup: await _ref
-              .read(securityRepositoryProvider)
-              .lastBackupAt(),
-        ),
+        remindBackup:
+            !DriveBackupRules.isCovered(drive, now) &&
+            BackupReminder.isWorthIt(
+              movementCount: transactions.length,
+              lastBackup: await _ref
+                  .read(securityRepositoryProvider)
+                  .lastBackupAt(),
+            ),
       );
 
       final categories = await _ref

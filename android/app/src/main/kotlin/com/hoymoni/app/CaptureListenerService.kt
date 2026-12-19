@@ -3,11 +3,10 @@ package com.hoymoni.app
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import androidx.core.app.NotificationCompat
 
-/// Escucha las notificaciones de las apps de la lista (D66): Google Wallet y
-/// las apps de mensajes. De cualquier otra solo se mira qué app es; su
-/// contenido nunca se lee.
+/// Escucha las notificaciones de Google Wallet y de las apps de bancos que
+/// eligió el usuario (D66, D76). De cualquier otra solo se mira qué app es: su
+/// contenido nunca se lee. Las de mensajes no se pueden elegir.
 ///
 /// No guarda ni registra nada: le pasa el mensaje a [CaptureHub], que lo tiene
 /// en memoria hasta que el lector (en Dart) lo toma.
@@ -49,51 +48,20 @@ class CaptureListenerService : NotificationListenerService() {
         val n = sbn.notification ?: return
         val ignored = Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT
         if (n.flags and ignored != 0) return
-        val messages = if (source == CaptureSettings.WALLET) {
-            listOf(wallet(sbn))
-        } else {
-            sms(sbn, since ?: (sbn.postTime - RECENT))
-        }
-        for (m in messages) {
-            if (m == null || sbn.postTime - m.time >= MAX_AGE) continue
-            if (since != null && m.time <= since) continue
-            CaptureSettings.heard(this, m.time)
-            CaptureHub.add(this, m)
-        }
+        val m = read(source, sbn) ?: return
+        if (sbn.postTime - m.time >= MAX_AGE) return
+        if (since != null && m.time <= since) return
+        CaptureSettings.heard(this, m.time)
+        CaptureHub.add(this, m)
     }
 
-    private fun wallet(sbn: StatusBarNotification): Captured? {
+    private fun read(source: String, sbn: StatusBarNotification): Captured? {
         val (title, body) = content(sbn.notification)
-        val text = listOfNotNull(title, body).joinToString("\n")
-        return if (text.isBlank()) null else {
-            Captured(CaptureSettings.WALLET, text, null, timeOf(sbn))
-        }
-    }
-
-    /// Las apps de mensajes muestran la conversación entera: interesan los
-    /// mensajes posteriores a [since] que no escribió el usuario.
-    private fun sms(sbn: StatusBarNotification, since: Long): List<Captured?> {
-        val n = sbn.notification
-        val style = NotificationCompat.MessagingStyle
-            .extractMessagingStyleFromNotification(n)
-        if (style != null && style.messages.isNotEmpty()) {
-            val received = style.messages.filter { it.person != null }
-            val recent = received.filter { it.timestamp > since }
-            return recent.ifEmpty { received.takeLast(1) }.map {
-                val text = it.text?.toString()
-                if (text.isNullOrBlank()) null else Captured(
-                    CaptureSettings.SMS,
-                    text,
-                    it.person?.name?.toString() ?: style.conversationTitle?.toString(),
-                    it.timestamp,
-                )
-            }
-        }
-        val (title, body) = content(n)
-        return listOf(
-            if (body.isNullOrBlank()) null
-            else Captured(CaptureSettings.SMS, body, title, timeOf(sbn)),
-        )
+        // El lector espera el comercio y el importe de Google Wallet en dos
+        // líneas, y lo de un banco seguido, como en un SMS.
+        val line = if (source == CaptureSettings.WALLET) "\n" else ": "
+        val text = listOfNotNull(title, body).filter { it.isNotBlank() }.joinToString(line)
+        return if (text.isBlank()) null else Captured(source, text, null, timeOf(sbn))
     }
 
     private fun content(n: Notification): Pair<String?, String?> {
@@ -112,7 +80,6 @@ class CaptureListenerService : NotificationListenerService() {
     }
 
     companion object {
-        private const val RECENT = 2 * 60 * 1000L
         private const val MAX_AGE = 60 * 60 * 1000L
 
         /// ¿Android lo tiene conectado? El permiso puede estar dado y esto no.

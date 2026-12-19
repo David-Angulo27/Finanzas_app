@@ -33,14 +33,19 @@ final class BackupService {
   final Clock _clock;
   final BackupCipher cipher;
 
-  /// Crea la copia en [directory] y la devuelve.
+  /// Crea la copia en [directory] y la devuelve, cifrada con [password] o con
+  /// [key]. [workName]: la carpeta de trabajo, distinta para la copia que se
+  /// hace con la app cerrada.
   Future<CreatedBackup> createBackup(
     Directory directory, {
     String? password,
+    BackupKey? key,
+    String workName = 'crear',
   }) async {
+    final plain = password == null && key == null;
     final now = _clock.now();
     final name = '${BackupRules.fileNamePrefix}-${_stamp(now)}';
-    final work = await _freshWorkFolder('crear');
+    final work = await _freshWorkFolder(workName);
     try {
       final dbCopy = File(p.join(work.path, BackupManifest.databasePath));
       await _db.customStatement('VACUUM INTO ?', [dbCopy.path]);
@@ -77,9 +82,7 @@ final class BackupService {
       );
 
       await directory.create(recursive: true);
-      final zip = File(
-        p.join(password == null ? directory.path : work.path, '$name.zip'),
-      );
+      final zip = File(p.join(plain ? directory.path : work.path, '$name.zip'));
       if (zip.existsSync()) await zip.delete();
       final manifestBytes = utf8.encode(
         const JsonEncoder.withIndent('  ').convert(manifest.toJson()),
@@ -97,11 +100,15 @@ final class BackupService {
         await encoder.addFile(file, entry.path);
       }
       await encoder.close();
-      if (password == null) return (file: zip, missingAttachments: missing);
+      if (plain) return (file: zip, missingAttachments: missing);
 
       final encrypted = File(p.join(directory.path, '$name.cifrado'));
       if (encrypted.existsSync()) await encrypted.delete();
-      await cipher.encryptFile(zip, encrypted, password);
+      await cipher.encryptFileWithKey(
+        zip,
+        encrypted,
+        key ?? await cipher.deriveKey(password!),
+      );
       return (file: encrypted, missingAttachments: missing);
     } finally {
       if (work.existsSync()) await work.delete(recursive: true);

@@ -1,5 +1,6 @@
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/app/router.dart';
 import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
@@ -13,6 +14,7 @@ import 'package:finanzas_app/domain/capture/capture.dart';
 import 'package:finanzas_app/domain/capture/capture_settings.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/features/capture/presentation/auto_capture_page.dart';
+import 'package:finanzas_app/features/permissions/permission_texts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,7 +110,7 @@ void main() {
   ) async {
     await pumpHome(tester);
     expect(bridge.wallet, isEmpty);
-    expect(bridge.sms, isEmpty);
+    expect(bridge.sms, isFalse);
 
     await openInbox(tester);
     expect(find.textContaining('Automática (apagada): '), findsOneWidget);
@@ -129,28 +131,207 @@ void main() {
     await tester.tap(find.byKey(const Key('capture-enabled')));
     await tester.pumpAndSettle();
 
-    // Primero se explica; solo después se abre la pantalla del teléfono.
-    expect(find.text('Qué no hace'), findsOneWidget);
+    // Primero se explica; solo después pregunta el teléfono.
+    expect(find.text(PermissionTexts.smsAccess.title), findsOneWidget);
+    expect(bridge.smsAsked, 0);
+    await tester.tap(find.text('Aceptar y continuar'));
+    await tester.pumpAndSettle();
+    expect(bridge.smsAsked, 1);
+    expect(find.text(PermissionTexts.captureAccess.title), findsOneWidget);
     expect(bridge.opened, 0);
-    await tester.tap(find.text('Continuar'));
+    await tester.tap(find.text('Aceptar y continuar'));
     await tester.pumpAndSettle();
     expect(bridge.opened, 1);
     expect(find.text('Detectar movimientos'), findsOneWidget);
     expect(find.text('Falta el permiso'), findsNothing);
     expect(bridge.wallet, {ListenedApps.wallet});
-    expect(bridge.sms, contains('com.google.android.apps.messaging'));
+    expect(bridge.banks, isEmpty);
+    expect(bridge.sms, isTrue);
 
     await tester.tap(find.widgetWithText(SwitchListTile, 'Google Wallet'));
     await tester.pumpAndSettle();
     expect(bridge.wallet, isEmpty);
     await tester.tap(find.byKey(const Key('capture-enabled')));
     await tester.pumpAndSettle();
-    expect(bridge.sms, isEmpty);
+    expect(bridge.sms, isFalse);
+
+    // Lo que ya aceptó no se vuelve a explicar al encenderla otra vez.
+    await tester.tap(find.byKey(const Key('capture-enabled')));
+    await tester.pumpAndSettle();
+    expect(bridge.smsAsked, 1);
+    expect(bridge.sms, isTrue);
     await settleBackgroundTasks(tester);
   });
 
+  Future<void> openSettings(WidgetTester tester) async {
+    await pumpHome(tester);
+    ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
+        .read(routerProvider)
+        .go(Routes.capture);
+    await tester.pumpAndSettle();
+    expect(find.byType(AutoCapturePage), findsOneWidget);
+  }
+
+  Future<void> tapTile(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(AutoCapturePage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(finder);
+    await settleBackgroundTasks(tester);
+  }
+
+  testWidgets('importa una vez los mensajes de 90 días, sin repetir', (
+    tester,
+  ) async {
+    RawCapture saved(String text, DateTime at, {DateTime? also}) => RawCapture(
+      source: CaptureSource.sms,
+      text: text,
+      sender: '85540',
+      receivedAt: at,
+      alsoReceivedAt: also ?? at,
+    );
+    final old = now.subtract(const Duration(days: 40));
+    bridge
+      ..allowed = true
+      ..smsAllowed = true
+      ..inbox = [
+        saved(
+          r'Banco: Compraste $12.000 en OXXO con tu T.Deb *5678.',
+          now.subtract(const Duration(days: 91)),
+        ),
+        // Dos compras iguales y seguidas son dos.
+        saved(r'Banco: Compraste $3.200 en METRO con tu T.Deb *5678.', old),
+        saved(
+          r'Banco: Compraste $3.200 en METRO con tu T.Deb *5678.',
+          old.add(const Duration(seconds: 20)),
+        ),
+        saved('Banco: tu clave dinámica es 123456', old),
+        // Ya se había detectado al llegar, con la otra hora.
+        saved(sms, now.subtract(const Duration(hours: 5)), also: now),
+      ];
+    await turnOnCapture(db);
+    await openSettings(tester);
+    await arrive(tester, CaptureSource.sms, sms);
+    expect(await count('detected_transactions'), 1);
+
+    final tile = find.byKey(const Key('capture-import'));
+    await tapTile(tester, tile);
+    expect(find.text(PermissionTexts.smsImport.title), findsOneWidget);
+    expect(bridge.inboxAsked, 0);
+    await tester.tap(find.text('Ahora no'));
+    await settleBackgroundTasks(tester);
+    expect(bridge.inboxAsked, 0);
+    expect(await count('detected_transactions'), 1);
+
+    await tapTile(tester, tile);
+    await tester.tap(find.text('Aceptar y continuar'));
+    await settleBackgroundTasks(tester);
+    expect(bridge.inboxAsked, 1);
+    expect(await count('detected_transactions'), 3);
+    expect(find.textContaining('Encontramos 2 movimientos'), findsOneWidget);
+    // Sin un aviso por cada uno.
+    expect(bridge.notices.length, lessThanOrEqualTo(1));
+
+    // Otra vez no agrega nada.
+    await tapTile(tester, tile);
+    await tester.tap(find.text('Aceptar y continuar'));
+    await settleBackgroundTasks(tester);
+    expect(await count('detected_transactions'), 3);
+  });
+
+  testWidgets('se eligen apps de bancos, nunca una de mensajes', (
+    tester,
+  ) async {
+    bridge
+      ..allowed = true
+      ..smsAllowed = true
+      ..installed = {'com.nequi.MobileApp'}
+      ..messaging = {'com.mi.app.de.mensajes'};
+    await turnOnCapture(db);
+    await openSettings(tester);
+    await tapTile(tester, find.widgetWithText(CheckboxListTile, 'Nequi'));
+    expect(bridge.banks, {'com.nequi.MobileApp'});
+
+    for (final bad in ['com.mi.app.de.mensajes', 'com.whatsapp']) {
+      await tapTile(tester, find.text('Agregar otra app'));
+      await tester.enterText(find.byType(TextField), bad);
+      await tester.tap(find.text('Agregar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Es una app de mensajes'), findsOneWidget);
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+    }
+    expect(bridge.banks, {'com.nequi.MobileApp'});
+  });
+
+  testWidgets('una app de mensajes agregada antes sale sola de la lista', (
+    tester,
+  ) async {
+    bridge
+      ..allowed = true
+      ..smsAllowed = true
+      ..messaging = {'com.miapp.sms'};
+    await DriftCaptureSettingsRepository(db)
+        .setBankApps({'com.miapp.sms', 'com.mibanco.app'});
+    await turnOnCapture(db);
+    await pumpHome(tester);
+    await settleBackgroundTasks(tester);
+    expect(bridge.banks, {'com.mibanco.app'});
+  });
+
+  testWidgets('si se quita el permiso de SMS, avisa y se puede volver a dar', (
+    tester,
+  ) async {
+    bridge.allowed = true;
+    await turnOnCapture(db);
+    await openSettings(tester);
+    expect(
+      find.textContaining('Sin el permiso de SMS no se detectan'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('capture-missing-permission')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aceptar y continuar'));
+    await settleBackgroundTasks(tester);
+    expect(find.text('Falta el permiso'), findsNothing);
+  });
+
+  testWidgets('el mismo pago por SMS y por la app del banco es uno solo', (
+    tester,
+  ) async {
+    bridge
+      ..allowed = true
+      ..smsAllowed = true;
+    await DriftCaptureSettingsRepository(db).setBankApps({'com.mibanco.app'});
+    await turnOnCapture(db);
+    await pumpHome(tester);
+    await arrive(tester, CaptureSource.sms, sms);
+    await arrive(
+      tester,
+      CaptureSource.bankApp,
+      r'Compra aprobada: Compraste $45.900 en RAPPI con tu tarjeta *5678',
+      at: now.add(const Duration(minutes: 3)),
+    );
+    expect(await count('detected_transactions'), 1);
+    // Con otros 4 dígitos, es otro.
+    await arrive(
+      tester,
+      CaptureSource.bankApp,
+      r'Compra aprobada: Compraste $45.900 en RAPPI con tu tarjeta *9999',
+      at: now.add(const Duration(minutes: 3)),
+    );
+    expect(await count('detected_transactions'), 2);
+  });
+
   testWidgets('si se quita el permiso, avisa', (tester) async {
-    await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+    await turnOnCapture(db);
     await pumpHome(tester);
     await openInbox(tester);
     expect(find.textContaining('le falta el permiso'), findsOneWidget);
@@ -161,9 +342,10 @@ void main() {
       'arregle', (tester) async {
     bridge
       ..allowed = true
+      ..smsAllowed = true
       ..connected = false
       ..autoStart = false;
-    await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+    await turnOnCapture(db);
     await pumpHome(tester);
     // Se intenta reconectar sin que nadie lo pida.
     expect(bridge.reconnections, greaterThan(0));
@@ -186,8 +368,9 @@ void main() {
       'reconecta', (tester) async {
     bridge
       ..allowed = true
+      ..smsAllowed = true
       ..connected = false;
-    await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+    await turnOnCapture(db);
     await pumpHome(tester);
     await openInbox(tester);
     expect(find.textContaining('detuvo la detección'), findsOneWidget);
@@ -215,7 +398,7 @@ void main() {
     tester,
   ) async {
     bridge.connected = false;
-    await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+    await turnOnCapture(db);
     await pumpHome(tester);
     expect(bridge.reconnections, 0);
     expect(find.textContaining('la detección'), findsNothing);
@@ -225,7 +408,7 @@ void main() {
     tester,
   ) async {
     bridge.allowed = true;
-    await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+    await turnOnCapture(db);
     await pumpHome(tester);
     await openInbox(tester);
     await arrive(tester, CaptureSource.googleWallet, wallet);
@@ -260,7 +443,7 @@ void main() {
 
   testWidgets('si ya lo había anotado a mano, pregunta', (tester) async {
     bridge.allowed = true;
-    await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+    await turnOnCapture(db);
     await tester.runAsync(() async {
       final food = (await DriftCategoryRepository(
         db,

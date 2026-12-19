@@ -7,9 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/account.dart';
 import '../../../app/app_lock.dart';
 import '../../../app/data_erase.dart';
+import '../../../app/drive_backup.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../domain/account/account.dart';
+import '../../../domain/backup/drive_backup.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../security/presentation/security_page.dart';
 
@@ -64,15 +66,19 @@ class EraseDataSection extends ConsumerWidget {
     WidgetRef ref, {
     required bool deleteAccount,
   }) async {
+    final drive =
+        (await ref.read(driveBackupRepositoryProvider).load()).isEnabled;
+    if (!context.mounted) return;
     final choice = await showSoftDialog<_Choice>(
       context: context,
-      builder: (_) => _EraseDialog(deleteAccount: deleteAccount),
+      builder: (_) =>
+          _EraseDialog(deleteAccount: deleteAccount, hasDriveCopies: drive),
     );
     if (!context.mounted) return;
     switch (choice) {
       case _Choice.backupFirst:
         (onBackup ?? () => context.go(Routes.backups))();
-      case _Choice.erase:
+      case _Choice.erase || _Choice.eraseWithDrive:
         // Que no lo haga alguien con el teléfono prestado (D73).
         if (ref.read(appLockProvider).settings.pinEnabled &&
             !await checkCurrentPin(context)) {
@@ -82,7 +88,11 @@ class EraseDataSection extends ConsumerWidget {
         final container = ProviderScope.containerOf(context, listen: false);
         final messenger = ScaffoldMessenger.of(context);
         try {
-          await eraseAllData(container, deleteAccount: deleteAccount);
+          await eraseAllData(
+            container,
+            deleteAccount: deleteAccount,
+            deleteDriveCopies: choice == _Choice.eraseWithDrive,
+          );
         } on AuthException catch (e) {
           final message = AccountRules.deleteMessage(e.kind);
           if (message != null) {
@@ -90,6 +100,17 @@ class EraseDataSection extends ConsumerWidget {
               ..hideCurrentSnackBar()
               ..showSnackBar(SnackBar(content: Text(message)));
           }
+        } on DriveException catch (e) {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  'No se borró nada, porque no se pudieron borrar tus copias '
+                  'de Drive. ${e.message}',
+                ),
+              ),
+            );
         } on Object catch (e) {
           messenger
             ..hideCurrentSnackBar()
@@ -105,13 +126,19 @@ class EraseDataSection extends ConsumerWidget {
   }
 }
 
-enum _Choice { backupFirst, erase }
+enum _Choice { backupFirst, erase, eraseWithDrive }
 
 /// Confirmación fuerte: hay que escribir BORRAR.
 class _EraseDialog extends StatefulWidget {
-  const _EraseDialog({required this.deleteAccount});
+  const _EraseDialog({
+    required this.deleteAccount,
+    required this.hasDriveCopies,
+  });
 
   final bool deleteAccount;
+
+  /// Tiene activas las copias automáticas en Drive: se ofrece borrarlas.
+  final bool hasDriveCopies;
 
   @override
   State<_EraseDialog> createState() => _EraseDialogState();
@@ -120,6 +147,7 @@ class _EraseDialog extends StatefulWidget {
 class _EraseDialogState extends State<_EraseDialog> {
   static const _word = 'BORRAR';
   final _controller = TextEditingController();
+  bool _deleteDrive = false;
 
   @override
   void dispose() {
@@ -151,10 +179,24 @@ class _EraseDialogState extends State<_EraseDialog> {
                 'En este teléfono: se borran tus cuentas, movimientos, '
                     'tarjetas, presupuestos, comprobantes, PIN y ajustes. '
                     'Solo están aquí: no se puede deshacer.\n',
-                'Las copias que guardaste en Drive o en otra carpeta no se '
+                'Las copias que guardaste tú en Drive o en otra carpeta no se '
                     'tocan: con una puedes recuperar tus datos.',
+                if (widget.hasDriveCopies)
+                  '\nLas copias automáticas en Drive se desactivan y se quita '
+                      'el acceso de Hoymoni a tu Drive.',
               ].join('\n'),
             ),
+            if (widget.hasDriveCopies)
+              CheckboxListTile(
+                key: const Key('erase-drive-copies'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text(
+                  'Borrar también mis copias automáticas de Drive',
+                ),
+                value: _deleteDrive,
+                onChanged: (v) => setState(() => _deleteDrive = v ?? false),
+              ),
             const SizedBox(height: 16),
             TextField(
               key: const Key('erase-confirm-field'),
@@ -186,7 +228,8 @@ class _EraseDialogState extends State<_EraseDialog> {
             foregroundColor: scheme.onError,
           ),
           onPressed: _confirmed
-              ? () => Navigator.of(context).pop(_Choice.erase)
+              ? () => Navigator.of(context)
+                    .pop(_deleteDrive ? _Choice.eraseWithDrive : _Choice.erase)
               : null,
           child: Text(account ? 'Eliminar cuenta' : 'Borrar todo'),
         ),

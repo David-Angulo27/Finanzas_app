@@ -20,7 +20,7 @@ void main() {
   });
 
   test('la política tiene lo que exige el Decreto 1377 de 2013 (art. 13)', () {
-    final text = legalPages()['legal/politica-privacidad.html']!;
+    final text = legalPages()['docs/privacy.html']!;
     for (final needed in [
       LegalInfo.responsible,
       LegalInfo.city,
@@ -35,6 +35,57 @@ void main() {
       '15 días hábiles',
       'base de datos de cuentas estará vigente',
       'Versión ${PrivacyPolicy.version}',
+    ]) {
+      expect(text, contains(needed));
+    }
+  });
+
+  test('la de docs/ y la dirección de antes son la misma, y sin scripts', () {
+    final pages = legalPages();
+    expect(
+      pages['legal/politica-privacidad.html']!.replaceAll(
+        'eliminar-cuenta.html',
+        'delete-account.html',
+      ),
+      pages['docs/privacy.html'],
+    );
+    for (final html in pages.values) {
+      expect(html, isNot(contains('<script')));
+    }
+  });
+
+  test('las secciones 1, 8 y la de menores no cambian sin revisarlas', () {
+    String text(String title) => [
+      for (final b
+          in PrivacyPolicy.sections
+              .singleWhere((s) => s.title.endsWith(title))
+              .blocks)
+        switch (b) {
+          PolicyText(:final text) => text,
+          PolicyList(:final items) => [
+            for (final i in items) '${i.title}${i.text}',
+          ].join(),
+        },
+    ].join();
+    expect(text('Quién responde por tus datos'), contains(LegalInfo.address));
+    expect(text('Tus derechos'), contains('máximo 15 días hábiles'));
+    expect(
+      text('Menores de edad'),
+      startsWith('Hoymoni es para mayores de 18'),
+    );
+  });
+
+  test('lo que exige Google para los SMS y para Drive', () {
+    final text = legalPages()['docs/privacy.html']!;
+    for (final needed in [
+      'Mensajes SMS (recibir y leer)',
+      'el texto completo no se guarda',
+      'últimos 90 días',
+      'Google API Services User Data Policy',
+      'incluidos los requisitos de uso limitado',
+      'las últimas 5 copias automáticas',
+      'nunca los de las apps de mensajes',
+      LegalInfo.deletePage,
     ]) {
       expect(text, contains(needed));
     }

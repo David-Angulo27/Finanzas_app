@@ -2,7 +2,7 @@
 
 App de finanzas personales **local-first** en Flutter/Dart (Android primero, preparada para iOS).
 Fuente de verdad: base de datos SQLite local vía Drift. Sin backend, sincronización ni nube; Firebase solo para
-el inicio de sesión con Google (Authentication, opcional, D56), que no sube datos.
+el inicio de sesión con Google (Authentication, opcional, D56), que no sube datos. Opcional: copias cifradas en el Drive de la persona (D77).
 
 Prioridad: 1) integridad financiera 2) funcionalidad 3) arquitectura 4) seguridad 5) usabilidad 6) diseño visual.
 
@@ -14,14 +14,15 @@ abiertas y cómo retomar. Actualizarlo al cerrar cada fase. No empezar una fase 
 ### Qué falta (19-dic-2026)
 
 **Periodo de prueba** (D75): el usuario usa la app y anota lo que falle. **Al retomar: preguntar qué falló y corregir eso
-primero.** La lista completa, con quién hace cada cosa, está en [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md); marcar ahí lo
+primero.** Los SMS por el permiso oficial (D76) y las copias en Drive (D77) están programados y **sin probar en el teléfono**. La lista completa, con quién hace cada cosa, está en [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md); marcar ahí lo
 que se termine y mantener este resumen al día.
 
 1. **Para publicar en Google Play:** cuenta de desarrollador, 12 personas para la prueba cerrada de 14 días, llave de firma,
-   ficha de la tienda, formularios y versión final.
-2. **Recomendado antes de lanzar:** copia automática en Drive (planeada, aplazada por el usuario), restaurar una copia desde
-   la pantalla de error, y probar en otras marcas de teléfono.
-3. **iPhone:** todo lo que necesita una Mac ([`docs/guia-app-store.md`](docs/guia-app-store.md)).
+   ficha de la tienda, formularios y video ([`docs/play-console.md`](docs/play-console.md)) y versión final.
+2. **Para que funcionen las copias en Drive:** configurar Google Cloud y GitHub Pages
+   ([`docs/google-cloud-oauth.md`](docs/google-cloud-oauth.md)).
+3. **Recomendado antes de lanzar:** restaurar una copia desde la pantalla de error, y probar en otras marcas de teléfono.
+4. **iPhone:** todo lo que necesita una Mac ([`docs/guia-app-store.md`](docs/guia-app-store.md)).
 
 Ya hecho, no repetir: permisos con explicación, política de privacidad con datos y páginas publicadas, eliminación de cuenta,
 correcciones de las copias de seguridad (19-dic-2026).
@@ -47,6 +48,9 @@ Flutter está en `C:\Users\davis\Desktop\flutter\bin` (en el PATH de usuario).
 - Cambios de esquema solo con migración + `make-migrations`; nunca editar una versión de esquema ya creada.
 - Toda regla financiera nueva lleva su prueba en `test/domain/`.
 - Tabla o columna nueva → su dato de prueba en `test/helpers/full_database.dart`, para comprobar que la copia de seguridad la guarda.
+- Del grupo SMS, solo `RECEIVE_SMS` y `READ_SMS`; nunca leer notificaciones de apps de mensajes. Ningún dato de un mensaje sale del teléfono.
+- De Google Drive, solo el permiso `drive.appdata`, y nada sin cifrar.
+- Si cambia qué datos se usan: política (`privacy_policy.dart`), subir su versión y `dart run tool/legal_pages.dart`.
 - Nunca guardar números completos de tarjeta/cuenta, contraseñas ni credenciales bancarias.
 - Repo **público**: nunca subir bases de datos, backups, exportaciones, datos reales ni imágenes con derechos.
 - Importar desde `package:material_ui/material_ui.dart` (Flutter 3.50 separó Material del SDK), no `package:flutter/material.dart`.

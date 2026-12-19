@@ -1,5 +1,8 @@
 # Páginas legales de Hoymoni
 
+> **Desde la versión 1.1 (19-dic-2026) las páginas que valen son `docs/privacy.html` y `docs/delete-account.html`.** Las de esta
+> carpeta son iguales y sirven hasta que GitHub Pages publique desde `/docs`. Pasos: [google-cloud-oauth.md](../docs/google-cloud-oauth.md).
+
 | Archivo | Qué es | Dónde la pide Google Play |
 |---|---|---|
 | `politica-privacidad.html` | Política de privacidad y tratamiento de datos | Contenido de la app › Política de privacidad |
@@ -31,20 +34,20 @@ Luego, en la carpeta del proyecto:
 dart run tool/legal_pages.dart
 ```
 
-Rehace las dos páginas y dice si falta algún dato.
+Rehace todas las páginas y dice si falta algún dato.
 
 ## 2. Publicarlas gratis con GitHub Pages
 
-Ya están publicadas: cada vez que se suben a `main`, GitHub las actualiza en unos minutos. Así se configuró:
+Las viejas ya están publicadas; para publicar las nuevas hay que pasar a **/docs**. Cada vez que se suben a `main`, GitHub las actualiza en unos minutos. Así se configuró:
 
 1. Sube los cambios a la rama `main` de GitHub.
 2. En github.com, abre el repositorio y entra en **Settings › Pages**.
-3. En **Source** elige **Deploy from a branch**. En **Branch** elige **main** y **/ (root)**. Toca **Save**.
+3. En **Source** elige **Deploy from a branch**. En **Branch** elige **main** y **/docs**. Toca **Save**.
 4. Espera unos minutos y abre estas direcciones en el celular:
-   - Política: <https://david-angulo27.github.io/Finanzas_app/legal/politica-privacidad.html>
-   - Eliminar cuenta: <https://david-angulo27.github.io/Finanzas_app/legal/eliminar-cuenta.html>
+   - Política: <https://david-angulo27.github.io/Finanzas_app/privacy.html>
+   - Eliminar cuenta: <https://david-angulo27.github.io/Finanzas_app/delete-account.html>
 
-El archivo `.nojekyll` de la raíz hace que GitHub las publique tal cual.
+El archivo `.nojekyll` de `docs/` hace que GitHub las publique tal cual.
 
 ## 3. Cuando cambie la política
 

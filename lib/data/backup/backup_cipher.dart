@@ -11,6 +11,21 @@ final class BackupPasswordRequired implements Exception {
   const BackupPasswordRequired();
 }
 
+/// Una clave ya derivada de la contraseña, con la sal y las iteraciones que la
+/// produjeron. La guarda el teléfono en su almacén seguro para las copias
+/// automáticas (D77); la contraseña no se puede sacar de ella.
+final class BackupKey {
+  const BackupKey({
+    required this.bytes,
+    required this.salt,
+    required this.iterations,
+  });
+
+  final List<int> bytes;
+  final List<int> salt;
+  final int iterations;
+}
+
 /// Cifrado de copias con contraseña (D45, D56): AES-256-GCM con una clave
 /// derivada por PBKDF2-HMAC-SHA256, todo en el teléfono. GCM autentica el
 /// contenido: una contraseña equivocada o un archivo alterado se detectan
@@ -43,19 +58,37 @@ final class BackupCipher {
       head.length >= magic.length &&
       Iterable<int>.generate(magic.length).every((i) => head[i] == magic[i]);
 
-  Future<void> encryptFile(File plain, File target, String password) async {
+  /// Deriva la clave de [password] con una sal nueva.
+  Future<BackupKey> deriveKey(String password) async {
     final random = Random.secure();
     final salt = Uint8List.fromList([
       for (var i = 0; i < 16; i++) random.nextInt(256),
     ]);
+    final key = await _key(password, salt, iterations);
+    return BackupKey(
+      bytes: await key.extractBytes(),
+      salt: salt,
+      iterations: iterations,
+    );
+  }
+
+  Future<void> encryptFile(File plain, File target, String password) async =>
+      encryptFileWithKey(plain, target, await deriveKey(password));
+
+  /// Igual que [encryptFile], con una clave ya derivada. Se puede repetir con
+  /// la misma clave: cada archivo lleva su propio nonce al azar.
+  Future<void> encryptFileWithKey(
+    File plain,
+    File target,
+    BackupKey key,
+  ) async {
     final nonce = _aes.newNonce();
     final header = BytesBuilder()
       ..add(magic)
-      ..add((ByteData(4)..setUint32(0, iterations)).buffer.asUint8List())
-      ..add(salt)
+      ..add((ByteData(4)..setUint32(0, key.iterations)).buffer.asUint8List())
+      ..add(key.salt)
       ..add(nonce);
     final headerBytes = header.toBytes();
-    final key = await _key(password, salt, iterations);
 
     final sink = target.openWrite()..add(headerBytes);
     try {
@@ -63,7 +96,7 @@ final class BackupCipher {
       await sink.addStream(
         _aes.encryptStream(
           plain.openRead(),
-          secretKey: key,
+          secretKey: SecretKey(key.bytes),
           nonce: nonce,
           aad: headerBytes,
           onMac: (m) => mac = m,

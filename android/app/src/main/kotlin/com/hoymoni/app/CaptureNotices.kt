@@ -33,7 +33,7 @@ object CaptureNotices {
     private const val RESULT_TIME = 8_000L
 
     private val channels = mapOf(
-        "sms" to "Movimientos por SMS",
+        "sms" to "Movimientos de tu banco",
         "wallet" to "Pagos con Google Wallet",
         "match" to "Posibles coincidencias y duplicados",
         "unreadable" to "Movimientos por revisar",

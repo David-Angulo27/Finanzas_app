@@ -79,7 +79,9 @@ Future<void> fillEveryTable(
   });
   await update('capture_preferences', {
     'is_enabled': 1,
-    'packages': 'com.ejemplo.mensajes',
+    'sms_enabled': 1,
+    'bank_apps': 'com.ejemplo.banco',
+    'sms_invite_pending': 1,
     'tolerance_percent': 7,
     'window_days': 3,
     'inbox_first_seen_at': when,

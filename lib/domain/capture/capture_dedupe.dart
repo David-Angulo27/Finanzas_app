@@ -17,14 +17,20 @@ abstract final class CaptureDedupe {
   ///
   /// Dos avisos de la **misma** fuente son dos pagos (el banco sí puede cobrar
   /// dos veces), salvo que sea exactamente el mismo mensaje.
+  ///
+  /// [fresh] son los que dejó la importación en curso: de esos solo se exige
+  /// la hora exacta, para no unir dos compras iguales y seguidas.
   static DetectedTransaction? sameAs(
     ExtractedTransaction incoming,
-    Iterable<DetectedTransaction> known,
-  ) {
+    Iterable<DetectedTransaction> known, {
+    Set<String> fresh = const {},
+  }) {
+    final exact = known.where((k) => _sameMessage(incoming, k)).firstOrNull;
+    if (exact != null) return exact;
     DetectedTransaction? best;
     Duration? gap;
     for (final k in known) {
-      if (_sameMessage(incoming, k)) return k;
+      if (!fresh.contains(k.id) && _sameImported(incoming, k)) return k;
       if (k.sources.contains(incoming.source) || !_samePayment(incoming, k)) {
         continue;
       }
@@ -45,6 +51,20 @@ abstract final class CaptureDedupe {
       (a.source == CaptureSource.manual
           ? a.occurredAt == b.occurredAt
           : a.receivedAt == b.receivedAt);
+
+  /// El mismo SMS, que ya se había detectado al llegar: el reloj de la red y el
+  /// del teléfono pueden diferir un poco.
+  static bool _sameImported(ExtractedTransaction a, DetectedTransaction b) =>
+      a.alsoReceivedAt != null &&
+      b.sources.contains(a.source) &&
+      a.amount != null &&
+      a.fingerprint == b.fingerprint &&
+      [
+        a.receivedAt,
+        a.alsoReceivedAt!,
+      ].any((time) => time.difference(b.receivedAt).abs() <= _clockGap);
+
+  static const _clockGap = Duration(minutes: 1);
 
   static bool _samePayment(ExtractedTransaction a, DetectedTransaction b) =>
       a.amount != null &&

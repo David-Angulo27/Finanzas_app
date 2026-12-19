@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/app/drive_backup.dart';
 import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
@@ -16,14 +17,19 @@ import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/domain/account/account.dart';
+import 'package:finanzas_app/domain/backup/drive_backup.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
+import 'package:finanzas_app/features/backup/presentation/backup_page.dart';
+import 'package:finanzas_app/features/permissions/permission_texts.dart';
 import 'package:finanzas_app/features/security/presentation/brand_intro.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/fake_auth.dart';
+import '../helpers/fake_drive.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/onboarding.dart';
@@ -322,7 +328,10 @@ void main() {
       ['Café'],
     );
     // La copia automática de antes de restaurar aparece para deshacer.
-    await tester.scrollUntilVisible(find.text('Copias automáticas'), 200);
+    await tester.scrollUntilVisible(
+      find.text('Copias antes de restaurar'),
+      200,
+    );
     expect(find.textContaining('Antes de restaurar'), findsOneWidget);
     // El archivo elegido (copia temporal) se borró.
     expect(exchange.toPick!.existsSync(), isFalse);
@@ -337,7 +346,10 @@ void main() {
 
   /// Abre la app ya configurada, con la cuenta de Google guardada en el
   /// teléfono pero sin conexión, y entra a Ajustes › Copias de seguridad.
-  Future<void> openBackupsOffline(WidgetTester tester) async {
+  Future<void> openBackupsOffline(
+    WidgetTester tester, {
+    List<Override> more = const [],
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
@@ -366,6 +378,7 @@ void main() {
           notificationSchedulerProvider.overrideWithValue(
             FakeNotificationScheduler(),
           ),
+          ...more,
         ],
         child: const FinanzasApp(),
       ),
@@ -388,6 +401,102 @@ void main() {
     await tester.tap(find.text('Copias de seguridad'));
     await work(tester);
   }
+
+  testWidgets('copias automáticas en Drive: se explican, se activan con '
+      'contraseña, se restauran y se borran', (tester) async {
+    final access = FakeDriveAccess();
+    final drive = FakeDriveFiles();
+    final schedule = FakeBackupSchedule();
+    await openBackupsOffline(
+      tester,
+      more: [
+        driveAccessProvider.overrideWithValue(access),
+        driveFilesProvider.overrideWithValue(drive),
+        backupScheduleProvider.overrideWithValue(schedule),
+      ],
+    );
+    Future<void> tap(String key) async {
+      final finder = find.byKey(Key(key));
+      for (var i = 0; i < 10 && finder.evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(ListView).last, const Offset(0, -200));
+        await work(tester, rounds: 2);
+      }
+      await Scrollable.ensureVisible(tester.element(finder), alignment: 0.4);
+      await work(tester, rounds: 3);
+      await tester.tap(finder);
+      await work(tester);
+    }
+
+    // Apagadas de fábrica, y sin pedir nada.
+    expect((access.tokens, access.asked), (0, 0));
+    expect(schedule.current, isNull);
+
+    // "Ahora no": no se pide el permiso.
+    await tap('drive-activate');
+    expect(find.text(PermissionTexts.driveBackup.title), findsOneWidget);
+    await tester.tap(find.text('Ahora no'));
+    await work(tester);
+    expect(access.asked, 0);
+
+    await tap('drive-activate');
+    await tester.tap(find.text('Activar copias'));
+    await work(tester);
+    expect(find.textContaining('Sin esta contraseña'), findsOneWidget);
+    expect(access.asked, 0);
+    for (final field in ['drive-password-field', 'drive-password-confirm']) {
+      await tester.enterText(find.byKey(Key(field)), backupPassword);
+    }
+    await tester.tap(find.byKey(const Key('drive-password-save')));
+    await workUntil(tester, find.textContaining('ya está en tu Google Drive'));
+    expect(access.asked, 1);
+    expect(drive.files, hasLength(1));
+    expect(BackupCipher.looksEncrypted(drive.files.values.single), isTrue);
+    expect(schedule.current, (DriveFrequency.weekly, true));
+    expect(
+      tester.widget<Text>(find.byKey(const Key('drive-last'))).data,
+      isNot('Todavía ninguna'),
+    );
+
+    await tap('drive-wifi');
+    expect(schedule.current, (DriveFrequency.weekly, false));
+    await tester.tap(find.text('Cada día'));
+    await work(tester);
+    expect(schedule.current, (DriveFrequency.daily, false));
+
+    // Restaurar pide la contraseña y muestra qué trae.
+    await tap('drive-copies');
+    await tester.tap(find.byIcon(Icons.lock_outline));
+    await workUntil(tester, find.byKey(const Key('backup-open-password')));
+    await tester.enterText(
+      find.byKey(const Key('backup-open-password')),
+      backupPassword,
+    );
+    await tester.tap(find.text('Abrir'));
+    await workUntil(tester, find.byType(BackupReviewPage));
+    expect(
+      find.text('La copia está completa y se puede restaurar.'),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await work(tester);
+
+    // Desactivar y borrarlas. El mensaje de antes sigue a la vista: el reloj
+    // de la prueba casi no avanza.
+    ScaffoldMessenger.of(tester.element(find.byType(BackupPage)))
+        .clearSnackBars();
+    await work(tester);
+    await tap('drive-off');
+    await tester.tap(find.byKey(const Key('drive-off-delete')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('drive-off-confirm')));
+    await workUntil(tester, find.byKey(const Key('drive-activate')));
+    expect(drive.files, isEmpty);
+    expect(schedule.current, isNull);
+    expect(access.revoked, isNotEmpty);
+
+    await tester.pumpWidget(const SizedBox());
+    await work(tester);
+  });
 
   testWidgets('sin conexión la copia se crea igual; sin Google Drive se '
       'avisa; cancelar "Guardar" o la restauración no cambia nada', (
@@ -489,7 +598,7 @@ void main() {
     await work(tester);
 
     expect(find.textContaining('Datos restaurados'), findsNothing);
-    expect(find.text('Copias automáticas'), findsNothing);
+    expect(find.text('Copias antes de restaurar'), findsNothing);
     expect(
       await tester.runAsync(
         () => descriptions(container.read(databaseProvider)),

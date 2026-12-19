@@ -23,6 +23,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlin.concurrent.thread
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -57,6 +58,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var saveSource: File? = null
     private var capture: MethodChannel? = null
     private var pendingScreen: MethodChannel.Result? = null
+    private var pendingPermission: MethodChannel.Result? = null
     private var ai: DeviceAi? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,6 +75,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         configureCapture(flutterEngine)
         TodayWidgetStore.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+        DriveBackupWorker.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         ai = DeviceAi(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/files")
             .setMethodCallHandler { call, result ->
@@ -142,7 +145,11 @@ class MainActivity : FlutterFragmentActivity() {
     /// - isAllowed / openPermission: acceso a las notificaciones.
     /// - reconnect, autoStart, openAutoStart: que el teléfono no detenga la
     ///   captura (CaptureLink).
-    /// - canReadSms / askSms: lectura directa de SMS, solo si se compiló así.
+    /// - canReceiveSms, askReceiveSms, askReadSms: los dos permisos de SMS (D76).
+    ///   Los que preguntan responden "granted", "denied" o "blocked" (el
+    ///   teléfono ya no pregunta: solo se cambia en sus ajustes).
+    /// - bankMessages: los SMS de bancos que ya están en el teléfono.
+    /// - messagingApps, installedApps: para elegir las apps de bancos.
     private fun configureCapture(flutterEngine: FlutterEngine) {
         val channel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -157,26 +164,25 @@ class MainActivity : FlutterFragmentActivity() {
                 "takeCaptures" -> result.success(CaptureHub.take())
                 "takeConfirmations" -> result.success(CaptureHub.takeConfirmations())
                 "listen" -> {
-                    if (call.argument<List<String>>(CaptureSettings.WALLET).orEmpty().isNotEmpty() ||
-                        call.argument<List<String>>(CaptureSettings.SMS).orEmpty().isNotEmpty()
-                    ) {
+                    val wallet = call.argument<List<String>>(CaptureSettings.WALLET).orEmpty()
+                    val banks = call.argument<List<String>>(CaptureSettings.BANK).orEmpty()
+                    val sms = call.argument<Boolean>(CaptureSettings.SMS) ?: false
+                    if (wallet.isNotEmpty() || banks.isNotEmpty() || sms) {
                         CaptureNotices.createChannels(this)
                     }
-                    CaptureSettings.save(
-                        this,
-                        call.argument<List<String>>(CaptureSettings.WALLET).orEmpty(),
-                        call.argument<List<String>>(CaptureSettings.SMS).orEmpty(),
-                        call.argument<Boolean>("directSms") ?: false,
-                    )
+                    CaptureSettings.save(this, wallet, banks, sms)
                     result.success(null)
                 }
-                "canReadSms" -> result.success(CaptureSettings.canReadSms(this))
-                "askSms" -> {
-                    ActivityCompat.requestPermissions(
-                        this, arrayOf(CaptureSettings.SMS_PERMISSION), CAPTURE_SMS,
-                    )
-                    result.success(null)
-                }
+                "canReceiveSms" -> result.success(
+                    CaptureSettings.isGranted(this, Manifest.permission.RECEIVE_SMS),
+                )
+                "askReceiveSms" -> ask(Manifest.permission.RECEIVE_SMS, result)
+                "askReadSms" -> ask(Manifest.permission.READ_SMS, result)
+                "bankMessages" -> readBankMessages(call.argument<Long>("since") ?: 0, result)
+                "messagingApps" -> result.success(MessagingApps.of(this).toList())
+                "installedApps" -> result.success(
+                    MessagingApps.installed(this, call.argument<List<String>>("apps").orEmpty()),
+                )
                 "isAllowed" -> result.success(CaptureSettings.isAllowed(this))
                 "openPermission" ->
                     openSystemScreen(CaptureSettings.permissionScreens(this), result)
@@ -185,6 +191,52 @@ class MainActivity : FlutterFragmentActivity() {
                 "openAutoStart" ->
                     openSystemScreen(CaptureLink.autoStartScreens(this), result)
                 else -> result.notImplemented()
+            }
+        }
+    }
+
+    /// Pide un permiso y responde cuando la persona contesta.
+    private fun ask(permission: String, result: MethodChannel.Result) {
+        if (CaptureSettings.isGranted(this, permission)) return result.success("granted")
+        pendingPermission?.success("denied")
+        pendingPermission = result
+        ActivityCompat.requestPermissions(this, arrayOf(permission), ASK_PERMISSION)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != ASK_PERMISSION) return
+        val result = pendingPermission ?: return
+        pendingPermission = null
+        val permission = permissions.firstOrNull()
+        result.success(
+            when {
+                // Cerró la pregunta sin contestar.
+                permission == null -> "denied"
+                CaptureSettings.isGranted(this, permission) -> "granted"
+                shouldShowRequestPermissionRationale(permission) -> "denied"
+                else -> "blocked"
+            },
+        )
+    }
+
+    private fun readBankMessages(since: Long, result: MethodChannel.Result) {
+        if (!CaptureSettings.isGranted(this, Manifest.permission.READ_SMS)) {
+            return result.error("denied", "Falta el permiso", null)
+        }
+        val context = applicationContext
+        thread {
+            // Solo el tipo del error: el mensaje podría traer datos.
+            val found = runCatching { SmsInbox.since(context, since) }
+            runOnUiThread {
+                found.fold(
+                    { result.success(it) },
+                    { result.error("read", it.javaClass.simpleName, null) },
+                )
             }
         }
     }
@@ -479,7 +531,7 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val PICK_FILE = 4201
         private const val SYSTEM_SCREEN = 4210
-        private const val CAPTURE_SMS = 4211
+        private const val ASK_PERMISSION = 4211
         private const val TAKE_PHOTO = 4202
         private const val SAVE_DRIVE = 4203
         private const val SAVE_FILE = 4204

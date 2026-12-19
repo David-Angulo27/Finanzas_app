@@ -16,6 +16,7 @@ import '../../../domain/attachments/attachment.dart';
 import '../../../domain/backup/backup.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/page_insets.dart';
+import 'drive_backup_section.dart';
 
 /// Ajustes › Copias de seguridad: crear una copia cifrada y guardarla en
 /// Google Drive u otro lugar, restaurarla y deshacer una restauración (§36,
@@ -203,13 +204,14 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               label: const Text('Restaurar copia'),
             ),
           ),
+          DriveBackupSection(onReview: _review),
           if (_safetyCopies.isNotEmpty) ...[
             const SizedBox(height: 16),
             const Divider(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: Text(
-                'Copias automáticas',
+                'Copias antes de restaurar',
                 style: theme.textTheme.titleSmall,
               ),
             ),

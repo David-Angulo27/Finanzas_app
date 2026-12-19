@@ -9,6 +9,7 @@ import '../../core/local_date.dart';
 import '../../core/money/currency.dart';
 import '../../domain/accounts/account.dart';
 import '../../domain/capture/capture.dart';
+import '../../domain/capture/capture_settings.dart';
 import '../../domain/capture/parser_template.dart';
 import '../../domain/cards/card.dart';
 import '../../domain/cards/installment_terms.dart';
@@ -106,12 +107,13 @@ class AppDatabase extends _$AppDatabase {
   /// v11: otras monedas, intereses de las cuotas y tasas guardadas (D67).
   /// v12: compras a cuotas esenciales o flexibles (D68).
   /// v13: préstamos del banco (D68).
+  /// v14: SMS con su propio permiso y avisos solo de bancos (D76).
   @override
   int get schemaVersion => currentSchemaVersion;
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 13;
+  static const currentSchemaVersion = 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -290,10 +292,44 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(schema.idxLoanPaymentsLoan);
         await customStatement('PRAGMA user_version = 13');
       }),
+      // D76: los SMS se leen con su propio permiso, y de las notificaciones
+      // solo quedan Google Wallet y los bancos. Salen de la lista las apps de
+      // mensajes; lo ya detectado no se toca. SQLite no cambia el valor por
+      // defecto de una columna: se reconstruye la tabla.
+      from13To14: (m, schema) => transaction(() async {
+        final old = await customSelect(
+          'SELECT packages FROM capture_preferences WHERE id = 1',
+        ).getSingleOrNull();
+        final banks = {
+          for (final app
+              in old?.readNullable<String>('packages')?.split(',') ??
+                  const <String>[])
+            if (ListenedApps.isValid(app) && !ListenedApps.isMessaging(app))
+              app,
+        };
+        final p = schema.capturePreferences;
+        await m.alterTable(
+          TableMigration(
+            p,
+            columnTransformer: {
+              // Quien los leía por las notificaciones tiene que aceptarlo de
+              // nuevo: ahora es otro permiso.
+              p.smsEnabled: const CustomExpression<int>('0'),
+              p.smsInvitePending: const CustomExpression<int>(
+                'is_enabled AND sms_enabled',
+              ),
+              p.bankApps: Constant(banks.join(',')),
+            },
+          ),
+        );
+        await customStatement('PRAGMA user_version = 14');
+      }),
     ),
     beforeOpen: (details) async {
       // SQLite no aplica claves foráneas a menos que se active en cada conexión.
       await customStatement('PRAGMA foreign_keys = ON');
+      // Lo que se borra se sobrescribe: no queda legible en el archivo.
+      await customStatement('PRAGMA secure_delete = ON');
     },
   );
 

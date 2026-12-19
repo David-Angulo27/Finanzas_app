@@ -39,7 +39,8 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage> {
     if (!mounted) return;
     ref
       ..invalidate(notificationsAllowedProvider)
-      ..invalidate(capturePermissionProvider);
+      ..invalidate(capturePermissionProvider)
+      ..invalidate(smsPermissionProvider);
   });
 
   @override
@@ -49,8 +50,8 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage> {
     final notifications = ref.watch(notificationAccessProvider).value;
     final capture = ref.watch(capturePermissionProvider).value;
     final autoStart = ref.watch(captureAutoStartProvider).value;
-    final capturing =
-        ref.watch(capturePreferencesProvider).value?.isEnabled ?? false;
+    final sms = ref.watch(smsPermissionProvider).value;
+    final prefs = ref.watch(capturePreferencesProvider).value;
     final biometrics = ref.watch(
       appLockProvider.select((s) => s.settings.biometricsEnabled),
     );
@@ -76,20 +77,35 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage> {
                   : _run(() => requestNotifications(context)),
             ),
           ),
-          if (bridge.isSupported)
+          if (bridge.isSupported) ...[
+            _Choice(
+              key: const Key('permission-sms'),
+              note: PermissionTexts.smsNote,
+              on: sms,
+              detail: (sms ?? false) && !(prefs?.readsSms ?? false)
+                  ? 'Está apagado en la app: no se leen al llegar.'
+                  : null,
+              onTap: () => unawaited(
+                sms ?? false
+                    ? _open(ref.read(phonePermissionsProvider).openAppSettings)
+                    : enableSms(context, ref),
+              ),
+            ),
             _Choice(
               key: const Key('permission-capture'),
               note: PermissionTexts.captureNote,
               on: capture,
-              detail: (capture ?? false) && !capturing
-                  ? 'La captura está apagada: no se lee nada.'
+              detail:
+                  (capture ?? false) && !(prefs?.readsNotifications ?? false)
+                  ? 'Está apagado en la app: no se lee nada.'
                   : null,
               onTap: () => unawaited(
                 capture ?? false
                     ? _open(bridge.openPermission)
-                    : enableCapture(context, ref),
+                    : enableWallet(context, ref),
               ),
             ),
+          ],
           if (autoStart case final autoStart?)
             _Choice(
               key: const Key('permission-auto-start'),

@@ -199,27 +199,38 @@ void main() {
     Future<CapturePreferences> prefs() => settings.watchPreferences().first;
     // Apagada, ninguna.
     expect((await prefs()).listenedWallet, isEmpty);
-    expect((await prefs()).listenedSms, isEmpty);
+    expect((await prefs()).listenedBanks, isEmpty);
     expect((await prefs()).accepts(CaptureSource.sms), isFalse);
     expect((await prefs()).accepts(CaptureSource.manual), isTrue);
 
     await settings.setEnabled(enabled: true);
     expect((await prefs()).listenedWallet, {ListenedApps.wallet});
-    expect((await prefs()).listenedSms, ListenedApps.smsNames.keys.toSet());
+    // Los SMS y las apps de bancos, solo si el usuario los activa.
     expect((await prefs()).readsSms, isFalse);
+    expect((await prefs()).accepts(CaptureSource.bankApp), isFalse);
+    await settings.setSmsEnabled(enabled: true);
+    expect((await prefs()).accepts(CaptureSource.sms), isTrue);
 
-    await settings.setSmsApps({'com.miapp.sms'});
-    expect((await prefs()).listenedSms, {'com.miapp.sms'});
-    await settings.setSmsApps({});
-    expect((await prefs()).listenedSms, isEmpty);
-    for (final bad in ['whatsapp', 'com.a,com.b', 'com..x', '*']) {
+    await settings.setBankApps({'com.nequi.MobileApp'});
+    expect((await prefs()).listenedBanks, {'com.nequi.MobileApp'});
+    expect((await prefs()).accepts(CaptureSource.bankApp), isTrue);
+    for (final bad in [
+      'nequi', 'com.a,com.b', 'com..x', '*', //
+      // Las de mensajes, nunca.
+      'com.google.android.apps.messaging', 'com.samsung.android.messaging',
+      'com.android.mms', 'com.whatsapp', 'org.telegram.messenger',
+    ]) {
       expect(
-        () => settings.setSmsApps({bad}),
+        () => settings.setBankApps({bad}),
         throwsA(isA<DomainException>()),
         reason: bad,
       );
     }
+    expect((await prefs()).listenedBanks, {'com.nequi.MobileApp'});
+    await settings.setBankApps({});
+    expect((await prefs()).readsNotifications, isTrue);
     await settings.setWalletEnabled(enabled: false);
+    expect((await prefs()).readsNotifications, isFalse);
     expect((await prefs()).accepts(CaptureSource.googleWallet), isFalse);
   });
 
@@ -589,7 +600,8 @@ void main() {
   test('la captura empieza apagada y solo caben 4 dígitos', () async {
     final prefs = await db.select(db.capturePreferencesTable).getSingle();
     expect(prefs.isEnabled, isFalse);
-    expect(prefs.directSmsEnabled, isFalse);
+    expect(prefs.smsEnabled, isFalse);
+    expect(prefs.smsInvitePending, isFalse);
     final notify = await db.select(db.notificationPreferencesTable).getSingle();
     expect((notify.backupWeekday, notify.backupMinute), (7, 19 * 60));
 

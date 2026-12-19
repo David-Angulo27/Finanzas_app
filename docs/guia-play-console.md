@@ -1,5 +1,8 @@
 # Guía para publicar Hoymoni en Google Play
 
+> **Los textos y respuestas al día están en [play-console.md](play-console.md)** (SMS, video, seguridad de los datos y ficha).
+> Esta guía explica los pasos y el orden.
+
 Qué responder en Play Console y en qué orden. Las respuestas salen de lo que la app hace hoy: si cambia, hay que
 revisarlas. La lista general está en [LANZAMIENTO.md](LANZAMIENTO.md). Play Console está en <https://play.google.com/console>; los nombres pueden variar un poco.
 
@@ -29,7 +32,7 @@ Está en **Supervisar y mejorar › Políticas y programas › Contenido de la a
 
 | Sección | Respuesta |
 |---|---|
-| Política de privacidad | <https://david-angulo27.github.io/Finanzas_app/legal/politica-privacidad.html> |
+| Política de privacidad | <https://david-angulo27.github.io/Finanzas_app/privacy.html> |
 | Anuncios | No contiene anuncios |
 | Acceso a la app | Todas las funciones están disponibles sin acceso especial (se puede usar sin cuenta) |
 | Público objetivo | 18 años o más |
@@ -41,43 +44,7 @@ Está en **Supervisar y mejorar › Políticas y programas › Contenido de la a
 
 ## 4. Seguridad de los datos
 
-Google solo pregunta por lo que **sale del teléfono**. Las finanzas no salen, así que no se declaran. Tampoco las copias
-que cada persona guarda en su propio Drive.
-
-### Preguntas generales
-
-| Pregunta | Respuesta |
-|---|---|
-| ¿Recopila o comparte alguno de los tipos de datos? | **Sí** (por el inicio de sesión con Google) |
-| ¿Se cifran en tránsito? | **Sí** |
-| ¿Cómo se crean las cuentas? | **OAuth** (Google) |
-| URL para eliminar la cuenta | <https://david-angulo27.github.io/Finanzas_app/legal/eliminar-cuenta.html> |
-| ¿Se pueden borrar datos sin eliminar la cuenta? | **No** (lo único guardado en internet es la cuenta) |
-
-### Tipos de datos
-
-Marcar **solo** estos:
-
-| Grupo | Dato | ¿Recopila? | ¿Comparte? | ¿Temporal? | ¿Obligatorio? | Para qué |
-|---|---|---|---|---|---|---|
-| Información personal | Nombre | Sí | No | No | Opcional | Administración de cuentas |
-| Información personal | Dirección de correo | Sí | No | No | Opcional | Administración de cuentas |
-| Información personal | IDs de usuario | Sí | No | No | Opcional | Administración de cuentas |
-| Información personal | Otra información (enlace a la foto de Google) | Sí | No | No | Opcional | Administración de cuentas |
-
-- **"No comparte":** Google guarda la cuenta por encargo nuestro, y eso no cuenta como compartir.
-- **"Opcional":** la app funciona sin cuenta.
-
-### Lo que no se marca, y por qué
-
-| Dato | Por qué |
-|---|---|
-| Información financiera | Se queda en el teléfono |
-| Mensajes (SMS, notificaciones) | Se leen en el teléfono y no se envían |
-| Fotos y archivos | Los comprobantes se quedan en el teléfono |
-| Contactos | Los nombres de las deudas los escribe la persona y se quedan en el teléfono |
-| Ubicación | No se pide. Firebase ve la dirección IP para evitar abusos, no para ubicar a nadie |
-| Actividad, diagnóstico e ID de dispositivo | Sin analítica ni reportes de fallos |
+Las respuestas, dato por dato y con los casos dudosos, están en [play-console.md](play-console.md#3-seguridad-de-los-datos).
 
 ## 5. Funciones financieras
 
@@ -89,16 +56,13 @@ Google no dice qué marcar en una app de registro de gastos. Si la rechaza por e
 asistencia › Otros**, explicando: *"Registro personal de gastos. No mueve dinero, no ofrece créditos y no se conecta con
 bancos."*
 
-## 6. Acceso a notificaciones
+## 6. Permiso de SMS y acceso a notificaciones
 
-Es el permiso que más revisa Google. Hoymoni ya explica para qué es y pide aceptarlo antes de abrir los ajustes
-(Ajustes › Captura automática). Conviene:
+Son los permisos que más revisa Google. Antes de cada uno, la app muestra su aviso y pide aceptarlo.
 
-- [ ] Decirlo en la descripción: *"Si tú lo activas, Hoymoni lee las notificaciones de pagos para proponerte el gasto.
-      Nada se registra sin tu aprobación."*
-- [ ] Grabar un video corto: activar la captura, la explicación, el permiso y un pago detectado. Con datos de mentira.
-
-La app no pide SMS, así que el formulario de **Permisos sensibles** no debería aparecer.
+- [ ] Llenar la **declaración de permisos de SMS** y grabar el video: textos y guion en [play-console.md](play-console.md).
+- [ ] Presentar el registro por SMS como función principal en la descripción de la tienda.
+- [ ] Tener otro video del acceso a notificaciones (Google Wallet), por si lo piden.
 
 ## 7. Ficha de la tienda
 
@@ -107,7 +71,7 @@ contacto**, el mismo correo de la política.
 
 ## 8. Orden recomendado
 
-1. Páginas publicadas. ✅
+1. Páginas desde `/docs` y Google Cloud: [google-cloud-oauth.md](google-cloud-oauth.md).
 2. Llave de firma y huellas en Firebase.
 3. Crear la cuenta de desarrollador y la app (nombre Hoymoni, español, aplicación, gratis).
 4. Contenido de la app (secciones 3, 4 y 5).

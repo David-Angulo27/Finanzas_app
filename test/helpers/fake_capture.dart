@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/io/capture_bridge.dart';
+import 'package:finanzas_app/data/repositories/drift_capture_settings_repository.dart';
 import 'package:finanzas_app/domain/capture/capture.dart';
 import 'package:finanzas_app/domain/capture/capture_notice.dart';
 
@@ -16,9 +18,21 @@ class FakeCaptureBridge implements CaptureBridge {
   /// Lo que responde el usuario cuando se le pide el permiso.
   bool grants = true;
 
-  /// Qué apps quedó escuchando el teléfono.
+  /// Qué quedó escuchando el teléfono.
   Set<String> wallet = const {};
-  Set<String> sms = const {};
+  Set<String> banks = const {};
+  bool sms = false;
+
+  /// El permiso de SMS, y qué contesta el usuario cuando se le pide.
+  bool smsAllowed = false;
+  PhoneAnswer smsAnswer = PhoneAnswer.granted;
+  int smsAsked = 0;
+  int inboxAsked = 0;
+
+  /// Los SMS ya guardados en el teléfono, las apps de mensajes y las de bancos.
+  List<RawCapture> inbox = const [];
+  Set<String> messaging = const {'com.android.mms'};
+  Set<String> installed = const {};
 
   int opened = 0;
   final _pending = <RawCapture>[];
@@ -34,6 +48,7 @@ class FakeCaptureBridge implements CaptureBridge {
   Set<CaptureSource> get provides => const {
     CaptureSource.sms,
     CaptureSource.googleWallet,
+    CaptureSource.bankApp,
   };
 
   @override
@@ -81,18 +96,42 @@ class FakeCaptureBridge implements CaptureBridge {
   @override
   Future<void> listen({
     required Set<String> wallet,
-    required Set<String> sms,
-    required bool directSms,
+    required Set<String> banks,
+    required bool sms,
   }) async {
     this.wallet = wallet;
+    this.banks = banks;
     this.sms = sms;
   }
 
   @override
-  Future<bool> canReadSms() async => false;
+  Future<bool> canReceiveSms() async => smsAllowed;
 
   @override
-  Future<void> askSms() async {}
+  Future<PhoneAnswer> askReceiveSms() async {
+    smsAsked++;
+    smsAllowed = smsAnswer == PhoneAnswer.granted;
+    return smsAnswer;
+  }
+
+  @override
+  Future<PhoneAnswer> askReadSms() async {
+    inboxAsked++;
+    return smsAnswer;
+  }
+
+  @override
+  Future<List<RawCapture>> bankMessages(DateTime since) async => [
+    for (final m in inbox)
+      if (!m.receivedAt.isBefore(since)) m,
+  ];
+
+  @override
+  Future<Set<String>> messagingApps() async => messaging;
+
+  @override
+  Future<Set<String>> installedApps(Iterable<String> apps) async =>
+      installed.intersection(apps.toSet());
 
   /// Avisos a la vista, y los que dicen qué pasó al confirmar.
   final notices = <String, CaptureNotice>{};
@@ -148,4 +187,11 @@ class FakeCaptureBridge implements CaptureBridge {
 
   @override
   Future<void> finished() async {}
+}
+
+/// La captura encendida con todo: SMS y Google Wallet.
+Future<void> turnOnCapture(AppDatabase db) async {
+  final settings = DriftCaptureSettingsRepository(db);
+  await settings.setSmsEnabled(enabled: true);
+  await settings.setEnabled(enabled: true);
 }

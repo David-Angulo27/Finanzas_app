@@ -83,7 +83,8 @@ adb shell pm list packages hoymoni   # la app real sigue instalada
 
 ## Páginas legales
 
-La política sale de `lib/domain/privacy/`. Al cambiarla: `dart run tool/legal_pages.dart` y subir a `main`; GitHub Pages
+La política sale de `lib/domain/privacy/`. Al cambiarla: `dart run tool/legal_pages.dart` (hace `docs/privacy.html`,
+`docs/delete-account.html` y las copias de `legal/`) y subir a `main`; GitHub Pages
 las publica solo en unos minutos. Detalle en [legal/README.md](../legal/README.md).
 
 ## Guía en Word

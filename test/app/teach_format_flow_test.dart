@@ -319,7 +319,7 @@ void main() {
   testWidgets('con la captura encendida se buscan formatos una vez', (
     tester,
   ) async {
-    await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+    await turnOnCapture(db);
     await pumpHome(tester);
     await settleBackgroundTasks(tester);
     expect(download.times, 1);
@@ -332,7 +332,7 @@ void main() {
     final original = debugPrint;
     debugPrint = (message, {wrapWidth}) => logs.add('$message');
     try {
-      await DriftCaptureSettingsRepository(db).setEnabled(enabled: true);
+      await turnOnCapture(db);
       // También si algo falla al leerlo.
       ai
         ..now = DeviceAiStatus.ready

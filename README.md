@@ -91,6 +91,7 @@ flutter test
 - [Preguntas frecuentes](docs/PREGUNTAS_FRECUENTES.md): cuenta de Google, PIN, contraseña de la copia
 - [Guía del desarrollador (Word)](docs/Hoymoni_Guia_del_desarrollador.docx): todo el funcionamiento en un solo
   documento, con la historia completa y el camino a Google Play
+- [Textos para Play Console](docs/play-console.md) y [configurar Google Cloud y Drive](docs/google-cloud-oauth.md)
 - [Publicar en Google Play](docs/guia-play-console.md) y [páginas legales](legal/README.md)
 - [Arquitectura](docs/ARQUITECTURA.md)
 - [Modelo de datos](docs/MODELO_DATOS.md)
@@ -101,24 +102,18 @@ flutter test
 
 ### Captura automática y Google Play
 
-La app detecta pagos leyendo **notificaciones** (el usuario da el acceso). La lectura directa de SMS
-(`RECEIVE_SMS`) está apagada y no va en la app normal. Para publicarla así habría que, en Play Console:
-
-1. **Contenido de la app → Permisos sensibles → SMS y registro de llamadas:** declarar `RECEIVE_SMS` con el uso
-   *"gestión financiera basada en SMS"* como función principal, y un video que la muestre.
-2. **Seguridad de los datos:** información financiera y mensajes, procesados solo en el dispositivo, sin compartir.
-3. **Política de privacidad:** ya está publicada, pero habría que agregarle la lectura de SMS, y un aviso dentro de la app
-   antes de pedir el permiso.
-
-Google puede rechazarlo; por eso la vía principal son las notificaciones.
+La app detecta pagos en los **SMS del banco** (permisos `RECEIVE_SMS` y `READ_SMS`) y en las **notificaciones** de Google
+Wallet y de las apps de bancos que la persona elija. Todo es opcional y se explica antes. Qué declarar en Play Console:
+[docs/play-console.md](docs/play-console.md).
 
 ## Privacidad
 
-[Política de privacidad](https://david-angulo27.github.io/Finanzas_app/legal/politica-privacidad.html) y
-[cómo eliminar la cuenta](https://david-angulo27.github.io/Finanzas_app/legal/eliminar-cuenta.html).
+[Política de privacidad](https://david-angulo27.github.io/Finanzas_app/privacy.html) y
+[cómo eliminar la cuenta](https://david-angulo27.github.io/Finanzas_app/delete-account.html).
 
 Los mensajes del banco se leen en el teléfono; su texto no se guarda ni se envía. Si la captura está encendida, la
-app descarga una vez por semana los formatos de mensajes de este repositorio: solo baja el archivo, no envía nada.
+app descarga una vez por semana los formatos de mensajes de este repositorio: solo baja el archivo, no envía nada. Las copias
+automáticas en Drive, si se activan, salen cifradas hacia la cuenta de la propia persona.
 
 Este repositorio es público. **Nunca** contiene bases de datos, backups, exportaciones ni datos financieros reales:
 `.gitignore` los excluye. La app no se conecta a bancos ni guarda números de tarjeta, contraseñas o credenciales.

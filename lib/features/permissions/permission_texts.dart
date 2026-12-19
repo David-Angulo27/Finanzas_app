@@ -28,6 +28,27 @@ final class PermissionText {
   final String action;
 }
 
+/// Aviso destacado: ocupa toda la pantalla y se muestra antes de pedir un
+/// permiso delicado o de subir algo (D76).
+@immutable
+final class Disclosure {
+  const Disclosure({
+    required this.icon,
+    required this.title,
+    required this.parts,
+    this.accept = 'Aceptar y continuar',
+  });
+
+  final IconData icon;
+  final String title;
+
+  /// Subtítulo y texto.
+  final List<(String, String)> parts;
+
+  /// El botón que cuenta como aceptar.
+  final String accept;
+}
+
 /// Una línea de la pantalla Permisos.
 typedef PermissionNote = ({IconData icon, String title, String use});
 
@@ -58,25 +79,176 @@ abstract final class PermissionTexts {
     action: 'Abrir ajustes',
   );
 
-  /// Divulgación que exige Google Play: qué se lee, para qué y que también
-  /// pasa con la app cerrada. No recortarla sin revisar esa política.
-  static const captureAccess = PermissionText(
+  static const _keeps =
+      'El tipo de movimiento, el valor, la moneda, el comercio, los últimos 4 '
+      'dígitos y la fecha. Nunca el mensaje completo: si no se entiende bien, '
+      'queda un fragmento con los datos sensibles tapados, que se borra cuando '
+      'lo confirmas o lo descartas.';
+
+  static const _discards =
+      'La app descarta los códigos de verificación, las claves y los mensajes '
+      'que no son de bancos, sin guardar nada de ellos.';
+
+  static const _stays =
+      'Todo se lee y se queda en tu teléfono. Ningún mensaje se envía por '
+      'internet ni lo vemos nosotros.';
+
+  /// Avisos que exige Google Play: qué se lee, para qué, qué se guarda y que
+  /// también pasa con la app cerrada. No recortarlos sin revisar esa política,
+  /// y que la de privacidad diga lo mismo.
+  static const smsAccess = Disclosure(
+    icon: Icons.sms_outlined,
+    title: 'Registrar tus compras con los SMS de tu banco',
+    parts: [
+      (
+        'Qué lee',
+        'Los SMS que te envían los bancos y las entidades financieras, cuando '
+            'llegan, incluso con la app cerrada o sin usarla.',
+      ),
+      (
+        'Para qué',
+        'Para detectar tus compras, pagos e ingresos y dejarlos listos en tu '
+            'bandeja. Nada se registra sin que lo confirmes.',
+      ),
+      ('Qué guarda', _keeps),
+      ('Dónde queda', _stays),
+      ('Qué descarta', _discards),
+      (
+        'Tú decides',
+        'Puedes desactivarlo en cualquier momento en Ajustes › Gastos por SMS y '
+            'Google Wallet. Si no aceptas, la app funciona completa: registras '
+            'a mano, o pegas o compartes el mensaje de tu banco.',
+      ),
+    ],
+  );
+
+  static const smsImport = Disclosure(
+    icon: Icons.history,
+    title: 'Importar tus mensajes bancarios de los últimos 90 días',
+    parts: [
+      (
+        'Qué lee',
+        'Los SMS de los últimos 90 días que ya están en tu teléfono y que '
+            'vienen de bancos y entidades financieras. Los que te escriben '
+            'desde un número de teléfono no se abren.',
+      ),
+      (
+        'Para qué',
+        'Para dejar en tu bandeja los movimientos que ya pasaron. Nada se '
+            'registra sin que lo confirmes.',
+      ),
+      ('Qué guarda', _keeps),
+      ('Dónde queda', _stays),
+      ('Qué descarta', _discards),
+      (
+        'Solo cuando lo pidas',
+        'Se leen una vez, ahora. Hoymoni no vuelve a mirar tus mensajes '
+            'guardados a menos que toques esta opción otra vez. Puedes quitar '
+            'el permiso en los ajustes del teléfono.',
+      ),
+    ],
+  );
+
+  static const captureAccess = Disclosure(
     icon: Icons.contactless_outlined,
     title: 'Acceso a tus notificaciones',
+    parts: [
+      (
+        'Qué lee',
+        'Los avisos de Google Wallet y de las apps de bancos que elijas, '
+            'incluso con la app cerrada o sin usarla. Nunca los de las apps de '
+            'mensajes ni el contenido de las demás.',
+      ),
+      (
+        'Para qué',
+        'Para detectar tus pagos y dejarlos listos en tu bandeja. Nada se '
+            'registra sin que lo confirmes.',
+      ),
+      ('Qué guarda', _keeps),
+      ('Dónde queda', _stays),
+      ('Qué descarta', _discards),
+      (
+        'Tú decides',
+        'Ahora se abrirán los ajustes del teléfono para que lo permitas. Puedes '
+            'desactivarlo cuando quieras. Si no aceptas, la app funciona '
+            'completa: registras a mano, o pegas el mensaje de tu banco.',
+      ),
+    ],
+  );
+
+  static const driveBackup = Disclosure(
+    icon: Icons.add_to_drive_outlined,
+    title: 'Copias automáticas en tu Google Drive',
+    accept: 'Activar copias',
+    parts: [
+      (
+        'Qué se guarda',
+        'Una copia de todo lo que tienes en Hoymoni: tus cuentas, movimientos, '
+            'ajustes y las fotos de tus comprobantes. El PIN no se incluye.',
+      ),
+      (
+        'Cómo se protege',
+        'Se cifra en tu teléfono, antes de subirla, con una contraseña que solo '
+            'tú conoces.',
+      ),
+      (
+        'Dónde queda',
+        'En una carpeta oculta de tu propio Google Drive, que ocupa parte de tu '
+            'espacio. Solo Hoymoni la puede abrir, con tu autorización. '
+            'Nosotros no tenemos acceso a ella ni a tus demás archivos.',
+      ),
+      (
+        'Cada cuánto',
+        'Una vez por semana, o cada día si lo prefieres. Se conservan las '
+            'últimas 5 copias.',
+      ),
+      (
+        'Tú decides',
+        'Puedes desactivarlas, borrar las copias y quitar el acceso cuando '
+            'quieras, desde esta misma pantalla.',
+      ),
+    ],
+  );
+
+  /// Para restaurar en un teléfono donde no están activas.
+  static const driveRestore = Disclosure(
+    icon: Icons.restore,
+    title: 'Buscar tus copias en Google Drive',
+    parts: [
+      (
+        'Para qué',
+        'Para mostrarte las copias que Hoymoni guardó antes en tu Drive y '
+            'restaurar la que elijas.',
+      ),
+      (
+        'Qué se ve',
+        'Solo la carpeta oculta de Hoymoni en tu Google Drive. La app no puede '
+            'ver tus demás archivos, y nosotros no vemos nada.',
+      ),
+      (
+        'Qué necesitas',
+        'La contraseña que creaste para las copias. Sin ella no se pueden '
+            'abrir.',
+      ),
+      (
+        'Tú decides',
+        'Esto no activa las copias automáticas. Cuando termines, puedes quitar '
+            'el acceso desde la misma pantalla.',
+      ),
+    ],
+  );
+
+  /// Dijo que no, y el teléfono ya no vuelve a preguntar.
+  static const smsBlocked = PermissionText(
+    icon: Icons.sms_failed_outlined,
+    title: 'El teléfono ya no pregunta por los SMS',
     purpose:
-        'Hoymoni lee las notificaciones de Google Wallet y de las apps de '
-        'mensajes que elijas para detectar tus pagos y dejarlos en tu bandeja, '
-        'incluso cuando la app está cerrada o no la estás usando. De cada pago '
-        'guarda el valor, el comercio, la fecha y los últimos 4 dígitos.',
-    limits:
-        'Los códigos, las claves y los mensajes personales se descartan sin '
-        'guardarlos, y el contenido de las demás apps no se lee. No guarda el '
-        'mensaje completo: si no lo entiende bien, conserva un fragmento con '
-        'los datos sensibles tapados hasta que lo revises. No envía nada de '
-        'esto por internet.',
+        'Para activarlo, abre los ajustes de Hoymoni, toca Permisos, luego SMS, '
+        'y elige Permitir.',
     refusal:
         'La app funciona igual: registras tus gastos a mano o pegas el mensaje '
         'de tu banco.',
+    action: 'Abrir ajustes',
   );
 
   /// Android bloquea este acceso en las apps que no vienen de Google Play.
@@ -103,6 +275,9 @@ abstract final class PermissionTexts {
 
   static const captureDenied =
       'No se activó: falta el acceso a las notificaciones.';
+  static const smsDenied =
+      'No se activó: falta el permiso de SMS. Puedes darlo cuando quieras desde '
+      'aquí.';
 
   // Pantalla Permisos.
 
@@ -121,10 +296,20 @@ abstract final class PermissionTexts {
     use: 'Recordarte pagos y avisarte de lo que se detecta.',
   );
 
+  static const PermissionNote smsNote = (
+    icon: Icons.sms_outlined,
+    title: 'Mensajes SMS',
+    use:
+        'Registrar las compras que tu banco te avisa. Los mensajes que no son '
+        'de bancos se descartan.',
+  );
+
   static const PermissionNote captureNote = (
     icon: Icons.contactless_outlined,
     title: 'Acceso a notificaciones',
-    use: 'Detectar tus pagos en los mensajes de tu banco y en Google Wallet.',
+    use:
+        'Detectar tus pagos en Google Wallet y en las apps de bancos que '
+        'elijas.',
   );
 
   /// Ajuste de algunos teléfonos, como los Xiaomi (D69).
@@ -147,18 +332,25 @@ abstract final class PermissionTexts {
       icon: Icons.language_outlined,
       title: 'Internet',
       use:
-          'Entrar con Google y descargar los formatos de los mensajes de los '
-          'bancos.',
+          'Entrar con Google, descargar los formatos de los mensajes de los '
+          'bancos y subir tus copias a Drive si las activas.',
     ),
     'ACCESS_NETWORK_STATE': (
       icon: Icons.wifi_outlined,
       title: 'Estado de la conexión',
-      use: 'Saber si hay internet al entrar con Google.',
+      use: 'Saber si hay internet, al entrar con Google o subir una copia.',
     ),
     'RECEIVE_BOOT_COMPLETED': (
       icon: Icons.restart_alt_outlined,
       title: 'Saber que el teléfono se reinició',
-      use: 'Volver a programar tus recordatorios.',
+      use: 'Volver a programar tus recordatorios y tus copias.',
+    ),
+    'WAKE_LOCK': (
+      icon: Icons.hourglass_bottom_outlined,
+      title: 'Terminar lo que empezó',
+      use:
+          'Acabar de leer un SMS o de subir una copia aunque la pantalla esté '
+          'apagada.',
     ),
     'VIBRATE': (
       icon: Icons.vibration_outlined,
@@ -235,9 +427,11 @@ abstract final class PermissionTexts {
           'Hoymoni solo recibe lo que elijas.',
     ),
     (
-      icon: Icons.sms_outlined,
-      title: 'SMS',
-      use: 'No lee tu bandeja de mensajes: solo los avisos que autorices.',
+      icon: Icons.send_outlined,
+      title: 'Enviar SMS o leer otros chats',
+      use:
+          'No envía mensajes ni lee los avisos de las apps de mensajes, como '
+          'WhatsApp.',
     ),
     (
       icon: Icons.alarm_outlined,
