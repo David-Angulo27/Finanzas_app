@@ -18,7 +18,7 @@ Ya está listo:
 
 ## 1. Durante la prueba
 
-- [x] Instalar la última versión: instalación limpia el 11-dic-2026.
+- [x] Instalar la última versión: instalación limpia el 11-dic-2026 y actualizada el 19-dic-2026.
 - [ ] **Hacer una copia de seguridad** al empezar y repetirla cada semana. Los datos solo están en el teléfono: entrar con
       Google no los recupera.
 - [ ] Restaurar una copia al menos una vez, para comprobar que sirve y que se recuerda la contraseña.
@@ -71,6 +71,16 @@ Antes de subir la versión final, revisar:
 
 **Riesgo principal:** que Google rechace el acceso a notificaciones. Si pasa, se puede publicar primero sin la captura
 automática; lo demás no depende de ella.
+
+### Correcciones de las copias de seguridad (hechas el 19-dic-2026)
+
+La copia siempre guardó **todo**; esto corrige lo que la app decía de ella. Instalado y revisado en el teléfono, salvo el
+aviso del comprobante perdido, que solo se comprobó con pruebas automáticas.
+
+- [x] **Resumen al restaurar completo:** también nombra los préstamos, las deudas con personas y las tarjetas débito.
+- [x] **Aviso de un comprobante perdido** al crear la copia, no solo al restaurarla.
+- [x] **Prueba permanente:** llena todas las tablas, copia, restaura en un "teléfono nuevo" y compara fila por fila, con y
+      sin contraseña. Falla si una tabla o una columna nueva no tiene datos de prueba (`test/helpers/full_database.dart`).
 
 ### Mejoras pequeñas, si salen en la prueba
 

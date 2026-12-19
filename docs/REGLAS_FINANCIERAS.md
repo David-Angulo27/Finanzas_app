@@ -410,7 +410,8 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
   de formato o de esquema más nueva que la app, base de datos ausente, de otro tamaño, con otro SHA-256, con
   `integrity_check` distinto de `ok` o con claves foráneas rotas, ruta insegura en el zip, contraseña
   incorrecta o archivo cifrado alterado.
-- **Solo avisan**: comprobantes ausentes o dañados (se descartan) y comprobantes registrados sin archivo.
+- **Solo avisan**: comprobantes ausentes o dañados (se descartan) y comprobantes registrados sin archivo. Si el archivo ya
+  no está en el teléfono, se avisa también al crear la copia.
 - **Antes de la contraseña** se rechaza un archivo que no es una copia, cortado o incompatible (más de
   5 000 000 iteraciones en la cabecera). Un contenido alterado se detecta al descifrar (AES-GCM).
 - **Confirmación** (D56): diálogo "Vas a restaurar una copia de seguridad" con "Restaurar copia" /
@@ -469,7 +470,7 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Categorías propias: un solo emoji, "Cuota de manejo" protegida | `test/domain/category_rules_test.dart` |
 | Crear categoría desde el registro con emoji escrito, emoji inválido, nombre protegido | `test/app/categories_flow_test.dart` |
 | Manifiesto, rutas seguras, esquema, problemas que bloquean o avisan, copias automáticas, PIN, esperas, bloqueo al volver | `test/domain/backup_security_rules_test.dart` |
-| Copia ida y vuelta con comprobantes, cifrado (contraseña, alteración), base dañada, zip-slip, copia antigua, esquema nuevo, reversión si falla, relaciones intactas | `test/data/backup_service_test.dart` |
+| Copia ida y vuelta con comprobantes y con todas las tablas llenas, cifrado (contraseña, alteración), base dañada, zip-slip, copia antigua, esquema nuevo, reversión si falla, relaciones intactas | `test/data/backup_service_test.dart` |
 | PIN guardado solo como huella, esperas persistentes, ajustes | `test/data/security_repository_test.dart` |
 | Crear copia, cambiar datos, revisar y restaurar con confirmación desde la interfaz | `test/app/backup_flow_test.dart` |
 | Copia cifrada: archivo cortado o incompatible antes de la contraseña, iteraciones anteriores, contraseña equivocada sin cambios, contraseña fuera de los registros | `test/data/backup_service_test.dart` |

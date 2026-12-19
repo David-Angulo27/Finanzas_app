@@ -386,6 +386,11 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - La copia automática en Drive quedó planeada y aplazada.
 - Guía del desarrollador (Word) al día, con la historia completa.
 
+### Correcciones de las copias de seguridad (19-dic-2026)
+- Al restaurar, el resumen también nombra los préstamos, las deudas con personas y las tarjetas débito.
+- Al crear una copia, avisa si el archivo de un comprobante ya no está en el teléfono.
+- Una prueba permanente comprueba que la copia guarda todas las tablas y columnas, también las que se agreguen después.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - restaurar una copia en el teléfono, como parte de la prueba;

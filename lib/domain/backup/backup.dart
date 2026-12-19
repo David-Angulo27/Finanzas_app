@@ -106,20 +106,26 @@ final class BackupManifest {
 /// Tipos de registro que se cuentan en una copia, con su nombre visible.
 abstract final class BackupCounts {
   static const accounts = 'accounts';
+  static const debitCards = 'debitCards';
   static const cards = 'cards';
+  static const loans = 'loans';
   static const transactions = 'transactions';
   static const categories = 'categories';
   static const people = 'people';
+  static const debts = 'debts';
   static const budgets = 'budgets';
   static const recurring = 'recurring';
   static const attachments = 'attachments';
 
   static const labels = {
     accounts: 'Cuentas',
+    debitCards: 'Tarjetas débito',
     cards: 'Tarjetas de crédito',
+    loans: 'Préstamos',
     transactions: 'Movimientos',
     categories: 'Categorías',
     people: 'Personas',
+    debts: 'Deudas con personas',
     budgets: 'Presupuestos',
     recurring: 'Recurrentes',
     attachments: 'Comprobantes',
@@ -229,6 +235,19 @@ abstract final class BackupRules {
                   'los movimientos se restaurarán sin esos archivos.',
       ),
   ];
+
+  /// Aviso al crear una copia si [missing] comprobantes ya no tienen su
+  /// archivo en el teléfono, o `null` si están todos. La copia sirve igual:
+  /// lo que falta es el archivo, no el movimiento.
+  static String? missingAttachmentsNotice(int missing) => switch (missing) {
+    <= 0 => null,
+    1 =>
+      '1 comprobante no quedó en la copia porque su archivo ya no está en '
+          'este teléfono. El movimiento sí quedó.',
+    _ =>
+      '$missing comprobantes no quedaron en la copia porque sus archivos ya '
+          'no están en este teléfono. Los movimientos sí quedaron.',
+  };
 
   static bool canRestore(Iterable<BackupProblem> problems) =>
       !problems.any((p) => p.blocking);

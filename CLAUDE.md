@@ -11,7 +11,7 @@ Prioridad: 1) integridad financiera 2) funcionalidad 3) arquitectura 4) segurida
 **Al empezar, leer [`docs/ESTADO.md`](docs/ESTADO.md)**: fases hechas y pendientes, próxima fase, limitaciones
 abiertas y cómo retomar. Actualizarlo al cerrar cada fase. No empezar una fase nueva sin que el usuario lo pida.
 
-### Qué falta (11-dic-2026)
+### Qué falta (19-dic-2026)
 
 **Periodo de prueba** (D75): el usuario usa la app y anota lo que falle. **Al retomar: preguntar qué falló y corregir eso
 primero.** La lista completa, con quién hace cada cosa, está en [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md); marcar ahí lo
@@ -23,7 +23,8 @@ que se termine y mantener este resumen al día.
    la pantalla de error, y probar en otras marcas de teléfono.
 3. **iPhone:** todo lo que necesita una Mac ([`docs/guia-app-store.md`](docs/guia-app-store.md)).
 
-Ya hecho, no repetir: permisos con explicación, política de privacidad con datos y páginas publicadas, eliminación de cuenta.
+Ya hecho, no repetir: permisos con explicación, política de privacidad con datos y páginas publicadas, eliminación de cuenta,
+correcciones de las copias de seguridad (19-dic-2026).
 
 ## Comandos
 
@@ -45,6 +46,7 @@ Flutter está en `C:\Users\davis\Desktop\flutter\bin` (en el PATH de usuario).
 - Registros con historial (cuentas, categorías…) se archivan, no se borran.
 - Cambios de esquema solo con migración + `make-migrations`; nunca editar una versión de esquema ya creada.
 - Toda regla financiera nueva lleva su prueba en `test/domain/`.
+- Tabla o columna nueva → su dato de prueba en `test/helpers/full_database.dart`, para comprobar que la copia de seguridad la guarda.
 - Nunca guardar números completos de tarjeta/cuenta, contraseñas ni credenciales bancarias.
 - Repo **público**: nunca subir bases de datos, backups, exportaciones, datos reales ni imágenes con derechos.
 - Importar desde `package:material_ui/material_ui.dart` (Flutter 3.50 separó Material del SDK), no `package:flutter/material.dart`.

@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 11-dic-2026, empieza el periodo de prueba (D75).
+> Última actualización: 19-dic-2026, correcciones de las copias de seguridad durante el periodo de prueba (D75).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **Periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v13 (préstamos del banco, D68) |
-| Pruebas | 1010, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1015, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Qué falta
@@ -196,8 +196,7 @@ eliminación de cuenta (D73), 3 iOS sin compilar (D74). La política tiene los d
 Desde el 11-dic-2026. El usuario decidió usar la app unos días y dejar la publicación para el final. Qué probar, qué falta
 para publicar y el plan de la copia automática en Drive (aplazada): **[LANZAMIENTO.md](LANZAMIENTO.md)**.
 
-- La versión instalada en el teléfono es la de D73 (`e419f02`): su política aún muestra los espacios sin llenar. Se corrige
-  la próxima vez que se instale.
+- En el teléfono está instalada la versión del 19-dic-2026, con las correcciones de las copias de seguridad.
 
 ## Pendientes y limitaciones abiertas
 

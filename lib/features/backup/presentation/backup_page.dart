@@ -11,6 +11,7 @@ import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../data/backup/backup_cipher.dart';
 import '../../../data/backup/backup_restorer.dart';
+import '../../../data/backup/backup_service.dart';
 import '../../../domain/attachments/attachment.dart';
 import '../../../domain/backup/backup.dart';
 import '../../../shared/widgets/dialogs.dart';
@@ -66,7 +67,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       builder: (_) => const _CreateBackupSheet(),
     );
     if (password == null || !mounted) return;
-    File? created;
+    CreatedBackup? created;
     await _busyWhile('Cifrando tu copia…', () async {
       // Solo queda la última copia creada en la carpeta temporal.
       final dir = await ref.read(appPathsProvider).exportDirectory();
@@ -81,13 +82,13 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       ref.invalidate(backupReminderDatesProvider);
       await _refresh();
     });
-    final file = created;
-    if (file == null || !mounted) return;
+    final backup = created;
+    if (backup == null || !mounted) return;
     await showSoftSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _BackupReadySheet(file: file),
+      builder: (_) => _BackupReadySheet(backup: backup),
     );
   }
 
@@ -337,7 +338,7 @@ class _CreateBackupSheetState extends State<_CreateBackupSheet> {
   String? _error;
 
   static const _included = [
-    'Cuentas, efectivo y tarjetas',
+    'Cuentas, efectivo, tarjetas y préstamos',
     'Ingresos, gastos y transferencias',
     'Categorías, presupuestos y recurrentes',
     'Personas, deudas y gastos compartidos',
@@ -453,9 +454,9 @@ class _CreateBackupSheetState extends State<_CreateBackupSheet> {
 /// La copia ya está cifrada en el teléfono: guardarla en Google Drive o en
 /// otro lugar. El archivo es de la persona; Hoymoni no guarda una copia.
 class _BackupReadySheet extends ConsumerStatefulWidget {
-  const _BackupReadySheet({required this.file});
+  const _BackupReadySheet({required this.backup});
 
-  final File file;
+  final CreatedBackup backup;
 
   @override
   ConsumerState<_BackupReadySheet> createState() => _BackupReadySheetState();
@@ -485,10 +486,15 @@ class _BackupReadySheetState extends ConsumerState<_BackupReadySheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final exchange = ref.read(backupExchangeProvider);
+    final file = widget.backup.file;
+    final missing = BackupRules.missingAttachmentsNotice(
+      widget.backup.missingAttachments,
+    );
     final status = _status;
     final error = _error;
     return SafeArea(
-      child: Padding(
+      // Con letra grande y el aviso de comprobantes puede no caber.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -508,8 +514,8 @@ class _BackupReadySheetState extends ConsumerState<_BackupReadySheet> {
             ),
             const SizedBox(height: 8),
             Text(
-              '${p.basename(widget.file.path)} · '
-              '${AttachmentRules.sizeLabel(widget.file.lengthSync())}',
+              '${p.basename(file.path)} · '
+              '${AttachmentRules.sizeLabel(file.lengthSync())}',
               key: const Key('backup-ready-file'),
               style: theme.textTheme.bodyMedium,
             ),
@@ -521,6 +527,27 @@ class _BackupReadySheetState extends ConsumerState<_BackupReadySheet> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            if (missing != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.warning_amber_outlined,
+                    size: 20,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      missing,
+                      key: const Key('backup-missing-attachments'),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (status != null) ...[
               const SizedBox(height: 12),
               Text(
@@ -547,7 +574,7 @@ class _BackupReadySheetState extends ConsumerState<_BackupReadySheet> {
               onPressed: _busy
                   ? null
                   : () => _save(() async {
-                      await exchange.saveToDrive(widget.file);
+                      await exchange.saveToDrive(file);
                       return 'Si tocaste "Guardar" en Google Drive, tu copia '
                           'ya está allí.';
                     }),
@@ -560,7 +587,7 @@ class _BackupReadySheetState extends ConsumerState<_BackupReadySheet> {
               onPressed: _busy
                   ? null
                   : () => _save(() async {
-                      final saved = await exchange.saveElsewhere(widget.file);
+                      final saved = await exchange.saveElsewhere(file);
                       return saved ? 'Copia guardada.' : null;
                     }),
               icon: const Icon(Icons.save_alt),
@@ -737,7 +764,8 @@ class BackupReviewPage extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Text(label),
                       ),
-                      _cell(context, '${inspection.counts[key] ?? 0}'),
+                      // Una copia anterior puede no traer este conteo.
+                      _cell(context, '${inspection.counts[key] ?? '—'}'),
                       _cell(context, '${current[key] ?? 0}'),
                     ],
                   ),

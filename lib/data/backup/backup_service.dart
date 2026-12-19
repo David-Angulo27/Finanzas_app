@@ -12,6 +12,10 @@ import '../database/app_database.dart';
 import 'app_paths.dart';
 import 'backup_cipher.dart';
 
+/// Una copia recién creada. [missingAttachments] son los comprobantes que no
+/// se pudieron incluir porque su archivo ya no está en el teléfono.
+typedef CreatedBackup = ({File file, int missingAttachments});
+
 /// Crea copias de seguridad completas (D45): un `.zip` con `manifest.json`,
 /// la base de datos (`VACUUM INTO`: consistente aunque la app esté en uso,
 /// con todos los registros, IDs y relaciones) y los archivos de los
@@ -30,7 +34,10 @@ final class BackupService {
   final BackupCipher cipher;
 
   /// Crea la copia en [directory] y la devuelve.
-  Future<File> createBackup(Directory directory, {String? password}) async {
+  Future<CreatedBackup> createBackup(
+    Directory directory, {
+    String? password,
+  }) async {
     final now = _clock.now();
     final name = '${BackupRules.fileNamePrefix}-${_stamp(now)}';
     final work = await _freshWorkFolder('crear');
@@ -40,6 +47,7 @@ final class BackupService {
 
       final attachmentsDir = await _paths.attachmentsDirectory();
       final attachments = <(File, BackupFileEntry)>[];
+      var missing = 0;
       final rows = await _db
           .customSelect('SELECT file_name FROM attachments ORDER BY file_name')
           .get();
@@ -47,6 +55,7 @@ final class BackupService {
         final fileName = row.read<String>('file_name');
         final file = File(p.join(attachmentsDir.path, fileName));
         if (!BackupRules.isSafeFileName(fileName) || !file.existsSync()) {
+          missing++;
           continue;
         }
         attachments.add((
@@ -88,12 +97,12 @@ final class BackupService {
         await encoder.addFile(file, entry.path);
       }
       await encoder.close();
-      if (password == null) return zip;
+      if (password == null) return (file: zip, missingAttachments: missing);
 
       final encrypted = File(p.join(directory.path, '$name.cifrado'));
       if (encrypted.existsSync()) await encrypted.delete();
       await cipher.encryptFile(zip, encrypted, password);
-      return encrypted;
+      return (file: encrypted, missingAttachments: missing);
     } finally {
       if (work.existsSync()) await work.delete(recursive: true);
     }
@@ -104,7 +113,7 @@ final class BackupService {
   /// [BackupRules.safetyCopiesKept].
   Future<File> createSafetyCopy() async {
     final dir = await _safetyFolder();
-    final file = await createBackup(dir);
+    final (:file, missingAttachments: _) = await createBackup(dir);
     final copies = await safetyCopies();
     for (final old in BackupRules.safetyCopiesToDelete(copies)) {
       await old.delete();
@@ -166,12 +175,17 @@ Future<Map<String, int>> countRecords(GeneratedDatabase db) async {
       "accounts WHERE kind IN ('cash', 'bank', 'savings', 'checking', "
       "'wallet')",
     ),
+    BackupCounts.debitCards: await count('debit_cards'),
     BackupCounts.cards: await count("accounts WHERE kind = 'creditCard'"),
+    BackupCounts.loans: await count("accounts WHERE kind = 'bankLoan'"),
     BackupCounts.transactions: await count(
       'transactions WHERE deleted_at IS NULL',
     ),
     BackupCounts.categories: await count('categories'),
     BackupCounts.people: await count('people'),
+    BackupCounts.debts: await count(
+      "accounts WHERE kind IN ('personPayable', 'personReceivable')",
+    ),
     BackupCounts.budgets: await count('budgets'),
     BackupCounts.recurring: await count('recurring_rules'),
     BackupCounts.attachments: await count('attachments'),

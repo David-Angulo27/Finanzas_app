@@ -152,6 +152,18 @@ void main() {
       }
     });
 
+    test('comprobantes sin archivo: avisa cuántos, o nada si están todos', () {
+      expect(BackupRules.missingAttachmentsNotice(0), isNull);
+      expect(
+        BackupRules.missingAttachmentsNotice(1),
+        startsWith('1 comprobante no quedó en la copia'),
+      );
+      expect(
+        BackupRules.missingAttachmentsNotice(3),
+        startsWith('3 comprobantes no quedaron en la copia'),
+      );
+    });
+
     test('contraseña de copia cifrada', () {
       expect(BackupRules.validatePassword('corta', 'corta'), isNotNull);
       expect(

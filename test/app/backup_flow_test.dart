@@ -226,6 +226,7 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('backup-ready-file'))).data,
       startsWith('hoymoni-copia-20261130-152000.cifrado'),
     );
+    expect(find.byKey(const Key('backup-missing-attachments')), findsNothing);
 
     // Guardar en Google Drive.
     await tester.tap(find.byKey(const Key('backup-save-drive')));
@@ -292,8 +293,20 @@ void main() {
       find.text('Copia del 30 nov 2026, 15:20 · protegida con contraseña'),
       findsOneWidget,
     );
+    for (final label in [
+      'Préstamos',
+      'Deudas con personas',
+      'Tarjetas débito',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
 
-    await tester.ensureVisible(find.byKey(const Key('review-restore')));
+    // El resumen es largo: el botón puede quedar abajo, sin dibujar aún.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('review-restore')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pump();
     await tester.tap(find.byKey(const Key('review-restore')));
     await work(tester);
@@ -383,6 +396,17 @@ void main() {
     exchange
       ..driveInstalled = false
       ..cancelSave = true;
+    // Un comprobante cuyo archivo ya no está en el teléfono.
+    await tester.runAsync(() async {
+      final db = openFile(dbFile);
+      await db.customStatement(
+        'INSERT INTO attachments '
+        '(id, transaction_id, file_name, original_name, mime_type, size_bytes) '
+        "SELECT 'a1', id, 'perdido.jpg', 'recibo.jpg', 'image/jpeg', 10 "
+        'FROM transactions LIMIT 1',
+      );
+      await db.close();
+    });
     await openBackupsOffline(tester);
 
     await tester.tap(find.byKey(const Key('backup-create')));
@@ -398,6 +422,13 @@ void main() {
     await tester.tap(find.byKey(const Key('backup-create-confirm')));
     await workUntil(tester, find.text('Tu copia está lista'));
     await work(tester);
+
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('backup-missing-attachments')))
+          .data,
+      startsWith('1 comprobante no quedó en la copia'),
+    );
 
     // Drive no está instalado: se explica qué hacer.
     await tester.tap(find.byKey(const Key('backup-save-drive')));
@@ -442,13 +473,18 @@ void main() {
     await tester.tap(find.text('Abrir'));
     await workUntil(tester, find.byKey(const Key('review-status')));
     await work(tester);
-    await tester.ensureVisible(find.byKey(const Key('review-restore')));
+    // El resumen es largo: el botón puede quedar abajo, sin dibujar aún.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('review-restore')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pump();
     await tester.tap(find.byKey(const Key('review-restore')));
     await work(tester);
     await tester.tap(find.byKey(const Key('restore-cancel')));
     await work(tester);
-    expect(find.byKey(const Key('review-status')), findsOneWidget);
+    expect(find.text('Revisar copia'), findsOneWidget);
     await tester.tap(find.text('Cancelar'));
     await work(tester);
 

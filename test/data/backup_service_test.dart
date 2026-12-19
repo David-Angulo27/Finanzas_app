@@ -24,6 +24,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import '../helpers/full_database.dart';
 import '../helpers/test_database.dart';
 
 Money cop(int major) => Money.major(major, 'COP');
@@ -46,6 +47,9 @@ void main() {
     FixedClock(DateTime(2026, 11, 30, 15, 20, 5)),
     cipher: testCipher,
   );
+
+  Future<File> createBackup(Directory directory, {String? password}) async =>
+      (await service().createBackup(directory, password: password)).file;
 
   BackupRestorer restorer() => BackupRestorer(
     paths,
@@ -113,7 +117,7 @@ void main() {
   test('la copia trae manifiesto, base de datos y comprobantes', () async {
     await seed();
     final out = Directory(p.join(root.path, 'out'));
-    final file = await service().createBackup(out);
+    final file = await createBackup(out);
     expect(p.basename(file.path), 'hoymoni-copia-20261130-152005.zip');
 
     final archive = ZipDecoder().decodeBytes(file.readAsBytesSync());
@@ -142,9 +146,7 @@ void main() {
     'crear, revisar y restaurar devuelve los datos y los comprobantes',
     () async {
       final txId = await seed();
-      final backup = await service().createBackup(
-        Directory(p.join(root.path, 'out')),
-      );
+      final backup = await createBackup(Directory(p.join(root.path, 'out')));
 
       // Cambios después de la copia: se pierden al restaurar.
       final account = (await DriftAccountRepository(
@@ -195,7 +197,7 @@ void main() {
 
   test('copia cifrada: pide contraseña y rechaza la equivocada', () async {
     await seed();
-    final backup = await service().createBackup(
+    final backup = await createBackup(
       Directory(p.join(root.path, 'out')),
       password: 'mi clave segura',
     );
@@ -229,7 +231,7 @@ void main() {
 
   test('una copia cifrada alterada no se acepta', () async {
     await seed();
-    final backup = await service().createBackup(
+    final backup = await createBackup(
       Directory(p.join(root.path, 'out')),
       password: 'mi clave segura',
     );
@@ -246,9 +248,7 @@ void main() {
     'base de datos alterada dentro del zip: no se puede restaurar',
     () async {
       await seed();
-      final backup = await service().createBackup(
-        Directory(p.join(root.path, 'out')),
-      );
+      final backup = await createBackup(Directory(p.join(root.path, 'out')));
       final archive = ZipDecoder().decodeBytes(backup.readAsBytesSync());
       final tampered = Archive();
       for (final f in archive.files) {
@@ -277,9 +277,7 @@ void main() {
 
   test('un comprobante alterado se omite con un aviso', () async {
     await seed();
-    final backup = await service().createBackup(
-      Directory(p.join(root.path, 'out')),
-    );
+    final backup = await createBackup(Directory(p.join(root.path, 'out')));
     final archive = ZipDecoder().decodeBytes(backup.readAsBytesSync());
     final tampered = Archive();
     for (final f in archive.files) {
@@ -300,11 +298,30 @@ void main() {
     );
   });
 
+  test('un comprobante sin su archivo se avisa al crear la copia', () async {
+    await seed();
+    final out = Directory(p.join(root.path, 'out'));
+    expect((await service().createBackup(out)).missingAttachments, 0);
+
+    for (final f in attachmentsDir.listSync()) {
+      f.deleteSync();
+    }
+    for (final password in [null, 'mi clave segura']) {
+      final backup = await service().createBackup(out, password: password);
+      expect(backup.missingAttachments, 1);
+      // La copia sirve igual: el movimiento está, sin el archivo.
+      final inspection = await restorer().inspect(
+        backup.file,
+        password: password,
+      );
+      expect(inspection.canRestore, isTrue);
+      expect(inspection.counts[BackupCounts.transactions], 1);
+    }
+  });
+
   test('rutas peligrosas dentro del zip se ignoran', () async {
     await seed();
-    final backup = await service().createBackup(
-      Directory(p.join(root.path, 'out')),
-    );
+    final backup = await createBackup(Directory(p.join(root.path, 'out')));
     final archive = ZipDecoder().decodeBytes(backup.readAsBytesSync())
       ..addFile(ArchiveFile('../../fuera.txt', 4, [1, 2, 3, 4]))
       ..addFile(ArchiveFile('comprobantes/../../fuera2.txt', 1, [1]));
@@ -379,9 +396,7 @@ void main() {
 
   test('si falla el reemplazo, los datos quedan como estaban', () async {
     await seed();
-    final backup = await service().createBackup(
-      Directory(p.join(root.path, 'out')),
-    );
+    final backup = await createBackup(Directory(p.join(root.path, 'out')));
     final inspection = await restorer().inspect(backup);
     await db.close();
     // Falla al mover los comprobantes: la carpeta de la copia desaparece y
@@ -411,9 +426,7 @@ void main() {
 
   test('la base de datos copiada se abre con todas las relaciones', () async {
     await seed();
-    final backup = await service().createBackup(
-      Directory(p.join(root.path, 'out')),
-    );
+    final backup = await createBackup(Directory(p.join(root.path, 'out')));
     final inspection = await restorer().inspect(backup);
     final copy = openFile(
       File(p.join(inspection.staging.path, 'finanzas.sqlite')),
@@ -434,12 +447,111 @@ void main() {
     );
   });
 
+  group('la copia guarda todo', () {
+    const photo = 'foto.jpg';
+    const pdf = 'factura.pdf';
+    final files = {
+      photo: List.generate(3000, (i) => i % 251),
+      pdf: List.generate(3000, (i) => i % 127),
+    };
+
+    Future<void> fill() async {
+      await fillEveryTable(db, photo: photo, pdf: pdf);
+      await attachmentsDir.create(recursive: true);
+      for (final MapEntry(key: name, value: bytes) in files.entries) {
+        File(p.join(attachmentsDir.path, name)).writeAsBytesSync(bytes);
+      }
+    }
+
+    test('hay datos de prueba en todas las tablas y columnas', () async {
+      await fill();
+      expect(
+        await emptySpots(db),
+        isEmpty,
+        reason:
+            'Agrega un dato de prueba en fillEveryTable '
+            '(test/helpers/full_database.dart) para que se compruebe que la '
+            'copia lo guarda.',
+      );
+      // Y la copia lo nombra antes de restaurar.
+      expect(await service().currentCounts(), {
+        BackupCounts.accounts: 6, // Con "Efectivo", que viene con la base.
+        BackupCounts.debitCards: 1,
+        BackupCounts.cards: 1,
+        BackupCounts.loans: 1,
+        BackupCounts.transactions: TransactionType.values.length,
+        BackupCounts.categories: isPositive,
+        BackupCounts.people: 1,
+        BackupCounts.debts: 2,
+        BackupCounts.budgets: 1,
+        BackupCounts.recurring: 1,
+        BackupCounts.attachments: 2,
+      });
+      expect(
+        BackupCounts.labels.keys,
+        unorderedEquals((await service().currentCounts()).keys),
+      );
+    });
+
+    for (final password in [null, 'mi clave segura']) {
+      test('en un teléfono nuevo queda idéntico, '
+          '${password == null ? 'sin' : 'con'} contraseña', () async {
+        await fill();
+        final before = await dumpDatabase(db);
+        final backup = await createBackup(
+          Directory(p.join(root.path, 'out')),
+          password: password,
+        );
+
+        // Otro teléfono: sus propias carpetas y la app recién instalada.
+        final phone = Directory(p.join(root.path, 'nuevo'));
+        final newDbFile = File(p.join(phone.path, 'docs', 'finanzas.sqlite'));
+        await newDbFile.parent.create(recursive: true);
+        final newAttachments = Directory(p.join(phone.path, 'comprobantes'));
+        final fresh = openFile(newDbFile);
+        expect(await dumpDatabase(fresh), isNot(before));
+        await fresh.close();
+        final newRestorer = BackupRestorer(
+          AppPaths(
+            databaseFile: () async => newDbFile,
+            attachmentsDirectory: () async => newAttachments,
+            workDirectory: () async =>
+                Directory(p.join(phone.path, 'respaldos')),
+            exportDirectory: () async => Directory(p.join(phone.path, 'cache')),
+          ),
+          currentSchemaVersion: AppDatabase.currentSchemaVersion,
+          cipher: testCipher,
+          openDatabase: openFile,
+        );
+        final inspection = await newRestorer.inspect(
+          backup,
+          password: password,
+        );
+        expect(inspection.problems, isEmpty);
+        await newRestorer.replaceData(inspection);
+
+        final restored = openFile(newDbFile);
+        addTearDown(() => closeQuietly(restored));
+        final after = await dumpDatabase(restored);
+        await closeQuietly(restored);
+        expect(after.keys, before.keys);
+        for (final table in before.keys) {
+          expect(after[table], before[table], reason: table);
+        }
+        expect({
+          for (final f in newAttachments.listSync().whereType<File>())
+            p.basename(f.path): f.readAsBytesSync(),
+        }, files);
+      });
+    }
+  });
+
   group('Copias cifradas y restauración segura (D56)', () {
     const password = 'clave-secreta-9F2x';
 
     Future<File> encryptedBackup() async {
       await seed();
-      return service().createBackup(
+      return createBackup(
         Directory(p.join(root.path, 'out')),
         password: password,
       );
