@@ -1,17 +1,33 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 19-dic-2026, SMS por el permiso oficial (D76) y copias automáticas en Drive (D77).
+> Última actualización: 19-dic-2026, cierre de la sesión: SMS (D76) y copias en Drive (D77) en `main` e instalados.
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | **Probar en el teléfono D76 y D77** y hacer lo manual de [google-cloud-oauth.md](google-cloud-oauth.md). Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
+| Próximo paso | **[Retomar aquí](#retomar-aquí-19-dic-2026)**: preguntar si configuró Google Cloud y qué falló con los SMS. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
 | Pruebas | 1078, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
+
+## Retomar aquí (19-dic-2026)
+
+Todo está en `main` y en el teléfono. En este orden:
+
+1. **Preguntar qué falló** en la prueba y corregirlo primero.
+2. **GitHub Pages:** cambiar la carpeta a `/docs` (usuario). Hasta entonces `privacy.html` y `delete-account.html` dan error 404,
+   y la política 1.1 de la app ya enlaza la segunda.
+3. **Google Cloud** (usuario): encender la API de Drive, datos de la app, permiso `drive.appdata` y **En producción**. No hay que
+   crear clientes: la firma de la app instalada ya está registrada en Firebase. Pasos:
+   [google-cloud-oauth.md](google-cloud-oauth.md).
+4. **Probar las copias en Drive** con su cuenta: activar, subir, ver la copia y restaurar hasta la vista previa. Comprobar
+   también una copia automática, no solo "Hacer una copia ahora".
+5. **Ver un SMS real** de su banco en la bandeja, importar los últimos 90 días (aún no ha dado ese permiso) y marcar un banco
+   que avise desde su app.
+6. **Cerrar sesión y volver a entrar con Google**, porque Firebase ya no arranca con la app.
 
 ## Qué falta
 
@@ -25,7 +41,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | Llave de firma, huellas en Firebase y reinstalar con copia | Por hacer, al final de la prueba |
 | Ficha de la tienda, formularios y archivo para subir | Por hacer |
 | Copia automática en Drive (D77) | Programada; falta configurar Google Cloud y probarla con una cuenta real |
-| SMS por el permiso oficial (D76) | Programado; falta probarlo en el teléfono y la declaración de Google Play |
+| SMS por el permiso oficial (D76) | Instalado y encendido; probado en un teléfono virtual. Falta un SMS real y la declaración de Google Play |
 | Restaurar una copia desde la pantalla de error | Recomendado, sin empezar |
 | iPhone | Archivos listos; falta una Mac |
 
@@ -198,17 +214,29 @@ La versión 1.1 va en `docs/`: falta subirla y cambiar la carpeta de GitHub Page
 Desde el 11-dic-2026. El usuario decidió usar la app unos días y dejar la publicación para el final. Qué probar, qué falta
 para publicar: **[LANZAMIENTO.md](LANZAMIENTO.md)**.
 
-- En el teléfono está instalada la versión del 19-dic-2026, con las correcciones de las copias de seguridad.
+- En el teléfono está instalada la última versión del 19-dic-2026, con D76 y D77, los SMS y Google Wallet encendidos.
 
 ## SMS oficial y copias en Drive (D76, D77)
 
-En la rama `feature/sms-oficial-y-drive`. **Nada de esto se ha probado en el teléfono todavía**:
+En `main` e instalado. La actualización conservó los datos del usuario.
 
-- recibir un SMS bancario de verdad con la app abierta, cerrada y después de reiniciar; importar los últimos 90 días;
-- que Google Wallet siga detectándose;
+**Probado en un teléfono virtual** (Android 17, instalación desde cero, SMS inventados):
+
+- compra, retiro y un SMS de dos partes se detectan; un código, un mensaje personal y una publicidad se descartan;
+- con la app cerrada y después de reiniciar, sin abrirla, se detecta en unos 2 segundos;
+- "Ahora no" y "Atrás" no dan el permiso; abrir la app no pide nada;
+- importar recupera lo que llegó con la captura apagada y no repite lo demás.
+
+**Sin probar:**
+
+- un SMS bancario real en el Xiaomi. Si no llega, buscar en los permisos de la app uno propio de la marca para SMS "de
+  notificación" o "de servicio";
+- los avisos de las apps de bancos, que pueden no decir el valor, y que Google Wallet siga detectándose;
 - entrar con Google, ahora que Firebase no arranca con la app;
-- subir, descargar y restaurar una copia con una cuenta real: necesita la API de Drive encendida
-  ([google-cloud-oauth.md](google-cloud-oauth.md)). Con un servidor simulado sí se comprobó que lo subido va cifrado.
+- subir, descargar y restaurar una copia con una cuenta real. Con un servidor simulado sí se comprobó que va cifrada.
+
+**Lo que ya no se capta** frente a la versión anterior: un banco que escriba desde un número largo sin presentarse ni mostrar
+los 4 dígitos, y los avisos por chat (RCS) o WhatsApp, que no son SMS.
 
 Límites: al actualizar hay que aceptar de nuevo los SMS; no hay página oficial encontrada sobre los datos que recoge el
 ingreso con Google.

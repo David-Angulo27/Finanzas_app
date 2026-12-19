@@ -55,7 +55,8 @@ y exigirían más revisión. Los de identidad (`openid`, `email`, `profile`) son
 | Hoymoni subida | La llave de firma propia, cuando se cree: `keytool -list -v -keystore <archivo>` |
 | Hoymoni Google Play | Play Console › Integridad de la app › **Certificado de la clave de firma de la app** |
 
-- Si la huella ya está en Firebase, el cliente ya existe: no crear otro.
+- Si la huella ya está en Firebase, el cliente ya existe: no crear otro. **La de la app instalada hoy ya está** (comprobado el
+  19-dic-2026): para probar las copias basta con los pasos 1, 2, 3 y 5.
 - El más olvidado es el de Google Play. Sin él, la versión de la tienda no puede entrar con Google ni usar Drive.
 - No descargar ni subir secretos al repositorio. `google-services.json` tampoco se sube.
 

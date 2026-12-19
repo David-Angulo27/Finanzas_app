@@ -15,7 +15,8 @@ Ya está listo:
       [política](https://david-angulo27.github.io/Finanzas_app/legal/politica-privacidad.html) y
       [eliminar cuenta](https://david-angulo27.github.io/Finanzas_app/legal/eliminar-cuenta.html).
 - [x] Archivos de iPhone preparados, sin compilar (D74).
-- [x] SMS por el permiso oficial y copias automáticas en Drive (D76, D77). Programado; **falta probarlo en el teléfono**.
+- [x] SMS por el permiso oficial y copias automáticas en Drive (D76, D77). Instalado. Los SMS se
+      probaron en un teléfono virtual; **faltan un SMS real y una cuenta de Drive real**.
 - [x] Textos para [Play Console](play-console.md) y pasos de [Google Cloud](google-cloud-oauth.md).
 
 ## 1. Durante la prueba
@@ -26,8 +27,10 @@ Ya está listo:
 - [ ] Restaurar una copia al menos una vez, para comprobar que sirve y que se recuerda la contraseña.
 - [ ] Registrar todo de verdad: gastos, ingresos, tarjetas, cuotas, préstamos, deudas y recurrentes.
 - [ ] Comparar los saldos con los del banco (conciliar) al final de cada semana.
-- [ ] **SMS (D76):** aceptar el aviso, dar el permiso y comprobar que detecta una compra real con la app abierta y cerrada.
-      Importar los últimos 90 días. Que Google Wallet siga funcionando.
+- [x] **SMS (D76):** aviso aceptado, permiso dado y captura encendida.
+- [ ] Comprobar que detecta una compra real por SMS con la app abierta y cerrada. Importar los últimos 90 días. Que Google
+      Wallet siga funcionando.
+- [ ] Marcar un banco que avise desde su app y ver si un pago pequeño llega a la bandeja.
 - [ ] **Copias en Drive (D77):** después de configurar [Google Cloud](google-cloud-oauth.md), activar, hacer una copia y ver
       "Restaurar" hasta la vista previa.
 - [ ] Captura automática: comprobar que sigue conectada después de reiniciar el teléfono.

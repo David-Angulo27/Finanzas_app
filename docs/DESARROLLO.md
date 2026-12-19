@@ -58,6 +58,23 @@ adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 - Desde D56 el identificador es `com.hoymoni.app`: la primera vez se instala como otra app, junto a la
   anterior (`dev.finanzas.finanzas_app`). Pasar los datos con una copia y luego desinstalar la vieja.
 
+## Probar los SMS en el teléfono virtual
+
+En un teléfono físico no se puede simular un SMS. En el virtual sí, y con `-read-only` no queda ningún cambio al cerrarlo:
+
+```bash
+emulator -avd Medium_Phone_API_37.0 -read-only -no-snapshot -no-window -gpu host -feature -Vulkan
+flutter build apk --release --split-per-abi --target-platform android-x64
+adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-x86_64-release.apk
+adb -s emulator-5554 emu sms send 85540 'Banco: Compraste $45.900 en EXITO con tu T.Cred *1234.'
+adb -s emulator-5554 shell am kill com.hoymoni.app   # cerrarla antes de enviar otro
+adb -s emulator-5554 emu kill                        # apagar el virtual
+```
+
+- Sin `-gpu host -feature -Vulkan`, el emulador se cierra al abrir la app.
+- Con un teléfono conectado a la vez, poner siempre `-s`. Mensajes inventados, nunca reales.
+- Si una prueba de pantalla falla, la corrida puede quedarse trabada: detenerla y correr los archivos que falten.
+
 ## Medir el rendimiento en el teléfono
 
 Con datos de prueba en memoria (9.000 movimientos), en una app aparte (`com.hoymoni.app.perf`) que no toca la

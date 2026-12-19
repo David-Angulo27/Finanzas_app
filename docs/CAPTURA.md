@@ -177,7 +177,7 @@ habla de pegar el mensaje y no hay novedad.
 
 ### Configurar (Ajustes → Captura automática)
 
-Fuentes y permisos, apps de bancos, importar los últimos 90 días, últimos 4 dígitos, comercios que recuerda (cambiar u olvidar) y palabras
+Fuentes y permisos, bancos que avisan desde su app (los que no mandan SMS), importar los últimos 90 días, últimos 4 dígitos, comercios que recuerda (cambiar u olvidar) y palabras
 clave (apagar las de la app o agregar propias). El lector toma los ajustes al leer cada mensaje.
 
 ## Plantillas
@@ -257,4 +257,4 @@ privado de Android. Los pendientes viajan en las copias de seguridad como cualqu
 | 5 | Avisos, campana, Notificaciones, Captura automática, copia semanal | ✅ |
 | 6 | Pantalla de bienvenida | ✅ |
 | 7 | IA del teléfono, "Enséñale a la app", plantillas descargables, diagnóstico | ✅ |
-| D76 | SMS por el permiso oficial, importar 90 días, notificaciones solo de Wallet y bancos | ✅ sin probar en el teléfono |
+| D76 | SMS por el permiso oficial, importar 90 días, notificaciones solo de Wallet y bancos | ✅ probado en un teléfono virtual; falta un SMS real |

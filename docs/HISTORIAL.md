@@ -47,7 +47,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 | Política con datos y páginas publicadas | 11-dic-2026 | v13 | `dc788b5` |
 | Limpieza antes de la prueba | 11-dic-2026 | v13 | `mantenimiento/limpieza` |
 | **Periodo de prueba** | desde el 11-dic-2026 | v13 | |
-| SMS oficial y copias en Drive | 19-dic-2026 | v14 | `feature/sms-oficial-y-drive` |
+| SMS oficial y copias en Drive | 19-dic-2026 | v14 | `2431dbd`, `395cccf` |
 
 ---
 
@@ -397,6 +397,7 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   Wallet y las apps de bancos elegidas. Se pueden importar los últimos 90 días.
 - Los mensajes personales se descartan también antes de las plantillas. Lo eliminado se borra del todo a los 30 días.
 - iPhone: finanzas fuera de iCloud. Sin compilar.
+- Probado en un teléfono virtual con SMS inventados. La pantalla explica qué son los "Bancos que avisan desde su app".
 
 ### Copias automáticas en Drive (D77)
 - Cifradas con la contraseña de la persona, cada día o cada semana, en la carpeta oculta de la app. Se ven, se restauran y se
