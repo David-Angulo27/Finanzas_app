@@ -132,24 +132,42 @@ class _AppShellState extends ConsumerState<AppShell>
     final one = lost.files.length == 1;
     if (lost.transactionId case final id?) {
       final repo = ref.read(attachmentRepositoryProvider);
-      try {
-        for (final file in lost.files) {
+      // Uno que no se puede agregar no deja sin los demás.
+      var added = 0;
+      Object? error;
+      for (final file in lost.files) {
+        try {
           await repo.add(id, file);
+          added++;
+        } on Object catch (e) {
+          error ??= e;
+          discardFile(file);
         }
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                one
-                    ? 'Se recuperó tu comprobante: ya está en el movimiento.'
-                    : 'Se recuperaron tus comprobantes: ya están en el '
-                          'movimiento.',
-              ),
+      }
+      if (!mounted) return true;
+      final total = lost.files.length;
+      if (error == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              one
+                  ? 'Se recuperó tu comprobante: ya está en el movimiento.'
+                  : 'Se recuperaron tus comprobantes: ya están en el '
+                        'movimiento.',
             ),
-          );
-        }
-      } on Object catch (e) {
-        if (mounted) showErrorSnack(context, e);
+          ),
+        );
+      } else if (added == 0) {
+        showErrorSnack(context, error);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Se recuperaron $added de $total comprobantes. '
+              '${errorMessage(error)}',
+            ),
+          ),
+        );
       }
       return true;
     }

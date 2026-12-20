@@ -178,6 +178,7 @@ final class DriveBackupService {
         // Antes de subirla: si se corta justo después, ya se sabe qué usa.
         await _writeUses({...await _readUses(), name: names.values.toSet()});
         await _drive.upload(email, file, name);
+        await _note(copied: true, pending: names.length);
       }
       missing = await _uploadAttachments(
         email,
@@ -220,6 +221,7 @@ final class DriveBackupService {
       for (final MapEntry(:key, :value) in names.entries)
         if (!there.contains(value)) (key, value),
     ];
+    await _note(pending: todo.length);
     await work.create(recursive: true);
     final encrypted = File(p.join(work.path, 'comprobante.cifrado'));
     for (final (i, (file, name)) in todo.indexed) {
@@ -234,9 +236,29 @@ final class DriveBackupService {
         await _drive.upload(email, encrypted, name);
       } on DriveException catch (e) {
         return (count: todo.length - i, problem: e.problem);
+      } on FileSystemException {
+        // Lo acaba de eliminar la persona: ya no hace falta.
+        if (!file.existsSync()) continue;
+        return (count: todo.length - i, problem: DriveProblem.failed);
       }
     }
     return (count: 0, problem: null);
+  }
+
+  /// Anota la copia apenas suben los datos, y lo que falta: si Android cierra
+  /// la app mientras suben los comprobantes, la copia ya cuenta y el
+  /// reintento sabe que faltan.
+  Future<void> _note({bool copied = false, required int pending}) async {
+    final state = await _repo.load();
+    if (!state.isEnabled) return;
+    await _repo.save(
+      state.copyWith(
+        lastSuccessAt: copied ? _clock.now() : null,
+        failures: copied ? 0 : null,
+        lastProblem: copied ? () => null : null,
+        pendingAttachments: pending,
+      ),
+    );
   }
 
   /// Borra las copias que sobran y los comprobantes que ya no usa ninguna.

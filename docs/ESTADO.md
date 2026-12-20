@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-19-dic-2026)**: preguntar si configuró Google Cloud y qué falló con los SMS. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
-| Pruebas | 1185, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1189, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (19-dic-2026)
@@ -291,6 +291,10 @@ Visto en un teléfono virtual: adjuntar fotos y archivos (uno de más de 10 MB s
 Ajustes, restaurar una copia sin comprobantes sin perder los del teléfono, y tomar una foto mientras Android cierra la app.
 
 **Visto con la cuenta real** (20-dic-2026, por el usuario): los comprobantes suben a Drive y se bajan al restaurar.
+
+Arreglos del 20-dic-2026, hallados al revisar el código (ver HISTORIAL): la copia en Drive cuenta apenas suben los datos,
+dos restauraciones seguidas no pierden comprobantes, recuperar varias fotos no se detiene en una que falla, y las miniaturas de
+lo que se baja de Drive aparecen al llegar.
 
 ## Pendientes y limitaciones abiertas
 

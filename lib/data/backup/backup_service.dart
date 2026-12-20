@@ -131,8 +131,8 @@ final class BackupService {
     for (final old in BackupRules.safetyCopiesToDelete(copies)) {
       await old.delete();
     }
-    // Solo la más reciente lleva los comprobantes: pesan mucho más que los
-    // datos (D84).
+    // Solo la más reciente lleva los comprobantes que siguen en el teléfono:
+    // pesan mucho más que los datos (D84).
     for (final old in await safetyCopies()) {
       if (old.path == file.path) continue;
       try {
@@ -165,7 +165,9 @@ final class BackupService {
     await encoder.close();
   }
 
-  /// Rehace [zip] sin los comprobantes, que pasan a estar por fuera.
+  /// Rehace [zip] sin los comprobantes que siguen iguales en el teléfono, que
+  /// pasan a estar por fuera. Los que ya no están (se restauró otra copia, o
+  /// se eliminaron) se quedan dentro: es el único lugar donde quedan.
   Future<void> _dropAttachments(File zip) async {
     final work = await _freshWorkFolder('aligerar');
     final input = InputFileStream(zip.path);
@@ -179,6 +181,23 @@ final class BackupService {
         ) as Map).cast<String, Object?>(),
       );
       if (manifest.attachments.isEmpty) return;
+      final phone = (await _paths.attachmentsDirectory()).path;
+      final out = <BackupFileEntry>[];
+      final stay = <(File, BackupFileEntry)>[];
+      for (final entry in manifest.attachments) {
+        final name = p.posix.basename(entry.path);
+        if (await _isSame(File(p.join(phone, name)), entry)) {
+          out.add(entry);
+          continue;
+        }
+        final file = File(p.join(work.path, 'dentro', name));
+        await file.parent.create(recursive: true);
+        final output = OutputFileStream(file.path);
+        archive.findFile(entry.path)!.writeContent(output);
+        await output.close();
+        stay.add((file, entry));
+      }
+      if (out.isEmpty) return;
       final dbCopy = File(p.join(work.path, BackupManifest.databasePath));
       final output = OutputFileStream(dbCopy.path);
       archive.findFile(BackupManifest.databasePath)!.writeContent(output);
@@ -191,12 +210,12 @@ final class BackupService {
           schemaVersion: manifest.schemaVersion,
           createdAt: manifest.createdAt,
           database: manifest.database,
-          attachments: const [],
-          outside: [...manifest.outside, ...manifest.attachments],
+          attachments: [for (final (_, entry) in stay) entry],
+          outside: [...manifest.outside, ...out],
           counts: manifest.counts,
         ),
         dbCopy,
-        const [],
+        stay,
       );
       await input.close();
       // Cambiarla de una vez: a medias no serviría ninguna de las dos.
@@ -206,6 +225,12 @@ final class BackupService {
       if (work.existsSync()) await work.delete(recursive: true);
     }
   }
+
+  /// [file] es el mismo que guardó la copia.
+  static Future<bool> _isSame(File file, BackupFileEntry entry) async =>
+      file.existsSync() &&
+      await file.length() == entry.size &&
+      (await describeFile(file, entry.path)).sha256 == entry.sha256;
 
   /// Lo que pesaría una copia: los datos, y los comprobantes aparte.
   Future<({int data, int attachments})> sizes() async {

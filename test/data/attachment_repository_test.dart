@@ -244,6 +244,24 @@ void main() {
       expect(tools.thumbnails, hasLength(2));
     });
 
+    test('la de un archivo que todavía no llega (se baja de Drive) se hace '
+        'cuando llega', () async {
+      await attachments.add(txId, photo());
+      final a = (await attachments.watch(txId).first).single;
+      await thumbnails.remove([a.id]);
+      final source = File(p.join(dir.path, a.fileName));
+      final bytes = source.readAsBytesSync();
+      source.deleteSync();
+      expect(await thumbnails.of(a), isNull);
+
+      source.writeAsBytesSync(bytes);
+      expect((await thumbnails.of(a))!.existsSync(), isTrue);
+      expect(
+        (await thumbnails.folder()).listSync().map((f) => p.basename(f.path)),
+        ['${a.id}.jpg'],
+      );
+    });
+
     test('al restaurar se rehacen todas; un ZIP no tiene', () async {
       await attachments.add(txId, photo());
       await attachments.add(

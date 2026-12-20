@@ -446,6 +446,15 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - Al activar "Registrar automáticamente" no se registran fechas pasadas, y lo de hoy queda registrado al guardar.
 - El editor muestra la próxima fecha.
 
+### Arreglos de los comprobantes (D84)
+Encontrados al revisar el código, sin que fallaran en el uso:
+- La copia en Drive cuenta apenas suben los datos: si Android cierra la app mientras suben los comprobantes, el reintento
+  sube solo lo que falta.
+- Restaurar dos copias seguidas ya no pierde los comprobantes de antes de la primera: una copia previa solo los deja por fuera
+  si siguen en el teléfono.
+- Al recuperar varias fotos tras un cierre de Android, una que no se puede agregar no deja sin las demás.
+- La miniatura de un comprobante que todavía se está bajando de Drive se hace cuando llega, y una a medias no se usa.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - restaurar una copia en el teléfono, como parte de la prueba;

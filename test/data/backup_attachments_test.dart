@@ -279,6 +279,30 @@ void main() {
     }
   });
 
+  test('restaurar dos copias seguidas no pierde los comprobantes de antes '
+      'de la primera', () async {
+    await phone.spend('Café', 5000);
+    final other = another();
+    await fundCash(other.db);
+    await other.spend('Pan', 600);
+    final (:file, missingAttachments: _) = await other.backups.createBackup(
+      out(),
+      password: password,
+    );
+    for (var i = 0; i < 2; i++) {
+      await phone.backups.createSafetyCopy();
+      await phone.restore(
+        await phone.restorer.inspect(file, password: password),
+      );
+    }
+    expect(await phone.files(), {'Pan': true});
+
+    // La copia de antes de la primera sigue teniendo el suyo.
+    final first = (await phone.backups.safetyCopies()).last;
+    await phone.restore(await phone.restorer.inspect(first));
+    expect(await phone.files(), {'Café': true});
+  });
+
   group('En Drive, en dos partes', () {
     late FakeDriveFiles drive;
     late DriveBackupService service;
@@ -473,6 +497,27 @@ void main() {
       expect((await phone.driveRepo.load()).pendingAttachments, 0);
     });
 
+    test('si Android cierra la app mientras suben los comprobantes, la copia '
+        'ya cuenta, y el reintento sube lo que falta', () async {
+      await phone.spend('Café', 5000);
+      await phone.spend('Pan', 600);
+      final stuck = _StuckOnAttachments()..time = DateTime(2026, 12, 1);
+      unawaited(phone.drive(stuck).run());
+      await stuck.reached.future;
+      final state = await phone.driveRepo.load();
+      expect(
+        (state.lastSuccessAt != null, state.failures, state.pendingAttachments),
+        (true, 0, 2),
+      );
+
+      // La próxima, con la app cerrada, no rehace la copia de los datos.
+      stuck.isStuck = false;
+      expect(await phone.drive(stuck).run(inBackground: true), isNull);
+      expect(attachmentsIn(stuck), hasLength(2));
+      expect(await phone.drive(stuck).copies(driveEmail), hasLength(1));
+      expect((await phone.driveRepo.load()).pendingAttachments, 0);
+    });
+
     test('sin incluir comprobantes, solo se suben los datos', () async {
       await phone.spend('Café', 5000);
       await phone.driveRepo.save(
@@ -572,6 +617,22 @@ void main() {
     await cipher.decryptFileWithKey(locked, target, key);
     expect(target.readAsStringSync(), 'foto');
   });
+}
+
+/// Un Drive que se queda subiendo el primer comprobante, como cuando Android
+/// cierra la app a la mitad.
+final class _StuckOnAttachments extends FakeDriveFiles {
+  final reached = Completer<void>();
+  bool isStuck = true;
+
+  @override
+  Future<void> upload(String? email, File file, String name) async {
+    if (isStuck && name.startsWith('hoymoni-comprobante-')) {
+      reached.complete();
+      await Completer<void>().future;
+    }
+    return super.upload(email, file, name);
+  }
 }
 
 /// Un Drive donde caben los datos, pero no los comprobantes.

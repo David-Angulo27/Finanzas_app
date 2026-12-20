@@ -42,20 +42,31 @@ final class ThumbnailStore {
   Future<File?> _make(Attachment a, File target) {
     final done = Completer<File?>();
     _queue = _queue.then((_) async {
+      // A medias (se cerró la app) no debe pasar por una miniatura.
+      final part = File('${target.path}.parte');
       try {
         final source = File(p.join((await _attachments()).path, a.fileName));
-        final made =
-            source.existsSync() &&
-            await _tools.thumbnail(
-              source.path,
-              target.path,
-              isPdf: a.kind == AttachmentKind.pdf,
-            );
-        if (!made) _failed.add(a.id);
+        // Todavía no llega (se baja de Drive): se intenta otra vez al verla.
+        if (!source.existsSync()) {
+          done.complete(null);
+          return;
+        }
+        final made = await _tools.thumbnail(
+          source.path,
+          part.path,
+          isPdf: a.kind == AttachmentKind.pdf,
+        );
+        if (made) {
+          await part.rename(target.path);
+        } else {
+          _failed.add(a.id);
+        }
         done.complete(made ? target : null);
       } on Object {
         _failed.add(a.id);
         done.complete(null);
+      } finally {
+        if (part.existsSync()) part.deleteSync();
       }
     });
     return done.future;

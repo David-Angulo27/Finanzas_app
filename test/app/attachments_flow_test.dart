@@ -386,6 +386,21 @@ void main() {
     expect(picker.lost, isNull);
   });
 
+  testWidgets('si una de las recuperadas no se puede agregar, las demás sí', (
+    tester,
+  ) async {
+    // La segunda es igual a la primera: esa no se agrega.
+    picker.lost = LostAttachments([
+      photo(),
+      photo(),
+      photo(extra: 1),
+    ], transactionId: lunch);
+    await pumpApp(tester);
+    await see(tester, find.textContaining('Se recuperaron 2 de 3'));
+    expect(await all(tester), hasLength(2));
+    expect(find.textContaining('ya está en este movimiento'), findsOneWidget);
+  });
+
   testWidgets('y si era de un movimiento nuevo, ofrece registrarlo', (
     tester,
   ) async {
