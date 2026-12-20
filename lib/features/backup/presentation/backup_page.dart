@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../app/data_restore.dart';
 import '../../../app/di.dart';
+import '../../../app/drive_backup.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../data/backup/backup_cipher.dart';
@@ -63,13 +64,13 @@ class _BackupPageState extends ConsumerState<BackupPage> {
   }
 
   Future<void> _create() async {
-    final password = await showSoftSheet<String>(
+    final choice = await showSoftSheet<_BackupChoice>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => const _CreateBackupSheet(),
     );
-    if (password == null || !mounted) return;
+    if (choice == null || !mounted) return;
     CreatedBackup? created;
     await _busyWhile('Cifrando tu copia…', () async {
       // Solo queda la última copia creada en la carpeta temporal.
@@ -77,7 +78,13 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       if (dir.existsSync()) await dir.delete(recursive: true);
       created = await ref
           .read(backupServiceProvider)
-          .createBackup(dir, password: password);
+          .createBackup(
+            dir,
+            password: choice.password,
+            place: choice.includeAttachments
+                ? AttachmentsPlace.inside
+                : AttachmentsPlace.nowhere,
+          );
       await ref
           .read(securityRepositoryProvider)
           .setLastBackupAt(ref.read(clockProvider).now());
@@ -109,7 +116,8 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     if (picked.existsSync()) await picked.delete();
   }
 
-  Future<void> _review(File file) async {
+  /// [driveEmail]: la cuenta de la que se bajó, si es de Google Drive.
+  Future<void> _review(File file, {String? driveEmail}) async {
     final restorer = ref.read(backupRestorerProvider);
     String? password;
     String? passwordError;
@@ -147,7 +155,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       if (!mounted) return;
       final container = ProviderScope.containerOf(context, listen: false);
       setState(() => _busy = 'Guardando tus datos actuales…');
-      await restoreBackup(container, inspection);
+      await restoreBackup(container, inspection, driveEmail: driveEmail);
     } else {
       await restorer.discard(inspection);
     }
@@ -207,7 +215,10 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               label: const Text('Restaurar copia'),
             ),
           ),
-          DriveBackupSection(onReview: _review),
+          const _PendingDownload(),
+          DriveBackupSection(
+            onReview: (file, email) => _review(file, driveEmail: email),
+          ),
           if (_safetyCopies.isNotEmpty) ...[
             const SizedBox(height: 16),
             const Divider(),
@@ -223,7 +234,8 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               child: Text(
                 'Se crean solas antes de cada restauración, para poder '
                 'deshacerla. Se guardan las últimas '
-                '${BackupRules.safetyCopiesKept}, solo en este teléfono.',
+                '${BackupRules.safetyCopiesKept}, solo en este teléfono; la '
+                'más reciente, con los comprobantes.',
                 style: theme.textTheme.bodySmall,
               ),
             ),
@@ -328,8 +340,109 @@ class _ProtectedCard extends StatelessWidget {
   }
 }
 
-/// Qué incluye la copia y su contraseña (obligatoria). Devuelve la
-/// contraseña, que solo pasa a la función que cifra: no se guarda.
+/// Los comprobantes de una copia restaurada que siguen bajando de Drive.
+class _PendingDownload extends ConsumerWidget {
+  const _PendingDownload();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (:left, :isRunning, :problem) = ref.watch(driveRestoreProvider);
+    if (left == 0) return const SizedBox.shrink();
+    final controller = ref.read(driveRestoreProvider.notifier);
+    return Card(
+      key: const Key('restore-pending'),
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              left == 1
+                  ? 'Falta 1 comprobante por descargar de Google Drive'
+                  : 'Faltan $left comprobantes por descargar de Google Drive',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            if (isRunning)
+              const LinearProgressIndicator()
+            else if (problem != null)
+              Text(problem),
+            OverflowBar(
+              alignment: MainAxisAlignment.end,
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () => unawaited(_cancel(context, controller)),
+                  child: const Text('No descargarlos'),
+                ),
+                if (!isRunning)
+                  TextButton(
+                    key: const Key('restore-pending-retry'),
+                    onPressed: () => unawaited(controller.resume(ask: true)),
+                    child: const Text('Intentar otra vez'),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _cancel(
+    BuildContext context,
+    DriveRestoreController controller,
+  ) async {
+    final ok = await confirmAction(
+      context,
+      title: '¿Dejar de descargarlos?',
+      message:
+          'Los movimientos quedan sin esos comprobantes. Para tenerlos, habría '
+          'que restaurar la copia otra vez.',
+      confirmLabel: 'No descargarlos',
+      destructive: true,
+    );
+    if (ok) await controller.cancel();
+  }
+}
+
+/// "Incluir comprobantes", con lo que pesaría la copia de cada manera (D84).
+class IncludeAttachmentsSwitch extends ConsumerWidget {
+  const IncludeAttachmentsSwitch({
+    required this.value,
+    required this.onChanged,
+    this.padding,
+    super.key,
+  });
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sizes = ref.watch(backupSizesProvider).value;
+    return SwitchListTile(
+      contentPadding: padding,
+      title: const Text('Incluir comprobantes'),
+      subtitle: Text(
+        sizes == null
+            ? 'Las fotos y los archivos de tus movimientos'
+            : 'Con ellos, unos '
+                  '${AttachmentRules.sizeLabel(sizes.data + sizes.attachments)}; '
+                  'sin ellos, unos ${AttachmentRules.sizeLabel(sizes.data)}',
+      ),
+      value: value,
+      onChanged: onChanged,
+    );
+  }
+}
+
+typedef _BackupChoice = ({String password, bool includeAttachments});
+
+/// Qué incluye la copia y su contraseña (obligatoria). La contraseña solo
+/// pasa a la función que cifra: no se guarda.
 class _CreateBackupSheet extends StatefulWidget {
   const _CreateBackupSheet();
 
@@ -338,6 +451,7 @@ class _CreateBackupSheet extends StatefulWidget {
 }
 
 class _CreateBackupSheetState extends State<_CreateBackupSheet> {
+  bool _attachments = true;
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   String? _error;
@@ -347,7 +461,6 @@ class _CreateBackupSheetState extends State<_CreateBackupSheet> {
     'Ingresos, gastos y transferencias',
     'Categorías, presupuestos y recurrentes',
     'Personas, deudas y gastos compartidos',
-    'Comprobantes (fotos y PDF)',
   ];
 
   @override
@@ -363,7 +476,8 @@ class _CreateBackupSheetState extends State<_CreateBackupSheet> {
       setState(() => _error = error);
       return;
     }
-    Navigator.of(context).pop(_password.text);
+    Navigator.of(context)
+        .pop((password: _password.text, includeAttachments: _attachments));
   }
 
   @override
@@ -402,7 +516,14 @@ class _CreateBackupSheetState extends State<_CreateBackupSheet> {
               'No incluye tu PIN, la huella ni tu cuenta de Google.',
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            IncludeAttachmentsSwitch(
+              key: const Key('backup-attachments'),
+              padding: EdgeInsets.zero,
+              value: _attachments,
+              onChanged: (v) => setState(() => _attachments = v),
+            ),
+            const SizedBox(height: 8),
             TextField(
               key: const Key('backup-password'),
               controller: _password,
@@ -743,6 +864,34 @@ class BackupReviewPage extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(child: Text(problem.message)),
+                ],
+              ),
+            ),
+          for (final (icon, text) in [
+            if (inspection.kept > 0)
+              (
+                Icons.smartphone_outlined,
+                '${AttachmentRules.countLabel(inspection.kept)} no '
+                    '${inspection.kept == 1 ? 'viene' : 'vienen'} en la copia, '
+                    'pero ${inspection.kept == 1 ? 'está' : 'están'} en este '
+                    'teléfono: se ${inspection.kept == 1 ? 'conserva' : 'conservan'}.',
+              ),
+            if (inspection.inDrive.isNotEmpty)
+              (
+                Icons.cloud_download_outlined,
+                '${AttachmentRules.countLabel(inspection.inDrive.length)} se '
+                    '${inspection.inDrive.length == 1 ? 'descargará' : 'descargarán'} '
+                    'de tu Google Drive después de los datos (${AttachmentRules.sizeLabel(inspection.inDrive.fold(0, (s, e) => s + e.size))}).',
+              ),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon, size: 20, color: theme.colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(text)),
                 ],
               ),
             ),

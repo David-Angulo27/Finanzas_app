@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/money_formatter.dart';
+import '../../../domain/attachments/attachment.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan_payment_kind.dart';
 import '../../../shared/emojis/hoymoni_emoji.dart';
@@ -52,10 +53,6 @@ class TransactionTile extends StatelessWidget {
             '${tx.sharedParts!.where((p) => !p.isMine || p.share.isPositive).length}',
       if (tx.refunded != null)
         'Devuelto ${MoneyFormatter.format(tx.refunded!)}',
-      if (tx.attachmentCount > 0)
-        tx.attachmentCount == 1
-            ? '1 comprobante'
-            : '${tx.attachmentCount} comprobantes',
     ].join(' · ');
     final avatar = switch (tx.type) {
       TransactionType.cardPayment => EmojiAvatar.drawing(
@@ -88,9 +85,47 @@ class TransactionTile extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       leading: avatar,
-      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Row(
+        children: [
+          Flexible(
+            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          if (tx.attachmentCount > 0) _Clip(tx.attachmentCount),
+        ],
+      ),
       subtitle: slots.subtitle,
       trailing: slots.trailing,
+    );
+  }
+}
+
+/// Tiene comprobantes: un clip junto al nombre, con cuántos si hay varios.
+class _Clip extends StatelessWidget {
+  const _Clip(this.count);
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return Semantics(
+      label: AttachmentRules.countLabel(count),
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.attach_file, size: 16, color: color),
+            if (count > 1)
+              Text(
+                '$count',
+                style: theme.textTheme.labelMedium?.copyWith(color: color),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

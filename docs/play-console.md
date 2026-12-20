@@ -97,7 +97,8 @@ Google llama "recopilar" a enviar datos **fuera del teléfono**. Lo que se proce
 | Otra información personal (enlace a la foto de Google) | Sí | No | Sí | Administración de la cuenta | Sí | Sí |
 | SMS o MMS | **No** | No | — | Se leen solo en el teléfono | — | — |
 | Información financiera | **No** (nota 1) | No | — | Se queda en el teléfono | — | — |
-| Fotos y archivos (comprobantes) | **No** (nota 1) | No | — | Se quedan en el teléfono | — | — |
+| Fotos (comprobantes) | **No** (nota 1) | No | — | Se quedan en el teléfono | — | — |
+| Archivos y documentos (comprobantes: PDF, Word, Excel, texto, XML, ZIP) | **No** (nota 1) | No | — | Se quedan en el teléfono | — | — |
 | Contactos | No | No | — | No se piden; los nombres de las deudas los escribe la persona | — | — |
 | Ubicación | No (nota 2) | No | — | No se pide | — | — |
 | Actividad en la app | No | No | — | Sin analítica | — | — |
@@ -109,8 +110,11 @@ Google llama "recopilar" a enviar datos **fuera del teléfono**. Lo que se proce
 1. **La copia cifrada en el Drive de la persona.** Sale del teléfono, pero cifrada con una contraseña que solo ella
    conoce, a su propia cuenta y porque ella lo activa. Nosotros no la recibimos ni podemos leerla. Google exceptúa lo que
    va cifrado de extremo a extremo, ilegible para el desarrollador y para terceros. **Recomendación: no declararla.** Si la
-   revisión no está de acuerdo, marcar "Otra información financiera" y "Archivos y documentos": recopilados, opcionales,
-   no compartidos, finalidad "Funcionalidad de la app".
+   revisión no está de acuerdo, marcar "Otra información financiera", "Fotos" y "Archivos y documentos": recopilados,
+   opcionales, no compartidos, finalidad "Funcionalidad de la app". Desde D84 cada comprobante va en su propio archivo,
+   también cifrado; Google solo ve cuántos hay, cuánto pesan y cuándo se subieron. La política 1.3 lo dice.
+   **Permisos de fotos y videos:** no aplica. La app usa el selector de fotos de Android y no pide `READ_MEDIA_IMAGES`,
+   `CAMERA` ni acceso a los archivos.
 2. **La dirección IP que ve GitHub** al descargar los formatos de los bancos. No va con ningún dato de la persona, no se
    usa para ubicarla y nosotros no la recibimos. **Recomendación: no declararla como ubicación**; la política sí lo dice.
 3. **Firebase Authentication.** Según su página oficial, recoge siempre la IP, el agente de usuario y el identificador de la

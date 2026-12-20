@@ -15,6 +15,7 @@ import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../attachments/presentation/attachments_section.dart';
 import 'transaction_actions.dart';
 
 /// Registra una devolución de [original] o edita [existing] (una
@@ -53,6 +54,7 @@ class _RefundSheet extends ConsumerStatefulWidget {
 class _RefundSheetState extends ConsumerState<_RefundSheet> {
   final _amount = TextEditingController();
   final _description = TextEditingController();
+  final _files = AttachmentDrafts();
   late LocalDate _date;
   String? _accountId;
   String? _error;
@@ -101,6 +103,7 @@ class _RefundSheetState extends ConsumerState<_RefundSheet> {
   void dispose() {
     _amount.dispose();
     _description.dispose();
+    _files.dispose();
     super.dispose();
   }
 
@@ -141,7 +144,7 @@ class _RefundSheetState extends ConsumerState<_RefundSheet> {
       if (_isEditing) {
         await repo.update(widget.existing!.id, draft);
       } else {
-        await repo.record(draft);
+        await _files.record(ref, () => repo.record(draft));
       }
       if (!mounted) return;
       Navigator.of(context).pop(
@@ -266,6 +269,8 @@ class _RefundSheetState extends ConsumerState<_RefundSheet> {
             counterText: '',
           ),
         ),
+        const SizedBox(height: 12),
+        AttachmentsSection(transactionId: widget.existing?.id, drafts: _files),
         const SizedBox(height: 12),
         DateChip(
           date: _date,

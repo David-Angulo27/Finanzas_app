@@ -34,6 +34,14 @@ final class DailyTasks {
         .purgeDiscarded(_ref.read(clockProvider).now());
     // Y los movimientos eliminados, también a los 30 días (D76).
     await _ref.read(deletedPurgeProvider).run(_ref.read(clockProvider).now());
+    // Archivos de comprobantes sin dueño y temporales (D84).
+    try {
+      await _ref
+          .read(attachmentCleanerProvider)
+          .run(_ref.read(clockProvider).now());
+    } on Object catch (e) {
+      debugPrint('Limpieza de comprobantes: ${e.runtimeType}');
+    }
     return (fees: fees, recurring: recurring);
   }
 

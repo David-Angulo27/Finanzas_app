@@ -16,7 +16,6 @@ import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_attachment_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
-import 'package:finanzas_app/domain/attachments/attachment.dart';
 import 'package:finanzas_app/domain/backup/backup.dart';
 import 'package:finanzas_app/domain/errors.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
@@ -24,6 +23,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import '../helpers/attachment_fakes.dart';
 import '../helpers/full_database.dart';
 import '../helpers/test_database.dart';
 
@@ -78,9 +78,8 @@ void main() {
     );
     await DriftAttachmentRepository(db, () async => attachmentsDir).add(
       txId,
-      AttachmentFile(
-        name: 'factura.jpg',
-        mimeType: AttachmentRules.jpeg,
+      pickedFile(
+        Directory(p.join(root.path, 'elegidos')),
         bytes: List.generate(3000, (i) => i % 251),
       ),
     );
@@ -288,6 +287,9 @@ void main() {
       }
     }
     backup.writeAsBytesSync(ZipEncoder().encode(tampered)!);
+    // Si el bueno sigue en el teléfono, se conserva y no hay nada que avisar.
+    expect((await restorer().inspect(backup)).problems, isEmpty);
+    attachmentsDir.deleteSync(recursive: true);
 
     final inspection = await restorer().inspect(backup);
     expect(inspection.canRestore, isTrue);
@@ -342,6 +344,7 @@ void main() {
     await seed();
     final legacy = File(p.join(root.path, 'finanzas-respaldo-viejo.sqlite'));
     await db.customStatement('VACUUM INTO ?', [legacy.path]);
+    attachmentsDir.deleteSync(recursive: true);
 
     final inspection = await restorer().inspect(legacy);
     expect(inspection.source, BackupSource.legacy);

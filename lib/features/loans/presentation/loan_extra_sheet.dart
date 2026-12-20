@@ -15,6 +15,7 @@ import '../../../domain/loans/loan.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../attachments/presentation/attachments_section.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 import 'loan_fields.dart';
 
@@ -43,6 +44,7 @@ class _LoanExtraSheetState extends ConsumerState<LoanExtraSheet> {
   late LocalDate _date = _was?.date ?? ref.today;
   late String? _fromId = _was?.fromAccountId ?? defaultLoanSource(ref, _loan);
   LoanExtraMode _mode = LoanExtraMode.shorterTerm;
+  final _files = AttachmentDrafts();
   String? _error;
   bool _saving = false;
 
@@ -54,6 +56,7 @@ class _LoanExtraSheetState extends ConsumerState<LoanExtraSheet> {
   void dispose() {
     _amount.dispose();
     _installment.dispose();
+    _files.dispose();
     super.dispose();
   }
 
@@ -107,22 +110,24 @@ class _LoanExtraSheetState extends ConsumerState<LoanExtraSheet> {
               ),
             );
       } else {
-        await ref
-            .read(loanRepositoryProvider)
-            .recordExtra(
-              LoanExtraInput(
-                loanId: _loan.id,
-                date: _date,
-                amount: amount!,
-                fromAccountId: from!,
-                mode: _mode,
-              ),
-            );
+        final repo = ref.read(loanRepositoryProvider);
+        await _files.record(
+          ref,
+          () => repo.recordExtra(
+            LoanExtraInput(
+              loanId: _loan.id,
+              date: _date,
+              amount: amount!,
+              fromAccountId: from!,
+              mode: _mode,
+            ),
+          ),
+        );
       }
       if (mounted) {
         Navigator.of(context).pop<Object>(
           was == null
-              ? 'Abonaste ${MoneyFormatter.format(amount)}'
+              ? 'Abonaste ${MoneyFormatter.format(amount!)}'
               : 'Abono corregido',
         );
       }
@@ -270,6 +275,8 @@ class _LoanExtraSheetState extends ConsumerState<LoanExtraSheet> {
           label: 'Cuánto abonas',
           onChanged: (_) => setState(() {}),
         ),
+        const SizedBox(height: 12),
+        AttachmentsSection(transactionId: widget.existing?.id, drafts: _files),
         if (outcomes.isNotEmpty) ...[const SizedBox(height: 16), ...outcomes],
         if (_was?.newInstallment != null) ...[
           const SizedBox(height: 12),

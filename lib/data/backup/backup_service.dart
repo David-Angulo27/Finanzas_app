@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart' as crypto;
@@ -15,6 +16,18 @@ import 'backup_cipher.dart';
 /// Una copia recién creada. [missingAttachments] son los comprobantes que no
 /// se pudieron incluir porque su archivo ya no está en el teléfono.
 typedef CreatedBackup = ({File file, int missingAttachments});
+
+/// Dónde quedan los comprobantes de una copia (D84).
+enum AttachmentsPlace {
+  /// Dentro del archivo.
+  inside,
+
+  /// En ninguna parte: la persona no quiso incluirlos.
+  nowhere,
+
+  /// Aparte, en su Google Drive, cifrados uno a uno.
+  drive,
+}
 
 /// Crea copias de seguridad completas (D45): un `.zip` con `manifest.json`,
 /// la base de datos (`VACUUM INTO`: consistente aunque la app esté en uso,
@@ -35,11 +48,13 @@ final class BackupService {
 
   /// Crea la copia en [directory] y la devuelve, cifrada con [password] o con
   /// [key]. [workName]: la carpeta de trabajo, distinta para la copia que se
-  /// hace con la app cerrada.
+  /// hace con la app cerrada. Una copia sin los comprobantes dentro igual dice
+  /// cuáles son, para no borrar los del teléfono al restaurarla.
   Future<CreatedBackup> createBackup(
     Directory directory, {
     String? password,
     BackupKey? key,
+    AttachmentsPlace place = AttachmentsPlace.inside,
     String workName = 'crear',
   }) async {
     final plain = password == null && key == null;
@@ -72,34 +87,25 @@ final class BackupService {
         ));
       }
 
+      final inside = place == AttachmentsPlace.inside;
+      final entries = [for (final (_, entry) in attachments) entry];
       final manifest = BackupManifest(
-        formatVersion: BackupManifest.currentFormatVersion,
+        formatVersion: BackupManifest.formatVersionFor(
+          hasOutside: !inside && entries.isNotEmpty,
+        ),
         schemaVersion: _db.schemaVersion,
         createdAt: now.toUtc(),
         database: await describeFile(dbCopy, BackupManifest.databasePath),
-        attachments: [for (final (_, entry) in attachments) entry],
+        attachments: inside ? entries : const [],
+        outside: inside ? const [] : entries,
+        outsideInDrive: place == AttachmentsPlace.drive,
         counts: await countRecords(_db),
       );
 
       await directory.create(recursive: true);
       final zip = File(p.join(plain ? directory.path : work.path, '$name.zip'));
       if (zip.existsSync()) await zip.delete();
-      final manifestBytes = utf8.encode(
-        const JsonEncoder.withIndent('  ').convert(manifest.toJson()),
-      );
-      final encoder = ZipFileEncoder()..create(zip.path);
-      encoder.addArchiveFile(
-        ArchiveFile(
-          BackupManifest.manifestPath,
-          manifestBytes.length,
-          manifestBytes,
-        ),
-      );
-      await encoder.addFile(dbCopy, BackupManifest.databasePath);
-      for (final (file, entry) in attachments) {
-        await encoder.addFile(file, entry.path);
-      }
-      await encoder.close();
+      await _writeZip(zip, manifest, dbCopy, inside ? attachments : const []);
       if (plain) return (file: zip, missingAttachments: missing);
 
       final encrypted = File(p.join(directory.path, '$name.cifrado'));
@@ -125,7 +131,125 @@ final class BackupService {
     for (final old in BackupRules.safetyCopiesToDelete(copies)) {
       await old.delete();
     }
+    // Solo la más reciente lleva los comprobantes: pesan mucho más que los
+    // datos (D84).
+    for (final old in await safetyCopies()) {
+      if (old.path == file.path) continue;
+      try {
+        await _dropAttachments(old);
+      } on Object {
+        // Se queda como estaba: ocupa más, pero sirve.
+      }
+    }
     return file;
+  }
+
+  static Future<void> _writeZip(
+    File zip,
+    BackupManifest manifest,
+    File database,
+    List<(File, BackupFileEntry)> attachments,
+  ) async {
+    final bytes = utf8.encode(
+      const JsonEncoder.withIndent('  ').convert(manifest.toJson()),
+    );
+    final encoder = ZipFileEncoder()..create(zip.path);
+    encoder.addArchiveFile(
+      ArchiveFile(BackupManifest.manifestPath, bytes.length, bytes),
+    );
+    await encoder.addFile(database, BackupManifest.databasePath);
+    for (final (file, entry) in attachments) {
+      // Una foto o un PDF ya vienen comprimidos.
+      await encoder.addFile(file, entry.path, ZipFileEncoder.STORE);
+    }
+    await encoder.close();
+  }
+
+  /// Rehace [zip] sin los comprobantes, que pasan a estar por fuera.
+  Future<void> _dropAttachments(File zip) async {
+    final work = await _freshWorkFolder('aligerar');
+    final input = InputFileStream(zip.path);
+    try {
+      final archive = ZipDecoder().decodeBuffer(input);
+      final manifest = BackupManifest.fromJson(
+        (jsonDecode(
+          utf8.decode(
+            archive.findFile(BackupManifest.manifestPath)!.content as List<int>,
+          ),
+        ) as Map).cast<String, Object?>(),
+      );
+      if (manifest.attachments.isEmpty) return;
+      final dbCopy = File(p.join(work.path, BackupManifest.databasePath));
+      final output = OutputFileStream(dbCopy.path);
+      archive.findFile(BackupManifest.databasePath)!.writeContent(output);
+      await output.close();
+      final light = File(p.join(work.path, 'copia.zip'));
+      await _writeZip(
+        light,
+        BackupManifest(
+          formatVersion: BackupManifest.formatVersionFor(hasOutside: true),
+          schemaVersion: manifest.schemaVersion,
+          createdAt: manifest.createdAt,
+          database: manifest.database,
+          attachments: const [],
+          outside: [...manifest.outside, ...manifest.attachments],
+          counts: manifest.counts,
+        ),
+        dbCopy,
+        const [],
+      );
+      await input.close();
+      // Cambiarla de una vez: a medias no serviría ninguna de las dos.
+      await (await light.copy('${zip.path}.nueva')).rename(zip.path);
+    } finally {
+      await input.close();
+      if (work.existsSync()) await work.delete(recursive: true);
+    }
+  }
+
+  /// Lo que pesaría una copia: los datos, y los comprobantes aparte.
+  Future<({int data, int attachments})> sizes() async {
+    final page = await _db
+        .customSelect(
+          'SELECT page_size * (page_count - (SELECT COUNT(*) '
+          'FROM sqlite_schema WHERE rootpage > 0)) AS n '
+          'FROM pragma_page_count(), pragma_page_size()',
+        )
+        .getSingle();
+    final files = await _db
+        .customSelect(
+          'SELECT COALESCE(SUM(size_bytes), 0) AS n '
+          'FROM attachments',
+        )
+        .getSingle();
+    return (
+      // La base de datos se comprime: más o menos, a la tercera parte. La
+      // primera página de cada tabla suele ir casi vacía y no pesa.
+      data: 10 * 1024 + max(0, page.read<int>('n')) ~/ 3,
+      attachments: files.read<int>('n'),
+    );
+  }
+
+  /// Los archivos que nombran los comprobantes de los movimientos, estén o no.
+  Future<Set<String>> attachmentNames() async => {
+    for (final r
+        in await _db.customSelect('SELECT file_name FROM attachments').get())
+      r.read<String>('file_name'),
+  };
+
+  /// Los comprobantes que hay en el teléfono.
+  Future<List<File>> attachmentFiles() async {
+    final dir = await _paths.attachmentsDirectory();
+    final rows = await _db
+        .customSelect('SELECT file_name FROM attachments ORDER BY file_name')
+        .get();
+    return [
+      for (final r in rows)
+        if (File(p.join(dir.path, r.read<String>('file_name'))) case final file
+            when BackupRules.isSafeFileName(p.basename(file.path)) &&
+                file.existsSync())
+          file,
+    ];
   }
 
   /// Copias automáticas, de la más nueva a la más vieja.

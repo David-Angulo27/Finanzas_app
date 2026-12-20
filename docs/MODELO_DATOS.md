@@ -253,11 +253,12 @@ Cada deuda es una **cuenta interna** (`accounts.kind` = `personReceivable` "me d
 | transaction_id | TEXT FK CASCADE | (índice) |
 | file_name | TEXT único | archivo en la carpeta privada `comprobantes/` de la app |
 | original_name | TEXT | 1–200, solo para mostrar |
-| mime_type | TEXT | JPEG, PNG, WebP o PDF |
+| mime_type | TEXT | el de la lista de `AttachmentRules` (D84); según él se elige cómo mostrarlo |
 | size_bytes | INTEGER | `CHECK (size_bytes > 0)` |
 | created_at | DATETIME | |
 
-El archivo **no** está en la base de datos; la copia de seguridad lo incluye aparte (D45).
+El archivo **no** está en la base de datos; la copia de seguridad lo incluye aparte, o dice que va por fuera (D45, D84). La miniatura
+tampoco: se rehace (`cache/miniaturas`). D84 no cambió esta tabla.
 
 ### `installment_plans` (cambios)
 `transaction_id` pasa a ser opcional: un plan sin compra es una compra a cuotas **anterior a la app** (D24,
@@ -362,4 +363,5 @@ Ver [Reglas financieras](REGLAS_FINANCIERAS.md) para cómo las partidas (`entrie
   (`drive_backup_key`), en `flutter_secure_storage`. No viajan en las copias.
 - **Copias internas** antes de restaurar: carpeta privada `respaldos/previas` (últimas 3), que no pasa a otro teléfono.
 - **Política aceptada** (versión y fecha): en `flutter_secure_storage` (D73).
-- **Archivo de copia**: ver D45 (zip con manifiesto, base de datos y comprobantes; cifrado opcional).
+- **Archivo de copia**: ver D45 (zip con manifiesto, base de datos y comprobantes; cifrado opcional). Formato 2 (D84): el manifiesto
+  nombra en `outside` los comprobantes que no van dentro y si están en Drive. Una copia que los lleva todos sigue en formato 1.

@@ -11,11 +11,11 @@ import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_reconciliation_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
-import 'package:finanzas_app/domain/attachments/attachment.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/reconciliation/reconciliation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/attachment_fakes.dart';
 import '../helpers/test_database.dart';
 
 /// Lo eliminado se borra de verdad a los 30 días (D76).
@@ -24,6 +24,7 @@ void main() {
   final today = LocalDate(2026, 11, 26);
   late AppDatabase db;
   late Directory dir;
+  late Directory picked;
   late DriftLedgerRepository ledger;
   late DriftAccountRepository accounts;
   late DriftAttachmentRepository attachments;
@@ -34,6 +35,7 @@ void main() {
   setUp(() async {
     db = createTestDatabase();
     dir = await Directory.systemTemp.createTemp('purga');
+    picked = await Directory.systemTemp.createTemp('elegidos');
     ledger = DriftLedgerRepository(db);
     accounts = DriftAccountRepository(db);
     attachments = DriftAttachmentRepository(db, () async => dir);
@@ -54,6 +56,7 @@ void main() {
   tearDown(() async {
     await db.close();
     await dir.delete(recursive: true);
+    await picked.delete(recursive: true);
   });
 
   Future<String> spend(int amount) => ledger.record(
@@ -76,14 +79,7 @@ void main() {
     final kept = await spend(1000);
     final gone = await spend(30000);
     for (final id in [kept, gone]) {
-      await attachments.add(
-        id,
-        AttachmentFile(
-          name: 'factura.jpg',
-          mimeType: AttachmentRules.jpeg,
-          bytes: List.filled(64, 7),
-        ),
-      );
+      await attachments.add(id, pickedFile(picked, size: 64));
     }
     await ledger.delete(gone);
     final before = await balance();

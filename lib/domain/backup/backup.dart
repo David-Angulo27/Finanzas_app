@@ -40,6 +40,8 @@ final class BackupManifest {
     required this.database,
     required this.attachments,
     required this.counts,
+    this.outside = const [],
+    this.outsideInDrive = false,
   });
 
   /// Lee el manifiesto. Lanza [FormatException] si no es de esta app o está
@@ -61,6 +63,11 @@ final class BackupManifest {
             BackupFileEntry.fromJson((a as Map).cast<String, Object?>()),
         ],
         counts: Map<String, int>.from(json['counts']! as Map),
+        outside: [
+          for (final a in json['outside'] as List? ?? const [])
+            BackupFileEntry.fromJson((a as Map).cast<String, Object?>()),
+        ],
+        outsideInDrive: json['outsideInDrive'] == true,
       );
     } on FormatException {
       rethrow;
@@ -72,7 +79,13 @@ final class BackupManifest {
   static const format = 'finanzas-respaldo';
 
   /// Versión del formato del archivo de copia (no del esquema de datos).
-  static const currentFormatVersion = 1;
+  /// La 2 puede traer comprobantes por fuera ([outside], D84): una app que no
+  /// la conoce no debe restaurarla, porque borraría los del teléfono.
+  static const currentFormatVersion = 2;
+
+  /// La que le toca a una copia, para que una app anterior abra las que
+  /// entiende.
+  static int formatVersionFor({required bool hasOutside}) => hasOutside ? 2 : 1;
 
   static const databasePath = 'finanzas.sqlite';
   static const attachmentsFolder = 'comprobantes';
@@ -88,6 +101,13 @@ final class BackupManifest {
   final BackupFileEntry database;
   final List<BackupFileEntry> attachments;
 
+  /// Comprobantes que existían al hacer la copia y no van dentro.
+  final List<BackupFileEntry> outside;
+
+  /// Los de [outside] están en la misma carpeta de Drive, cifrados uno a uno
+  /// con la misma clave.
+  final bool outsideInDrive;
+
   /// Cantidad de registros por tipo (ver [BackupCounts]), para mostrar qué
   /// trae la copia antes de restaurarla.
   final Map<String, int> counts;
@@ -100,6 +120,10 @@ final class BackupManifest {
     'database': database.toJson(),
     'attachments': [for (final a in attachments) a.toJson()],
     'counts': counts,
+    if (outside.isNotEmpty) ...{
+      'outside': [for (final a in outside) a.toJson()],
+      'outsideInDrive': outsideInDrive,
+    },
   };
 }
 
@@ -229,10 +253,11 @@ abstract final class BackupRules {
     if (attachmentsWithoutFile > 0)
       BackupProblem.warning(
         attachmentsWithoutFile == 1
-            ? '1 comprobante no viene en la copia; el movimiento se '
-                  'restaurará sin ese archivo.'
-            : '$attachmentsWithoutFile comprobantes no vienen en la copia; '
-                  'los movimientos se restaurarán sin esos archivos.',
+            ? '1 comprobante no viene en la copia ni está en este teléfono; '
+                  'el movimiento se restaurará sin ese archivo.'
+            : '$attachmentsWithoutFile comprobantes no vienen en la copia ni '
+                  'están en este teléfono; los movimientos se restaurarán sin '
+                  'esos archivos.',
       ),
   ];
 

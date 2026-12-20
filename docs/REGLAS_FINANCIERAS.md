@@ -355,11 +355,16 @@ Las tarjetas de crédito y las deudas no entran en ningún grupo del disponible.
   de mostrarse). No cambia de tipo; la edición rápida no cambia el total.
 
 ### Comprobantes (§24)
-- Fotos (cámara o galería), facturas y PDF por movimiento: máximo 10, de hasta 8 MB ya comprimidos. Las
-  fotos se reducen a 1600 px y JPEG calidad 80, con la orientación corregida; la foto original no se
-  conserva.
-- Se guardan en una carpeta privada de la app; adjuntar o quitar no cambia ningún saldo. Se conservan al
-  eliminar y deshacer el movimiento.
+Decisión D84; reglas en `AttachmentRules` y `AttachmentStorage` (`lib/domain/attachments/`).
+- **Qué:** fotos, PDF, Word, Excel, TXT, XML y ZIP. Un ZIP se guarda y se abre con otra app; Hoymoni nunca lo descomprime.
+- **Cuánto:** 10 por movimiento, de hasta 10 MB cada uno. El peso se revisa antes de leer el archivo.
+- **Fotos:** JPEG calidad 80 y 1600 px de lado mayor, sin bajar de 1080 px de ancho si es alargada (una factura larga), con la
+  orientación corregida y sin ubicación. La original no se conserva.
+- **En todos los tipos de movimiento**, al crear y al editar. Al crear, el movimiento y sus archivos se guardan juntos: todo o
+  nada. Si se cancela, se descartan.
+- **Repetidos:** el mismo archivo no se guarda dos veces en un movimiento; en movimientos distintos sí, sin preguntar.
+- Adjuntar o quitar no cambia ningún saldo. Se conservan al eliminar y deshacer el movimiento.
+- **Limpieza diaria:** un archivo que no es de ningún movimiento se borra a las 24 horas.
 
 ### Compras a cuotas anteriores a la app (D24)
 - "Iba en la cuota 4 de 12 y faltan $800.000": se crea solo el **calendario** de las cuotas que faltan (5 a
@@ -410,6 +415,8 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
   de formato o de esquema más nueva que la app, base de datos ausente, de otro tamaño, con otro SHA-256, con
   `integrity_check` distinto de `ok` o con claves foráneas rotas, ruta insegura en el zip, contraseña
   incorrecta o archivo cifrado alterado.
+- **Comprobantes de la copia** (D84): se pueden dejar por fuera. Al restaurar, los que ya están en el teléfono y son de un
+  movimiento de la copia se conservan. Los de una copia de Drive se bajan después de los datos.
 - **Solo avisan**: comprobantes ausentes o dañados (se descartan) y comprobantes registrados sin archivo. Si el archivo ya
   no está en el teléfono, se avisa también al crear la copia.
 - **Antes de la contraseña** se rechaza un archivo que no es una copia, cortado o incompatible (más de
@@ -417,8 +424,9 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 - **Confirmación** (D56): diálogo "Vas a restaurar una copia de seguridad" con "Restaurar copia" /
   "Cancelar". Antes de reemplazar se crea una copia automática; se conservan las 3 más recientes. Cancelar o
   cualquier error deja los datos actuales intactos.
-- **Copias automáticas en Drive** (D77): mismo contenido y cifrado. Sin movimientos no se sube nada; una copia vieja se borra
-  solo cuando la nueva quedó completa.
+- **Copias automáticas en Drive** (D77, D84): los datos en cada copia y cada comprobante aparte, cifrado y subido una sola vez.
+  Sin movimientos no se sube nada; una copia vieja se borra solo cuando la nueva quedó completa. Un comprobante sale de Drive
+  cuando no lo usa ninguna de las 5 copias y lleva más de 2 días.
 - **Un movimiento eliminado** deja de contar enseguida y se borra del todo a los 30 días (D76). Borrarlo no cambia ningún
   saldo. Una devolución se borra antes que su gasto.
 - **Contraseña de la copia** (D56): obligatoria, mínimo 8 caracteres, escrita dos veces; clave con
@@ -464,7 +472,10 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Devoluciones (límite, fecha, gasto eliminado), ajustes, conciliación | `test/domain/refund_reconciliation_rules_test.dart`, `test/data/refund_reconciliation_repository_test.dart` |
 | Deudas: préstamo, pagos parciales, sentido de la deuda, totales por persona | `test/domain/debt_rules_test.dart`, `test/data/debt_repository_test.dart` |
 | Gastos compartidos: reparto, partes = total, mi parte en presupuesto, quién pagó, edición | `test/domain/shared_expense_rules_test.dart`, `test/data/shared_expense_repository_test.dart` |
-| Comprobantes: tipos, tamaño, carpeta, sin archivos huérfanos | `test/data/attachment_repository_test.dart` |
+| Comprobantes: tipos, peso, nombre y agrupación por mes | `test/domain/attachment_rules_test.dart` |
+| Comprobantes: todo o nada, repetidos, miniaturas, limpieza de huérfanos | `test/data/attachment_repository_test.dart` |
+| Comprobantes en las copias: con y sin ellos, Drive en dos partes, descarga que se retoma | `test/data/backup_attachments_test.dart` |
+| Comprobantes en pantalla: crear, editar, ver, compartir, borrar desde Ajustes, foto recuperada | `test/app/attachments_flow_test.dart` |
 | Cuotas anteriores a la app: calendario, tope de deuda inicial, pagos | `test/domain/card_rules_test.dart`, `test/data/card_repository_test.dart` |
 | Devolución, conciliación, deuda y gasto compartido desde la interfaz | `test/app/advanced_flow_test.dart` |
 | Migración v6 → v7 conserva datos y reconstruye `installment_plans` | `test/drift/app_database/migration_test.dart` |

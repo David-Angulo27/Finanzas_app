@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/account/presentation/welcome_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
+import '../features/attachments/presentation/storage_page.dart';
 import '../features/backup/presentation/backup_page.dart';
 import '../features/budgets/presentation/budgets_page.dart';
 import '../features/capture/presentation/auto_capture_page.dart';
@@ -61,6 +62,7 @@ abstract final class Routes {
   static const rates = '/ajustes/tasas';
   static const security = '/ajustes/seguridad';
   static const backups = '/ajustes/copias';
+  static const storage = '/ajustes/comprobantes';
   static const capture = '/ajustes/captura';
   static const notifications = '/ajustes/notificaciones';
   static const permissions = '/ajustes/permisos';
@@ -252,6 +254,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'notificaciones',
                     builder: (_, _) => const NotificationsPage(),
+                  ),
+                  GoRoute(
+                    path: 'comprobantes',
+                    builder: (_, _) => const StoragePage(),
                   ),
                   GoRoute(
                     path: 'copias',

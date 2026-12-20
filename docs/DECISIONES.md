@@ -981,6 +981,42 @@ El usuario entregó 87 dibujos (SVG) para que los emojis se vean igual en Androi
 - **Las tarjetas usan la azul, no `tarjeta_credito`:** los dos círculos de esa recuerdan el logo de una franquicia (D63).
 - **El lector de pantalla lee el nombre**, no el dibujo.
 
+## D84 — Comprobantes: más tipos, en todos los movimientos, y copias en dos partes
+El usuario aprobó la propuesta el 20-dic-2026, con sus ajustes.
+- **Fotos, PDF, Word, Excel, TXT, XML y ZIP**, hasta 10 MB cada uno. La factura electrónica llega en ZIP o XML. El tipo sale de la
+  terminación del nombre, porque el teléfono muchas veces no lo sabe. **Un ZIP nunca se descomprime aquí**: solo se guarda y se abre
+  con otra app.
+- **El lado nativo elige, copia y comprime** (canal `finanzas/attachments`): así un archivo grande nunca pasa por la memoria de
+  Flutter ni frena la pantalla. El selector de fotos del sistema y el de archivos no piden permisos.
+- **La sección va justo debajo de la descripción**, con texto en los botones, en todos los tipos de movimiento. Al crear, los
+  archivos esperan en una carpeta temporal y se guardan junto con el movimiento (`recordWith`): todo o nada.
+- **Si Android cierra la app con la cámara abierta**, la foto no se pierde: se anota antes de abrirla y al volver queda en su
+  movimiento o, si era nuevo, se ofrece registrarlo con ella.
+- **Repetidos** solo dentro del mismo movimiento, comparando el contenido al momento. No se guarda una huella: no hizo falta cambiar
+  el esquema.
+- **Los PDF se ven dentro de la app** con lo que trae el sistema (PdfRenderer, PDFKit), sin paquetes nuevos. Uno con contraseña se
+  abre con otra app.
+- **Miniaturas de 320 px en la caché**, fuera de las copias: se rehacen solas y después de restaurar.
+- **Ajustes › Comprobantes y almacenamiento:** por mes del movimiento, en dos pestañas. Los de movimientos eliminados van aparte,
+  para poder liberar ese espacio sin esperar los 30 días.
+- **Limpieza diaria** de lo que no es de ningún movimiento, con 24 horas de gracia. También cubre los préstamos y deudas que se
+  borran completos.
+- **Copias en dos partes en Drive:** los datos en cada copia; los comprobantes aparte, cifrados con la misma clave y subidos una
+  sola vez. Antes cada copia volvía a subir todas las fotos, hasta 5 veces. Su nombre lleva un identificador al azar y la marca de
+  la clave: con otra contraseña se suben de nuevo.
+- **Un comprobante sale de Drive** cuando no lo usa ninguna de las 5 copias. Qué usa cada copia se anota en el teléfono, porque no se
+  puede leer sin abrirla. Si no se sabe (otro teléfono), no se borra nada hasta que se renueven las copias.
+- **Los datos primero:** si los comprobantes no caben en Drive o se corta internet, la copia de los datos se guarda igual y la
+  pantalla dice cuántos faltan. Con la app cerrada hay unos 6 minutos: lo que falte sigue en el reintento.
+- **Al restaurar de Drive** también van primero los datos. Los comprobantes se bajan después, sin bloquear la app, y siguen donde
+  iban si se corta internet o se cierra. La clave se guarda en el almacén seguro solo mientras falten.
+- **Restaurar una copia sin comprobantes no borra los del teléfono** que sean de sus movimientos. Al deshacer por un error, vuelven a
+  su sitio.
+- **De las 3 copias antes de restaurar**, solo la más nueva lleva los comprobantes.
+- **Formato 2 de la copia**, solo si algún comprobante va por fuera: una versión anterior de la app la rechaza en vez de
+  restaurarla sin avisar. Las copias de antes se siguen abriendo.
+- iPhone tiene su código escrito, sin probar: falta una Mac.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

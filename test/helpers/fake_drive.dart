@@ -42,7 +42,7 @@ final class FakeDriveAccess implements DriveAccess {
 }
 
 /// La carpeta oculta de Drive, en memoria.
-final class FakeDriveFiles implements DriveFiles {
+base class FakeDriveFiles implements DriveFiles {
   final files = <DriveCopy, Uint8List>{};
   DriveProblem? problem;
   DateTime time = DateTime(2026, 12);

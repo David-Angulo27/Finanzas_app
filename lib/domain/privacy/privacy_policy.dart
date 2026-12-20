@@ -41,22 +41,19 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.2';
+  static const version = '1.3';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'No se comparte nada nuevo. Explicamos mejor qué queda en tu teléfono y '
-        'cómo se protege.',
-    'Antes de restaurar una copia de seguridad, la app guarda en tu teléfono '
-        'una copia de lo que tenías. Quedan las últimas 3.',
-    'Lo que eliminas puede seguir dentro de las copias de seguridad que se '
-        'hicieron antes.',
-    'Si usas la captura automática, la app mira la marca de tu teléfono y si '
-        'le ahorra batería, para mostrarte los pasos que evitan que se '
-        'detenga.',
-    'Tus finanzas no llevan un cifrado propio dentro del teléfono: las '
-        'protegen el cifrado y el bloqueo de tu teléfono. Las copias que '
-        'salen de él sí van cifradas.',
+    'No recibimos nada nuevo ni se piden permisos nuevos.',
+    'Como comprobante ahora puedes adjuntar también archivos de Word, Excel, '
+        'texto, XML y ZIP. Se quedan en tu teléfono, como las fotos.',
+    'Si activas las copias en tu Google Drive, los comprobantes se suben '
+        'aparte, uno por uno y cifrados con tu misma contraseña. Puedes '
+        'dejarlos por fuera.',
+    'En Ajustes › Comprobantes y almacenamiento ves cuánto ocupan y los '
+        'borras. Uno borrado sale de tu Google Drive cuando ya no lo usa '
+        'ninguna de tus copias.',
   ];
 
   static const title = 'Política de privacidad';
@@ -110,8 +107,9 @@ abstract final class PrivacyPolicy {
         ),
         _t(
           'Comprobantes',
-          'las fotos y los PDF que adjuntes. A las fotos se les quita la '
-              'ubicación.',
+          'las fotos y los archivos que adjuntes (PDF, Word, Excel, texto, XML '
+              'o ZIP). A las fotos se les quita la ubicación; los archivos se '
+              'guardan tal como están.',
         ),
         _t(
           'Pagos detectados',
@@ -135,8 +133,8 @@ abstract final class PrivacyPolicy {
         ),
         _t(
           'Copias automáticas en Drive (si las activas)',
-          'una copia de tus finanzas, tus ajustes y tus comprobantes, sin el '
-              'PIN. Se cifra en tu teléfono con una contraseña que solo tú '
+          'una copia de tus finanzas, tus ajustes y, si no los dejas por '
+              'fuera, tus comprobantes, sin el PIN. Se cifra en tu teléfono con una contraseña que solo tú '
               'conoces y se guarda en una carpeta oculta de tu propio Google '
               'Drive. En el teléfono queda el correo de la cuenta donde se '
               'guardan.',
@@ -212,7 +210,7 @@ abstract final class PrivacyPolicy {
         ),
         _t(
           'Google Drive (si activas las copias automáticas)',
-          'guarda la copia cifrada en una carpeta oculta de tu Drive, a la que '
+          'guarda la copia y los comprobantes, cifrados, en una carpeta oculta de tu Drive, a la que '
               'solo accede Hoymoni con tu autorización. El uso y la '
               'transferencia de la información recibida de las APIs de Google '
               'se ajustan a la Política de datos de usuario de los servicios '
@@ -354,17 +352,20 @@ abstract final class PrivacyPolicy {
         ),
         _p(
           'Las copias automáticas en Drive, si las activas, también van '
-          'cifradas con tu contraseña antes de salir del teléfono. La '
-          'contraseña no se guarda; la clave que sale de ella queda protegida '
-          'en el almacén seguro de tu teléfono.',
+          'cifradas con tu contraseña antes de salir del teléfono, y cada '
+          'comprobante igual. Google ve cuántos archivos hay, cuánto pesan y '
+          'cuándo se subieron, pero no lo que contienen. La contraseña no se '
+          'guarda; la clave que sale de ella queda protegida en el almacén '
+          'seguro de tu teléfono.',
         ),
         _p(
           'Las copias que la app hace antes de restaurar no llevan contraseña. '
           'Quedan en esa misma carpeta privada y no salen de tu teléfono.',
         ),
         _p(
-          'Al exportar un archivo o guardar una copia fuera, la app deja una '
-          'temporal en su carpeta privada, que el teléfono limpia. También se '
+          'Al exportar un archivo, compartir un comprobante o guardar una '
+          'copia fuera, la app deja uno temporal en su carpeta privada, que '
+          'después se limpia. También se '
           'borra con "Borrar todos mis datos".',
         ),
         _p(
@@ -404,7 +405,8 @@ abstract final class PrivacyPolicy {
         ),
         _t(
           'En tu Google Drive',
-          'se guardan las últimas 5 copias automáticas, hasta que las borres. '
+          'se guardan las últimas 5 copias automáticas, hasta que las borres, '
+              'y los comprobantes que usa alguna de ellas. '
               'Al desactivar la función dejan de hacerse y puedes borrar '
               'también las que ya están.',
         ),

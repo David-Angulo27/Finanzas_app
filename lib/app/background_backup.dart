@@ -36,8 +36,11 @@ Future<bool> backUpInBackground(ProviderContainer container) async {
       .read(driveBackupServiceProvider)
       .run(inBackground: true);
   if (problem != null) await _warn(container);
+  // Los comprobantes que no alcanzaron a subir siguen en el reintento.
+  final pending = (await container.read(driveBackupRepositoryProvider).load())
+      .pendingAttachments;
   await container.read(databaseProvider).close();
-  return problem?.isTemporary ?? false;
+  return problem?.isTemporary ?? pending > 0;
 }
 
 /// Avisa una vez cuando ya hace falta que la persona lo mire.

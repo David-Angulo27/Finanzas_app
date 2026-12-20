@@ -197,6 +197,8 @@ Dónde queda cada cosa en el teléfono y cómo se protege (lo mismo que dice la 
 | Qué | Dónde | Protección |
 |---|---|---|
 | Base de datos y comprobantes | carpeta privada | la del teléfono; sin cifrado propio (D46) |
+| Miniaturas y archivos por guardar o compartir | caché de la app | la limpieza diaria o el teléfono |
+| Comprobantes por bajar de una copia | `respaldos/comprobantes-por-bajar.json` | su clave, en el almacén seguro mientras falten |
 | Copias antes de restaurar (3) | `respaldos/previas` | igual; sin contraseña, no pasan a otro teléfono |
 | PIN, clave de Drive y ajustes de seguridad | `flutter_secure_storage` | Android Keystore |
 | Exportaciones y copia por guardar | carpeta temporal de la app | la limpia el teléfono |
@@ -204,13 +206,28 @@ Dónde queda cada cosa en el teléfono y cómo se protege (lo mismo que dice la 
 
 `eraseAllData` borra todo lo del teléfono y vacía el widget. Las de Drive, solo si la persona lo marca.
 
-## Copias automáticas en Drive (D77)
+## Comprobantes (D84)
+
+```
+domain/attachments/attachment              reglas: tipos, peso, nombre, repetidos
+domain/attachments/attachment_storage      agrupar por mes del movimiento y sumar
+data/repositories/drift_attachment_repository   guardar (solo o junto con el movimiento), ver y borrar
+data/repositories/attachment_cleaner       limpieza diaria de archivos sin dueño
+data/io/attachment_picker, attachment_tools     canal finanzas/attachments: elegir, miniaturas, páginas de PDF, abrir
+data/io/thumbnail_store                    miniaturas en la caché; se rehacen solas
+features/attachments/presentation/         la sección, el visor y Ajustes › Comprobantes y almacenamiento
+android: AttachmentChannel.kt   ios: AttachmentChannel en AppDelegate.swift
+```
+
+Un movimiento con archivos se registra siempre por `AttachmentDrafts.record` (o `recordAccount`, si crea una deuda o un préstamo).
+
+## Copias automáticas en Drive (D77, D84)
 
 ```
 domain/backup/drive_backup                reglas: permiso, cuántas copias, cuándo avisar
 data/backup/drive_client                  permiso de Google y API de Drive (solo drive.appdata)
 data/backup/drive_backup_repository       ajustes y clave, en el almacén seguro
-data/backup/drive_backup_service          cifra, sube, comprueba y borra las viejas
+data/backup/drive_backup_service          sube los comprobantes que falten y los datos, borra lo que sobra y baja lo pendiente
 app/drive_backup, app/background_backup   providers y copia sin pantalla (backupMain)
 DriveBackupWorker.kt                      WorkManager: cuándo corre y reintentos. No recibe datos
 features/backup/presentation/drive_backup_section   pantalla

@@ -13,6 +13,7 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/accounts/debit_card.dart';
+import '../../../domain/attachments/attachment.dart';
 import '../../../domain/cards/card_cycle.dart';
 import '../../../domain/cards/installment_schedule.dart';
 import '../../../domain/cards/installment_terms.dart';
@@ -57,8 +58,8 @@ final class TransactionSeed {
   final String? categoryId;
 }
 
-/// Guarda el movimiento en lugar del registro normal.
-typedef RecordTransaction = Future<void> Function(TransactionDraft draft);
+/// Guarda el movimiento en lugar del registro normal y devuelve su id.
+typedef RecordTransaction = Future<String> Function(TransactionDraft draft);
 
 /// Abre el registro rápido. Con [existing], edita ese movimiento (las
 /// devoluciones, ajustes y movimientos de deudas y préstamos tienen su
@@ -70,6 +71,7 @@ Future<void> showTransactionEditor(
   String? initialAccountId,
   TransactionSeed? seed,
   RecordTransaction? onRecord,
+  List<AttachmentFile> files = const [],
 }) async {
   if (existing != null && !existing.type.usesGeneralEditor) {
     return showSpecialTransactionEditor(context, existing);
@@ -87,6 +89,7 @@ Future<void> showTransactionEditor(
       initialAccountId: initialAccountId,
       seed: seed,
       onRecord: onRecord,
+      files: files,
     ),
   );
   if (result != null) {
@@ -123,6 +126,7 @@ class TransactionEditor extends ConsumerStatefulWidget {
     this.initialAccountId,
     this.seed,
     this.onRecord,
+    this.files = const [],
     super.key,
   });
 
@@ -134,6 +138,9 @@ class TransactionEditor extends ConsumerStatefulWidget {
   final TransactionSeed? seed;
   final RecordTransaction? onRecord;
 
+  /// Comprobantes con los que empieza (una foto recuperada, D84).
+  final List<AttachmentFile> files;
+
   @override
   ConsumerState<TransactionEditor> createState() => _TransactionEditorState();
 }
@@ -144,6 +151,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   final _installments = TextEditingController(text: '1');
   final _exchange = ExchangeForm();
   final _terms = TermsForm();
+  late final _files = AttachmentDrafts(widget.files);
   late TransactionType _type;
   late LocalDate _date;
   String? _categoryId;
@@ -223,6 +231,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     _installments.dispose();
     _exchange.dispose();
     _terms.dispose();
+    _files.dispose();
     super.dispose();
   }
 
@@ -489,6 +498,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
       description: _description.text,
       categoryId: _categoryId,
       accountId: _accountId,
+      files: _files.release(),
     );
     Navigator.of(context).pop();
     unawaited(showSharedExpenseSheet(context, seed: seed));
@@ -518,10 +528,9 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     try {
       if (_isEditing) {
         await repo.update(widget.existing!.id, draft);
-      } else if (widget.onRecord case final record?) {
-        await record(draft);
       } else {
-        await repo.record(draft);
+        final record = widget.onRecord ?? repo.record;
+        await _files.record(ref, () => record(draft!));
       }
       if (!mounted) return;
       Navigator.of(context).pop(
@@ -741,6 +750,11 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       counterText: '',
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  AttachmentsSection(
+                    transactionId: widget.existing?.id,
+                    drafts: _files,
+                  ),
                   if (showCategory) ...[
                     const SizedBox(height: 16),
                     Text('Categoría', style: theme.textTheme.labelLarge),
@@ -873,10 +887,6 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       onPressed: () => unawaited(_pickDate()),
                     ),
                   ),
-                  if (widget.existing case final tx?) ...[
-                    const SizedBox(height: 12),
-                    AttachmentsSection(transactionId: tx.id),
-                  ],
                 ],
               ),
             ),

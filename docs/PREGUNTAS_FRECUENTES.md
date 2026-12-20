@@ -55,6 +55,21 @@ privada y sin contraseña, porque no salen de ahí (D45, D79). Se borran con "Bo
 En la app deja de contar enseguida y se borra del todo a los 30 días, con sus comprobantes (D76). Pero una copia de seguridad
 guarda lo que había ese día: puede seguir dentro de las copias hechas antes, hasta que se borren.
 
+## ¿Cuánto ocupan los comprobantes y cómo libero ese espacio?
+
+Ajustes › Comprobantes y almacenamiento (D84) muestra el total y cuánto hay por mes, en imágenes y en archivos. Se puede borrar uno,
+varios o un mes completo: se borra el comprobante, no el movimiento. Los de movimientos eliminados salen aparte y se borran solos a
+los 30 días.
+
+## ¿Los comprobantes se suben a Google Drive?
+
+Solo si activas las copias automáticas, y se pueden dejar por fuera. Cada uno se sube cifrado y una sola vez. Cuentan en el espacio de
+la cuenta de Google, el mismo de Gmail y Google Fotos; la pantalla de copias dice cuánto ocupan.
+
+## Si restauro una copia sin comprobantes, ¿pierdo los del teléfono?
+
+No. Se conservan los que sean de un movimiento de la copia. En otro teléfono, esos movimientos quedan sin sus archivos.
+
 ## Si cambio de teléfono y entro con Google, ¿aparecen mis datos?
 
 **No.** Firebase solo guarda quién eres; tus cuentas y gastos están únicamente en el teléfono. Para pasarlos:

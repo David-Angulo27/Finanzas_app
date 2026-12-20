@@ -17,6 +17,7 @@ import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
 import '../../permissions/permission_texts.dart';
 import '../../permissions/presentation/disclosure_page.dart';
+import 'backup_page.dart';
 
 /// Ajustes › Copias de seguridad: las copias automáticas en el Drive de la
 /// persona (D77). Apagadas de fábrica.
@@ -24,8 +25,8 @@ class DriveBackupSection extends ConsumerStatefulWidget {
   const DriveBackupSection({required this.onReview, super.key});
 
   /// Revisa y restaura una copia ya descargada, con el mismo paso a paso de
-  /// las demás.
-  final Future<void> Function(File file) onReview;
+  /// las demás. Con la cuenta de la que se bajó.
+  final Future<void> Function(File file, String email) onReview;
 
   @override
   ConsumerState<DriveBackupSection> createState() => _DriveBackupSectionState();
@@ -74,14 +75,25 @@ class _DriveBackupSectionState extends ConsumerState<DriveBackupSection> {
     }
   }
 
-  Future<void> _runNow() => _busyWhile(
-    'Cifrando y subiendo tu copia…',
-    () async {
-      final problem = await _drive.runNow();
-      if (!mounted) return;
-      _say(problem?.message ?? 'Tu copia cifrada ya está en tu Google Drive.');
-    },
-  );
+  Future<void> _runNow() =>
+      _busyWhile('Cifrando y subiendo tu copia…', () async {
+        final problem = await _drive.runNow(
+          onProgress: (done, total) {
+            if (mounted) {
+              setState(() => _busy = 'Subiendo comprobantes: $done de $total…');
+            }
+          },
+        );
+        if (!mounted) return;
+        final pending = ref.read(driveBackupProvider).value?.pendingAttachments;
+        _say(
+          problem?.message ??
+              ((pending ?? 0) > 0
+                  ? 'Tus datos ya están en tu Google Drive, pero faltan '
+                        'comprobantes.'
+                  : 'Tu copia cifrada ya está en tu Google Drive.'),
+        );
+      });
 
   Future<void> _changePassword(DriveBackupState state) async {
     final password = await _askPassword(isNew: false);
@@ -92,6 +104,7 @@ class _DriveBackupSectionState extends ConsumerState<DriveBackupSection> {
         password: password,
         frequency: state.frequency,
         wifiOnly: state.wifiOnly,
+        includeAttachments: state.includeAttachments,
       );
     });
     if (mounted) await _runNow();
@@ -131,7 +144,7 @@ class _DriveBackupSectionState extends ConsumerState<DriveBackupSection> {
       MaterialPageRoute<File>(builder: (_) => DriveCopiesPage(email: email!)),
     );
     if (file == null || !mounted) return;
-    await widget.onReview(file);
+    await widget.onReview(file, email!);
     if (file.existsSync()) await file.delete();
   }
 
@@ -225,6 +238,35 @@ class _DriveBackupSectionState extends ConsumerState<DriveBackupSection> {
           title: const Text('Se guardan en el Drive de'),
           subtitle: Text(email),
         ),
+      ListTile(
+        leading: const Icon(Icons.pie_chart_outline),
+        title: Text(
+          state.usedBytes == null
+              ? 'Usan el espacio de tu cuenta de Google'
+              : 'Ocupan ${AttachmentRules.sizeLabel(state.usedBytes!)} en '
+                    'Google Drive',
+          key: const Key('drive-used'),
+        ),
+        subtitle: const Text(
+          'Cuenta en el espacio de tu cuenta de Google, el mismo de Gmail y '
+          'Google Fotos.',
+        ),
+      ),
+      if (state.pendingAttachments > 0)
+        ListTile(
+          key: const Key('drive-pending'),
+          leading: Icon(Icons.cloud_queue, color: warning),
+          title: Text(
+            state.pendingAttachments == 1
+                ? 'Falta 1 comprobante por subir'
+                : 'Faltan ${state.pendingAttachments} comprobantes por subir',
+          ),
+          subtitle: Text(
+            state.attachmentsProblem?.message ??
+                'Tus datos ya están guardados. Lo que falta se sube en la '
+                    'próxima copia.',
+          ),
+        ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         child: SegmentedButton<DriveFrequency>(
@@ -252,6 +294,18 @@ class _DriveBackupSectionState extends ConsumerState<DriveBackupSection> {
         onChanged: free
             ? (v) => unawaited(
                 _busyWhile('Guardando…', () => _drive.change(wifiOnly: v)),
+              )
+            : null,
+      ),
+      IncludeAttachmentsSwitch(
+        key: const Key('drive-attachments'),
+        value: state.includeAttachments,
+        onChanged: free
+            ? (v) => unawaited(
+                _busyWhile(
+                  'Guardando…',
+                  () => _drive.change(includeAttachments: v),
+                ),
               )
             : null,
       ),

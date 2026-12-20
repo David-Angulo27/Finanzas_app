@@ -14,6 +14,7 @@ final class DriveBackupRepository {
 
   static const _state = 'drive_backup';
   static const _key = 'drive_backup_key';
+  static const _restoreKey = 'drive_restore_key';
 
   Future<DriveBackupState> load() async {
     final text = await _store.read(_state);
@@ -31,6 +32,12 @@ final class DriveBackupRepository {
             ?.toLocal(),
         failures: json['failures'] as int? ?? 0,
         lastProblem: DriveProblem.byName(json['problem'] as String?),
+        includeAttachments: json['attachments'] != false,
+        usedBytes: json['used'] as int?,
+        pendingAttachments: json['pending'] as int? ?? 0,
+        attachmentsProblem: DriveProblem.byName(
+          json['attachmentsProblem'] as String?,
+        ),
       );
     } on Object {
       return const DriveBackupState();
@@ -47,11 +54,26 @@ final class DriveBackupRepository {
       'lastSuccess': state.lastSuccessAt?.toUtc().toIso8601String(),
       'failures': state.failures,
       'problem': state.lastProblem?.name,
+      'attachments': state.includeAttachments,
+      'used': state.usedBytes,
+      'pending': state.pendingAttachments,
+      'attachmentsProblem': state.attachmentsProblem?.name,
     }),
   );
 
-  Future<BackupKey?> loadKey() async {
-    final text = await _store.read(_key);
+  Future<BackupKey?> loadKey() => _readKey(_key);
+
+  Future<void> saveKey(BackupKey key) => _writeKey(_key, key);
+
+  /// La clave para bajar los comprobantes de una copia restaurada, mientras
+  /// falten (D84).
+  Future<BackupKey?> loadRestoreKey() => _readKey(_restoreKey);
+
+  Future<void> saveRestoreKey(BackupKey? key) =>
+      key == null ? _store.delete(_restoreKey) : _writeKey(_restoreKey, key);
+
+  Future<BackupKey?> _readKey(String name) async {
+    final text = await _store.read(name);
     if (text == null) return null;
     try {
       final [rounds, salt, bytes] = text.split(r'$');
@@ -65,8 +87,8 @@ final class DriveBackupRepository {
     }
   }
 
-  Future<void> saveKey(BackupKey key) => _store.write(
-    _key,
+  Future<void> _writeKey(String name, BackupKey key) => _store.write(
+    name,
     [
       '${key.iterations}',
       base64Encode(key.salt),

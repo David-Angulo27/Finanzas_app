@@ -32,6 +32,10 @@ final class BackupInspection {
     required this.counts,
     required this.problems,
     required this.staging,
+    this.attachmentNames = const {},
+    this.kept = 0,
+    this.inDrive = const [],
+    this.key,
   });
 
   final BackupSource source;
@@ -42,6 +46,18 @@ final class BackupInspection {
   final Map<String, int> counts;
   final List<BackupProblem> problems;
   final Directory staging;
+
+  /// Archivos de los comprobantes de los movimientos de la copia.
+  final Set<String> attachmentNames;
+
+  /// Cuántos no vienen en la copia, pero siguen en este teléfono: se
+  /// conservan (D84).
+  final int kept;
+
+  /// Los que hay que bajar de Google Drive después de restaurar los datos, y
+  /// la clave con la que se abren.
+  final List<BackupFileEntry> inDrive;
+  final BackupKey? key;
 
   bool get canRestore => BackupRules.canRestore(problems);
 }
@@ -76,7 +92,7 @@ final class BackupRestorer {
     final staging = await _freshStaging();
     var file = source;
     var head = await _head(file);
-    var encrypted = false;
+    BackupKey? key;
     if (BackupCipher.looksEncrypted(head)) {
       if (password == null) {
         // Antes de pedir la contraseña: ¿es una copia que se puede abrir?
@@ -84,18 +100,17 @@ final class BackupRestorer {
         throw const BackupPasswordRequired();
       }
       file = File(p.join(staging.path, 'copia.zip'));
-      await cipher.decryptFile(source, file, password);
-      encrypted = true;
+      key = await cipher.decryptFile(source, file, password);
       head = await _head(file);
     }
-    if (_isZip(head)) return _inspectZip(file, staging, encrypted: encrypted);
+    if (_isZip(head)) return _inspectZip(file, staging, key: key);
     if (_isSqlite(head)) {
       await source.copy(p.join(staging.path, BackupManifest.databasePath));
       return _inspectDatabase(
         staging,
         source: BackupSource.legacy,
-        encrypted: false,
-        createdAt: null,
+        key: null,
+        manifest: null,
         problems: const [],
       );
     }
@@ -105,8 +120,9 @@ final class BackupRestorer {
   Future<BackupInspection> _inspectZip(
     File zip,
     Directory staging, {
-    required bool encrypted,
+    required BackupKey? key,
   }) async {
+    final encrypted = key != null;
     final input = InputFileStream(zip.path);
     try {
       final archive = ZipDecoder().decodeBuffer(input);
@@ -175,8 +191,8 @@ final class BackupRestorer {
     return _inspectDatabase(
       staging,
       source: BackupSource.full,
-      encrypted: encrypted,
-      createdAt: manifest.createdAt.toLocal(),
+      key: key,
+      manifest: manifest,
       // El aviso de comprobantes faltantes sale también al revisar la base
       // de datos; se deja solo ese para no repetirlo.
       problems: [...problems, ...fileProblems.where((p) => p.blocking)],
@@ -186,8 +202,8 @@ final class BackupRestorer {
   Future<BackupInspection> _inspectDatabase(
     Directory staging, {
     required BackupSource source,
-    required bool encrypted,
-    required DateTime? createdAt,
+    required BackupKey? key,
+    required BackupManifest? manifest,
     required List<BackupProblem> problems,
   }) async {
     final dbFile = File(p.join(staging.path, BackupManifest.databasePath));
@@ -195,13 +211,20 @@ final class BackupRestorer {
       List<BackupProblem> found, {
       int? version,
       Map<String, int> counts = const {},
+      Set<String> names = const {},
+      int kept = 0,
+      List<BackupFileEntry> inDrive = const [],
     }) => BackupInspection(
       source: source,
-      encrypted: encrypted,
-      createdAt: createdAt,
+      encrypted: key != null,
+      createdAt: manifest?.createdAt.toLocal(),
       counts: counts,
       problems: [...problems, ...found],
       staging: staging,
+      attachmentNames: names,
+      kept: kept,
+      inDrive: inDrive,
+      key: key,
     );
 
     // 1. Revisión en bruto, sin abrirla con la app (no la modifica).
@@ -242,25 +265,38 @@ final class BackupRestorer {
           .customSelect('PRAGMA foreign_key_check')
           .get();
       final counts = await countRecords(db);
-      final names = await db
+      final rows = await db
           .customSelect('SELECT file_name FROM attachments')
           .get();
-      final attachmentsDir = p.join(
-        staging.path,
-        BackupManifest.attachmentsFolder,
-      );
-      final missing = names
-          .map((r) => r.read<String>('file_name'))
-          .where((n) => !File(p.join(attachmentsDir, n)).existsSync())
-          .length;
+      final names = {
+        for (final r in rows)
+          if (r.read<String>('file_name') case final n
+              when BackupRules.isSafeFileName(n))
+            n,
+      };
+      final staged = p.join(staging.path, BackupManifest.attachmentsFolder);
+      final phone = (await _paths.attachmentsDirectory()).path;
+      bool isIn(String dir, String n) => File(p.join(dir, n)).existsSync();
+      final notInside = names.where((n) => !isIn(staged, n)).toSet();
+      final kept = notInside.where((n) => isIn(phone, n)).toSet();
+      final lacking = notInside.difference(kept);
+      final inDrive = [
+        if (manifest != null && manifest.outsideInDrive && key != null)
+          for (final e in manifest.outside)
+            if (lacking.contains(p.posix.basename(e.path))) e,
+      ];
       return result(
         BackupRules.checkDatabase(
           integrityOk: true,
           foreignKeyViolations: violations.length,
-          attachmentsWithoutFile: missing,
+          attachmentsWithoutFile:
+              rows.length - names.length + lacking.length - inDrive.length,
         ),
         version: version,
         counts: counts,
+        names: names,
+        kept: kept.length,
+        inDrive: inDrive,
       );
     } on DomainException {
       rethrow;
@@ -274,6 +310,8 @@ final class BackupRestorer {
   }
 
   /// Reemplaza la base de datos y los comprobantes por los de [inspection].
+  /// Un comprobante del teléfono que no venga en la copia, pero sea de uno de
+  /// sus movimientos, se conserva (D84).
   /// La base de datos de la app debe estar cerrada. Si algo falla, deja
   /// todo como estaba.
   Future<void> replaceData(BackupInspection inspection) async {
@@ -303,6 +341,7 @@ final class BackupRestorer {
     await stagedDb.copy(newDb.path);
     var movedDb = false;
     var movedAttachments = false;
+    final kept = <String>[];
     try {
       if (dbFile.existsSync()) {
         await dbFile.rename(oldDb.path);
@@ -323,7 +362,18 @@ final class BackupRestorer {
       } else {
         await attachments.create(recursive: true);
       }
+      for (final name in inspection.attachmentNames) {
+        final mine = File(p.join(oldAttachments.path, name));
+        final target = p.join(attachments.path, name);
+        if (!mine.existsSync() || File(target).existsSync()) continue;
+        await mine.rename(target);
+        kept.add(name);
+      }
     } on Object {
+      for (final name in kept) {
+        await File(p.join(attachments.path, name))
+            .rename(p.join(oldAttachments.path, name));
+      }
       if (movedDb) {
         if (dbFile.existsSync()) await dbFile.delete();
         await oldDb.rename(dbFile.path);

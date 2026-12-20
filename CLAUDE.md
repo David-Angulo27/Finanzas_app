@@ -27,6 +27,7 @@ que se termine y mantener este resumen al día.
 
 Ya hecho, no repetir: permisos con explicación, política de privacidad con datos y páginas publicadas, eliminación de cuenta,
 correcciones de las copias de seguridad (19-dic-2026), política 1.2 revisada contra el código, publicada e instalada (D79).
+La 1.3 (comprobantes, D84), en `main` desde el 20-dic-2026.
 
 ## Comandos
 
@@ -48,6 +49,7 @@ Flutter está en `C:\Users\davis\Desktop\flutter\bin` (en el PATH de usuario).
 - Registros con historial (cuentas, categorías…) se archivan, no se borran.
 - Cambios de esquema solo con migración + `make-migrations`; nunca editar una versión de esquema ya creada.
 - Toda regla financiera nueva lleva su prueba en `test/domain/`.
+- Un movimiento con comprobantes se registra con `AttachmentDrafts.record` (D84). Un ZIP nunca se descomprime en la app.
 - Tabla o columna nueva → su dato de prueba en `test/helpers/full_database.dart`, para comprobar que la copia de seguridad la guarda.
 - Del grupo SMS, solo `RECEIVE_SMS` y `READ_SMS`; nunca leer notificaciones de apps de mensajes. Ningún dato de un mensaje sale del teléfono.
 - De Google Drive, solo el permiso `drive.appdata`, y nada sin cifrar.

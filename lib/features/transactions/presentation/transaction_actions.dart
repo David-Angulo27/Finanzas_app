@@ -10,6 +10,7 @@ import '../../../core/local_date.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_input_formatter.dart';
+import '../../../domain/attachments/attachment.dart';
 import '../../../domain/categories/category.dart';
 import '../../../domain/ledger/ledger_rules.dart';
 import '../../../domain/ledger/transaction.dart';
@@ -163,7 +164,7 @@ Future<void> showQuickEdit(
             title: const Text('Comprobantes'),
             subtitle: tx.attachmentCount == 0
                 ? null
-                : Text('${tx.attachmentCount} adjunto(s)'),
+                : Text(AttachmentRules.countLabel(tx.attachmentCount)),
             onTap: () => Navigator.of(context).pop(_QuickAction.attachments),
           ),
           ListTile(

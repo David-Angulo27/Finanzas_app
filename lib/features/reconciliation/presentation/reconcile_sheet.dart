@@ -15,6 +15,7 @@ import '../../../domain/reconciliation/reconciliation.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../attachments/presentation/attachments_section.dart';
 
 /// Conciliar [account]: comparar su saldo en la app con el real. Si no
 /// cuadra, la diferencia se registra como un ajuste con motivo; el saldo
@@ -56,6 +57,7 @@ class _ReconcileSheet extends ConsumerStatefulWidget {
 class _ReconcileSheetState extends ConsumerState<_ReconcileSheet> {
   final _real = TextEditingController();
   final _reason = TextEditingController();
+  final _files = AttachmentDrafts();
   late LocalDate _date = ref.today;
   Money? _appBalance;
   String? _error;
@@ -74,6 +76,7 @@ class _ReconcileSheetState extends ConsumerState<_ReconcileSheet> {
   void dispose() {
     _real.dispose();
     _reason.dispose();
+    _files.dispose();
     super.dispose();
   }
 
@@ -110,16 +113,20 @@ class _ReconcileSheetState extends ConsumerState<_ReconcileSheet> {
       _error = null;
     });
     try {
-      final r = await ref
-          .read(reconciliationRepositoryProvider)
-          .reconcile(
-            ReconciliationInput(
-              accountId: _account.id,
-              date: _date,
-              realBalance: real,
-              reason: _reason.text,
-            ),
-          );
+      final repo = ref.read(reconciliationRepositoryProvider);
+      final r = await _files.recordWith(
+        ref,
+        () => repo.reconcile(
+          ReconciliationInput(
+            accountId: _account.id,
+            date: _date,
+            realBalance: real,
+            reason: _reason.text,
+          ),
+        ),
+        // Si cuadra no hay ajuste, ni dónde guardarlos.
+        (r) => r.adjustmentId,
+      );
       if (!mounted) return;
       Navigator.of(context).pop(
         r.matched
@@ -236,6 +243,8 @@ class _ReconcileSheetState extends ConsumerState<_ReconcileSheet> {
                 counterText: '',
               ),
             ),
+            const SizedBox(height: 12),
+            AttachmentsSection(drafts: _files),
           ],
         ],
       ],

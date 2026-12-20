@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/io/attachment_picker.dart';
 import '../domain/reminders/reminder_planner.dart';
 import '../features/capture/capture_providers.dart';
 import '../features/capture/presentation/capture_actions.dart';
 import '../features/capture/presentation/capture_intro.dart';
 import '../features/capture/template_updater.dart';
+import '../features/transactions/presentation/transaction_editor.dart';
 import '../shared/widgets/dialogs.dart';
 import 'account.dart';
 import 'app_lock.dart';
@@ -68,6 +70,7 @@ class _AppShellState extends ConsumerState<AppShell>
     if (state != AppLifecycleState.resumed) return;
     unawaited(_runDailyTasks());
     unawaited(_readIncoming());
+    unawaited(_recoverAttachments());
     // Los permisos se pudieron quitar en los ajustes del teléfono.
     ref
       ..invalidate(capturePermissionProvider)
@@ -96,9 +99,70 @@ class _AppShellState extends ConsumerState<AppShell>
     final text = await ref.read(sharedTextProvider).take();
     if (!mounted) return;
     _incomingRead = true;
-    if (text == null) return _showNews();
+    if (text == null) {
+      if (await _recoverAttachments() || !mounted) return;
+      return _showNews();
+    }
     ref.read(routerProvider).go(Routes.detected);
     await showPasteMessage(context, text: text);
+  }
+
+  /// La foto que se tomó (o lo que se eligió) mientras Android cerraba la app
+  /// (D84): si era de un movimiento, queda en él; si era de uno nuevo, se
+  /// ofrece registrarlo con ella. Devuelve si había algo.
+  Future<bool> _recoverAttachments() async {
+    if (!_isIn || ref.read(appLockProvider).status != LockStatus.unlocked) {
+      return false;
+    }
+    final LostAttachments? lost;
+    try {
+      lost = await ref.read(attachmentPickerProvider).takeLost();
+    } on Object {
+      return false;
+    }
+    if (lost == null || lost.files.isEmpty || !mounted) return false;
+    final one = lost.files.length == 1;
+    if (lost.transactionId case final id?) {
+      final repo = ref.read(attachmentRepositoryProvider);
+      try {
+        for (final file in lost.files) {
+          await repo.add(id, file);
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                one
+                    ? 'Se recuperó tu comprobante: ya está en el movimiento.'
+                    : 'Se recuperaron tus comprobantes: ya están en el '
+                          'movimiento.',
+              ),
+            ),
+          );
+        }
+      } on Object catch (e) {
+        if (mounted) showErrorSnack(context, e);
+      }
+      return true;
+    }
+    final create = await confirmAction(
+      context,
+      title: one
+          ? 'Se recuperó tu comprobante'
+          : 'Se recuperaron tus comprobantes',
+      message:
+          'El teléfono cerró Hoymoni antes de que guardaras el movimiento. '
+          '¿Quieres registrarlo ahora con ${one ? 'este comprobante' : 'estos comprobantes'}? '
+          'Los demás datos hay que escribirlos otra vez.',
+      confirmLabel: 'Registrar',
+      cancelLabel: 'Descartar',
+    );
+    if (create && mounted) {
+      await showTransactionEditor(context, files: lost.files);
+    } else {
+      lost.files.forEach(discardFile);
+    }
+    return true;
   }
 
   /// Terminó el recorrido inicial y eligió cómo entrar.
@@ -143,6 +207,11 @@ class _AppShellState extends ConsumerState<AppShell>
       return;
     }
     if (mounted) await showCaptureNews(context, smsOnly: !isNew);
+  }
+
+  Future<void> _afterUnlock() async {
+    if (_incomingRead && await _recoverAttachments() || !mounted) return;
+    await _showNews();
   }
 
   /// El usuario tocó un recordatorio.
@@ -193,6 +262,12 @@ class _AppShellState extends ConsumerState<AppShell>
     } on Object catch (e) {
       debugPrint('Copias en Drive: ${e.runtimeType}');
     }
+    if (!mounted) return;
+    final restored = await ref.read(driveRestoreProvider.notifier).resume();
+    if (restored != null && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(restored)));
+    }
     if (mounted) await ref.read(templateUpdaterProvider).updateIfDue();
   }
 
@@ -223,7 +298,7 @@ class _AppShellState extends ConsumerState<AppShell>
       ..listen(privacyProvider, (_, _) => unawaited(_readIncoming()))
       // La novedad espera a que se vea el inicio.
       ..listen(capturePreferencesProvider, (_, _) => unawaited(_showNews()))
-      ..listen(appLockProvider, (_, _) => unawaited(_showNews()))
+      ..listen(appLockProvider, (_, _) => unawaited(_afterUnlock()))
       ..listen(introShowingProvider, (_, _) => unawaited(_showNews()))
       ..listen(transactionsProvider, (_, _) => _scheduleSync())
       ..listen(recurringRulesProvider, (_, _) => _scheduleSync())

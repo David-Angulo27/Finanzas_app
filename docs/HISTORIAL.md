@@ -433,6 +433,14 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - 87 dibujos de Hoymoni en categorías, movimientos, presupuestos, informes, recurrentes y cuentas sin iniciales.
 - Al crear una categoría se elige entre 81, con su nombre; también se puede escribir cualquier otro emoji.
 
+### Comprobantes (D84)
+- Fotos, PDF, Word, Excel, TXT, XML y ZIP en todos los tipos de movimiento, al crear y al editar. Los PDF y las fotos se ven dentro
+  de la app; todos se pueden compartir.
+- Ajustes › Comprobantes y almacenamiento: cuánto ocupan, por mes, y borrar uno, varios o un mes.
+- Copias en dos partes en Drive: cada comprobante se sube una sola vez. Se pueden dejar por fuera, y restaurar una copia sin ellos no
+  borra los del teléfono.
+- Una foto ya no se pierde si el teléfono cierra la app con la cámara abierta. Política 1.3.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - restaurar una copia en el teléfono, como parte de la prueba;

@@ -11,6 +11,7 @@ import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../attachments/presentation/attachments_section.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 
 /// Edita un ajuste de conciliación ya registrado (se crean al conciliar).
@@ -139,6 +140,8 @@ class _AdjustmentSheetState extends ConsumerState<_AdjustmentSheet> {
             counterText: '',
           ),
         ),
+        const SizedBox(height: 12),
+        AttachmentsSection(transactionId: widget.adjustment.id),
         const SizedBox(height: 12),
         DateChip(
           date: _date,

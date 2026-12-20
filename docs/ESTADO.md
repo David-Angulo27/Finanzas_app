@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 20-dic-2026: emojis propios de Hoymoni (D83).
+> Última actualización: 20-dic-2026: comprobantes (D84).
 
 ## Resumen
 
@@ -10,15 +10,15 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-19-dic-2026)**: preguntar si configuró Google Cloud y qué falló con los SMS. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
-| Pruebas | 1129, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1173, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (19-dic-2026)
 
-Todo está en `main` y en el teléfono, también el cambio estético (D80) y los momentos del avatar (D81). En este orden:
+Todo está en `main` y en el teléfono, también los comprobantes (D84). En este orden:
 
 1. **Preguntar qué falló** en la prueba y corregirlo primero.
-2. ~~**GitHub Pages** desde `/docs`~~: hecho el 19-dic-2026; las tres páginas abren y la política publicada es la 1.2.
+2. ~~**GitHub Pages** desde `/docs`~~: hecho el 19-dic-2026; las tres páginas abren y la política publicada era la 1.2.
 3. ~~**Google Cloud**~~: configurado por el usuario el 19-dic-2026, sin logo. Falta el cliente de la firma de Google Play, que
    se crea al subir la app ([pasos](google-cloud-oauth.md)).
 4. **Copias en Drive** con su cuenta, en el Xiaomi (19-dic-2026): activar, subir, "Hacer una copia ahora", ver la lista,
@@ -60,7 +60,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D83 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D84 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -206,7 +206,8 @@ Instalado en el teléfono.
 Las cuatro fases terminadas: 0 auditoría, 1 permisos con explicación (D72), 2 política de privacidad, aceptación y
 eliminación de cuenta (D73), 3 iOS sin compilar (D74). La política tiene los datos del responsable y las páginas están
 [publicadas](https://david-angulo27.github.io/Finanzas_app/privacy.html) desde el 11-dic-2026, y desde el 19-dic-2026 en la
-carpeta `docs/`. La versión actual del texto es la 1.2 (D79).
+carpeta `docs/`. La versión actual es la 1.3 (D84), en `main` desde el
+20-dic-2026.
 
 ## Periodo de prueba (D75, en curso)
 
@@ -268,7 +269,7 @@ con capturas de datos inventados en claro y oscuro; instalado en el Xiaomi el 20
 
 Pedido el 20-dic-2026, porque el avatar del widget salía a trozos en su teléfono. Probado en el emulador con los dos estilos, en
 claro y oscuro, y con uno viejo ya achicado. En el Xiaomi (20-dic-2026) el
-largo ya sale entero y con el brazo; falta que el usuario ponga el cuadrado.
+largo ya sale entero y con el brazo. El usuario confirmó que los dos funcionan.
 
 ## Emojis propios de Hoymoni (D83)
 
@@ -280,6 +281,16 @@ Probado en el emulador sobre un perfil que ya existía e instalado en el Xiaomi 
 - corregir 13 dibujos, si el usuario quiere (por ahora van como están). Les faltan partes blancas: negocio, entretenimiento, moto,
   servicios, hijos. Les sobran manchas: amigos, gasolina, mercado, salud, salario, café. Trazos sueltos: vivienda, compras;
 - dibujos que faltan: factura, cambio de divisas y gasto compartido. Hoy 🧾 se ve con el de impuestos.
+
+## Comprobantes (D84)
+
+Pedido y aprobado el 20-dic-2026, en tres fases. En `main` e instalado en el Xiaomi. Más tipos de archivo, en todos
+los movimientos, apartado en Ajustes y copias en dos partes. Sin cambio de esquema. Política 1.3: al actualizar, la app pide aceptarla.
+
+Visto en un teléfono virtual: adjuntar fotos y archivos (uno de más de 10 MB se rechaza), ver, compartir, eliminar un mes desde
+Ajustes, restaurar una copia sin comprobantes sin perder los del teléfono, y tomar una foto mientras Android cierra la app.
+
+**Falta ver con la cuenta real:** que los comprobantes suban a Drive y se bajen al restaurar (probado con un Drive simulado).
 
 ## Pendientes y limitaciones abiertas
 
@@ -303,7 +314,7 @@ Probado en el emulador sobre un perfil que ya existía e instalado en el Xiaomi 
 - La base de datos no está cifrada en reposo (depende del cifrado de Android; SQLCipher aplazado, D46).
 - Fase 10, revisar en el teléfono: pantallas secundarias (editores, hojas, diálogos) con la paleta nueva,
   en claro y oscuro, y con la letra del sistema grande.
-- La cámara y el selector de comprobantes (canal `finanzas/files`): probarlos en el teléfono; en las
+- La cámara y los selectores de comprobantes (canal `finanzas/attachments`): probarlos en el teléfono; en las
   pruebas automáticas se sustituyen.
 - Recurrentes (D61): si se crea a mano una regla igual a la cuota de manejo de una tarjeta, la app no la
   reconoce como duplicada (se ve en la sección de cuotas de manejo).

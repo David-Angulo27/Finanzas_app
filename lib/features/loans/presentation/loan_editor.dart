@@ -20,6 +20,7 @@ import '../../../domain/loans/loan.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../attachments/presentation/attachments_section.dart';
 import '../../institutions/look_controller.dart';
 import '../../institutions/presentation/look_section.dart';
 import '../../rates/presentation/saved_rates_sheet.dart';
@@ -94,6 +95,7 @@ class _LoanEditorState extends ConsumerState<LoanEditor> {
   late bool _installmentEdited = _loan != null;
   late bool _pendingEdited = _loan != null;
   late bool _firstDueEdited = _loan != null;
+  final _files = AttachmentDrafts();
   String? _error;
   bool _saving = false;
 
@@ -114,6 +116,7 @@ class _LoanEditorState extends ConsumerState<LoanEditor> {
   @override
   void dispose() {
     _look.dispose();
+    _files.dispose();
     for (final c in [
       _name,
       _principal,
@@ -272,7 +275,8 @@ class _LoanEditorState extends ConsumerState<LoanEditor> {
         await repo.update(loan.id, input);
         return (id: loan.id, deleted: false);
       }
-      return (id: await repo.create(input), deleted: false);
+      final id = await _files.recordAccount(ref, () => repo.create(input));
+      return (id: id, deleted: false);
     });
   }
 
@@ -454,6 +458,16 @@ class _LoanEditorState extends ConsumerState<LoanEditor> {
             counterText: '',
           ),
         ),
+        // Van en el movimiento del dinero que entró, si lo hay.
+        if (_loan == null
+            ? !_underway && _depositId != null
+            : _loan.disbursementId != null) ...[
+          const SizedBox(height: 12),
+          AttachmentsSection(
+            transactionId: _loan?.disbursementId,
+            drafts: _files,
+          ),
+        ],
         const SizedBox(height: 12),
         LookSection(controller: _look, kind: AccountKind.bankLoan),
         const SizedBox(height: 8),

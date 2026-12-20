@@ -20,6 +20,7 @@ import '../../../domain/rates/conversion.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../attachments/presentation/attachments_section.dart';
 import '../../rates/presentation/currency_fields.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 
@@ -171,6 +172,7 @@ class _DebtEditorState extends ConsumerState<_DebtEditor> {
   final _amount = TextEditingController();
   final _exchange = ExchangeForm();
   final _description = TextEditingController(text: 'Préstamo');
+  final _files = AttachmentDrafts();
   late String? _personId = widget.existing?.person.id ?? widget.personId;
   DebtDirection _direction = DebtDirection.owedToMe;
   late LocalDate _date = widget.existing?.account.openingDate ?? ref.today;
@@ -228,6 +230,7 @@ class _DebtEditorState extends ConsumerState<_DebtEditor> {
     _amount.dispose();
     _exchange.dispose();
     _description.dispose();
+    _files.dispose();
     super.dispose();
   }
 
@@ -275,16 +278,19 @@ class _DebtEditorState extends ConsumerState<_DebtEditor> {
             moved = (amount: resolved.amount, rate: x.rate);
           }
         }
-        await repo.createDebt(
-          DebtInput(
-            personId: _personId!,
-            direction: _direction,
-            amount: amount,
-            date: _date,
-            description: _description.text,
-            dueDate: _dueDate,
-            accountId: _movesMoney ? _accountId : null,
-            moved: moved,
+        await _files.recordAccount(
+          ref,
+          () => repo.createDebt(
+            DebtInput(
+              personId: _personId!,
+              direction: _direction,
+              amount: amount,
+              date: _date,
+              description: _description.text,
+              dueDate: _dueDate,
+              accountId: _movesMoney ? _accountId : null,
+              moved: moved,
+            ),
           ),
         );
       }
@@ -455,6 +461,11 @@ class _DebtEditorState extends ConsumerState<_DebtEditor> {
               options: _moneyAccounts(ref, _currencyCode),
               onChanged: (id) => setState(() => _accountId = id),
             ),
+          // Sin movimiento de dinero no hay dónde guardarlos.
+          if (_movesMoney) ...[
+            const SizedBox(height: 12),
+            AttachmentsSection(drafts: _files),
+          ],
           const SizedBox(height: 12),
           DateChip(
             date: _date,
@@ -526,6 +537,7 @@ class _DebtMovementState extends ConsumerState<_DebtMovementSheet> {
   final _amount = TextEditingController();
   final _exchange = ExchangeForm();
   final _note = TextEditingController();
+  final _files = AttachmentDrafts();
   late LocalDate _date = widget.existing?.date ?? ref.today;
   String? _accountId;
   String? _error;
@@ -586,6 +598,7 @@ class _DebtMovementState extends ConsumerState<_DebtMovementSheet> {
     _amount.dispose();
     _exchange.dispose();
     _note.dispose();
+    _files.dispose();
     super.dispose();
   }
 
@@ -649,7 +662,7 @@ class _DebtMovementState extends ConsumerState<_DebtMovementSheet> {
       if (_existing case final e?) {
         await repo.update(e.id, draft);
       } else {
-        await repo.record(draft);
+        await _files.record(ref, () => repo.record(draft));
       }
       if (!mounted) return;
       Navigator.of(context).pop(
@@ -751,6 +764,8 @@ class _DebtMovementState extends ConsumerState<_DebtMovementSheet> {
             counterText: '',
           ),
         ),
+        const SizedBox(height: 12),
+        AttachmentsSection(transactionId: _existing?.id, drafts: _files),
         const SizedBox(height: 12),
         DateChip(
           date: _date,

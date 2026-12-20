@@ -14,6 +14,7 @@ import 'package:finanzas_app/data/backup/backup_cipher.dart';
 import 'package:finanzas_app/data/backup/backup_exchange.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_attachment_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/domain/account/account.dart';
@@ -28,6 +29,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../helpers/attachment_fakes.dart';
 import '../helpers/fake_auth.dart';
 import '../helpers/fake_drive.dart';
 import '../helpers/fake_notifications.dart';
@@ -496,6 +498,113 @@ void main() {
     expect(drive.files, isEmpty);
     expect(schedule.current, isNull);
     expect(access.revoked, isNotEmpty);
+
+    await tester.pumpWidget(const SizedBox());
+    await work(tester);
+  });
+
+  testWidgets('en Drive los comprobantes van aparte: primero se restauran los '
+      'datos y después se descargan', (tester) async {
+    // Un comprobante del café.
+    final db = openFile(dbFile);
+    await tester.runAsync(() async {
+      final tx = (await DriftLedgerRepository(
+        db,
+      ).watchTransactions().first).first.id;
+      await DriftAttachmentRepository(db, paths.attachmentsDirectory).add(
+        tx,
+        pickedFile(Directory(p.join(root.path, 'elegidos')), size: 4000),
+      );
+      await db.close();
+    });
+    final folder = Directory(p.join(root.path, 'support', 'comprobantes'));
+    final drive = FakeDriveFiles();
+    await openBackupsOffline(
+      tester,
+      more: [
+        driveAccessProvider.overrideWithValue(FakeDriveAccess()),
+        driveFilesProvider.overrideWithValue(drive),
+        backupScheduleProvider.overrideWithValue(FakeBackupSchedule()),
+        attachmentToolsProvider.overrideWithValue(FakeAttachmentTools()),
+        cacheDirectoryProvider.overrideWithValue(
+          () async => Directory(p.join(root.path, 'cache')),
+        ),
+      ],
+    );
+    Future<void> tap(String key) async {
+      final finder = find.byKey(Key(key));
+      for (var i = 0; i < 10 && finder.evaluate().isEmpty; i++) {
+        await tester.drag(
+          find.bySubtype<ListView>().last,
+          const Offset(0, -200),
+        );
+        await work(tester, rounds: 2);
+      }
+      await Scrollable.ensureVisible(tester.element(finder), alignment: 0.4);
+      await work(tester, rounds: 3);
+      await tester.tap(finder);
+      await work(tester);
+    }
+
+    await tap('drive-activate');
+    await tester.tap(find.text('Activar copias'));
+    await work(tester);
+    for (final field in ['drive-password-field', 'drive-password-confirm']) {
+      await tester.enterText(find.byKey(Key(field)), backupPassword);
+    }
+    await tester.tap(find.byKey(const Key('drive-password-save')));
+    await workUntil(tester, find.textContaining('ya está en tu Google Drive'));
+    expect(drive.files, hasLength(2));
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.descendant(
+              of: find.byKey(const Key('drive-attachments')),
+              matching: find.byType(SwitchListTile),
+            ),
+          )
+          .value,
+      isTrue,
+    );
+
+    ScaffoldMessenger.of(tester.element(find.byType(BackupPage)))
+        .clearSnackBars();
+    await work(tester);
+
+    // Otro teléfono: los datos están, pero no el archivo.
+    folder.listSync().single.deleteSync();
+    await tap('drive-copies');
+    // El comprobante suelto no aparece como si fuera una copia.
+    await tester.tap(find.byIcon(Icons.lock_outline));
+    await workUntil(tester, find.byKey(const Key('backup-open-password')));
+    await tester.enterText(
+      find.byKey(const Key('backup-open-password')),
+      backupPassword,
+    );
+    await tester.tap(find.text('Abrir'));
+    await workUntil(tester, find.byKey(const Key('review-status')));
+    await work(tester);
+    expect(
+      find.textContaining('1 comprobante se descargará de tu Google Drive'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('review-restore')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('review-restore')));
+    await work(tester);
+    await tester.tap(find.byKey(const Key('restore-confirm')));
+    await workUntil(
+      tester,
+      find.textContaining('Tus comprobantes se están descargando'),
+    );
+    for (var i = 0; i < 100 && folder.listSync().isEmpty; i++) {
+      await work(tester, rounds: 1);
+    }
+    expect((folder.listSync().single as File).lengthSync(), 4000);
 
     await tester.pumpWidget(const SizedBox());
     await work(tester);

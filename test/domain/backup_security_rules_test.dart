@@ -55,7 +55,7 @@ void main() {
       );
       for (final m in [
         manifest(schemaVersion: 8),
-        manifest(formatVersion: 2),
+        manifest(formatVersion: BackupManifest.currentFormatVersion + 1),
       ]) {
         final problems = BackupRules.checkManifest(m, currentSchemaVersion: 7);
         expect(BackupRules.canRestore(problems), isFalse);

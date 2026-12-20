@@ -184,7 +184,7 @@ abstract final class PermissionTexts {
       (
         'Qué se guarda',
         'Una copia de todo lo que tienes en Hoymoni: tus cuentas, movimientos, '
-            'ajustes y las fotos de tus comprobantes. El PIN no se incluye.',
+            'ajustes y, si quieres, tus comprobantes. El PIN no se incluye.',
       ),
       (
         'Cómo se protege',

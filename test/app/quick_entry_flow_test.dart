@@ -123,7 +123,10 @@ void main() {
     await tester.showKeyboard(find.byKey(const Key('amount')));
     await tester.pump();
     expect(tester.testTextInput.isVisible, isTrue);
-    await tester.tap(find.byIcon(Icons.calendar_today_outlined).last);
+    final date = find.byIcon(Icons.calendar_today_outlined).last;
+    await tester.ensureVisible(date);
+    await tester.pumpAndSettle();
+    await tester.tap(date);
     await tester.pumpAndSettle();
     expect(find.byType(DatePickerDialog), findsOneWidget);
     await tester.tap(

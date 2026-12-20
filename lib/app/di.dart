@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../core/clock.dart';
 import '../core/external_activity.dart';
@@ -13,6 +15,7 @@ import '../data/backup/backup_restorer.dart';
 import '../data/backup/backup_service.dart';
 import '../data/database/app_database.dart';
 import '../data/io/attachment_picker.dart';
+import '../data/io/attachment_tools.dart';
 import '../data/io/capture_bridge.dart';
 import '../data/io/device_ai.dart';
 import '../data/io/external_links.dart';
@@ -22,10 +25,12 @@ import '../data/io/guarded_io.dart';
 import '../data/io/phone_permissions.dart';
 import '../data/io/shared_text.dart';
 import '../data/io/template_download.dart';
+import '../data/io/thumbnail_store.dart';
 import '../data/io/widget_bridge.dart';
 import '../data/notifications/drift_notification_log.dart';
 import '../data/notifications/drift_notification_preferences.dart';
 import '../data/notifications/local_notification_scheduler.dart';
+import '../data/repositories/attachment_cleaner.dart';
 import '../data/repositories/deleted_purge.dart';
 import '../data/repositories/drift_account_repository.dart';
 import '../data/repositories/drift_attachment_repository.dart';
@@ -49,6 +54,7 @@ import '../data/security/security_repository.dart';
 import '../domain/accounts/account.dart';
 import '../domain/accounts/debit_card.dart';
 import '../domain/attachments/attachment.dart';
+import '../domain/attachments/attachment_storage.dart';
 import '../domain/budgets/budget.dart';
 import '../domain/capture/capture.dart';
 import '../domain/capture/capture_settings.dart';
@@ -293,6 +299,29 @@ final attachmentPickerProvider = Provider<AttachmentPicker>(
   ),
 );
 
+/// Miniaturas, PDF y abrir con otra app. Las pruebas lo sustituyen.
+final attachmentToolsProvider = Provider<AttachmentTools>(
+  (ref) => GuardedAttachmentTools(
+    const SystemAttachmentTools(),
+    ref.watch(externalActivityProvider),
+  ),
+);
+
+/// Carpeta de lo temporal. Las pruebas usan una propia.
+final cacheDirectoryProvider = Provider<Future<Directory> Function()>(
+  (ref) =>
+      ref.watch(appPathsProvider).cacheDirectory ??
+      () async => Directory(p.join(Directory.systemTemp.path, 'hoymoni')),
+);
+
+final thumbnailStoreProvider = Provider<ThumbnailStore>(
+  (ref) => ThumbnailStore(
+    ref.watch(attachmentToolsProvider),
+    ref.watch(cacheDirectoryProvider),
+    ref.watch(attachmentDirectoryProvider),
+  ),
+);
+
 /// Carpeta de los archivos de comprobantes. Las pruebas usan una temporal.
 final attachmentDirectoryProvider = Provider<AttachmentDirectory>(
   (ref) => ref.watch(appPathsProvider).attachmentsDirectory,
@@ -302,6 +331,16 @@ final attachmentRepositoryProvider = Provider<AttachmentRepository>(
   (ref) => DriftAttachmentRepository(
     ref.watch(databaseProvider),
     ref.watch(attachmentDirectoryProvider),
+    thumbnails: ref.watch(thumbnailStoreProvider),
+  ),
+);
+
+final attachmentCleanerProvider = Provider<AttachmentCleaner>(
+  (ref) => AttachmentCleaner(
+    ref.watch(databaseProvider),
+    ref.watch(attachmentDirectoryProvider),
+    ref.watch(cacheDirectoryProvider),
+    ref.watch(thumbnailStoreProvider),
   ),
 );
 
@@ -316,6 +355,11 @@ final deletedPurgeProvider = Provider<DeletedPurge>(
 final attachmentsProvider = StreamProvider.family<List<Attachment>, String>(
   (ref, transactionId) =>
       ref.watch(attachmentRepositoryProvider).watch(transactionId),
+);
+
+/// Todos los comprobantes del teléfono (Ajustes › Comprobantes).
+final storedAttachmentsProvider = StreamProvider<List<StoredAttachment>>(
+  (ref) => ref.watch(attachmentRepositoryProvider).watchAll(),
 );
 
 /// Entrega de archivos exportados. Las pruebas lo sustituyen.
@@ -341,6 +385,12 @@ final backupServiceProvider = Provider<BackupService>(
     cipher: ref.watch(backupCipherProvider),
   ),
 );
+
+/// Lo que pesaría una copia ahora, con y sin comprobantes (D84).
+final backupSizesProvider =
+    FutureProvider.autoDispose<({int data, int attachments})>(
+      (ref) => ref.watch(backupServiceProvider).sizes(),
+    );
 
 final backupRestorerProvider = Provider<BackupRestorer>(
   (ref) => BackupRestorer(

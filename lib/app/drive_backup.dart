@@ -75,6 +75,7 @@ final class DriveBackupController extends AsyncNotifier<DriveBackupState> {
     required String password,
     DriveFrequency frequency = DriveFrequency.weekly,
     bool wifiOnly = true,
+    bool includeAttachments = true,
   }) async {
     state = AsyncData(
       await _service.activate(
@@ -82,21 +83,25 @@ final class DriveBackupController extends AsyncNotifier<DriveBackupState> {
         password: password,
         frequency: frequency,
         wifiOnly: wifiOnly,
+        includeAttachments: includeAttachments,
       ),
     );
     await _schedule.schedule(frequency, wifiOnly: wifiOnly, replace: true);
   }
 
-  Future<void> change({DriveFrequency? frequency, bool? wifiOnly}) async {
+  Future<void> change({
+    DriveFrequency? frequency,
+    bool? wifiOnly,
+    bool? includeAttachments,
+  }) async {
     final now = await _repo.load();
-    final next = DriveBackupState(
-      isEnabled: now.isEnabled,
-      frequency: frequency ?? now.frequency,
-      wifiOnly: wifiOnly ?? now.wifiOnly,
-      email: now.email,
-      lastSuccessAt: now.lastSuccessAt,
-      failures: now.failures,
-      lastProblem: now.lastProblem,
+    final next = now.copyWith(
+      frequency: frequency,
+      wifiOnly: wifiOnly,
+      includeAttachments: includeAttachments,
+      // Apagados, no falta ninguno.
+      pendingAttachments: includeAttachments ?? true ? null : 0,
+      attachmentsProblem: includeAttachments ?? true ? null : () => null,
     );
     await _repo.save(next);
     state = AsyncData(next);
@@ -108,11 +113,11 @@ final class DriveBackupController extends AsyncNotifier<DriveBackupState> {
   }
 
   /// Hace una copia ya. Si se perdió el permiso, lo vuelve a pedir.
-  Future<DriveProblem?> runNow() async {
-    var problem = await _service.run();
+  Future<DriveProblem?> runNow({AttachmentProgress? onProgress}) async {
+    var problem = await _service.run(onProgress: onProgress);
     if (problem == DriveProblem.notAllowed) {
       await authorize(email: (await _repo.load()).email);
-      problem = await _service.run();
+      problem = await _service.run(onProgress: onProgress);
     }
     await reload();
     return problem;
@@ -143,6 +148,89 @@ final class DriveBackupController extends AsyncNotifier<DriveBackupState> {
     if (DriveBackupRules.isOverdue(now, ref.read(clockProvider).now())) {
       await _schedule.catchUp(wifiOnly: now.wifiOnly);
     }
+  }
+}
+
+/// Los comprobantes de una copia restaurada que faltan por bajar de Drive
+/// (D84): cuántos, si se están bajando y por qué se detuvo.
+typedef DriveRestoreState = ({int left, bool isRunning, String? problem});
+
+final driveRestoreProvider =
+    NotifierProvider<DriveRestoreController, DriveRestoreState>(
+      DriveRestoreController.new,
+    );
+
+final class DriveRestoreController extends Notifier<DriveRestoreState> {
+  DriveBackupService get _service => ref.read(driveBackupServiceProvider);
+
+  @override
+  DriveRestoreState build() => (left: 0, isRunning: false, problem: null);
+
+  /// Baja los que falten, si los hay. Se llama al restaurar y al abrir la app:
+  /// sigue donde iba. Devuelve el mensaje de cómo terminó, o `null`.
+  /// [ask]: si se perdió el permiso, pedirlo.
+  Future<String?> resume({bool ask = false}) async {
+    if (state.isRunning) return null;
+    state = (left: state.left, isRunning: true, problem: null);
+    try {
+      final left = await _service.pendingRestore();
+      if (left == 0) {
+        state = (left: 0, isRunning: false, problem: null);
+        return null;
+      }
+      state = (left: left, isRunning: true, problem: null);
+      int? lost;
+      try {
+        lost = await _service.downloadPending(onProgress: _progress);
+      } on DriveException catch (e) {
+        if (!ask || e.problem != DriveProblem.notAllowed) rethrow;
+        await ref.read(driveBackupProvider.notifier).authorize();
+        lost = await _service.downloadPending(onProgress: _progress);
+      }
+      if (!ref.mounted) return null;
+      state = (left: 0, isRunning: false, problem: null);
+      // Se restauró otra copia mientras tanto: ahora, los de esa.
+      if (lost == null && await _service.pendingRestore() > 0) {
+        return await resume();
+      }
+      // Los que se mostraron como faltantes ya están.
+      ref.invalidate(thumbnailStoreProvider);
+      return switch (lost) {
+        null => null,
+        0 => 'Tus comprobantes ya están en este teléfono.',
+        1 => 'Comprobantes descargados. 1 no estaba en tu Google Drive.',
+        final n =>
+          'Comprobantes descargados. $n no estaban en tu Google Drive.',
+      };
+    } on Object catch (e) {
+      var left = state.left;
+      try {
+        left = await _service.pendingRestore();
+      } on Object {
+        // Se queda con lo último que se supo.
+      }
+      if (!ref.mounted) return null;
+      state = (
+        left: left,
+        isRunning: false,
+        problem: e is DriveException
+            ? e.message
+            : 'No se pudieron descargar. Inténtalo otra vez.',
+      );
+      return null;
+    }
+  }
+
+  void _progress(int done, int total) {
+    if (ref.mounted) {
+      state = (left: total - done + 1, isRunning: true, problem: null);
+    }
+  }
+
+  /// La persona ya no los quiere: los movimientos quedan sin esos archivos.
+  Future<void> cancel() async {
+    await _service.cancelPendingRestore();
+    state = (left: 0, isRunning: false, problem: null);
   }
 }
 

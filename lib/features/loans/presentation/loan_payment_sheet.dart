@@ -15,6 +15,7 @@ import '../../../domain/loans/loan.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../attachments/presentation/attachments_section.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 import 'loan_editor.dart';
 import 'loan_extra_sheet.dart';
@@ -104,6 +105,7 @@ class _LoanPaymentSheetState extends ConsumerState<LoanPaymentSheet> {
   );
   late LocalDate _date = _was?.date ?? ref.today;
   late String? _fromId = _was?.fromAccountId ?? defaultLoanSource(ref, _loan);
+  final _files = AttachmentDrafts();
   String? _error;
   bool _saving = false;
 
@@ -116,6 +118,7 @@ class _LoanPaymentSheetState extends ConsumerState<LoanPaymentSheet> {
     _amount.dispose();
     _interest.dispose();
     _insurance.dispose();
+    _files.dispose();
     super.dispose();
   }
 
@@ -163,23 +166,25 @@ class _LoanPaymentSheetState extends ConsumerState<LoanPaymentSheet> {
               ),
             );
       } else {
-        await ref
-            .read(loanRepositoryProvider)
-            .recordPayment(
-              LoanPaymentInput(
-                loanId: _loan.id,
-                date: _date,
-                amount: amount!,
-                fromAccountId: from!,
-                interest: interest!,
-                insurance: insurance!,
-              ),
-            );
+        final repo = ref.read(loanRepositoryProvider);
+        await _files.record(
+          ref,
+          () => repo.recordPayment(
+            LoanPaymentInput(
+              loanId: _loan.id,
+              date: _date,
+              amount: amount!,
+              fromAccountId: from!,
+              interest: interest!,
+              insurance: insurance!,
+            ),
+          ),
+        );
       }
       if (mounted) {
         Navigator.of(context).pop<Object>(
           _was == null
-              ? 'Cuota pagada: ${MoneyFormatter.format(amount)}'
+              ? 'Cuota pagada: ${MoneyFormatter.format(amount!)}'
               : 'Cuota corregida',
         );
       }
@@ -293,6 +298,8 @@ class _LoanPaymentSheetState extends ConsumerState<LoanPaymentSheet> {
         ),
         const SizedBox(height: 12),
         _split(theme),
+        const SizedBox(height: 12),
+        AttachmentsSection(transactionId: widget.existing?.id, drafts: _files),
         const SizedBox(height: 16),
         AccountDropdown(
           label: 'Pagado desde',

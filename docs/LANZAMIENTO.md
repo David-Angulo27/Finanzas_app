@@ -14,7 +14,8 @@ Ya está listo:
 - [x] Datos del responsable en la política y páginas publicadas:
       [política](https://david-angulo27.github.io/Finanzas_app/privacy.html) y
       [eliminar cuenta](https://david-angulo27.github.io/Finanzas_app/delete-account.html).
-- [x] Política revisada contra el código: versión 1.2 (D79), publicada e instalada.
+- [x] Política revisada contra el código: versión 1.2 (D79), publicada e instalada. La 1.3 (D84, comprobantes), en
+      `main` desde el 20-dic-2026.
 - [x] Archivos de iPhone preparados, sin compilar (D74).
 - [x] SMS por el permiso oficial y copias automáticas en Drive (D76, D77). Instalado. Los SMS se
       probaron en un teléfono virtual; **falta un SMS real**. Drive se probó con una cuenta real (19-dic-2026).
@@ -35,7 +36,7 @@ Ya está listo:
 - [x] **Copias en Drive (D77):** activar, hacer una copia y abrirla hasta "Revisar copia" (19-dic-2026).
 - [ ] **Copias en Drive (D77):** comprobar que se haga una automática.
 - [ ] Captura automática: comprobar que sigue conectada después de reiniciar el teléfono.
-- [ ] Adjuntar un comprobante con la cámara y otro desde un archivo.
+- [ ] Adjuntar un comprobante con la cámara, uno de la galería y otro desde un archivo; compartirlo y borrarlo desde Ajustes (D84).
 - [ ] Widget "Gastos de hoy": que cambie al registrar y a medianoche.
 - [ ] Mirar las pantallas en modo oscuro y con la letra del teléfono grande.
 - [ ] Permisos: negar uno y comprobar que la app sigue funcionando; luego darlo en Ajustes › Privacidad y seguridad ›
@@ -72,7 +73,7 @@ Antes de subir la versión final, revisar:
 - [x] **GitHub Pages** desde la carpeta `/docs` de `main`; las tres páginas abren (19-dic-2026).
 - [ ] **Firebase:** plan gratuito y límites vigentes.
 - [ ] **Política de privacidad:** que siga diciendo lo que la app hace. Si cambió, subir su versión. Última revisión contra el
-      código: versión 1.2 (D79, 20-dic-2026).
+      código: versión 1.3 (D84, 20-dic-2026).
 - [ ] `flutter analyze` y todas las pruebas sin errores, y el número de versión más alto que el anterior.
 
 ## 3. Recomendado antes de lanzar

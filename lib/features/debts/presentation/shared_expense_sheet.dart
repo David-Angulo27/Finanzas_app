@@ -11,6 +11,7 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/accounts/account.dart';
+import '../../../domain/attachments/attachment.dart';
 import '../../../domain/categories/category.dart';
 import '../../../domain/debts/debt.dart';
 import '../../../domain/errors.dart';
@@ -33,6 +34,7 @@ typedef SharedExpenseSeed = ({
   String? description,
   String? categoryId,
   String? accountId,
+  List<AttachmentFile> files,
 });
 
 /// Divide un gasto entre varias personas, o edita [existing].
@@ -70,6 +72,7 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
   final _total = TextEditingController();
   final _exchange = ExchangeForm();
   final _description = TextEditingController();
+  late final _files = AttachmentDrafts(widget.seed?.files ?? const []);
   late LocalDate _date = widget.existing?.date ?? ref.today;
   String? _categoryId;
   String? _accountId;
@@ -149,6 +152,7 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
     _total.dispose();
     _exchange.dispose();
     _description.dispose();
+    _files.dispose();
     for (final c in _custom.values) {
       c.dispose();
     }
@@ -298,7 +302,7 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
       if (widget.existing case final e?) {
         await repo.update(e.id, draft);
       } else {
-        await repo.record(draft);
+        await _files.record(ref, () => repo.record(draft));
       }
       if (!mounted) return;
       Navigator.of(context).pop(
@@ -407,6 +411,8 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
             counterText: '',
           ),
         ),
+        const SizedBox(height: 12),
+        AttachmentsSection(transactionId: widget.existing?.id, drafts: _files),
         const SizedBox(height: 12),
         Text('Categoría', style: theme.textTheme.labelLarge),
         const SizedBox(height: 4),
@@ -568,10 +574,6 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
           today: ref.today,
           onChanged: (d) => setState(() => _date = d),
         ),
-        if (widget.existing case final tx?) ...[
-          const SizedBox(height: 12),
-          AttachmentsSection(transactionId: tx.id),
-        ],
       ],
     );
   }

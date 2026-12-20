@@ -92,8 +92,9 @@ Future<void> reviewDetected(
       categoryId: suggested.category?.id,
     ),
     onRecord: (draft) async {
-      await detected.confirm(t.id, draft, now);
+      final id = await detected.confirm(t.id, draft, now);
       saved = draft;
+      return id;
     },
   );
 

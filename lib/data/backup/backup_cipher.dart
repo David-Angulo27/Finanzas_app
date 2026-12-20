@@ -133,10 +133,29 @@ final class BackupCipher {
     }
   }
 
-  /// Descifra [source] en [target]. Lanza [DomainException] si la
-  /// contraseña no es correcta o el archivo está dañado; en ese caso
-  /// [target] no queda en disco.
-  Future<void> decryptFile(File source, File target, String password) async {
+  /// Descifra [source] en [target] y devuelve la clave, con la que se abren
+  /// los comprobantes de esa copia. Lanza [DomainException] si la contraseña
+  /// no es correcta o el archivo está dañado; en ese caso [target] no queda en
+  /// disco.
+  Future<BackupKey> decryptFile(File source, File target, String password) =>
+      _decrypt(source, target, (salt, rounds) async {
+        final key = await _key(password, salt, rounds);
+        return BackupKey(
+          bytes: await key.extractBytes(),
+          salt: salt,
+          iterations: rounds,
+        );
+      });
+
+  /// Igual que [decryptFile], con una clave ya derivada.
+  Future<void> decryptFileWithKey(File source, File target, BackupKey key) =>
+      _decrypt(source, target, (_, _) async => key);
+
+  Future<BackupKey> _decrypt(
+    File source,
+    File target,
+    Future<BackupKey> Function(Uint8List salt, int rounds) keyFor,
+  ) async {
     final length = await source.length();
     if (length < _headerLength + _macLength) throw _damaged;
     final raf = await source.open();
@@ -154,14 +173,14 @@ final class BackupCipher {
     _checkRounds(rounds);
     final salt = header.sublist(12, 28);
     final nonce = header.sublist(28, 40);
-    final key = await _key(password, salt, rounds);
+    final key = await keyFor(salt, rounds);
 
     final out = await target.open(mode: FileMode.write);
     var ok = false;
     try {
       await for (final chunk in _aes.decryptStream(
         source.openRead(_headerLength, length - _macLength),
-        secretKey: key,
+        secretKey: SecretKey(key.bytes),
         nonce: nonce,
         aad: header,
         mac: Mac(macBytes),
@@ -178,6 +197,7 @@ final class BackupCipher {
       // Nada descifrado queda en disco si la copia no se autenticó.
       if (!ok && target.existsSync()) await target.delete();
     }
+    return key;
   }
 
   static const _damaged = DomainException(

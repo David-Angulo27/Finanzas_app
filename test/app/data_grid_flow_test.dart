@@ -7,7 +7,6 @@ import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/io/file_picker.dart';
-import 'package:finanzas_app/data/io/file_sharer.dart';
 import 'package:finanzas_app/data/io/table_file.dart';
 import 'package:finanzas_app/data/io/xlsx.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
@@ -20,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/attachment_fakes.dart';
 import '../helpers/emoji_finder.dart';
 
 import '../helpers/fake_notifications.dart';
@@ -36,17 +36,6 @@ class FakePicker implements FilePicker {
 
   @override
   Future<PickedFile?> pickSpreadsheet() async => next;
-}
-
-class FakeSharer implements FileSharer {
-  final shared = <(String, List<int>)>[];
-
-  @override
-  Future<void> share(
-    String fileName,
-    List<int> bytes, {
-    required String mimeType,
-  }) async => shared.add((fileName, bytes));
 }
 
 void main() {

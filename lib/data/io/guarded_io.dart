@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import '../../core/external_activity.dart';
 import '../../domain/attachments/attachment.dart';
 import '../backup/backup_exchange.dart';
 import 'attachment_picker.dart';
+import 'attachment_tools.dart';
 import 'file_picker.dart';
 import 'file_sharer.dart';
 import 'table_file.dart';
@@ -29,10 +31,44 @@ final class GuardedAttachmentPicker implements AttachmentPicker {
   final ExternalActivity _activity;
 
   @override
-  Future<AttachmentFile?> pickFile() => _activity.run(_inner.pickFile);
+  Future<PickedAttachments> takePhoto({String? transactionId}) =>
+      _activity.run(() => _inner.takePhoto(transactionId: transactionId));
 
   @override
-  Future<AttachmentFile?> takePhoto() => _activity.run(_inner.takePhoto);
+  Future<PickedAttachments> pickPhotos({String? transactionId}) =>
+      _activity.run(() => _inner.pickPhotos(transactionId: transactionId));
+
+  @override
+  Future<PickedAttachments> pickFiles({String? transactionId}) =>
+      _activity.run(() => _inner.pickFiles(transactionId: transactionId));
+
+  @override
+  Future<LostAttachments?> takeLost() => _inner.takeLost();
+}
+
+final class GuardedAttachmentTools implements AttachmentTools {
+  const GuardedAttachmentTools(this._inner, this._activity);
+
+  final AttachmentTools _inner;
+  final ExternalActivity _activity;
+
+  @override
+  Future<void> open(
+    String path, {
+    required String name,
+    required String mime,
+  }) => _activity.run(() => _inner.open(path, name: name, mime: mime));
+
+  @override
+  Future<bool> thumbnail(String path, String target, {required bool isPdf}) =>
+      _inner.thumbnail(path, target, isPdf: isPdf);
+
+  @override
+  Future<int> pdfPageCount(String path) => _inner.pdfPageCount(path);
+
+  @override
+  Future<Uint8List> pdfPage(String path, int index, int width) =>
+      _inner.pdfPage(path, index, width);
 }
 
 final class GuardedFileSharer implements FileSharer {
@@ -47,6 +83,10 @@ final class GuardedFileSharer implements FileSharer {
     List<int> bytes, {
     required String mimeType,
   }) => _activity.run(() => _inner.share(fileName, bytes, mimeType: mimeType));
+
+  @override
+  Future<void> shareAttachment(Attachment attachment, String path) =>
+      _activity.run(() => _inner.shareAttachment(attachment, path));
 }
 
 final class GuardedBackupExchange implements BackupExchange {
