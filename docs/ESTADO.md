@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 19-dic-2026: ajustes de la captura (D78) instalados, en la rama `arreglos/captura`; D76 y D77 en `main`.
+> Última actualización: 19-dic-2026: ajustes de la captura (D78), SMS (D76) y copias en Drive (D77) en `main` e instalados.
 
 ## Resumen
 
