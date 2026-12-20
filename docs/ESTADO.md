@@ -25,7 +25,8 @@ Todo está en `main` y en el teléfono, también la política 1.2 (D79). En este
    descargar y abrir una hasta "Revisar copia" funcionan. Falta ver una copia automática.
 5. **Ver un SMS real** de su banco en la bandeja, importar los últimos 90 días (aún no ha dado ese permiso) y marcar un banco
    que avise desde su app.
-6. **Cerrar sesión y volver a entrar con Google**, porque Firebase ya no arranca con la app.
+6. ~~**Cerrar sesión y volver a entrar con Google**~~: funciona en el Xiaomi (20-dic-2026). Los datos, la captura y el acceso a
+   las copias de Drive se conservan.
 
 ## Qué falta
 
@@ -230,7 +231,6 @@ En `main` e instalado. La actualización conservó los datos del usuario.
 - un SMS bancario real en el Xiaomi. Si no llega, buscar en los permisos de la app uno propio de la marca para SMS "de
   notificación" o "de servicio";
 - los avisos de las apps de bancos, que pueden no decir el valor, y que Google Wallet siga detectándose;
-- entrar con Google, ahora que Firebase no arranca con la app;
 - confirmar la restauración de una copia de Drive con una cuenta real (subir, descargar y abrirla ya funcionan), y una copia
   automática. Con un servidor simulado sí se comprobó que va cifrada.
 

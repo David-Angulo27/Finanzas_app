@@ -40,7 +40,7 @@ Ya está listo:
 - [ ] Mirar las pantallas en modo oscuro y con la letra del teléfono grande.
 - [ ] Permisos: negar uno y comprobar que la app sigue funcionando; luego darlo en Ajustes › Privacidad y seguridad ›
       Permisos.
-- [ ] Cerrar sesión y volver a entrar con Google.
+- [x] Cerrar sesión y volver a entrar con Google (20-dic-2026): los datos y las copias de Drive siguen ahí.
 - [ ] Anotar lo que falle, con esta forma: **qué hacía, qué esperaba, qué pasó**. Con una captura si se puede.
 
 "Eliminar mi cuenta" y "Borrar todos mis datos" **borran de verdad**: probarlos solo con una copia hecha antes.
