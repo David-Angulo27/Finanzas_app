@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 19-dic-2026: ajustes de la captura (D78), SMS (D76) y copias en Drive (D77) en `main` e instalados.
+> Última actualización: 20-dic-2026: política 1.2 (D79) y guía del desarrollador al día. Instalado en el teléfono: hasta D78.
 
 ## Resumen
 
@@ -10,15 +10,16 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-19-dic-2026)**: preguntar si configuró Google Cloud y qué falló con los SMS. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
-| Pruebas | 1093, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1094, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (19-dic-2026)
 
-Todo está en `main` y en el teléfono. En este orden:
+D76, D77 y D78 están en `main` y en el teléfono. La **política 1.2 (D79)** falta instalarla: al abrir la app pedirá aceptarla de
+nuevo. En este orden:
 
 1. **Preguntar qué falló** en la prueba y corregirlo primero.
-2. ~~**GitHub Pages** desde `/docs`~~: hecho el 19-dic-2026; las tres páginas abren con la versión 1.1.
+2. ~~**GitHub Pages** desde `/docs`~~: hecho el 19-dic-2026. Al subir la 1.2 a `main`, comprobar que las tres páginas la muestren.
 3. ~~**Google Cloud**~~: configurado por el usuario el 19-dic-2026, sin logo. Falta el cliente de la firma de Google Play, que
    se crea al subir la app ([pasos](google-cloud-oauth.md)).
 4. **Copias en Drive** con su cuenta, en el Xiaomi (19-dic-2026): activar, subir, "Hacer una copia ahora", ver la lista,
@@ -59,7 +60,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D78 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D79 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -205,7 +206,7 @@ Instalado en el teléfono.
 Las cuatro fases terminadas: 0 auditoría, 1 permisos con explicación (D72), 2 política de privacidad, aceptación y
 eliminación de cuenta (D73), 3 iOS sin compilar (D74). La política tiene los datos del responsable y las páginas están
 [publicadas](https://david-angulo27.github.io/Finanzas_app/privacy.html) desde el 11-dic-2026, y desde el 19-dic-2026 en la
-versión 1.1, en la carpeta `docs/`.
+carpeta `docs/`. La versión actual del texto es la 1.2 (D79).
 
 ## Periodo de prueba (D75, en curso)
 
@@ -245,6 +246,12 @@ En las demás marcas los nombres no se han comprobado.
 
 Límites: al actualizar hay que aceptar de nuevo los SMS; no hay página oficial encontrada sobre los datos que recoge el
 ingreso con Google.
+
+## Política 1.2 (D79)
+
+Se comparó la política con lo que hace el código. No sale nada nuevo del teléfono; ahora también dice qué queda en él: las copias
+antes de restaurar (sin contraseña), los archivos temporales, lo que la app recuerda de los comercios y que la base de datos
+depende del cifrado del teléfono. Se comprobó que "Borrar todos mis datos" borra todo eso.
 
 ## Pendientes y limitaciones abiertas
 

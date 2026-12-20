@@ -404,6 +404,16 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   borran desde Ajustes › Copias de seguridad.
 - Política 1.1, con sus páginas en `docs/`; textos para Play Console y pasos de Google Cloud.
 
+### Ajustes de la captura (D78)
+- Un consejo de seguridad ya no hace descartar una compra, y los repetidos solo se unen entre fuentes distintas.
+- La pantalla dice que los chats (RCS) y WhatsApp no se leen. Guía para que el teléfono no detenga la captura, según la marca.
+- Copias en Drive probadas con una cuenta real, hasta abrir una para restaurarla.
+
+### Política 1.2 (D79)
+- Explica qué queda en el teléfono: las copias antes de restaurar, los archivos temporales y lo que la app recuerda; y que la base
+  de datos depende del cifrado del teléfono. Al actualizar, la app pide aceptarla de nuevo.
+- Guía del desarrollador (Word) al día, hasta D79.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - restaurar una copia en el teléfono, como parte de la prueba;

@@ -8,7 +8,7 @@ está en [DECISIONES.md](DECISIONES.md).
 Hoy, para **identificar** a la persona: saber quién es, saludarla por su primer nombre y pedirle que entre de
 nuevo si cierra sesión o Google revoca la sesión (D56).
 
-- **No** guarda ni sube los datos financieros: todo sigue solo en el teléfono.
+- **No** guarda ni sube los datos financieros: siguen en el teléfono. Las copias en Drive son aparte y opcionales (D77).
 - **No** sincroniza entre teléfonos.
 - **No** recupera los datos si se pierde el teléfono; eso solo lo hace una copia de seguridad.
 
@@ -37,13 +37,23 @@ Google, Firebase ni Drive, y no aparece en registros (hay una prueba que lo veri
 | Situación | Qué salva los datos |
 |---|---|
 | Alguien toma el teléfono desbloqueado | El PIN o la huella |
-| Se pierde o se cambia el teléfono | Una copia de seguridad + su contraseña |
+| Se pierde o se cambia el teléfono | Una copia de seguridad (manual o automática en Drive) + su contraseña |
+| Alguien saca los archivos del teléfono | El cifrado y el bloqueo del teléfono: la base de datos no lleva uno propio |
 | Alguien encuentra el archivo de la copia | La contraseña de la copia (está cifrada) |
 | Se desinstala la app por error | Una copia de seguridad + su contraseña |
 | Se cierra sesión de Google | Nada que hacer: los datos siguen en el teléfono |
 
-Como los datos viven solo en el teléfono, **la copia de seguridad es la única protección contra perderlo
-todo**.
+**La copia de seguridad es la única protección contra perderlo todo.** Las automáticas en Drive (D77) la hacen sola.
+
+## ¿Qué copias quedan dentro del teléfono?
+
+Antes de restaurar, la app guarda una copia de lo que había, por si se quiere deshacer. Quedan las últimas 3, en la carpeta
+privada y sin contraseña, porque no salen de ahí (D45, D79). Se borran con "Borrar todos mis datos" o al desinstalar.
+
+## Si elimino un movimiento, ¿desaparece de todas partes?
+
+En la app deja de contar enseguida y se borra del todo a los 30 días, con sus comprobantes (D76). Pero una copia de seguridad
+guarda lo que había ese día: puede seguir dentro de las copias hechas antes, hasta que se borren.
 
 ## Si cambio de teléfono y entro con Google, ¿aparecen mis datos?
 
@@ -65,7 +75,8 @@ No (decisión del usuario en D56): si cerrar sesión borrara datos, alguien sin 
 En Ajustes › Privacidad y seguridad (D60, D73). "Borrar todos mis datos" deja la app como recién instalada y no toca la cuenta de
 Google. "Eliminar mi cuenta" (solo si entró con Google) elimina la cuenta de Hoymoni en Firebase y luego
 borra los datos; si no puede eliminar la cuenta (por ejemplo, sin internet), no borra nada. En ambos casos
-hay que escribir BORRAR y, si hay PIN, ingresarlo; las copias guardadas en Drive u otra carpeta no se tocan.
+hay que escribir BORRAR y, si hay PIN, ingresarlo. Las copias automáticas de Drive se borran si se marca la casilla (D77); las
+guardadas a mano en Drive u otra carpeta no se tocan.
 
 ## ¿Por qué la app no confirma que la copia quedó en Drive?
 

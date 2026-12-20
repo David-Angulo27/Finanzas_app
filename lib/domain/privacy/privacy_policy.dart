@@ -41,20 +41,22 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.1';
+  static const version = '1.2';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'Los SMS de tu banco ahora se leen con el permiso de SMS, y solo si lo '
-        'activas. Las notificaciones solo se usan para Google Wallet y las '
-        'apps de bancos que elijas.',
-    'Si quieres, puedes importar los mensajes bancarios de los últimos 90 '
-        'días.',
-    'Puedes activar copias automáticas cifradas en tu propio Google Drive. '
-        'Nosotros no tenemos acceso a ellas.',
-    'Los movimientos que eliminas se borran del todo a los 30 días.',
-    'Explicamos mejor cómo funciona la inteligencia artificial de tu '
-        'teléfono.',
+    'No se comparte nada nuevo. Explicamos mejor qué queda en tu teléfono y '
+        'cómo se protege.',
+    'Antes de restaurar una copia de seguridad, la app guarda en tu teléfono '
+        'una copia de lo que tenías. Quedan las últimas 3.',
+    'Lo que eliminas puede seguir dentro de las copias de seguridad que se '
+        'hicieron antes.',
+    'Si usas la captura automática, la app mira la marca de tu teléfono y si '
+        'le ahorra batería, para mostrarte los pasos que evitan que se '
+        'detenga.',
+    'Tus finanzas no llevan un cifrado propio dentro del teléfono: las '
+        'protegen el cifrado y el bloqueo de tu teléfono. Las copias que '
+        'salen de él sí van cifradas.',
   ];
 
   static const title = 'Política de privacidad';
@@ -121,6 +123,17 @@ abstract final class PrivacyPolicy {
               'fragmento con los datos sensibles tapados hasta que lo revises.',
         ),
         _t(
+          'Lo que la app recuerda',
+          'el nombre, la categoría y la cuenta que le pones a un comercio, y '
+              'los formatos de mensajes que le enseñas, para leer mejor el '
+              'siguiente pago.',
+        ),
+        _t(
+          'Copias antes de restaurar',
+          'cada vez que restauras una copia de seguridad, la app guarda antes '
+              'una de lo que tenías, para que puedas deshacerlo.',
+        ),
+        _t(
           'Copias automáticas en Drive (si las activas)',
           'una copia de tus finanzas, tus ajustes y tus comprobantes, sin el '
               'PIN. Se cifra en tu teléfono con una contraseña que solo tú '
@@ -133,6 +146,12 @@ abstract final class PrivacyPolicy {
           'tu PIN, protegido para que no se pueda leer, tus preferencias y la '
               'fecha y la versión de esta política que aceptaste. Tu huella y '
               'tu rostro los comprueba el teléfono: la app nunca los recibe.',
+        ),
+        _t(
+          'Tu teléfono',
+          'la marca y si le ahorra batería a Hoymoni. Solo se miran para '
+              'mostrarte los pasos que evitan que la captura automática se '
+              'detenga: no se guardan ni se envían.',
         ),
       ]),
       const PolicyText('En Google, solo si entras con tu cuenta de Google:'),
@@ -310,10 +329,12 @@ abstract final class PrivacyPolicy {
       ]),
       const PolicyText(
         'La app no pide ubicación, contactos, micrófono, cámara ni acceso a tus '
-        'archivos, y no puede enviar SMS: para un comprobante se abre la cámara o el selector '
-        'del teléfono y solo recibe lo que elijas. En iPhone, el sistema sí te '
-        'pide permiso para usar la cámara y para guardar un comprobante en tus '
-        'fotos. Los permisos se explican y se cambian en Ajustes › Privacidad y '
+        'archivos, y no puede enviar SMS: para un comprobante se abre la '
+        'cámara o el selector del teléfono y solo recibe lo que elijas. '
+        'Tampoco cambia por su cuenta el ahorro de batería: te muestra los '
+        'pasos y tú decides. En iPhone, el sistema sí te pide permiso para '
+        'usar la cámara y para guardar un comprobante en tus fotos. '
+        'Los permisos se explican y se cambian en Ajustes › Privacidad y '
         'seguridad › Permisos.',
       ),
     ]),
@@ -321,7 +342,8 @@ abstract final class PrivacyPolicy {
       PolicyList([
         _p(
           'Tus finanzas están en una carpeta privada que las demás apps no '
-          'pueden abrir.',
+          'pueden abrir. Ahí no llevan un cifrado propio: las protegen el '
+          'cifrado y el bloqueo de pantalla de tu teléfono.',
         ),
         _p('Puedes bloquear la app con PIN, huella o rostro.'),
         _p('Puedes ocultar tus cifras y la vista previa de la app.'),
@@ -337,9 +359,22 @@ abstract final class PrivacyPolicy {
           'en el almacén seguro de tu teléfono.',
         ),
         _p(
+          'Las copias que la app hace antes de restaurar no llevan contraseña. '
+          'Quedan en esa misma carpeta privada y no salen de tu teléfono.',
+        ),
+        _p(
+          'Al exportar un archivo o guardar una copia fuera, la app deja una '
+          'temporal en su carpeta privada, que el teléfono limpia. También se '
+          'borra con "Borrar todos mis datos".',
+        ),
+        _p(
           'El respaldo automático de Android en la nube está apagado para '
           'Hoymoni. Es distinto de las copias de Hoymoni en Drive, que son '
           'opcionales y van cifradas.',
+        ),
+        _p(
+          'Si pasas tus apps directamente de un Android a otro, tus finanzas '
+          'pueden pasar también, pero no el PIN: créalo de nuevo.',
         ),
         _p('Las conexiones a internet van cifradas.'),
       ]),
@@ -363,6 +398,11 @@ abstract final class PrivacyPolicy {
               'que descartes también se borran a los 30 días.',
         ),
         _t(
+          'Las copias antes de restaurar',
+          'quedan las últimas 3, hasta que otras las reemplacen, borres todos '
+              'tus datos o desinstales la app.',
+        ),
+        _t(
           'En tu Google Drive',
           'se guardan las últimas 5 copias automáticas, hasta que las borres. '
               'Al desactivar la función dejan de hacerse y puedes borrar '
@@ -379,6 +419,10 @@ abstract final class PrivacyPolicy {
           'el tiempo necesario para responderte y demostrar que lo hicimos.',
         ),
       ]),
+      const PolicyText(
+        'Una copia de seguridad guarda lo que había ese día: lo que elimines '
+        'después puede seguir dentro de ella hasta que se borre esa copia.',
+      ),
       const PolicyText(
         'La base de datos de cuentas estará vigente mientras Hoymoni siga '
         'funcionando.',

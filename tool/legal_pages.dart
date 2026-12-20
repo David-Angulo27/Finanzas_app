@@ -118,7 +118,7 @@ String _deleteAccount(String policyPage) {
 <h2>Qué se borra</h2>
 <ul>
   <li><strong>En internet:</strong> tu cuenta de ${LegalInfo.app}: nombre, correo, enlace a tu foto e identificador. Tu cuenta de Google sigue igual.</li>
-  <li><strong>En tu teléfono:</strong> cuentas, movimientos, tarjetas, préstamos, presupuestos, comprobantes, PIN y ajustes. Solo existen ahí: no tenemos una copia y no podemos recuperarlos. Si nos escribes por correo, bórralos tú desde la app o desinstalándola.</li>
+  <li><strong>En tu teléfono:</strong> cuentas, movimientos, tarjetas, préstamos, presupuestos, comprobantes, PIN, ajustes y las copias que la app guardó antes de restaurar. Solo existen ahí: no tenemos una copia y no podemos recuperarlos. Si nos escribes por correo, bórralos tú desde la app o desinstalándola.</li>
 </ul>
 </section>
 <section>

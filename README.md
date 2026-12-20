@@ -2,8 +2,9 @@
 
 Aplicación de finanzas personales **local-first** para Android (preparada para iOS), construida con Flutter y SQLite.
 
-Todo funciona sin Internet. Los datos viven únicamente en el dispositivo. La cuenta de Google es opcional y
-solo identifica a la persona: no sube ni sincroniza datos ([por qué](docs/PREGUNTAS_FRECUENTES.md)).
+Todo funciona sin Internet y los datos viven en el dispositivo. La cuenta de Google es opcional y solo identifica a la
+persona: no sube ni sincroniza datos ([por qué](docs/PREGUNTAS_FRECUENTES.md)). Si la persona lo activa, la app guarda copias
+cifradas en su propio Google Drive.
 
 ## Qué hace
 
@@ -57,6 +58,9 @@ Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no e
 | Widget "Gastos de hoy" | D71 | ✅ |
 | Permisos con explicación y política de privacidad | D72, D73 | ✅ |
 | iPhone preparado, sin compilar | D74 | ✅ |
+| SMS por el permiso oficial y ajustes de la captura | D76, D78 | ✅ |
+| Copias automáticas cifradas en Google Drive | D77 | ✅ |
+| Política 1.2: qué queda en el teléfono y cómo se protege | D79 | ✅ |
 | Periodo de prueba | D75 | En curso |
 
 ## Requisitos
@@ -111,7 +115,7 @@ Wallet y de las apps de bancos que la persona elija. Todo es opcional y se expli
 [Política de privacidad](https://david-angulo27.github.io/Finanzas_app/privacy.html) y
 [cómo eliminar la cuenta](https://david-angulo27.github.io/Finanzas_app/delete-account.html).
 
-Los mensajes del banco se leen en el teléfono; su texto no se guarda ni se envía. Si la captura está encendida, la
+Los mensajes del banco se leen en el teléfono; su texto completo no se guarda ni se envía. Si la captura está encendida, la
 app descarga una vez por semana los formatos de mensajes de este repositorio: solo baja el archivo, no envía nada. Las copias
 automáticas en Drive, si se activan, salen cifradas hacia la cuenta de la propia persona.
 

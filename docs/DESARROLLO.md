@@ -100,14 +100,15 @@ adb shell pm list packages hoymoni   # la app real sigue instalada
 
 ## Páginas legales
 
-La política sale de `lib/domain/privacy/`. Al cambiarla: `dart run tool/legal_pages.dart` (hace `docs/privacy.html`,
+La política sale de `lib/domain/privacy/`. Si cambia lo que dice, subir `version` y escribir `changes`: la app vuelve a pedir la
+autorización. Al cambiarla: `dart run tool/legal_pages.dart` (hace `docs/privacy.html`,
 `docs/delete-account.html` y las copias de `legal/`) y subir a `main`; GitHub Pages
 las publica solo en unos minutos. Detalle en [legal/README.md](../legal/README.md).
 
 ## Guía en Word
 
-`docs/Hoymoni_Guia_del_desarrollador.docx` resume todo el proyecto a una fecha. No se edita a mano: se rehace cuando el
-usuario la pide. Si no coincide con estos documentos, mandan estos.
+`docs/Hoymoni_Guia_del_desarrollador.docx` resume todo el proyecto a una fecha (la última, 20-dic-2026, hasta D79). Se pone al
+día cuando el usuario la pide. Si no coincide con estos documentos, mandan estos.
 
 ## Firebase (cuenta de Google)
 

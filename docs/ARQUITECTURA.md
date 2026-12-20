@@ -167,7 +167,7 @@ domain/loans/                             cuota, plan de pagos, abonos y qué pa
 features/rates, features/loans            pantallas
 ```
 
-## Privacidad (D73, D74)
+## Privacidad (D73, D74, D79)
 
 ```
 domain/privacy/privacy_policy             el texto de la política, única fuente
@@ -177,6 +177,18 @@ features/privacy/                         casilla, política, contacto
 tool/legal_pages.dart → docs/*.html       las mismas páginas en la web (GitHub Pages); legal/, las direcciones viejas
 ios/Runner/PrivacyInfo.xcprivacy          lo que pide Apple
 ```
+
+Dónde queda cada cosa en el teléfono y cómo se protege (lo mismo que dice la política):
+
+| Qué | Dónde | Protección |
+|---|---|---|
+| Base de datos y comprobantes | carpeta privada | la del teléfono; sin cifrado propio (D46) |
+| Copias antes de restaurar (3) | `respaldos/previas` | igual; sin contraseña, no pasan a otro teléfono |
+| PIN, clave de Drive y ajustes de seguridad | `flutter_secure_storage` | Android Keystore |
+| Exportaciones y copia por guardar | carpeta temporal de la app | la limpia el teléfono |
+| Copias fuera del teléfono | Drive o donde elija la persona | AES-256-GCM con su contraseña |
+
+`eraseAllData` borra todo lo del teléfono y vacía el widget. Las de Drive, solo si la persona lo marca.
 
 ## Copias automáticas en Drive (D77)
 

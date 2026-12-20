@@ -905,6 +905,20 @@ Pedido por el usuario el 19-dic-2026. Ajusta D66 y D76, sin cambiar permisos ni 
 - **RCS y WhatsApp no se leen:** la pantalla lo dice y ofrece pegar o compartir.
 - **La batería se explica, no se pide el permiso**, que Google Play restringe.
 
+## D79 — Política 1.2: qué queda en el teléfono y cómo se protege
+Pedido por el usuario el 19-dic-2026. Se comparó la política con el código: no sale nada nuevo del teléfono, pero faltaba decir
+algunas cosas.
+- **Las copias antes de restaurar** (las últimas 3) van sin contraseña en la carpeta privada. Cifrarlas obligaría a pedir una
+  contraseña justo al restaurar; no salen del teléfono y "Borrar todos mis datos" las borra.
+- **Una copia guarda lo que había ese día:** lo eliminado puede seguir dentro de ella después de los 30 días. Se dice en vez de
+  reescribir copias viejas, que las dañaría como respaldo.
+- **La base de datos no lleva cifrado propio** (D46): depende del cifrado y el bloqueo del teléfono. Antes solo lo decían los
+  documentos técnicos.
+- **También se dice:** los archivos temporales al exportar, el traspaso directo entre teléfonos Android, lo que la app recuerda de
+  los comercios, y que mira la marca y el ahorro de batería (D78) sin guardarlos ni enviarlos.
+- **Sube la versión**, así que la app vuelve a pedir la autorización: cambia lo que la persona sabe al aceptar.
+- Una prueba compara las cantidades del texto (3 copias, 30 días) con las del código.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

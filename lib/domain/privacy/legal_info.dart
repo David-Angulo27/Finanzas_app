@@ -18,7 +18,7 @@ abstract final class LegalInfo {
   static const deletePage = '$site/delete-account.html';
 
   /// Desde cuándo rige la versión actual de la política.
-  static const effectiveDate = '19 de diciembre de 2026';
+  static const effectiveDate = '20 de diciembre de 2026';
 
   /// Lo que falta por llenar en [text].
   static Set<String> pendingIn(String text) => {

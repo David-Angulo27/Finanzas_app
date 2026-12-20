@@ -1,7 +1,7 @@
 # Páginas legales de Hoymoni
 
-> **Desde la versión 1.1 (19-dic-2026) las páginas que valen son `docs/privacy.html` y `docs/delete-account.html`.** Las de esta
-> carpeta son iguales y sirven hasta que GitHub Pages publique desde `/docs`. Pasos: [google-cloud-oauth.md](../docs/google-cloud-oauth.md).
+> **Las páginas publicadas son `docs/privacy.html` y `docs/delete-account.html`** (GitHub Pages, desde el 19-dic-2026). Las de esta
+> carpeta dicen lo mismo, pero sus direcciones viejas ya no abren. Versión actual de la política: 1.2 (D79).
 
 | Archivo | Qué es | Dónde la pide Google Play |
 |---|---|---|
@@ -38,7 +38,7 @@ Rehace todas las páginas y dice si falta algún dato.
 
 ## 2. Publicarlas gratis con GitHub Pages
 
-Las viejas ya están publicadas; para publicar las nuevas hay que pasar a **/docs**. Cada vez que se suben a `main`, GitHub las actualiza en unos minutos. Así se configuró:
+Cada vez que se suben a `main`, GitHub las actualiza en unos minutos. Así se configuró:
 
 1. Sube los cambios a la rama `main` de GitHub.
 2. En github.com, abre el repositorio y entra en **Settings › Pages**.
@@ -52,7 +52,7 @@ El archivo `.nojekyll` de `docs/` hace que GitHub las publique tal cual.
 ## 3. Cuando cambie la política
 
 1. Cambia el texto en `lib/domain/privacy/privacy_policy.dart`.
-2. Sube `version` (de `1.0` a `1.1`) y escribe en `changes` qué cambió, en frases cortas.
+2. Sube `version` (por ejemplo, de `1.2` a `1.3`) y escribe en `changes` qué cambió, en frases cortas.
 3. Actualiza `effectiveDate` y corre `dart run tool/legal_pages.dart`.
 4. Publica la app y las páginas. Al abrir la app, cada persona verá el resumen y deberá aceptarla para seguir.
 

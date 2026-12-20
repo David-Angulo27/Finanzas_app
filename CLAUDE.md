@@ -11,7 +11,7 @@ Prioridad: 1) integridad financiera 2) funcionalidad 3) arquitectura 4) segurida
 **Al empezar, leer [`docs/ESTADO.md`](docs/ESTADO.md)**: fases hechas y pendientes, próxima fase, limitaciones
 abiertas y cómo retomar. Actualizarlo al cerrar cada fase. No empezar una fase nueva sin que el usuario lo pida.
 
-### Qué falta (19-dic-2026)
+### Qué falta (20-dic-2026)
 
 **Periodo de prueba** (D75): el usuario usa la app y anota lo que falle. **Al retomar: preguntar qué falló y corregir eso
 primero.** Los SMS por el permiso oficial (D76) y las copias en Drive (D77) están en `main` e instalados; Drive ya sube,
@@ -26,7 +26,7 @@ que se termine y mantener este resumen al día.
 4. **iPhone:** todo lo que necesita una Mac ([`docs/guia-app-store.md`](docs/guia-app-store.md)).
 
 Ya hecho, no repetir: permisos con explicación, política de privacidad con datos y páginas publicadas, eliminación de cuenta,
-correcciones de las copias de seguridad (19-dic-2026).
+correcciones de las copias de seguridad (19-dic-2026), política 1.2 revisada contra el código (D79; falta instalarla).
 
 ## Comandos
 

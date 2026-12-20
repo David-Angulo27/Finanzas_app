@@ -1,6 +1,6 @@
 # Periodo de prueba y lanzamiento
 
-Qué falta para publicar Hoymoni en Google Play, al **19-dic-2026**. Marcar cada punto al terminarlo.
+Qué falta para publicar Hoymoni en Google Play, al **20-dic-2026**. Marcar cada punto al terminarlo.
 
 ## Dónde estamos
 
@@ -14,6 +14,7 @@ Ya está listo:
 - [x] Datos del responsable en la política y páginas publicadas:
       [política](https://david-angulo27.github.io/Finanzas_app/privacy.html) y
       [eliminar cuenta](https://david-angulo27.github.io/Finanzas_app/delete-account.html).
+- [x] Política revisada contra el código: versión 1.2 (D79). Falta instalarla en el teléfono.
 - [x] Archivos de iPhone preparados, sin compilar (D74).
 - [x] SMS por el permiso oficial y copias automáticas en Drive (D76, D77). Instalado. Los SMS se
       probaron en un teléfono virtual; **falta un SMS real**. Drive se probó con una cuenta real (19-dic-2026).
@@ -70,7 +71,8 @@ Antes de subir la versión final, revisar:
 - [ ] **Google Cloud:** cliente con la huella de la firma de Google Play, al subir la app ([pasos](google-cloud-oauth.md)).
 - [x] **GitHub Pages** desde la carpeta `/docs` de `main`; las tres páginas abren (19-dic-2026).
 - [ ] **Firebase:** plan gratuito y límites vigentes.
-- [ ] **Política de privacidad:** que siga diciendo lo que la app hace. Si cambió, subir su versión.
+- [ ] **Política de privacidad:** que siga diciendo lo que la app hace. Si cambió, subir su versión. Última revisión contra el
+      código: versión 1.2 (D79, 20-dic-2026).
 - [ ] `flutter analyze` y todas las pruebas sin errores, y el número de versión más alto que el anterior.
 
 ## 3. Recomendado antes de lanzar

@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:finanzas_app/domain/account/account.dart';
+import 'package:finanzas_app/domain/backup/backup.dart';
+import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/privacy/legal_info.dart';
 import 'package:finanzas_app/domain/privacy/privacy_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,6 +88,20 @@ void main() {
       'las últimas 5 copias automáticas',
       'nunca los de las apps de mensajes',
       LegalInfo.deletePage,
+    ]) {
+      expect(text, contains(needed));
+    }
+  });
+
+  test('dice lo que queda en el teléfono y cómo se protege (D79)', () {
+    final text = legalPages()['docs/privacy.html']!;
+    for (final needed in [
+      'quedan las últimas ${BackupRules.safetyCopiesKept},',
+      'a los ${deletedRetention.inDays} días',
+      'no llevan contraseña',
+      'Ahí no llevan un cifrado propio',
+      'puede seguir dentro de ella',
+      'si le ahorra batería a Hoymoni',
     ]) {
       expect(text, contains(needed));
     }

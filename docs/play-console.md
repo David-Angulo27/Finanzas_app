@@ -1,6 +1,6 @@
 # Play Console: textos listos para copiar
 
-Respuestas para los formularios de Google Play, según lo que hace el código al **19-dic-2026** (D76, D77). Si la app
+Respuestas para los formularios de Google Play, según lo que hace el código al **20-dic-2026** (D76 a D79). Si la app
 cambia, hay que revisarlas. El orden de los pasos está en [guia-play-console.md](guia-play-console.md).
 
 Google decide si aprueba el permiso de SMS: estos textos lo explican, no lo garantizan. Los nombres del formulario pueden
@@ -102,7 +102,7 @@ Google llama "recopilar" a enviar datos **fuera del teléfono**. Lo que se proce
 | Ubicación | No (nota 2) | No | — | No se pide | — | — |
 | Actividad en la app | No | No | — | Sin analítica | — | — |
 | Diagnóstico y rendimiento | No (nota 4) | No | — | Sin reportes de fallos | — | — |
-| ID del dispositivo u otros | No (notas 3 y 4) | No | — | — | — | — |
+| ID del dispositivo u otros | No (notas 3, 4 y 5) | No | — | — | — | — |
 
 ### Casos dudosos
 
@@ -123,6 +123,8 @@ Google llama "recopilar" a enviar datos **fuera del teléfono**. Lo que se proce
    envía (`TransportBackendDiscovery`), y por eso se responde **No**. Es una decisión nuestra sobre cómo quedó compilada la
    app, no algo que Google confirme. Para ser más prudente se puede declarar "Diagnóstico" e "ID del dispositivo" como
    recopilados, opcionales, finalidad "Estadísticas".
+5. **La marca del teléfono y el ahorro de batería** (D78). La app los mira para mostrar los pasos que evitan que la captura se
+   detenga. No los guarda ni los envía, así que no se declaran. La política 1.2 lo dice.
 
 ## 4. Ficha de la tienda
 
