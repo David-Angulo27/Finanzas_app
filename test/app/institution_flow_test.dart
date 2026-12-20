@@ -13,6 +13,7 @@ import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/cards/card.dart';
 import 'package:finanzas_app/domain/institutions/institution.dart';
 import 'package:finanzas_app/shared/widgets/credit_card_face.dart';
+import 'package:finanzas_app/shared/widgets/emoji_view.dart';
 import 'package:finanzas_app/shared/widgets/entity_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -238,13 +239,13 @@ void main() {
       find.descendant(of: face, matching: find.textContaining('Pagar')),
       findsOneWidget,
     );
-    // Nu: ícono genérico, porque "NU" sería su propio logo.
+    // Nu: dibujo genérico, porque "NU" sería su propio logo.
     final avatar = find.descendant(
       of: face,
       matching: find.byType(EntityAvatar),
     );
     expect(
-      find.descendant(of: avatar, matching: find.byType(Icon)),
+      find.descendant(of: avatar, matching: find.byType(EmojiIcon)),
       findsOneWidget,
     );
     expect(

@@ -29,6 +29,7 @@ import '../../../domain/loans/loan.dart';
 import '../../../domain/reports/reports.dart';
 import '../../../shared/widgets/charts.dart';
 import '../../../shared/widgets/credit_card_face.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/entity_avatar.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/large_text.dart';
@@ -1009,7 +1010,7 @@ class _SpendingCardState extends State<_SpendingCard> {
                 ),
                 const SizedBox(width: 8),
                 if (s.emoji != null) ...[
-                  Text(s.emoji!),
+                  EmojiIcon(s.emoji!, size: 18),
                   const SizedBox(width: 6),
                 ],
                 Expanded(

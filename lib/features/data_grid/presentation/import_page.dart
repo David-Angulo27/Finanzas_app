@@ -15,6 +15,7 @@ import '../../../domain/import/import_values.dart';
 import '../../../domain/import/transaction_import.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
@@ -246,7 +247,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         for (final (v, text) in options)
           DropdownMenuItem(
             value: v,
-            child: Text(text, overflow: TextOverflow.ellipsis),
+            child: EmojiText(text, overflow: TextOverflow.ellipsis),
           ),
       ],
       onChanged: onChanged,

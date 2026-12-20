@@ -128,11 +128,14 @@ app/theme/onboarding_palette          degradados y botones del recorrido inicial
 app/floating_nav_bar, tab_transition  isla inferior y cambio de pestaña
 shared/widgets/glass_app_bar          barra superior de vidrio; `header` para buscador o filtros fijos (D80)
 shared/widgets/page_list_view         lista que pasa por detrás de esa barra (toda pantalla nueva usa las dos)
+shared/emojis/hoymoni_emoji          qué dibujo corresponde a cada emoji (D83)
+shared/widgets/emoji_view            EmojiIcon, EmojiAvatar y EmojiText: todo emoji en pantalla pasa por aquí
 features/reports/…/report_charts      gráficos de Informes: barras, líneas y repartos
 shared/widgets/page_insets            margen inferior de las listas (alto de la isla)
 shared/widgets/list_divider           separadores alineados con el texto
 features/home/.../spending_wheel      ruleta de gastos del inicio
 tool/report_charts_preview_test.dart  los gráficos con casos difíciles, en claro y oscuro
+tool/emoji_images.dart                convierte los SVG en assets/emojis/ (light y dark)
 tool/interface_preview_test.dart      capturas de las pantallas con datos inventados
 ```
 

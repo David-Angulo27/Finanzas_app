@@ -4,9 +4,11 @@ import '../../app/theme/look_palette.dart';
 import '../../domain/accounts/account.dart';
 import '../../domain/institutions/account_look.dart';
 import '../../domain/institutions/institution.dart';
+import '../emojis/hoymoni_emoji.dart';
+import 'emoji_view.dart';
 
-/// Círculo de una cuenta o tarjeta (D63): sus iniciales o el ícono genérico
-/// de su tipo, sobre su color. Nunca un logo.
+/// Círculo de una cuenta o tarjeta (D63): sus iniciales o el dibujo
+/// de su tipo (D83), sobre su color. Nunca un logo.
 class EntityAvatar extends StatelessWidget {
   EntityAvatar.of(Account account, {super.key})
     : ring = false,
@@ -47,7 +49,26 @@ class EntityAvatar extends StatelessWidget {
           dimension: size,
           child: Center(
             child: kind == AccountKind.cash || initials == null
-                ? Icon(_icon(institution), size: 20, color: on)
+                ? MediaQuery.withNoTextScaling(
+                    child: DecoratedBox(
+                      // Los dibujos tienen sus propios colores: un disco
+                      // claro los separa de cualquier color de cuenta.
+                      decoration: BoxDecoration(
+                        color: on.withValues(alpha: 0.92),
+                        shape: BoxShape.circle,
+                      ),
+                      child: SizedBox.square(
+                        dimension: size - 8,
+                        child: Center(
+                          child: EmojiIcon.drawing(
+                            _drawing(institution),
+                            size: 23,
+                            dark: false,
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
                 : MediaQuery.withNoTextScaling(
                     child: Text(
                       initials,
@@ -61,14 +82,13 @@ class EntityAvatar extends StatelessWidget {
     );
   }
 
-  IconData _icon(Institution? institution) => switch (kind) {
-    AccountKind.cash => Icons.payments_outlined,
-    AccountKind.wallet => Icons.account_balance_wallet_outlined,
-    AccountKind.creditCard when institution == null => Icons.credit_card,
-    AccountKind.bankLoan when institution == null =>
-      Icons.request_quote_outlined,
+  HoymoniEmoji _drawing(Institution? institution) => switch (kind) {
+    AccountKind.cash => HoymoniEmoji.efectivo,
+    AccountKind.wallet => HoymoniEmoji.billeteraDigital,
+    AccountKind.creditCard when institution == null => HoymoniEmoji.cuotaManejo,
+    AccountKind.bankLoan when institution == null => HoymoniEmoji.prestamo,
     _ when institution?.kind == InstitutionKind.wallet =>
-      Icons.account_balance_wallet_outlined,
-    _ => Icons.account_balance_outlined,
+      HoymoniEmoji.billeteraDigital,
+    _ => HoymoniEmoji.banco,
   };
 }

@@ -12,6 +12,7 @@ import '../../../core/money/money_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import 'transaction_actions.dart';
@@ -203,10 +204,7 @@ class _RefundSheetState extends ConsumerState<_RefundSheet> {
         Card(
           margin: EdgeInsets.zero,
           child: ListTile(
-            leading: Text(
-              original.categoryEmoji ?? '•',
-              style: const TextStyle(fontSize: 22),
-            ),
+            leading: EmojiAvatar(original.categoryEmoji ?? '•'),
             title: Text(
               original.description ??
                   original.categoryName ??

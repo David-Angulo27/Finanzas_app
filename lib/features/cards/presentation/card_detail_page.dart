@@ -13,6 +13,7 @@ import '../../../core/money/money_formatter.dart';
 import '../../../domain/accounts/debit_card.dart';
 import '../../../domain/cards/card.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/list_divider.dart';
@@ -363,11 +364,7 @@ class _PlanTile extends ConsumerWidget {
     );
     return ExpansionTile(
       shape: const Border(),
-      leading: CircleAvatar(
-        backgroundColor: theme.colorScheme.secondaryContainer,
-        foregroundColor: theme.colorScheme.onSecondaryContainer,
-        child: Text(plan.categoryEmoji ?? '🛍️'),
-      ),
+      leading: EmojiAvatar(plan.categoryEmoji ?? '🛍️'),
       title: Text(plan.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: slots.subtitle,
       trailing: slots.trailing,

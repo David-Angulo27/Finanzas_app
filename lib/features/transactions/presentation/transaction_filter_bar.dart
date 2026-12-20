@@ -17,6 +17,7 @@ import '../../../domain/accounts/debit_card.dart';
 import '../../../domain/categories/category.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/ledger/transaction_filter.dart';
+import '../../../shared/widgets/emoji_view.dart';
 
 // Búsqueda y filtros compartidos por el historial y la vista de tabla.
 
@@ -360,7 +361,7 @@ Future<Set<T>?> pickMany<T>(
                   children: [
                     for (final (value, label) in options)
                       FilterChip(
-                        label: Text(label),
+                        label: EmojiText(label),
                         selected: current.contains(value),
                         onSelected: (on) => setState(() {
                           if (single) current = {};

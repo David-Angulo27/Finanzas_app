@@ -20,6 +20,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/emoji_finder.dart';
+
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/onboarding.dart';
@@ -227,7 +229,7 @@ void main() {
     // Tipo: el gasto era un ingreso (con categoría de ingreso).
     await tester.tap(cell(tx.id, 'type'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('💼 Trabajo').last);
+    await tester.tap(findEmojiText('💼 Trabajo').last);
     await tester.pumpAndSettle();
     expect(find.text('Ahora es ingreso'), findsOneWidget);
     tx = await txNamed(tester, 'Almuerzo ejecutivo');

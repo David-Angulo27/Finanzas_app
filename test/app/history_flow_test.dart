@@ -15,6 +15,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/emoji_finder.dart';
+
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/onboarding.dart';
@@ -238,10 +240,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cambiar categoría'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('🍽️ Alimentación'));
+    await tester.tap(findEmojiText('🍽️ Alimentación'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Categoría: 🍽️ Alimentación'), findsOneWidget);
+    expect(findEmojiText('Categoría: 🍽️ Alimentación'), findsOneWidget);
     final tx = await txNamed(tester, 'Netflix');
     expect(tx.categoryName, 'Alimentación');
   });
@@ -263,7 +265,7 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('amount')), '12000');
     await tester.enterText(find.byKey(const Key('description')), 'Taxi');
-    await tester.tap(find.text('🚌 Transporte'));
+    await tester.tap(findEmojiText('🚌 Transporte'));
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 

@@ -16,6 +16,7 @@ import '../../../domain/capture/capture.dart';
 import '../../../domain/capture/capture_inbox.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
@@ -663,7 +664,7 @@ class _Detail extends StatelessWidget {
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         const SizedBox(width: 8),
-        Expanded(child: Text(text)),
+        Expanded(child: EmojiText(text)),
       ],
     ),
   );

@@ -965,6 +965,22 @@ El usuario vio la cara pixelada al achicar el widget y, a veces, el avatar sin e
   el total y el avatar asomado desde abajo en vez de la cabeza suelta. También saluda si aún no hay gastos hoy.
 - **Los ya puestos siguen ahí.** El largo es el mismo de D71; uno que se había achicado se ve como el cuadrado.
 
+## D83 — Emojis propios de Hoymoni
+El usuario entregó 87 dibujos (SVG) para que los emojis se vean igual en Android y en iPhone. Pidió usarlos por ahora tal como están.
+- **Se sigue guardando el emoji de siempre** en la categoría; `HoymoniEmoji` solo decide con qué dibujo se muestra. Sin cambio de
+  esquema: las categorías que ya existen, las copias de seguridad y la importación siguen igual.
+- **Lo que no está en el paquete se ve con el emoji del teléfono**, y se puede seguir escribiendo cualquiera. Un emoji compuesto o
+  con tono de piel no se parte.
+- **Las notificaciones usan el emoji del teléfono**: solo admiten texto.
+- **Imágenes WebP, no SVG en la app.** El paquete que lee SVG necesita un compilador incompatible con las versiones del proyecto, y
+  su modo normal pinta con la tarjeta gráfica, lo que falló en el Xiaomi (D82). `tool/emoji_images.dart` las genera (1 MB en total).
+- **Un borde muy fino**, gris en claro y crema en oscuro, separa del fondo los dibujos negros y los blancos. No cambia el dibujo.
+  Dentro de un texto, el juego se elige por el color de la letra: los avisos de abajo van al revés que el tema.
+- **También en movimientos y cuentas:** transferencias, pagos de tarjeta, préstamos y las cuentas sin iniciales. Los íconos de
+  menús y botones no cambian: toman el color del tema y dicen qué está activo.
+- **Las tarjetas usan la azul, no `tarjeta_credito`:** los dos círculos de esa recuerdan el logo de una franquicia (D63).
+- **El lector de pantalla lee el nombre**, no el dibujo.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

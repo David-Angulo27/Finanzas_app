@@ -22,7 +22,9 @@ import '../../../domain/loans/loan.dart';
 import '../../../domain/rates/conversion.dart';
 import '../../../domain/recurring/recurring.dart';
 import '../../../domain/recurring/recurring_totals.dart';
+import '../../../shared/emojis/hoymoni_emoji.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/entity_avatar.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/large_text.dart';
@@ -274,9 +276,7 @@ class _PlanTile extends StatelessWidget {
       ),
     );
     return ListTile(
-      leading: CircleAvatar(
-        child: ExcludeSemantics(child: Text(plan.categoryEmoji ?? '🛍️')),
-      ),
+      leading: EmojiAvatar(plan.categoryEmoji ?? '🛍️'),
       title: Text(plan.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: slots.subtitle,
       trailing: slots.trailing,
@@ -514,7 +514,7 @@ class _CardFeeTile extends StatelessWidget {
       ),
     );
     return ListTile(
-      leading: const CircleAvatar(child: Icon(Icons.credit_card)),
+      leading: EmojiAvatar.drawing(HoymoniEmoji.cuotaManejo),
       title: Text(
         'Cuota de manejo · ${fee.cardName}',
         maxLines: 1,
@@ -572,11 +572,9 @@ class _RuleTile extends StatelessWidget {
     // Una regla en pausa o terminada se ve atenuada pero se puede abrir:
     // desde el editor se reactiva, se edita o se elimina.
     final tile = ListTile(
-      leading: CircleAvatar(
-        child: r.type == TransactionType.transfer
-            ? const Icon(Icons.swap_horiz)
-            : Text(r.categoryEmoji ?? '•'),
-      ),
+      leading: r.type == TransactionType.transfer
+          ? EmojiAvatar.drawing(HoymoniEmoji.transferencia)
+          : EmojiAvatar(r.categoryEmoji ?? '•'),
       title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: slots.subtitle,
       trailing: slots.trailing,
@@ -632,11 +630,9 @@ class PendingOccurrencesCard extends ConsumerWidget {
           p.date,
           tile(
             date: p.date,
-            leading: CircleAvatar(
-              child: p.rule.type == TransactionType.transfer
-                  ? const Icon(Icons.swap_horiz)
-                  : Text(p.rule.categoryEmoji ?? '•'),
-            ),
+            leading: p.rule.type == TransactionType.transfer
+                ? EmojiAvatar.drawing(HoymoniEmoji.transferencia)
+                : EmojiAvatar(p.rule.categoryEmoji ?? '•'),
             title: p.rule.title,
             amount: p.rule.amount,
             onTap: () => unawaited(showConfirmOccurrence(context, p)),
@@ -1180,7 +1176,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
             children: [
               for (final c in categories)
                 ChoiceChip(
-                  label: Text('${c.emoji} ${c.name}'),
+                  label: EmojiText('${c.emoji} ${c.name}'),
                   selected: c.id == _categoryId,
                   onSelected: (_) => setState(() => _categoryId = c.id),
                 ),

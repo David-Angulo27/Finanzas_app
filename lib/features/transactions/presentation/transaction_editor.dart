@@ -22,6 +22,7 @@ import '../../../domain/ledger/ledger_rules.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/rates/conversion.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../attachments/presentation/attachments_section.dart';
 import '../../categories/presentation/categories_page.dart';
@@ -750,7 +751,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       children: [
                         for (final c in categories)
                           ChoiceChip(
-                            label: Text('${c.emoji} ${c.name}'),
+                            label: EmojiText('${c.emoji} ${c.name}'),
                             selected: c.id == _categoryId,
                             onSelected: (_) =>
                                 setState(() => _categoryId = c.id),

@@ -14,6 +14,7 @@ import '../../../domain/ledger/transaction.dart';
 import '../../../domain/ledger/transaction_filter.dart';
 import '../../../domain/ledger/transaction_table.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/money_text.dart';
@@ -478,7 +479,7 @@ class _Row extends StatelessWidget {
     );
     final isMove = tx.type.showsPlainAmount;
 
-    Widget text(String? value) => Text(
+    Widget text(String? value) => EmojiText(
       value ?? '—',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,

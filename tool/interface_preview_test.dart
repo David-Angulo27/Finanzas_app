@@ -26,6 +26,7 @@ import 'package:finanzas_app/domain/budgets/budget.dart';
 import 'package:finanzas_app/domain/cards/card.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/profile/user_profile.dart';
+import 'package:finanzas_app/shared/emojis/hoymoni_emoji.dart';
 import 'package:finanzas_app/shared/widgets/page_list_view.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -271,12 +272,16 @@ void main() {
     await shot('00-entrada');
     await tester.pumpAndSettle();
     await settleBackgroundTasks(tester);
-    await tester.runAsync(
-      () => precacheImage(
-        const AssetImage('assets/brand/logo.png'),
-        tester.element(find.byType(Scaffold).first),
-      ),
-    );
+    await tester.runAsync(() async {
+      final context = tester.element(find.byType(Scaffold).first);
+      await precacheImage(const AssetImage('assets/brand/logo.png'), context);
+      for (final e in HoymoniEmoji.values) {
+        for (final dark in [false, true]) {
+          if (!context.mounted) return;
+          await precacheImage(AssetImage(e.asset(dark: dark)), context);
+        }
+      }
+    });
     await tester.pumpAndSettle();
     await shot('01-inicio');
 
@@ -365,6 +370,10 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.text('Categorías'));
     await shot('14-categorias');
+    await tap(find.byType(FloatingActionButton).hitTestable());
+    await shot('14b-categoria-nueva');
+    Navigator.of(tester.element(find.text('Crear'))).pop();
+    await tester.pumpAndSettle();
     await tap(find.byType(BackButton).hitTestable());
     await tester.pumpAndSettle();
     await tap(find.text('Cuentas'));

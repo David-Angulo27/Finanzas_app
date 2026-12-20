@@ -8,6 +8,7 @@ import '../../../core/date_labels.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/year_month.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/large_text.dart';
 
 /// Gráficos de Informes, propios y sin librerías (D43; aspecto, D80): barras
@@ -856,13 +857,13 @@ class ShareBars extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (large) ...[
-                  Text(r.label),
+                  EmojiText(r.label),
                   Wrap(spacing: 8, children: [amount(r), percent(r)]),
                 ] else
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
+                        child: EmojiText(
                           r.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

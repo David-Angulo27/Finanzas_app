@@ -67,6 +67,9 @@ flutter:
     - assets/capture/
     # Avatares 3D (hechos por el usuario en Blender, D65).
     - assets/avatars/
+    # Emojis de Hoymoni (D83): `dart run tool/emoji_images.dart`.
+    - assets/emojis/light/
+    - assets/emojis/dark/
     # Licencia de la tipografía (SIL Open Font License).
     - assets/fonts/PlusJakartaSans-OFL.txt
 

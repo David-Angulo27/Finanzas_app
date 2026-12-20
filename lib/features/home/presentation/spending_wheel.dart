@@ -10,6 +10,7 @@ import '../../../app/theme/app_shapes.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../shared/widgets/charts.dart';
+import '../../../shared/widgets/emoji_view.dart';
 
 /// Una categoría de la ruleta.
 typedef WheelSlice = ({
@@ -472,7 +473,7 @@ class _SpendingWheelState extends State<_SpendingWheel>
           mainAxisSize: MainAxisSize.min,
           children: [
             if (slice.emoji case final emoji?)
-              Text(emoji, style: const TextStyle(fontSize: 34))
+              EmojiIcon(emoji, size: 44)
             else
               Icon(Icons.category_outlined, size: 34, color: scheme.primary),
             const SizedBox(height: 4),

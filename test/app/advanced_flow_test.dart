@@ -15,6 +15,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/emoji_finder.dart';
+
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/home_scroll.dart';
@@ -241,7 +243,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('amount')), '200000');
     await tester.enterText(find.byKey(const Key('description')), 'Cena');
-    await tester.tap(find.text('🍽️ Alimentación'));
+    await tester.tap(findEmojiText('🍽️ Alimentación'));
     await tester.tap(find.byKey(const Key('split-button')));
     await settleBackgroundTasks(tester);
 

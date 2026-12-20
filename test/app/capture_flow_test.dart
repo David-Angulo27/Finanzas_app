@@ -15,6 +15,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/emoji_finder.dart';
+
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/home_scroll.dart';
@@ -127,7 +129,7 @@ void main() {
     expect(find.text('Manual'), findsOneWidget);
     expect(find.text('Confianza alta'), findsOneWidget);
     expect(find.text('Ahorros'), findsOneWidget);
-    expect(find.text('🍽️ Alimentación'), findsOneWidget);
+    expect(findEmojiText('🍽️ Alimentación'), findsOneWidget);
     expect(await count('transactions'), 0);
 
     // En Inicio: el contador, y ya no "Nuevo".
@@ -254,7 +256,7 @@ void main() {
     expect(find.text('80.000'), findsOneWidget);
     expect(find.text('FERRETERIA SOL'), findsWidgets);
     expect(find.byKey(const Key('split-button')), findsNothing);
-    await tester.tap(find.text('🏠 Vivienda'));
+    await tester.tap(findEmojiText('🏠 Vivienda'));
     await tester.tap(find.text('Confirmar'));
     await tester.pumpAndSettle();
 
@@ -273,7 +275,7 @@ void main() {
       tester,
       r'Banco: Compraste $12.000 en FERRETERIA SOL con tu T.Deb *5678',
     );
-    expect(find.text('🏠 Vivienda'), findsOneWidget);
+    expect(findEmojiText('🏠 Vivienda'), findsOneWidget);
     expect(find.text('Confirmar'), findsOneWidget);
     await settleBackgroundTasks(tester);
   });

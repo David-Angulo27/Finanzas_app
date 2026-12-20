@@ -10,6 +10,7 @@ import '../../../domain/accounts/account.dart';
 import '../../../domain/capture/merchant_catalog.dart';
 import '../../../domain/categories/category.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
@@ -101,7 +102,7 @@ class MerchantRulesPage extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.storefront_outlined),
               title: Text(r.name),
-              subtitle: Text(
+              subtitle: EmojiText(
                 [
                   categories[r.categoryId] ?? 'Sin categoría',
                   ?accounts[r.accountId],
@@ -180,7 +181,7 @@ class _MerchantRuleSheetState extends ConsumerState<_MerchantRuleSheet> {
             for (final c in categories)
               DropdownMenuItem(
                 value: c.id,
-                child: Text(
+                child: EmojiText(
                   '${c.emoji} ${c.name}',
                   overflow: TextOverflow.ellipsis,
                 ),

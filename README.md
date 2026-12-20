@@ -64,6 +64,7 @@ Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no e
 | Tipografía, gráficos de Informes y barras de vidrio | D80 | ✅ |
 | El avatar avisa de lo detectado y celebra al terminar | D81 | ✅ |
 | Widget "Gastos de hoy" en dos estilos: largo y cuadrado | D82 | ✅ |
+| Emojis propios, iguales en Android y iPhone | D83 | ✅ |
 | Periodo de prueba | D75 | En curso |
 
 ## Requisitos

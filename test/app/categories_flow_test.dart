@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/emoji_finder.dart';
+
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/onboarding.dart';
@@ -170,8 +172,32 @@ void main() {
     await settleBackgroundTasks(tester);
 
     final chip = tester.widget<ChoiceChip>(
-      find.widgetWithText(ChoiceChip, '🏋️ Gimnasio'),
+      find.ancestor(
+        of: findEmojiText('🏋️ Gimnasio'),
+        matching: find.byType(ChoiceChip),
+      ),
     );
     expect(chip.selected, isTrue);
+  });
+
+  testWidgets('elegir un dibujo de la lista guarda su emoji de siempre', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    await tester.tap(find.text('Registrar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('new-category')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('category-name')), 'Pizzas');
+    final pizza = find.byTooltip('Comida rápida');
+    await tester.ensureVisible(pizza);
+    await tester.pumpAndSettle();
+    await tester.tap(pizza);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Crear').last);
+    await tester.tap(find.text('Crear').last);
+    await settleBackgroundTasks(tester);
+
+    expect(findEmojiText('🍕 Pizzas'), findsOneWidget);
   });
 }

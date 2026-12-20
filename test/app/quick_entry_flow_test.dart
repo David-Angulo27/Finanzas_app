@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/emoji_finder.dart';
+
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/home_scroll.dart';
@@ -66,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('amount')), '8000');
     await tester.enterText(find.byKey(const Key('description')), 'Café');
-    await tester.tap(find.text('🍽️ Alimentación'));
+    await tester.tap(findEmojiText('🍽️ Alimentación'));
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
@@ -85,7 +87,7 @@ void main() {
     await tester.tap(find.text('Registrar'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('amount')), '8000');
-    await tester.tap(find.text('🍽️ Alimentación'));
+    await tester.tap(findEmojiText('🍽️ Alimentación'));
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
@@ -107,8 +109,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('amount')), '20000');
     // Solo aparecen categorías de ingreso: el registro abrió como ingreso.
-    expect(find.text('🍽️ Alimentación'), findsNothing);
-    await tester.tap(find.text('💼 Trabajo'));
+    expect(findEmojiText('🍽️ Alimentación'), findsNothing);
+    await tester.tap(findEmojiText('💼 Trabajo'));
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
     expect(find.text(r'$112.000'), findsWidgets); // 92.000 + 20.000
@@ -197,7 +199,7 @@ void main() {
     await tester.tap(find.text('Registrar'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('amount')), '150000');
-    await tester.tap(find.text('🍽️ Alimentación'));
+    await tester.tap(findEmojiText('🍽️ Alimentación'));
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
     expect(
@@ -220,7 +222,7 @@ void main() {
     await tester.tap(find.text('Registrar'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('amount')), '50000');
-    await tester.tap(find.text('🍽️ Alimentación'));
+    await tester.tap(findEmojiText('🍽️ Alimentación'));
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 

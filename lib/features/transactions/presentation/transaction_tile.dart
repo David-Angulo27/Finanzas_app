@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan_payment_kind.dart';
+import '../../../shared/emojis/hoymoni_emoji.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/money_text.dart';
 
@@ -55,15 +57,21 @@ class TransactionTile extends StatelessWidget {
             ? '1 comprobante'
             : '${tx.attachmentCount} comprobantes',
     ].join(' · ');
-    final icon = switch (tx.type) {
-      TransactionType.cardPayment => Icons.credit_score_outlined,
-      TransactionType.bankLoan ||
-      TransactionType.bankLoanPayment => Icons.account_balance_outlined,
-      TransactionType.adjustment => Icons.tune,
+    final avatar = switch (tx.type) {
+      TransactionType.cardPayment => EmojiAvatar.drawing(
+        HoymoniEmoji.cuotaManejo,
+      ),
+      TransactionType.bankLoan || TransactionType.bankLoanPayment =>
+        EmojiAvatar.drawing(HoymoniEmoji.banco),
+      TransactionType.adjustment => CircleAvatar(
+        backgroundColor: scheme.secondaryContainer,
+        foregroundColor: scheme.onSecondaryContainer,
+        child: const Icon(Icons.tune),
+      ),
       TransactionType.loan ||
-      TransactionType.debtPayment => Icons.handshake_outlined,
-      _ when isMove => Icons.swap_horiz,
-      _ => null,
+      TransactionType.debtPayment => EmojiAvatar.drawing(HoymoniEmoji.prestamo),
+      _ when isMove => EmojiAvatar.drawing(HoymoniEmoji.transferencia),
+      _ => EmojiAvatar(tx.categoryEmoji ?? '•'),
     };
 
     final slots = amountSlots(
@@ -79,16 +87,7 @@ class TransactionTile extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       onLongPress: onLongPress,
-      leading: CircleAvatar(
-        backgroundColor: scheme.secondaryContainer,
-        foregroundColor: scheme.onSecondaryContainer,
-        child: icon != null
-            ? Icon(icon)
-            : Text(
-                tx.categoryEmoji ?? '•',
-                style: const TextStyle(fontSize: 20),
-              ),
-      ),
+      leading: avatar,
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: slots.subtitle,
       trailing: slots.trailing,

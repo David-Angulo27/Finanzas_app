@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/di.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../domain/categories/category.dart';
+import '../../../shared/emojis/hoymoni_emoji.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/page_insets.dart';
@@ -56,13 +58,13 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
         children: withDividers([
           for (final c in list)
             ListTile(
-              leading: Text(c.emoji, style: const TextStyle(fontSize: 24)),
+              leading: EmojiAvatar(c.emoji),
               title: Text(c.name),
               subtitle: c.isArchived ? const Text('Desactivada') : null,
               enabled: true,
               onTap: () => unawaited(_edit(context, existing: c)),
             ),
-        ], indent: 64),
+        ], indent: RowDivider.avatarIndent),
       ),
     );
   }
@@ -112,46 +114,14 @@ class _CategoryEditor extends ConsumerStatefulWidget {
 }
 
 class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
-  static const _suggestions = [
-    '🍽️',
-    '☕',
-    '🛒',
-    '🚌',
-    '🚗',
-    '⛽',
-    '🏠',
-    '💡',
-    '📱',
-    '🩺',
-    '💊',
-    '📚',
-    '🎬',
-    '🎮',
-    '🎵',
-    '✈️',
-    '👕',
-    '🛍️',
-    '🎁',
-    '🐶',
-    '🐷',
-    '💼',
-    '💰',
-    '🏷️',
-    '🤝',
-    '🏢',
-    '💳',
-    '🧾',
-    '🔧',
-    '📦',
-  ];
-
   late final _name = TextEditingController(text: widget.existing?.name);
   late String _emoji = widget.existing?.emoji ?? '📦';
 
-  /// Emoji escrito con el teclado (si no está entre las sugerencias).
+  /// Emoji escrito con el teclado (si no es uno de los dibujos).
   late final _customEmoji = TextEditingController(
-    text: _suggestions.contains(_emoji) ? '' : _emoji,
+    text: HoymoniEmoji.of(_emoji) != null ? '' : _emoji,
   );
+  final _iconsScroll = ScrollController();
   late CategoryKind _kind = widget.kind;
   String? _error;
   bool _saving = false;
@@ -160,6 +130,7 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
   void dispose() {
     _name.dispose();
     _customEmoji.dispose();
+    _iconsScroll.dispose();
     super.dispose();
   }
 
@@ -198,7 +169,7 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
           children: [
             Row(
               children: [
-                Text(_emoji, style: const TextStyle(fontSize: 40)),
+                EmojiIcon(_emoji, size: 48),
                 const SizedBox(width: 16),
                 Expanded(
                   child: TextField(
@@ -239,21 +210,39 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
             const SizedBox(height: 16),
             Text('Ícono', style: theme.textTheme.labelLarge),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                for (final e in _suggestions)
-                  ChoiceChip(
-                    label: Text(e, style: const TextStyle(fontSize: 20)),
-                    selected: e == _emoji,
-                    showCheckmark: false,
-                    onSelected: (_) => setState(() {
-                      _emoji = e;
-                      _customEmoji.clear();
-                    }),
+            // Son muchos: se deslizan dentro de su espacio, para que el
+            // botón de guardar no quede lejos.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 248),
+              child: Scrollbar(
+                controller: _iconsScroll,
+                thumbVisibility: true,
+                child: SingleChildScrollView(
+                  key: const Key('category-icons'),
+                  controller: _iconsScroll,
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final e in HoymoniEmoji.forCategories)
+                        ChoiceChip(
+                          label: Semantics(
+                            label: e.label,
+                            child: EmojiIcon.drawing(e, size: 28),
+                          ),
+                          tooltip: e.label,
+                          selected: e == HoymoniEmoji.of(_emoji),
+                          showCheckmark: false,
+                          onSelected: (_) => setState(() {
+                            _emoji = e.emoji!;
+                            _customEmoji.clear();
+                          }),
+                        ),
+                    ],
                   ),
-              ],
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(

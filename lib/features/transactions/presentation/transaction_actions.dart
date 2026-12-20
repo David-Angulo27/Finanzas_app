@@ -15,6 +15,7 @@ import '../../../domain/ledger/ledger_rules.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan_payment_kind.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../attachments/presentation/attachments_section.dart';
 import 'refund_sheet.dart';
 import 'transaction_editor.dart';
@@ -279,7 +280,7 @@ Future<void> applyTransactionChange(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: EmojiText(message),
         action: SnackBarAction(
           label: 'Deshacer',
           onPressed: () => unawaited(() async {
@@ -388,7 +389,7 @@ Future<Category?> askCategory(
               children: [
                 for (final c in options)
                   ChoiceChip(
-                    label: Text('${c.emoji} ${c.name}'),
+                    label: EmojiText('${c.emoji} ${c.name}'),
                     selected: c.id == selectedId,
                     onSelected: (_) => Navigator.of(context).pop(c),
                   ),

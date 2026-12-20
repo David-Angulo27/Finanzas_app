@@ -17,6 +17,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/emoji_finder.dart';
+
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/home_scroll.dart';
@@ -127,8 +129,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(textOf(tester, 'exchange-rate'), '4.200');
 
-    await show(tester, find.text('🛍️ Compras'));
-    await tester.tap(find.text('🛍️ Compras'));
+    await show(tester, findEmojiText('🛍️ Compras'));
+    await tester.tap(findEmojiText('🛍️ Compras'));
     await tester.pumpAndSettle();
     await show(tester, find.byKey(const Key('installments')));
     await tester.enterText(field('installments'), '3');

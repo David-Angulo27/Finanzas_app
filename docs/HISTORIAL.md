@@ -429,6 +429,10 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - El largo y uno cuadrado, cada uno por su lado en el menú de widgets.
 - El avatar ya no sale a trozos ni sin brazo: sus imágenes se dibujan sin la tarjeta gráfica del teléfono.
 
+### Emojis propios (D83)
+- 87 dibujos de Hoymoni en categorías, movimientos, presupuestos, informes, recurrentes y cuentas sin iniciales.
+- Al crear una categoría se elige entre 81, con su nombre; también se puede escribir cualquier otro emoji.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - restaurar una copia en el teléfono, como parte de la prueba;

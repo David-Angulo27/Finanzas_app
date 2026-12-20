@@ -16,6 +16,7 @@ import '../../../core/year_month.dart';
 import '../../../domain/budgets/budget.dart';
 import '../../../domain/categories/category.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
@@ -165,10 +166,7 @@ class BudgetCard extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      s.category.emoji,
-                      style: const TextStyle(fontSize: 20),
-                    ),
+                    EmojiIcon(s.category.emoji),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
@@ -366,7 +364,7 @@ class _BudgetEditorState extends ConsumerState<_BudgetEditor> {
             for (final c in categories)
               DropdownMenuItem(
                 value: c.id,
-                child: Text(
+                child: EmojiText(
                   '${c.emoji} ${c.name}',
                   overflow: TextOverflow.ellipsis,
                 ),

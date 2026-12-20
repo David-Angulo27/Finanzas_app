@@ -17,6 +17,7 @@ import '../../../domain/errors.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/rates/conversion.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import '../../attachments/presentation/attachments_section.dart';
@@ -415,7 +416,7 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
           children: [
             for (final c in categories)
               ChoiceChip(
-                label: Text('${c.emoji} ${c.name}'),
+                label: EmojiText('${c.emoji} ${c.name}'),
                 selected: c.id == _categoryId,
                 onSelected: (_) => setState(() => _categoryId = c.id),
               ),

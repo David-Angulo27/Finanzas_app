@@ -16,6 +16,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/emoji_finder.dart';
+
 import '../helpers/fake_capture.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
@@ -225,7 +227,7 @@ void main() {
 
     expect(find.text('LOS PINOS'), findsOneWidget);
     expect(find.text('Confianza media'), findsOneWidget);
-    expect(find.text('🏠 Vivienda'), findsOneWidget);
+    expect(findEmojiText('🏠 Vivienda'), findsOneWidget);
     expect(await count('detected_transactions', "layer = 'deviceAi'"), 1);
     expect(await count('merchant_rules'), 0);
 
