@@ -29,9 +29,11 @@ Money cop(int major) => Money.major(major, 'COP');
 /// totales y cuotas de manejo de las tarjetas.
 void main() {
   late AppDatabase db;
+  late FakeNotificationScheduler notifications;
 
   setUp(() async {
     db = createTestDatabase();
+    notifications = FakeNotificationScheduler();
     final ledger = DriftLedgerRepository(db);
     final bank = await DriftAccountRepository(db).create(
       AccountInput(
@@ -98,9 +100,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           ...securityOverrides(),
-          notificationSchedulerProvider.overrideWithValue(
-            FakeNotificationScheduler(),
-          ),
+          notificationSchedulerProvider.overrideWithValue(notifications),
           clockProvider.overrideWithValue(
             FixedClock(DateTime(2026, 11, 26, 10)),
           ),
@@ -146,6 +146,104 @@ void main() {
     expect(find.textContaining('En pausa'), findsNothing);
     expectTotal('Total recurrentes flexibles', r'$80.000');
     expectTotal('Total de recurrentes', r'$1.610.000');
+  });
+
+  testWidgets('volverla automática: dice la próxima fecha y registra ya lo de '
+      'hoy, sin las anteriores (D85)', (tester) async {
+    Future<void> add(String name, LocalDate start) => tester.runAsync(() async {
+      final balances = await DriftAccountRepository(db).watchBalances().first;
+      final cats = await DriftCategoryRepository(db).watchAll().first;
+      await DriftRecurringRepository(db, DriftLedgerRepository(db)).create(
+        RecurringInput(
+          type: TransactionType.expense,
+          amount: cop(50000),
+          accountId: balances
+              .firstWhere((b) => b.account.name == 'Bancolombia')
+              .account
+              .id,
+          categoryId: cats.firstWhere((c) => c.name == 'Vivienda').id,
+          description: name,
+          frequency: RecurrenceFrequency.monthly,
+          startDate: start,
+        ),
+      );
+    });
+    await add('Vencido', LocalDate(2026, 11, 1));
+    await add('De hoy', LocalDate(2026, 11, 26));
+    await openRecurring(tester);
+
+    Future<void> turnOn(String name, {required String next}) async {
+      final tile = find.text(name).last;
+      await Scrollable.ensureVisible(tester.element(tile), alignment: 0.4);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      final toggle = find.byType(SwitchListTile);
+      await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('recurring-next'))).data,
+        next,
+      );
+      await tester.tap(find.text('Guardar cambios'));
+      await settleBackgroundTasks(tester);
+    }
+
+    await turnOn(
+      'Vencido',
+      next:
+          'Próxima fecha: 1 dic. Las anteriores a hoy no se registran: si '
+          'alguna falta, agrégala como un movimiento.',
+    );
+    await turnOn('De hoy', next: 'Próxima fecha: Hoy.');
+
+    final saved = await tester.runAsync(
+      () => DriftLedgerRepository(db).watchTransactions().first,
+    );
+    expect(saved!.map((t) => '${t.description} ${t.date}'), [
+      'De hoy 2026-11-26',
+    ]);
+    expect(find.text('Por confirmar'), findsNothing);
+  });
+
+  testWidgets('al volverla automática y salir enseguida, no queda programado '
+      'el aviso de confirmarla (D85)', (tester) async {
+    await openRecurring(tester);
+    await tester.pump(const Duration(seconds: 3));
+    await settleBackgroundTasks(tester);
+    bool isPlanned() =>
+        notifications.scheduled.any((r) => r.title.endsWith('Arriendo'));
+    expect(isPlanned(), isTrue);
+
+    await tester.tap(find.text('Arriendo'));
+    await tester.pumpAndSettle();
+    final toggle = find.byType(SwitchListTile);
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pump();
+    await tester.tap(find.text('Guardar cambios'));
+    // Se guarda, pero no pasan los 2 segundos de espera.
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(isPlanned(), isTrue);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(isPlanned(), isFalse);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settleBackgroundTasks(tester);
   });
 
   testWidgets('se cambia de esencial a flexible y los totales se mueven', (

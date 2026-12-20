@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 20-dic-2026: comprobantes (D84).
+> Última actualización: 20-dic-2026: fechas de los recurrentes (D85).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-19-dic-2026)**: preguntar si configuró Google Cloud y qué falló con los SMS. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
-| Pruebas | 1173, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1185, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (19-dic-2026)

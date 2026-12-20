@@ -307,6 +307,7 @@ void main() {
           startDate: d(2026, 11, 5),
           priority: RecurringPriority.flexible,
         ),
+        today: today,
       );
       expect((await ruleOf(id)).priority, RecurringPriority.flexible);
 
@@ -321,11 +322,58 @@ void main() {
       await recurring.update(
         id,
         rent(start: d(2026, 10, 5), frequency: RecurrenceFrequency.weekly),
+        today: today,
       );
       // Semanal desde el 5 oct: 5, 12, 19, 26 oct, 2 nov… La próxima no es
       // anterior al 5 nov que estaba pendiente.
       expect((await ruleOf(id)).nextDate, d(2026, 11, 9));
     });
+
+    test('una fecha lejana no se queda al cambiar el inicio (D85)', () async {
+      final id = await recurring.create(rent(start: d(2027, 5, 1)));
+      await recurring.update(id, rent(start: d(2026, 11, 1)), today: today);
+      expect((await ruleOf(id)).nextDate, d(2026, 12, 1));
+    });
+
+    test('activar el registro automático no registra fechas pasadas; desde '
+        'ahí, cada una en su fecha (D85)', () async {
+      final id = await recurring.create(rent(start: d(2026, 11, 1)));
+      await recurring.update(
+        id,
+        rent(start: d(2026, 11, 1), automatic: true),
+        today: today,
+      );
+      final created = await recurring.create(
+        rent(start: d(2026, 10, 15), automatic: true),
+        today: today,
+      );
+      expect(await recurring.generateAutomatic(today), 0);
+      expect((await ruleOf(id)).nextDate, d(2026, 12, 1));
+      expect((await ruleOf(created)).nextDate, d(2026, 12, 15));
+
+      // Aunque se abra días después, queda con la fecha que tocaba.
+      expect(await recurring.generateAutomatic(d(2026, 12, 4)), 1);
+      final tx = (await ledger.watchTransactions().first).single;
+      expect(tx.date, d(2026, 12, 1));
+      expect((await ruleOf(id)).nextDate, d(2027, 1, 1));
+    });
+
+    test(
+      'las reglas que ya quedaron lejos se corrigen una vez (D85)',
+      () async {
+        final far = await recurring.create(rent(start: d(2026, 11, 1)));
+        final paid = await recurring.create(rent(start: d(2026, 11, 5)));
+        await recurring.confirm(paid, d(2026, 11, 5));
+        await db.customStatement(
+          "UPDATE recurring_rules SET next_date = '2027-05-01' WHERE id = ?",
+          [far],
+        );
+        expect(await recurring.repairDates(today), 1);
+        expect((await ruleOf(far)).nextDate, d(2026, 12, 1));
+        expect((await ruleOf(paid)).nextDate, d(2026, 12, 5));
+        expect(await recurring.repairDates(today), 0);
+      },
+    );
 
     test('borrar la regla conserva sus movimientos', () async {
       final id = await recurring.create(rent());

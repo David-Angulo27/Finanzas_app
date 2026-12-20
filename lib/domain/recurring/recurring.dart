@@ -22,6 +22,10 @@ enum RecurrenceFrequency {
   /// Veces que ocurre en un año (52 semanas, 26 quincenas o 12 / meses).
   /// Sirve para expresar un compromiso como su equivalente mensual.
   int get perYear => months == 0 ? 364 ~/ days : 12 ~/ months;
+
+  /// La mitad del tiempo entre dos ocurrencias: un pago a menos días de una
+  /// fecha es de esa fecha, y no de la anterior ni de la siguiente.
+  int get halfPeriodDays => (months == 0 ? days : months * 30) ~/ 2;
 }
 
 /// Qué tan obligatorio es un gasto recurrente (D61).
@@ -341,6 +345,68 @@ abstract final class RecurrenceRules {
     return date;
   }
 
+  /// La próxima ocurrencia de [rule], corregida si quedó más lejos de lo
+  /// posible (D85). Solo se puede haber adelantado la primera desde hoy, y
+  /// solo si ya se registró u omitió; todo lo demás es una fecha equivocada
+  /// que saltaría cobros. [lastRecorded]: fecha del último movimiento que
+  /// registró la regla.
+  static LocalDate repairedNext(
+    RecurringRule rule,
+    LocalDate today, {
+    LocalDate? lastRecorded,
+  }) {
+    // Con el reloj del teléfono atrasado, lo ya registrado sigue contando.
+    final from = lastRecorded != null && lastRecorded.isAfter(today)
+        ? lastRecorded
+        : today;
+    final first = firstOnOrAfter(rule.startDate, rule.frequency, from);
+    if (!rule.nextDate.isAfter(first)) return rule.nextDate;
+    final following = next(first, rule.frequency, rule.startDate);
+    final isRecorded =
+        lastRecorded != null &&
+        first.daysUntil(lastRecorded).abs() <= rule.frequency.halfPeriodDays;
+    if (rule.nextDate.isAfter(following)) return isRecorded ? following : first;
+    // La de hoy se pudo omitir, y eso no deja movimiento.
+    return isRecorded || first == from ? rule.nextDate : first;
+  }
+
+  /// Próxima ocurrencia de una regla al crearla ([current] nulo) o al
+  /// guardar cambios en ella (D85):
+  /// - una automática empieza hoy o después: no registra fechas pasadas;
+  /// - si cambian el inicio o la frecuencia, es la primera del calendario
+  ///   nuevo desde hoy, aunque la de antes fuera más lejana; en una que se
+  ///   confirma a mano, lo que ya estaba vencido sigue pendiente;
+  /// - lo que ya se registró u omitió no se repite.
+  static LocalDate nextAfterSave({
+    required RecurringRule? current,
+    required LocalDate startDate,
+    required RecurrenceFrequency frequency,
+    required bool isAutomatic,
+    required LocalDate today,
+    LocalDate? lastRecorded,
+  }) {
+    if (current == null) {
+      return isAutomatic
+          ? firstOnOrAfter(startDate, frequency, today)
+          : startDate;
+    }
+    final next = repairedNext(current, today, lastRecorded: lastRecorded);
+    if (startDate == current.startDate && frequency == current.frequency) {
+      final turnsOn = isAutomatic && !current.isAutomatic;
+      return turnsOn && next.isBefore(today)
+          ? firstOnOrAfter(startDate, frequency, today)
+          : next;
+    }
+    final first = firstOnOrAfter(current.startDate, current.frequency, today);
+    final LocalDate from;
+    if (next.isAfter(first)) {
+      from = first.addDays(1);
+    } else {
+      from = isAutomatic || next.isAfter(today) ? today : next;
+    }
+    return firstOnOrAfter(startDate, frequency, from);
+  }
+
   /// Ocurrencias que esperan confirmación (reglas activas no automáticas),
   /// de la más antigua a la más reciente.
   static List<PendingOccurrence> pending(
@@ -357,11 +423,20 @@ abstract final class RecurrenceRules {
 abstract interface class RecurringRepository {
   Stream<List<RecurringRule>> watchRules();
 
-  Future<String> create(RecurringInput input);
+  /// Con [today], una regla automática no registra fechas anteriores. Sin él
+  /// empieza en su fecha de inicio.
+  Future<String> create(RecurringInput input, {LocalDate? today});
 
-  /// Si cambian la frecuencia o la fecha de inicio, la próxima ocurrencia se
-  /// recalcula sin crear pendientes anteriores a la que ya estaba.
-  Future<void> update(String id, RecurringInput input);
+  /// La próxima ocurrencia sale de [RecurrenceRules.nextAfterSave].
+  Future<void> update(
+    String id,
+    RecurringInput input, {
+    required LocalDate today,
+  });
+
+  /// Corrige las reglas con una próxima ocurrencia más lejana de lo posible
+  /// ([RecurrenceRules.repairedNext]). Devuelve cuántas. Idempotente.
+  Future<int> repairDates(LocalDate today);
 
   /// Al reactivar, la próxima ocurrencia pasa a ser la primera desde hoy.
   Future<void> setPaused(String id, {required bool paused, LocalDate? today});

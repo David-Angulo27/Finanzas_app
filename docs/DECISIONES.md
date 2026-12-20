@@ -1017,6 +1017,21 @@ El usuario aprobó la propuesta el 20-dic-2026, con sus ajustes.
   restaurarla sin avisar. Las copias de antes se siguen abriendo.
 - iPhone tiene su código escrito, sin probar: falta una Mac.
 
+## D85 — Próxima fecha de los recurrentes
+Error reportado por el usuario el 20-dic-2026: una regla mensual desde el 1 de diciembre tenía su próximo cobro en mayo.
+- **Causa:** al cambiar el inicio o la frecuencia, la próxima fecha nunca podía ser anterior a la que ya estaba. Una regla que
+  pasó por una fecha lejana se quedaba en ella.
+- **Ahora** la decide una sola función, `RecurrenceRules.nextAfterSave`: la primera del calendario nuevo desde hoy, sin repetir lo
+  ya registrado. El editor la muestra antes de guardar.
+- **Las reglas que ya estaban mal se corrigen solas** al abrir la app (`repairedNext`): ninguna puede ir más allá de la siguiente a
+  la primera desde hoy.
+- **Volver automática una regla no registra las fechas pasadas.** Registrarlas crearía de golpe gastos viejos que quizá ya se
+  anotaron a mano. El editor avisa que, si falta alguno, hay que agregarlo.
+- **Lo automático que vence hoy se registra al guardar**, sin esperar a abrir la app otra vez.
+- **Al salir de la app se reprograman enseguida los avisos pendientes de actualizar**: antes podía llegar el de confirmar una regla
+  que ya era automática.
+- Sigue sin haber registro con la app cerrada (D27): al abrirla, el movimiento queda con su fecha.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

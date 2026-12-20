@@ -1005,17 +1005,77 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
       exchange: exchange,
     );
     final repo = ref.read(recurringRepositoryProvider);
-    await _run(
-      () => _isEditing ? repo.update(_rule!.id, input) : repo.create(input),
+    final today = ref.today;
+    await _run(() async {
+      if (_rule case final rule?) {
+        await repo.update(rule.id, input, today: today);
+      } else {
+        await repo.create(input, today: today);
+      }
+      if (_automatic) await _registerDue();
+    });
+  }
+
+  /// Lo automático que vence hoy se registra ya, sin esperar a que la app se
+  /// vuelva a abrir (D85).
+  Future<void> _registerDue() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final count = await ref
+          .read(recurringRepositoryProvider)
+          .generateAutomatic(ref.today);
+      if (count == 0) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            count == 1
+                ? 'Se registró: 1 movimiento recurrente'
+                : 'Se registró: $count movimientos recurrentes',
+          ),
+        ),
+      );
+    } on Object catch (e) {
+      // La regla ya quedó guardada: se reintenta al abrir la app.
+      debugPrint('Recurrentes automáticos: ${e.runtimeType}');
+    }
+  }
+
+  /// La próxima ocurrencia si se guardara así.
+  LocalDate _nextDate(LocalDate today) {
+    final rule = _rule;
+    LocalDate? last;
+    for (final t
+        in ref.read(transactionsProvider).value ?? const <TransactionView>[]) {
+      if (rule != null &&
+          t.recurringRuleId == rule.id &&
+          (last == null || t.date.isAfter(last))) {
+        last = t.date;
+      }
+    }
+    return RecurrenceRules.nextAfterSave(
+      current: _rule,
+      startDate: _start,
+      frequency: _frequency,
+      isAutomatic: _automatic,
+      today: today,
+      lastRecorded: last,
     );
   }
 
+  /// Se acaba de volver automática y tiene fechas pasadas: esas no se
+  /// registran.
+  bool _dropsPast(LocalDate today) =>
+      _automatic &&
+      !(_rule?.isAutomatic ?? false) &&
+      (_rule?.nextDate ?? _start).isBefore(today);
+
   /// Al reactivar, la próxima ocurrencia pasa a ser la primera desde hoy.
-  Future<void> _setPaused(bool paused) => _run(
-    () => ref
+  Future<void> _setPaused(bool paused) => _run(() async {
+    await ref
         .read(recurringRepositoryProvider)
-        .setPaused(_rule!.id, paused: paused, today: ref.today),
-  );
+        .setPaused(_rule!.id, paused: paused, today: ref.today);
+    if (!paused && _rule!.isAutomatic) await _registerDue();
+  });
 
   Future<void> _delete() async {
     final ok = await confirmAction(
@@ -1063,6 +1123,8 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
     ];
     final sources = _accounts(destination: false);
     final destinations = _accounts(destination: true);
+    final next = _nextDate(today);
+    final isOver = _end != null && next.isAfter(_end!);
 
     return SheetForm(
       error: _error,
@@ -1261,6 +1323,19 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
                   : () => setState(() => _end = null),
             ),
           ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          [
+            isOver
+                ? 'Ya no se repite: la fecha final es anterior.'
+                : 'Próxima fecha: ${DateLabels.short(next, today: today)}.',
+            if (_dropsPast(today))
+              'Las anteriores a hoy no se registran: si alguna falta, '
+                  'agrégala como un movimiento.',
+          ].join(' '),
+          key: const Key('recurring-next'),
+          style: theme.textTheme.bodySmall,
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

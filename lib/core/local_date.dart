@@ -42,6 +42,13 @@ final class LocalDate implements Comparable<LocalDate> {
   LocalDate addDays(int days) =>
       LocalDate.fromDateTime(DateTime.utc(year, month, day + days));
 
+  /// Días de aquí a [other]; negativo si es anterior.
+  int daysUntil(LocalDate other) => DateTime.utc(
+    other.year,
+    other.month,
+    other.day,
+  ).difference(DateTime.utc(year, month, day)).inDays;
+
   bool isBefore(LocalDate other) => compareTo(other) < 0;
   bool isAfter(LocalDate other) => compareTo(other) > 0;
 

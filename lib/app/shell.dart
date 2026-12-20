@@ -67,7 +67,15 @@ class _AppShellState extends ConsumerState<AppShell>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) return;
+    if (state != AppLifecycleState.resumed) {
+      // Al salir enseguida de un cambio, el aviso de antes no debe quedar
+      // programado (D85).
+      if (_syncDebounce?.isActive ?? false) {
+        _syncDebounce!.cancel();
+        unawaited(ref.read(dailyTasksProvider).syncNotifications());
+      }
+      return;
+    }
     unawaited(_runDailyTasks());
     unawaited(_readIncoming());
     unawaited(_recoverAttachments());

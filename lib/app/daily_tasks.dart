@@ -25,9 +25,10 @@ final class DailyTasks {
   Future<DailyTasksResult> generateDue() async {
     final today = todayOf(_ref);
     final fees = await _ref.read(cardRepositoryProvider).generateDueFees(today);
-    final recurring = await _ref
-        .read(recurringRepositoryProvider)
-        .generateAutomatic(today);
+    final rules = _ref.read(recurringRepositoryProvider);
+    // Las que quedaron en una fecha lejana por un error anterior (D85).
+    await rules.repairDates(today);
+    final recurring = await rules.generateAutomatic(today);
     // Lo descartado en la bandeja se borra a los 30 días (D66).
     await _ref
         .read(detectedRepositoryProvider)

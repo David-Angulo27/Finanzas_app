@@ -95,7 +95,7 @@ abstract final class RecurringMatcher {
         day,
         name: _name(t.merchantKey, rule, aliases[rule.id] ?? const {}),
         percent: tolerance.percent,
-        window: min(tolerance.days, _halfPeriod(rule.frequency)),
+        window: min(tolerance.days, rule.frequency.halfPeriodDays),
         sameAccount: accountId != null && accountId == rule.accountId,
       );
       final match = search.due() ?? search.paid(transactions);
@@ -123,10 +123,6 @@ abstract final class RecurringMatcher {
       ...aliases,
     ].map((name) => MerchantNames.similarity(key, name)).reduce(max);
   }
-
-  /// Con más días, un cobro serviría para dos fechas del mismo recurrente.
-  static int _halfPeriod(RecurrenceFrequency f) =>
-      (f.months == 0 ? f.days : f.months * 30) ~/ 2;
 }
 
 /// Compara un movimiento con un solo recurrente.

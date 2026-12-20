@@ -173,15 +173,19 @@ dice cuánto hay y en cuánto quedaría (con tarjeta débito, se nombra la tarje
 - Regla de gasto, ingreso o transferencia que se repite (semanal a anual).
 - **Por defecto cada ocurrencia queda pendiente** hasta que el usuario la confirma con el importe y la fecha
   reales, o la omite. Omitir avanza la regla sin registrar dinero.
-- **Automáticas**: se registran solas al abrir la app, como la cuota de manejo (D22). Idempotente; un
-  automático inválido no bloquea a los demás.
+- **Automáticas**: se registran solas al abrir la app, como la cuota de manejo (D22), y al guardarlas si vencen hoy. Quedan
+  con la fecha que tocaba, aunque la app se abra después. Idempotente; un automático inválido no bloquea a los demás.
+- **Al crear una automática o volver automática una regla, las fechas anteriores a hoy no se registran** (D85): el editor lo
+  dice y muestra la próxima fecha.
 - **Nunca se duplica**: registrar la ocurrencia y avanzar `next_date` van en una sola transacción;
   confirmar dos veces la misma ocurrencia falla.
 - **Calendario**: las mensuales conservan el día de inicio (31 → 30 en abril → 31 en mayo, sin arrastrar).
   Se respeta la fecha final. Como máximo se calculan 400 ocurrencias de una vez.
-- **Pausar / reactivar / cambiar frecuencia**: al reactivar o cambiar la frecuencia, la próxima ocurrencia es
-  la primera desde hoy; no se crean pendientes del pasado. Una regla en pausa o terminada se ve atenuada en
+- **Pausar / reactivar / cambiar frecuencia o inicio**: la próxima ocurrencia es la primera desde hoy en el calendario
+  nuevo, aunque la de antes fuera más lejana (D85); no se crean pendientes del pasado, lo que ya estaba por confirmar sigue
+  ahí y lo ya registrado no se repite. Una regla en pausa o terminada se ve atenuada en
   la lista, pero se abre igual: desde el editor se reactiva ("Reactivar"), se edita o se elimina (D61).
+- **Una próxima fecha más lejana de lo posible se corrige al abrir la app** (D85, `RecurrenceRules.repairedNext`).
 - **Borrar una regla conserva sus movimientos** (quedan sin regla vinculada).
 - **Un cobro detectado que es un recurrente se registra una sola vez** (D66): al decir "Sí, es el mismo" se crea el
   pago del recurrente y no otro gasto. Si ya estaba confirmado, falla en lugar de duplicar. Ver

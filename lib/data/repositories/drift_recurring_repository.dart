@@ -88,78 +88,123 @@ final class DriftRecurringRepository implements RecurringRepository {
   );
 
   @override
-  Future<String> create(RecurringInput input) => _db.transaction(() async {
+  Future<String> create(RecurringInput input, {LocalDate? today}) =>
+      _db.transaction(() async {
+        await _validate(input);
+        final id = newId();
+        await _db
+            .into(_db.recurringRuleTable)
+            .insert(
+              RecurringRuleTableCompanion.insert(
+                id: id,
+                type: input.type,
+                amount: input.amount.minor,
+                currencyCode: input.amount.currencyCode,
+                accountId: input.accountId,
+                toAccountId: Value(input.toAccountId),
+                categoryId: Value(input.categoryId),
+                description: Value(cleanOptional(input.description)),
+                frequency: input.frequency,
+                startDate: input.startDate,
+                endDate: Value(input.endDate),
+                nextDate: RecurrenceRules.nextAfterSave(
+                  current: null,
+                  startDate: input.startDate,
+                  frequency: input.frequency,
+                  isAutomatic: input.isAutomatic,
+                  today: today ?? input.startDate,
+                ),
+                isAutomatic: Value(input.isAutomatic),
+                priority: Value(input.priority),
+                originalAmount: Value(input.exchange?.original.minor),
+                originalCurrency: Value(input.exchange?.original.currencyCode),
+                exchangeRate: Value(input.exchange?.rate.micros),
+              ),
+            );
+        await _rememberRate(input);
+        return id;
+      });
+
+  @override
+  Future<void> update(
+    String id,
+    RecurringInput input, {
+    required LocalDate today,
+  }) => _db.transaction(() async {
     await _validate(input);
-    final id = newId();
-    await _db
-        .into(_db.recurringRuleTable)
-        .insert(
-          RecurringRuleTableCompanion.insert(
-            id: id,
-            type: input.type,
-            amount: input.amount.minor,
-            currencyCode: input.amount.currencyCode,
-            accountId: input.accountId,
-            toAccountId: Value(input.toAccountId),
-            categoryId: Value(input.categoryId),
-            description: Value(cleanOptional(input.description)),
-            frequency: input.frequency,
-            startDate: input.startDate,
-            endDate: Value(input.endDate),
-            nextDate: input.startDate,
-            isAutomatic: Value(input.isAutomatic),
-            priority: Value(input.priority),
-            originalAmount: Value(input.exchange?.original.minor),
-            originalCurrency: Value(input.exchange?.original.currencyCode),
-            exchangeRate: Value(input.exchange?.rate.micros),
-          ),
-        );
-    await _rememberRate(input);
-    return id;
+    final current = await _get(id);
+    final next = RecurrenceRules.nextAfterSave(
+      current: _toDomain(current),
+      startDate: input.startDate,
+      frequency: input.frequency,
+      isAutomatic: input.isAutomatic,
+      today: today,
+      lastRecorded: await _lastRecorded(id),
+    );
+    await (_db.update(
+      _db.recurringRuleTable,
+    )..where((r) => r.id.equals(id))).write(
+      RecurringRuleTableCompanion(
+        type: Value(input.type),
+        amount: Value(input.amount.minor),
+        currencyCode: Value(input.amount.currencyCode),
+        accountId: Value(input.accountId),
+        toAccountId: Value(input.toAccountId),
+        categoryId: Value(input.categoryId),
+        description: Value(cleanOptional(input.description)),
+        frequency: Value(input.frequency),
+        startDate: Value(input.startDate),
+        endDate: Value(input.endDate),
+        nextDate: Value(next),
+        isAutomatic: Value(input.isAutomatic),
+        priority: Value(input.priority),
+        originalAmount: Value(input.exchange?.original.minor),
+        originalCurrency: Value(input.exchange?.original.currencyCode),
+        exchangeRate: Value(input.exchange?.rate.micros),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    if (input.exchange?.rate.micros != current.exchangeRate) {
+      await _rememberRate(input);
+    }
   });
 
   @override
-  Future<void> update(String id, RecurringInput input) =>
-      _db.transaction(() async {
-        await _validate(input);
-        final current = await _get(id);
-        var next = current.nextDate;
-        if (input.startDate != current.startDate ||
-            input.frequency != current.frequency) {
-          // No se crean pendientes anteriores a la ocurrencia que ya estaba.
-          next = RecurrenceRules.firstOnOrAfter(
-            input.startDate,
-            input.frequency,
-            current.nextDate,
-          );
-        }
-        await (_db.update(
-          _db.recurringRuleTable,
-        )..where((r) => r.id.equals(id))).write(
-          RecurringRuleTableCompanion(
-            type: Value(input.type),
-            amount: Value(input.amount.minor),
-            currencyCode: Value(input.amount.currencyCode),
-            accountId: Value(input.accountId),
-            toAccountId: Value(input.toAccountId),
-            categoryId: Value(input.categoryId),
-            description: Value(cleanOptional(input.description)),
-            frequency: Value(input.frequency),
-            startDate: Value(input.startDate),
-            endDate: Value(input.endDate),
-            nextDate: Value(next),
-            isAutomatic: Value(input.isAutomatic),
-            priority: Value(input.priority),
-            originalAmount: Value(input.exchange?.original.minor),
-            originalCurrency: Value(input.exchange?.original.currencyCode),
-            exchangeRate: Value(input.exchange?.rate.micros),
-            updatedAt: Value(DateTime.now()),
-          ),
-        );
-        if (input.exchange?.rate.micros != current.exchangeRate) {
-          await _rememberRate(input);
-        }
-      });
+  Future<int> repairDates(LocalDate today) => _db.transaction(() async {
+    var repaired = 0;
+    for (final row in await _db.select(_db.recurringRuleTable).get()) {
+      final next = RecurrenceRules.repairedNext(
+        _toDomain(row),
+        today,
+        lastRecorded: await _lastRecorded(row.id),
+      );
+      if (next == row.nextDate) continue;
+      await (_db.update(
+        _db.recurringRuleTable,
+      )..where((r) => r.id.equals(row.id))).write(
+        RecurringRuleTableCompanion(
+          nextDate: Value(next),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+      repaired++;
+    }
+    return repaired;
+  });
+
+  /// Fecha del último movimiento que registró la regla. También cuenta uno
+  /// eliminado: su fecha no vuelve a quedar pendiente.
+  Future<LocalDate?> _lastRecorded(String ruleId) async {
+    final row = await _db
+        .customSelect(
+          'SELECT MAX(date) AS d FROM transactions '
+          'WHERE recurring_rule_id = ?',
+          variables: [Variable.withString(ruleId)],
+        )
+        .getSingle();
+    final date = row.readNullable<String>('d');
+    return date == null ? null : LocalDate.parse(date);
+  }
 
   Future<void> _rememberRate(RecurringInput input) async {
     if (input.exchange?.rate case final rate?) {

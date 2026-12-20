@@ -337,6 +337,120 @@ void main() {
       );
     });
 
+    group('próxima fecha al guardar (D85)', () {
+      LocalDate save({
+        RecurringRule? current,
+        required LocalDate start,
+        RecurrenceFrequency frequency = RecurrenceFrequency.monthly,
+        bool automatic = false,
+        LocalDate? last,
+      }) => RecurrenceRules.nextAfterSave(
+        current: current,
+        startDate: start,
+        frequency: frequency,
+        isAutomatic: automatic,
+        today: today,
+        lastRecorded: last,
+      );
+
+      test('nueva: a mano desde su inicio; automática, desde hoy', () {
+        expect(save(start: d(2026, 11, 1)), d(2026, 11, 1));
+        expect(save(start: d(2026, 11, 1), automatic: true), d(2026, 12, 1));
+        expect(save(start: today, automatic: true), today);
+        expect(save(start: d(2027, 3, 8), automatic: true), d(2027, 3, 8));
+      });
+
+      test('adelantar el inicio trae la próxima fecha al mes que toca', () {
+        final far = rule(start: d(2027, 5, 1));
+        expect(save(current: far, start: d(2026, 11, 1)), d(2026, 12, 1));
+        expect(save(current: far, start: d(2026, 12, 15)), d(2026, 12, 15));
+        expect(save(current: far, start: d(2027, 8, 1)), d(2027, 8, 1));
+      });
+
+      test('de anual a mensual no espera un año', () {
+        final yearly = rule(
+          start: d(2026, 11, 5),
+          next: d(2027, 11, 5),
+          frequency: RecurrenceFrequency.yearly,
+        );
+        expect(
+          save(current: yearly, start: d(2026, 11, 5), last: d(2026, 11, 5)),
+          d(2026, 12, 5),
+        );
+      });
+
+      test('lo ya registrado no se repite al cambiar el calendario', () {
+        // La de hoy ya se registró: semanal, la siguiente es en 7 días.
+        final paid = rule(start: today, next: d(2026, 12, 26));
+        expect(
+          save(
+            current: paid,
+            start: today,
+            frequency: RecurrenceFrequency.weekly,
+            last: today,
+          ),
+          d(2026, 12, 3),
+        );
+      });
+
+      test('volverla automática deja atrás lo vencido, y solo eso', () {
+        final overdue = rule(start: d(2026, 11, 1));
+        expect(
+          save(current: overdue, start: d(2026, 11, 1), automatic: true),
+          d(2026, 12, 1),
+        );
+        final dueToday = rule(start: today);
+        expect(save(current: dueToday, start: today, automatic: true), today);
+        // Sin saldo ese día: sigue pendiente aunque se edite (D70).
+        final unpaid = rule(start: d(2026, 11, 20), automatic: true);
+        expect(
+          save(current: unpaid, start: d(2026, 11, 20), automatic: true),
+          d(2026, 11, 20),
+        );
+      });
+    });
+
+    group('fecha lejana por error (D85)', () {
+      test('vuelve a la que toca', () {
+        // Mensual desde el 1 nov, con la próxima en mayo.
+        final far = rule(start: d(2026, 11, 1), next: d(2027, 5, 1));
+        expect(RecurrenceRules.repairedNext(far, today), d(2026, 12, 1));
+        // También si solo se saltó un mes.
+        final one = rule(start: d(2026, 11, 1), next: d(2027, 1, 1));
+        expect(RecurrenceRules.repairedNext(one, today), d(2026, 12, 1));
+        // La de diciembre ya se había registrado unos días antes.
+        expect(
+          RecurrenceRules.repairedNext(
+            far,
+            today,
+            lastRecorded: d(2026, 11, 25),
+          ),
+          d(2027, 1, 1),
+        );
+      });
+
+      test('no toca las que están bien', () {
+        LocalDate repaired(RecurringRule r, {LocalDate? last}) =>
+            RecurrenceRules.repairedNext(r, today, lastRecorded: last);
+        // Vencida, futura y la siguiente.
+        for (final r in [
+          rule(start: d(2026, 10, 5)),
+          rule(start: d(2027, 5, 1)),
+          rule(start: d(2026, 11, 5), next: d(2026, 12, 5)),
+          // La de hoy se omitió.
+          rule(start: today, next: d(2026, 12, 26)),
+        ]) {
+          expect(repaired(r), r.nextDate);
+        }
+        // Se registró antes de tiempo, con el mensaje del banco.
+        final early = rule(start: d(2026, 11, 1), next: d(2027, 1, 1));
+        expect(repaired(early, last: d(2026, 11, 25)), d(2027, 1, 1));
+        // El reloj del teléfono está atrasado.
+        final clock = rule(start: d(2026, 1, 5), next: d(2027, 3, 5));
+        expect(repaired(clock, last: d(2027, 2, 5)), d(2027, 3, 5));
+      });
+    });
+
     test('plantilla: borrador con el importe real y validaciones', () {
       final draft = rule().draftFor(today, amount: cop(1450000));
       expect(draft, isA<ExpenseDraft>());

@@ -441,6 +441,11 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   borra los del teléfono.
 - Una foto ya no se pierde si el teléfono cierra la app con la cámara abierta. Política 1.3.
 
+### Fechas de los recurrentes (D85)
+- Cambiar el inicio o la frecuencia ya no deja el próximo cobro en una fecha lejana; las reglas que estaban así se corrigen solas.
+- Al activar "Registrar automáticamente" no se registran fechas pasadas, y lo de hoy queda registrado al guardar.
+- El editor muestra la próxima fecha.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - restaurar una copia en el teléfono, como parte de la prueba;
