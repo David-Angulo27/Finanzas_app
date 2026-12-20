@@ -23,7 +23,8 @@ Ya está listo:
 
 ## 1. Durante la prueba
 
-- [x] Instalar la última versión: instalación limpia el 11-dic-2026 y actualizada el 19-dic-2026.
+- [x] Instalar la última versión: instalación limpia el 11-dic-2026 y actualizada el 20-dic-2026 (comprobantes con sus
+      arreglos y fechas de los recurrentes).
 - [ ] **Hacer una copia de seguridad** al empezar y repetirla cada semana. Los datos solo están en el teléfono: entrar con
       Google no los recupera.
 - [ ] Restaurar una copia al menos una vez, para comprobar que sirve y que se recuerda la contraseña.
@@ -34,7 +35,10 @@ Ya está listo:
       Wallet siga funcionando.
 - [ ] Marcar un banco que avise desde su app y ver si un pago pequeño llega a la bandeja.
 - [x] **Copias en Drive (D77):** activar, hacer una copia y abrirla hasta "Revisar copia" (19-dic-2026).
+- [x] **Comprobantes en Drive (D84):** suben y se bajan al restaurar, con la cuenta real (20-dic-2026).
 - [ ] **Copias en Drive (D77):** comprobar que se haga una automática.
+- [x] **Recurrentes (D85):** la próxima fecha quedó bien en el teléfono (20-dic-2026).
+- [ ] **Recurrentes automáticos (D85):** el 1-ene-2027, al abrir la app, quedan registrados solos con esa fecha.
 - [ ] Captura automática: comprobar que sigue conectada después de reiniciar el teléfono.
 - [ ] Adjuntar un comprobante con la cámara, uno de la galería y otro desde un archivo; compartirlo y borrarlo desde Ajustes (D84).
 - [ ] Widget "Gastos de hoy": que cambie al registrar y a medianoche.

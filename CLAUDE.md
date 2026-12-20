@@ -15,7 +15,8 @@ abiertas y cómo retomar. Actualizarlo al cerrar cada fase. No empezar una fase 
 
 **Periodo de prueba** (D75): el usuario usa la app y anota lo que falle. **Al retomar: preguntar qué falló y corregir eso
 primero.** Los SMS por el permiso oficial (D76) y las copias en Drive (D77) están en `main` e instalados; Drive ya sube,
-descarga y abre una copia con una cuenta real; faltan ver una automática y un SMS real. Los pasos exactos, en "Retomar aquí" de `docs/ESTADO.md`. La lista completa, con quién hace cada cosa, está en [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md); marcar ahí lo
+descarga y abre una copia con una cuenta real, también con comprobantes; faltan ver una automática, un SMS real y, el
+1-ene-2027, los recurrentes automáticos registrándose solos (D85). Los pasos exactos, en "Retomar aquí" de `docs/ESTADO.md`. La lista completa, con quién hace cada cosa, está en [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md); marcar ahí lo
 que se termine y mantener este resumen al día.
 
 1. **Para publicar en Google Play:** cuenta de desarrollador, 12 personas para la prueba cerrada de 14 días, llave de firma,
@@ -27,7 +28,8 @@ que se termine y mantener este resumen al día.
 
 Ya hecho, no repetir: permisos con explicación, política de privacidad con datos y páginas publicadas, eliminación de cuenta,
 correcciones de las copias de seguridad (19-dic-2026), política 1.2 revisada contra el código, publicada e instalada (D79).
-La 1.3 (comprobantes, D84), en `main` desde el 20-dic-2026.
+La 1.3 (comprobantes, D84), en `main` desde el 20-dic-2026. Comprobantes con sus cuatro arreglos y fechas de los recurrentes
+(D85), en `main` e instalados el 20-dic-2026. Guía del desarrollador al día hasta D85.
 
 ## Comandos
 

@@ -66,6 +66,7 @@ Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no e
 | Widget "Gastos de hoy" en dos estilos: largo y cuadrado | D82 | ✅ |
 | Emojis propios, iguales en Android y iPhone | D83 | ✅ |
 | Comprobantes en todos los movimientos, su espacio en Ajustes y copias en dos partes | D84 | ✅ |
+| Próxima fecha de los recurrentes y registro automático sin fechas pasadas | D85 | ✅ |
 | Periodo de prueba | D75 | En curso |
 
 ## Requisitos

@@ -1,32 +1,36 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 20-dic-2026: fechas de los recurrentes (D85).
+> Última actualización: 20-dic-2026: arreglos de los comprobantes, documentación y guía del desarrollador al día.
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | **[Retomar aquí](#retomar-aquí-19-dic-2026)**: preguntar si configuró Google Cloud y qué falló con los SMS. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
+| Próximo paso | **[Retomar aquí](#retomar-aquí-20-dic-2026)**: preguntar qué falló en la prueba y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
 | Pruebas | 1189, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
-## Retomar aquí (19-dic-2026)
+## Retomar aquí (20-dic-2026)
 
-Todo está en `main` y en el teléfono, también los comprobantes (D84). En este orden:
+Todo está en `main`, en GitHub y en el Xiaomi (instalado el 20-dic-2026, 17:50): los comprobantes (D84) con sus cuatro
+arreglos y las fechas de los recurrentes (D85). En este orden:
 
 1. **Preguntar qué falló** en la prueba y corregirlo primero.
-2. ~~**GitHub Pages** desde `/docs`~~: hecho el 19-dic-2026; las tres páginas abren y la política publicada era la 1.2.
-3. ~~**Google Cloud**~~: configurado por el usuario el 19-dic-2026, sin logo. Falta el cliente de la firma de Google Play, que
-   se crea al subir la app ([pasos](google-cloud-oauth.md)).
-4. **Copias en Drive** con su cuenta, en el Xiaomi (19-dic-2026): activar, subir, "Hacer una copia ahora", ver la lista,
-   descargar y abrir una hasta "Revisar copia" funcionan. Falta ver una copia automática.
-5. **Ver un SMS real** de su banco en la bandeja, importar los últimos 90 días (aún no ha dado ese permiso) y marcar un banco
+2. **Recurrentes automáticos (D85):** el 1-ene-2027, al abrir la app, las dos reglas automáticas del usuario deben quedar
+   registradas solas con esa fecha, sin pedir confirmación. Las que se confirman a mano siguen saliendo "por confirmar". El
+   usuario ya vio en el teléfono que la próxima fecha quedó bien.
+3. **Copias en Drive** con su cuenta: a mano (19-dic-2026) y con comprobantes, subir y bajar al restaurar (20-dic-2026),
+   funcionan. Falta ver una copia automática.
+4. **Ver un SMS real** de su banco en la bandeja, importar los últimos 90 días (aún no ha dado ese permiso) y marcar un banco
    que avise desde su app.
-6. ~~**Cerrar sesión y volver a entrar con Google**~~: funciona en el Xiaomi (20-dic-2026). Los datos, la captura y el acceso a
-   las copias de Drive se conservan.
+5. **Google Play:** la cuenta de desarrollador y las 12 personas para la prueba cerrada las consigue el usuario; conviene
+   empezar ya. El cliente de Google Cloud con la firma de Google Play se crea al subir la app ([pasos](google-cloud-oauth.md)).
+
+Ya hecho: GitHub Pages (19-dic-2026), Google Cloud sin logo (19-dic-2026), cerrar sesión y volver a entrar con Google
+(20-dic-2026), comprobantes en Drive con la cuenta real (20-dic-2026) y la guía del desarrollador hasta D85 (20-dic-2026).
 
 ## Qué falta
 
@@ -39,7 +43,8 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | Cuenta de Google Play y 12 personas para la prueba cerrada | Por hacer (usuario); conviene empezar ya |
 | Llave de firma, huellas en Firebase y reinstalar con copia | Por hacer, al final de la prueba |
 | Ficha de la tienda, formularios y archivo para subir | Por hacer |
-| Copia automática en Drive (D77) | Sube, lista, descarga y abre una copia con una cuenta real; falta ver una automática |
+| Copia automática en Drive (D77) | Sube, lista, descarga y abre una copia, también con comprobantes, con una cuenta real; falta ver una automática |
+| Recurrentes automáticos (D85) | Corregido e instalado; falta verlos registrarse solos el 1-ene-2027 |
 | SMS por el permiso oficial (D76) | Instalado y encendido; probado en un teléfono virtual. Falta un SMS real y la declaración de Google Play |
 | Restaurar una copia desde la pantalla de error | Recomendado, sin empezar |
 | iPhone | Archivos listos; falta una Mac |
@@ -296,6 +301,13 @@ Arreglos del 20-dic-2026, hallados al revisar el código (ver HISTORIAL): la cop
 dos restauraciones seguidas no pierden comprobantes, recuperar varias fotos no se detiene en una que falla, y las miniaturas de
 lo que se baja de Drive aparecen al llegar.
 
+## Fechas de los recurrentes (D85)
+
+Reportado por el usuario el 20-dic-2026: una regla mensual tenía su próximo cobro cinco meses después, y al activar el
+registro automático llegaban avisos de confirmar fechas pasadas. Corregido, con commit `defec9b`, en `main` e instalado. En el
+teléfono la regla dañada se corrigió sola al abrir la app, y el usuario lo comprobó. Falta verla registrarse sola el
+1-ene-2027.
+
 ## Pendientes y limitaciones abiertas
 
 - iOS ya lleva la moneda de ícono (D65), pero conserva el arranque anterior a D64 (solo Android por ahora).
@@ -323,6 +335,7 @@ lo que se baja de Drive aparecen al llegar.
 - Recurrentes (D61): si se crea a mano una regla igual a la cuota de manejo de una tarjeta, la app no la
   reconoce como duplicada (se ve en la sección de cuotas de manejo).
 - Deudas con personas: sin recordatorio de vencimiento (se marcan como vencidas en la pantalla).
+- Los recurrentes automáticos se registran al abrir la app, no con ella cerrada (D27); quedan con su fecha.
 - La importación no admite pagos de tarjeta ni compras a cuotas: esas filas salen como error.
 - La tarjeta débito no se puede elegir en las reglas recurrentes ni en el panel de pago de tarjeta (solo
   al editar el movimiento).
