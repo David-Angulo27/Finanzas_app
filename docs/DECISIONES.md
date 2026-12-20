@@ -790,7 +790,7 @@ Pedido del usuario: avisar "saldo insuficiente" en vez de dejar cuentas en negat
 
 ## D71 — Widget "Gastos de hoy"
 El usuario propuso dos widgets con lista desplazable y un avatar que reaccionara al tocarlo; aceptó uno solo, más simple.
-- **Uno que cambia de tamaño:** en 4×2, el total, los 3 últimos gastos y el avatar de cuerpo completo; en 2×2, la cabeza y
+- **Uno que cambia de tamaño** (desde D82, dos aparte): en 4×2, el total, los 3 últimos gastos y el avatar de cuerpo completo; en 2×2, la cabeza y
   el total. El avatar saluda si aún no hay gastos hoy.
 - **Solo muestra.** Tocarlo abre la app igual que su ícono, así que pasa por el PIN.
 - **Nativo en Kotlin, sin paquetes:** Dart le deja escrito qué mostrar (`TodayWidgetContent`) por el canal
@@ -952,6 +952,18 @@ El usuario quiso que el avatar tuviera más presencia sin robarle protagonismo a
   dibuja mientras se mueve. Con "quitar animaciones" aparece quieto, y el lector de pantalla lee el globo, no el avatar.
 - De paso, un título de barra que no cabe se achica hasta el 78 % antes de cortarse: con la letra de D80, "Movimientos
   detectados" salía cortado.
+
+## D82 — Dos widgets: largo y cuadrado
+El usuario vio la cara pixelada al achicar el widget y, a veces, el avatar sin el brazo que saluda. Propuso dos estilos aparte.
+- **La causa no era el tamaño sino el dibujo.** Las imágenes se hacían con la tarjeta gráfica (`Picture.toImage`) y en su
+  teléfono cada una salía con bloques de otra: se comprobó comparando por zonas una captura con las poses originales. En el
+  emulador no pasa.
+- **Ahora se calculan píxel por píxel** (`AvatarRaster`), sin la tarjeta gráfica y aparte, para no frenar la pantalla. Sale igual
+  en todos los teléfonos y con los bordes suaves. La figura es la misma de la app (`AvatarPainter.mesh`).
+- **Con cabello largo el brazo quedaba tapado:** esos dos personajes saludan girados hacia el otro lado.
+- **Dos widgets:** el largo (4×2), como antes, que ya no se achica hasta quedar cuadrado; y el cuadrado (2×2, tamaño fijo), con
+  el total y el avatar asomado desde abajo en vez de la cabeza suelta. También saluda si aún no hay gastos hoy.
+- **Los ya puestos siguen ahí.** El largo es el mismo de D71; uno que se había achicado se ve como el cuadrado.
 
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el

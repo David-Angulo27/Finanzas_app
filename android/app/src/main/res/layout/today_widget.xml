@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget "Gastos de hoy" (D71), tamaño ancho. -->
+<!-- Widget "Gastos de hoy" (D71), largo. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     style="@style/TodayWidget.Background"

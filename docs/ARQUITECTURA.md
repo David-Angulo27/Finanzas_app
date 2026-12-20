@@ -147,16 +147,17 @@ features/capture/template_updater         descarga de formatos nuevos
 app/theme/capture_colors                  violeta propio de la captura
 ```
 
-## Widget "Gastos de hoy" (D71)
+## Widgets "Gastos de hoy", largo y cuadrado (D71, D82)
 
 ```
 domain/today/today_spending                los gastos de un día y su total por moneda
 features/today_widget/today_widget_sync    cuándo se actualiza (también con la app cerrada)
 features/today_widget/today_widget_content lo que dice, ya escrito, por fecha
-features/today_widget/avatar_images        dibuja el avatar en PNG
+features/today_widget/avatar_images        poses y tamaños del avatar para los widgets
+features/today_widget/avatar_raster        lo convierte en PNG sin la tarjeta gráfica (D82)
 data/io/widget_bridge                      canal finanzas/widget
-android: TodayWidget.kt, TodayWidgetStore.kt, res/layout/today_widget*.xml
-tool/today_widget_images_test.dart         genera el personaje genérico y la vista previa
+android: TodayWidget.kt, TodayWidgetStore.kt, res/layout/today_widget*.xml (_square: el cuadrado)
+tool/today_widget_images_test.dart         genera el personaje genérico y las vistas previas
 ```
 
 ## Permisos (D72)

@@ -18,10 +18,10 @@ import java.util.Calendar
 /// "Gastos de hoy" en la pantalla de inicio del teléfono (D71). Solo muestra:
 /// todo el widget abre la app, como su ícono, así que pasa por el PIN.
 ///
-/// Se adapta al tamaño: ancho, con el avatar de cuerpo completo y los últimos
-/// gastos; pequeño, con la cabeza y el total. Qué dice lo decide Dart y lo
-/// guarda en [TodayWidgetStore].
-class TodayWidget : AppWidgetProvider() {
+/// Son dos (D82): este, largo, con el avatar de cuerpo completo y los últimos
+/// gastos, y [TodayWidgetSquare], con el avatar asomado y el total. Qué dicen
+/// lo decide Dart y lo guarda en [TodayWidgetStore].
+open class TodayWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
         refresh(context)
 
@@ -32,7 +32,13 @@ class TodayWidget : AppWidgetProvider() {
         options: Bundle,
     ) = refresh(context)
 
-    override fun onDisabled(context: Context) = alarms(context).cancel(midnight(context))
+    /// Al quitar el último de su clase; puede quedar alguno de la otra.
+    override fun onDisabled(context: Context) {
+        val manager = AppWidgetManager.getInstance(context) ?: return
+        if (kinds.all { ids(context, manager, it).isEmpty() }) {
+            alarms(context).cancel(midnight(context))
+        }
+    }
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
@@ -48,7 +54,11 @@ class TodayWidget : AppWidgetProvider() {
         /// El menor margen que Android respeta.
         private const val MARGIN = 10 * 60 * 1000L
 
-        /// Desde aquí (en dp) caben la lista y el avatar de cuerpo completo.
+        private val kinds = listOf(TodayWidget::class.java, TodayWidgetSquare::class.java)
+
+        /// Desde aquí (en dp) caben la lista y el avatar de cuerpo completo. El
+        /// largo no se deja achicar más, pero los puestos antes de D82 pueden
+        /// medir menos: se ven como el cuadrado.
         private const val WIDE = 230
 
         /// Altos (en dp) desde los que caben uno, dos y tres gastos.
@@ -57,21 +67,35 @@ class TodayWidget : AppWidgetProvider() {
         /// Vuelve a dibujar todos los widgets.
         fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
-            val ids = manager.getAppWidgetIds(ComponentName(context, TodayWidget::class.java))
-            if (ids.isEmpty()) return
+            val long = ids(context, manager, TodayWidget::class.java)
+            val squares = ids(context, manager, TodayWidgetSquare::class.java)
+            if (long.isEmpty() && squares.isEmpty()) return
             val day = TodayWidgetStore.today(context)
-            for (id in ids) {
-                manager.updateAppWidget(id, views(context, day, manager.getAppWidgetOptions(id)))
+            val peek = TodayWidgetStore.peek(context, waving = day.count == 0)
+            if (squares.isNotEmpty()) manager.updateAppWidget(squares, square(context, day, peek))
+            if (long.isNotEmpty()) {
+                val body = TodayWidgetStore.body(context, waving = day.count == 0)
+                for (id in long) {
+                    val options = manager.getAppWidgetOptions(id)
+                    manager.updateAppWidget(id, long(context, day, body, peek, options))
+                }
             }
             awaitMidnight(context)
         }
 
-        private fun views(context: Context, day: TodayWidgetStore.Day, options: Bundle): RemoteViews {
-            val head = TodayWidgetStore.head(context)
-            val body = TodayWidgetStore.body(context, waving = day.count == 0)
+        private fun ids(context: Context, manager: AppWidgetManager, kind: Class<*>) =
+            manager.getAppWidgetIds(ComponentName(context, kind))
+
+        private fun long(
+            context: Context,
+            day: TodayWidgetStore.Day,
+            body: Bitmap,
+            peek: Bitmap,
+            options: Bundle,
+        ): RemoteViews {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 // El propio widget escoge, sin volver a preguntar.
-                val sizes = mutableMapOf(SizeF(40f, 40f) to small(context, day, head))
+                val sizes = mutableMapOf(SizeF(40f, 40f) to square(context, day, peek))
                 heights.forEachIndexed { i, height ->
                     sizes[SizeF(WIDE.toFloat(), height.toFloat())] =
                         wide(context, day, body, rows = i + 1)
@@ -80,14 +104,14 @@ class TodayWidget : AppWidgetProvider() {
             }
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-            if (width in 1 until WIDE) return small(context, day, head)
+            if (width in 1 until WIDE) return square(context, day, peek)
             val rows = heights.count { height == 0 || height >= it }
             return wide(context, day, body, rows.coerceAtLeast(1))
         }
 
-        private fun small(context: Context, day: TodayWidgetStore.Day, head: Bitmap) =
-            RemoteViews(context.packageName, R.layout.today_widget_small).apply {
-                setImageViewBitmap(R.id.widget_avatar, head)
+        private fun square(context: Context, day: TodayWidgetStore.Day, peek: Bitmap) =
+            RemoteViews(context.packageName, R.layout.today_widget_square).apply {
+                setImageViewBitmap(R.id.widget_avatar, peek)
                 setTextViewText(R.id.widget_total, day.total)
                 setOnClickPendingIntent(R.id.widget_root, open(context))
             }
@@ -164,3 +188,6 @@ class TodayWidget : AppWidgetProvider() {
         }
     }
 }
+
+/// El mismo widget, cuadrado (D82): el total y el avatar asomado.
+class TodayWidgetSquare : TodayWidget()

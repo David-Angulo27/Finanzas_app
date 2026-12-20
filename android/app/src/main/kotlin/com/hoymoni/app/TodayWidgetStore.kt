@@ -13,8 +13,9 @@ import java.util.Locale
 import org.json.JSONException
 import org.json.JSONObject
 
-/// Lo que muestra el widget (D71), en la carpeta privada de la app: el texto
-/// de cada día y las imágenes del avatar. No entra en el respaldo de Android.
+/// Lo que muestran los widgets (D71, D82), en la carpeta privada de la app: el
+/// texto de cada día y las imágenes del avatar. No entra en el respaldo de
+/// Android.
 ///
 /// Canal "finanzas/widget":
 /// - save: guarda el texto (`TodayWidgetContent`, en Dart) y lo muestra.
@@ -45,6 +46,8 @@ object TodayWidgetStore {
                 )
                 "saveAvatar" -> try {
                     for (name in IMAGES) write(file(app, name), call.argument<ByteArray>(name)!!)
+                    // La cabeza sola, de antes de D82.
+                    file(app, "head").delete()
                     preferences(app).edit()
                         .putString(AVATAR, call.argument<String>("key")).apply()
                     TodayWidget.refresh(app)
@@ -79,8 +82,15 @@ object TodayWidgetStore {
         )
     }
 
-    fun head(context: Context): Bitmap = image(context, HEAD, R.drawable.widget_avatar_head)
+    /// Asomado, para el widget cuadrado.
+    fun peek(context: Context, waving: Boolean): Bitmap =
+        if (waving) {
+            image(context, PEEK_WAVING, R.drawable.widget_avatar_peek_waving)
+        } else {
+            image(context, PEEK, R.drawable.widget_avatar_peek)
+        }
 
+    /// De cuerpo completo, para el largo.
     fun body(context: Context, waving: Boolean): Bitmap =
         if (waving) {
             image(context, WAVING, R.drawable.widget_avatar_waving)
@@ -111,6 +121,7 @@ object TodayWidgetStore {
 
     private const val STANDING = "standing"
     private const val WAVING = "waving"
-    private const val HEAD = "head"
-    private val IMAGES = listOf(STANDING, WAVING, HEAD)
+    private const val PEEK = "peek"
+    private const val PEEK_WAVING = "peekWaving"
+    private val IMAGES = listOf(STANDING, WAVING, PEEK, PEEK_WAVING)
 }

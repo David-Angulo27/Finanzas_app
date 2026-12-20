@@ -37,7 +37,12 @@ final class FakeWidgetBridge implements WidgetBridge {
 
   @override
   Future<void> saveAvatar(String key, WidgetAvatar avatar) async {
-    for (final png in [avatar.standing, avatar.waving, avatar.head]) {
+    for (final png in [
+      avatar.standing,
+      avatar.waving,
+      avatar.peek,
+      avatar.peekWaving,
+    ]) {
       expect(png.take(4), [0x89, 0x50, 0x4E, 0x47], reason: 'es un PNG');
     }
     this.key = key;

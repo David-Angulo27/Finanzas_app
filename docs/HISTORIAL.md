@@ -425,6 +425,10 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
 - Celebra, una vez, cuando la bandeja queda vacía.
 - Los títulos largos de la barra superior ya no se cortan.
 
+### Dos widgets (D82)
+- El largo y uno cuadrado, cada uno por su lado en el menú de widgets.
+- El avatar ya no sale a trozos ni sin brazo: sus imágenes se dibujan sin la tarjeta gráfica del teléfono.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - restaurar una copia en el teléfono, como parte de la prueba;

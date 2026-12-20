@@ -18,8 +18,9 @@ enum AvatarFraming {
   /// De pies a cabeza (recorrido inicial).
   full(1.02, 3.3, 5.3),
 
-  /// Solo la cabeza, sin cuerpo (widget pequeño).
-  head(2.06, 3.2, 3.2);
+  /// Asomado desde abajo, con sitio para el brazo levantado (widget
+  /// cuadrado).
+  peek(2.02, 4.2, 3.15);
 
   const AvatarFraming(this.center, this.width, this.height);
 
@@ -134,6 +135,14 @@ class _Avatar3dState extends State<Avatar3d> {
   }
 }
 
+/// Triángulos de color plano, de lejos a cerca: x e y de cada esquina, el
+/// color de cada una y las tres esquinas de cada triángulo.
+typedef AvatarMesh = ({
+  Float32List positions,
+  Int32List colors,
+  Uint16List indices,
+});
+
 /// Dibuja el modelo de atrás hacia adelante (algoritmo del pintor).
 class AvatarPainter extends CustomPainter {
   const AvatarPainter(
@@ -157,6 +166,10 @@ class AvatarPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) =>
       _Render(model, config, framing, pose, pitch, size).paint(canvas);
+
+  /// Los triángulos que dibuja, en píxeles de un cuadro de [size].
+  AvatarMesh mesh(Size size) =>
+      _Render(model, config, framing, pose, pitch, size).mesh();
 
   @override
   bool shouldRepaint(AvatarPainter old) =>
@@ -238,11 +251,31 @@ final class _Render {
   final _indices = <int>[];
 
   void paint(Canvas canvas) {
+    final (:positions, :colors, :indices) = mesh();
+    if (indices.isEmpty) return;
+    final vertices = ui.Vertices.raw(
+      VertexMode.triangles,
+      positions,
+      colors: colors,
+      indices: indices,
+    );
+    // `dst`: manda el color de cada vértice.
+    canvas.drawVertices(vertices, BlendMode.dst, Paint());
+    vertices.dispose();
+  }
+
+  AvatarMesh mesh() {
     final scale = math.min(
       size.width / framing.width,
       size.height / framing.height,
     );
-    if (scale <= 0) return;
+    if (scale <= 0) {
+      return (
+        positions: Float32List(0),
+        colors: Int32List(0),
+        indices: Uint16List(0),
+      );
+    }
 
     // El cuerpo gira sobre sí mismo; la cámara mira al centro del encuadre.
     final view = _times(_aroundX(pitch), _aroundY(pose.yaw));
@@ -267,12 +300,9 @@ final class _Render {
     final inBody = body.seenFrom(eye);
     final lights = _lights(body.turn);
 
-    final headOnly = framing == AvatarFraming.head;
     final arms = [
-      if (!headOnly && pose.leftArm.abs() > 0.01)
-        (model.leftArm, 1.0, pose.leftArm),
-      if (!headOnly && pose.rightArm.abs() > 0.01)
-        (model.rightArm, -1.0, pose.rightArm),
+      if (pose.leftArm.abs() > 0.01) (model.leftArm, 1.0, pose.leftArm),
+      if (pose.rightArm.abs() > 0.01) (model.rightArm, -1.0, pose.rightArm),
     ];
     void drawArm((AvatarNode?, double, double) arm) {
       final (tree, side, raise) = arm;
@@ -303,11 +333,9 @@ final class _Render {
       lights,
       skipLeft: pose.leftArm.abs() > 0.01,
       skipRight: pose.rightArm.abs() > 0.01,
-      onlyHair: headOnly,
     );
     arms.where(near).forEach(drawArm);
     _walk(model.head, head.seenFrom(eye), head, _lights(head.turn));
-    if (_indices.isEmpty) return;
 
     // A píxeles. El salto y el aplastamiento se hacen desde los pies.
     final floor = _project(_apply(body, 0, AvatarModel.bottom, 0)).dy;
@@ -319,15 +347,11 @@ final class _Render {
       positions[i] = size.width / 2 + x * scale;
       positions[i + 1] = size.height / 2 + y * scale;
     }
-    final vertices = ui.Vertices.raw(
-      VertexMode.triangles,
-      positions,
+    return (
+      positions: positions,
       colors: Int32List.fromList(_tints),
       indices: Uint16List.fromList(_indices),
     );
-    // `dst`: manda el color de cada vértice.
-    canvas.drawVertices(vertices, BlendMode.dst, Paint());
-    vertices.dispose();
   }
 
   static List<double> _apply(_Part p, double x, double y, double z) {
@@ -392,7 +416,6 @@ final class _Render {
     List<(double, double)> lights, {
     bool skipLeft = false,
     bool skipRight = false,
-    bool onlyHair = false,
   }) {
     final tints = <int, int>{};
     void visit(AvatarNode? node) {
@@ -400,8 +423,7 @@ final class _Render {
       final above = eye[node.axis] >= node.position;
       visit(above ? node.below : node.above);
       for (final face in node.faces) {
-        if ((onlyHair && face.kind != FaceKind.lowHair) ||
-            (skipLeft && face.kind == FaceKind.leftArm) ||
+        if ((skipLeft && face.kind == FaceKind.leftArm) ||
             (skipRight && face.kind == FaceKind.rightArm)) {
           continue;
         }

@@ -3,6 +3,9 @@
 <resources>
     <string name="today_widget_title">Gastos de hoy</string>
     <string name="today_widget_description">Cuánto llevas gastado hoy, con tu avatar</string>
+    <string name="today_widget_long_title">Gastos de hoy (largo)</string>
+    <string name="today_widget_square_title">Gastos de hoy (cuadrado)</string>
+    <string name="today_widget_square_description">El total de hoy, con tu avatar asomado</string>
     <string name="today_widget_empty">Sin gastos hoy</string>
     <string name="today_widget_start">Abre Hoymoni para empezar</string>
     <string name="today_widget_more">y %1$d más</string>

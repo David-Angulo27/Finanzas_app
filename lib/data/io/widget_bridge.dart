@@ -4,12 +4,18 @@ import 'package:flutter/services.dart';
 
 import 'native_channel.dart';
 
-/// Imágenes del avatar para el widget, en PNG con fondo transparente.
-typedef WidgetAvatar = ({Uint8List standing, Uint8List waving, Uint8List head});
+/// Imágenes del avatar para los widgets, en PNG con fondo transparente: de
+/// cuerpo completo y asomado, quieto y saludando.
+typedef WidgetAvatar = ({
+  Uint8List standing,
+  Uint8List waving,
+  Uint8List peek,
+  Uint8List peekWaving,
+});
 
-/// Puente con el widget de la pantalla de inicio del teléfono (D71). Solo
-/// Android: el widget está en Kotlin (`TodayWidget.kt`) y muestra lo último
-/// que se le guardó aquí.
+/// Puente con los widgets de la pantalla de inicio del teléfono (D71, D82).
+/// Solo Android: están en Kotlin (`TodayWidget.kt`) y muestran lo último que
+/// se les guardó aquí.
 abstract interface class WidgetBridge {
   bool get isSupported;
 
@@ -43,6 +49,7 @@ final class NativeWidgetBridge implements WidgetBridge {
         'key': key,
         'standing': avatar.standing,
         'waving': avatar.waving,
-        'head': avatar.head,
+        'peek': avatar.peek,
+        'peekWaving': avatar.peekWaving,
       });
 }

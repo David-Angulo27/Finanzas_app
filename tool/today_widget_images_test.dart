@@ -1,14 +1,15 @@
-// Genera las imágenes del widget de la pantalla de inicio (D71). No es parte
+// Genera las imágenes de los widgets de la pantalla de inicio (D71, D82). No es parte
 // de la suite de pruebas:
 //   flutter test tool/today_widget_images_test.dart --dart-define=OUT=<carpeta>
 // - widget_avatar_*.png: el personaje genérico, para cuando aún no hay uno.
-// - today_widget_preview.png: el menú de widgets en Android 11 o anterior.
-//   Los dos van en android/app/src/main/res/drawable-nodpi/.
+// - today_widget_preview.png y today_widget_square_preview.png: el menú de widgets en Android 11 o anterior.
+//   Todos van en android/app/src/main/res/drawable-nodpi/.
 // - hoja.png: todos los personajes, para revisarlos.
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:finanzas_app/app/theme/palette.dart';
+import 'package:finanzas_app/data/io/widget_bridge.dart';
 import 'package:finanzas_app/domain/profile/avatar_config.dart';
 import 'package:finanzas_app/features/today_widget/avatar_images.dart';
 import 'package:flutter/rendering.dart';
@@ -47,9 +48,11 @@ void main() {
       File('$_out/widget_avatar_standing.png')
           .writeAsBytesSync(generic.standing);
       File('$_out/widget_avatar_waving.png').writeAsBytesSync(generic.waving);
-      File('$_out/widget_avatar_head.png').writeAsBytesSync(generic.head);
+      File('$_out/widget_avatar_peek.png').writeAsBytesSync(generic.peek);
+      File('$_out/widget_avatar_peek_waving.png')
+          .writeAsBytesSync(generic.peekWaving);
 
-      const width = 1360.0, row = 720.0;
+      const width = 1800.0, row = 580.0;
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder);
       for (final (i, style) in AvatarStyle.values.indexed) {
@@ -59,7 +62,12 @@ void main() {
           ui.Paint()..color = i.isEven ? AppPalette.paper : AppPalette.graphite,
         );
         var x = 0.0;
-        for (final png in [images.standing, images.waving, images.head]) {
+        for (final png in [
+          images.standing,
+          images.waving,
+          images.peek,
+          images.peekWaving,
+        ]) {
           final image = await _decode(png);
           canvas.drawImage(image, ui.Offset(x, i * row + 20), ui.Paint());
           x += image.width;
@@ -75,73 +83,43 @@ void main() {
     });
   });
 
-  testWidgets('vista previa', (tester) async {
+  const label = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 13,
+    color: AppPalette.inkSoft,
+  );
+  final line = label.copyWith(color: AppPalette.ink);
+  final total = line.copyWith(fontSize: 26, fontWeight: FontWeight.bold);
+
+  /// Guarda [child], con las esquinas del widget, en un cuadro de [size].
+  Future<void> preview(
+    WidgetTester tester,
+    String name,
+    Size size,
+    Uint8List Function(WidgetAvatar) image,
+    Widget Function(ui.Image) child,
+  ) async {
     if (_out.isEmpty) return;
     await tester.runAsync(_loadRoboto);
     final avatar = (await tester.runAsync(
       () async =>
-          _decode((await AvatarImages.draw(AvatarConfig.defaults)).standing),
+          _decode(image(await AvatarImages.draw(AvatarConfig.defaults))),
     ))!;
-    tester.view.physicalSize = const Size(1020, 480);
+    tester.view.physicalSize = size * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    const label = TextStyle(
-      fontFamily: 'Roboto',
-      fontSize: 13,
-      color: AppPalette.inkSoft,
-    );
-    final line = label.copyWith(color: AppPalette.ink);
     final key = GlobalKey();
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
         child: RepaintBoundary(
           key: key,
-          child: Container(
-            padding: const EdgeInsets.only(left: 18, right: 6),
+          child: DecoratedBox(
             decoration: BoxDecoration(
               color: AppPalette.paper,
               borderRadius: BorderRadius.circular(24),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Gastos de hoy', style: label),
-                      Text(
-                        r'$36.500',
-                        style: line.copyWith(
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      for (final (name, amount) in [
-                        ('Almuerzo', r'$22.000'),
-                        ('Transporte', r'$8.500'),
-                        ('Café', r'$6.000'),
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Row(
-                            children: [
-                              Expanded(child: Text(name, style: line)),
-                              Text(amount, style: line),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                SizedBox(
-                  width: 112,
-                  height: 148,
-                  child: RawImage(image: avatar, fit: BoxFit.contain),
-                ),
-              ],
-            ),
+            child: child(avatar),
           ),
         ),
       ),
@@ -149,9 +127,77 @@ void main() {
     final boundary =
         key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     await tester.runAsync(
-      () async => _save(
-        'today_widget_preview.png',
-        await boundary.toImage(pixelRatio: 3),
+      () async => _save(name, await boundary.toImage(pixelRatio: 3)),
+    );
+  }
+
+  testWidgets('vista previa del largo', (tester) async {
+    await preview(
+      tester,
+      'today_widget_preview.png',
+      const Size(340, 160),
+      (images) => images.standing,
+      (avatar) => Padding(
+        padding: const EdgeInsets.only(left: 18, right: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Gastos de hoy', style: label),
+                  Text(r'$36.500', style: total),
+                  for (final (name, amount) in [
+                    ('Almuerzo', r'$22.000'),
+                    ('Transporte', r'$8.500'),
+                    ('Café', r'$6.000'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(name, style: line)),
+                          Text(amount, style: line),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: 112,
+              height: 148,
+              child: RawImage(image: avatar, fit: BoxFit.contain),
+            ),
+          ],
+        ),
+      ),
+    );
+  });
+
+  testWidgets('vista previa del cuadrado', (tester) async {
+    await preview(
+      tester,
+      'today_widget_square_preview.png',
+      const Size(160, 160),
+      (images) => images.peek,
+      (avatar) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(
+          children: [
+            const Text('Gastos de hoy', style: label),
+            Text(r'$36.500', style: total),
+            const SizedBox(height: 4),
+            Expanded(
+              child: RawImage(
+                image: avatar,
+                fit: BoxFit.contain,
+                alignment: Alignment.bottomCenter,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   });

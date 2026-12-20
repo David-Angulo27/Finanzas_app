@@ -63,6 +63,7 @@ Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no e
 | Política 1.2: qué queda en el teléfono y cómo se protege | D79 | ✅ |
 | Tipografía, gráficos de Informes y barras de vidrio | D80 | ✅ |
 | El avatar avisa de lo detectado y celebra al terminar | D81 | ✅ |
+| Widget "Gastos de hoy" en dos estilos: largo y cuadrado | D82 | ✅ |
 | Periodo de prueba | D75 | En curso |
 
 ## Requisitos
