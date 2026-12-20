@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 20-dic-2026: política 1.2 (D79) y guía del desarrollador al día. Instalado en el teléfono: hasta D78.
+> Última actualización: 20-dic-2026: política 1.2 (D79) y guía del desarrollador al día. Todo en `main` e instalado.
 
 ## Resumen
 
@@ -15,11 +15,10 @@
 
 ## Retomar aquí (19-dic-2026)
 
-D76, D77 y D78 están en `main` y en el teléfono. La **política 1.2 (D79)** falta instalarla: al abrir la app pedirá aceptarla de
-nuevo. En este orden:
+Todo está en `main` y en el teléfono, también la política 1.2 (D79). En este orden:
 
 1. **Preguntar qué falló** en la prueba y corregirlo primero.
-2. ~~**GitHub Pages** desde `/docs`~~: hecho el 19-dic-2026. Al subir la 1.2 a `main`, comprobar que las tres páginas la muestren.
+2. ~~**GitHub Pages** desde `/docs`~~: hecho el 19-dic-2026; las tres páginas abren y la política publicada es la 1.2.
 3. ~~**Google Cloud**~~: configurado por el usuario el 19-dic-2026, sin logo. Falta el cliente de la firma de Google Play, que
    se crea al subir la app ([pasos](google-cloud-oauth.md)).
 4. **Copias en Drive** con su cuenta, en el Xiaomi (19-dic-2026): activar, subir, "Hacer una copia ahora", ver la lista,

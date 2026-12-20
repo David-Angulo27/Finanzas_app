@@ -26,7 +26,7 @@ que se termine y mantener este resumen al día.
 4. **iPhone:** todo lo que necesita una Mac ([`docs/guia-app-store.md`](docs/guia-app-store.md)).
 
 Ya hecho, no repetir: permisos con explicación, política de privacidad con datos y páginas publicadas, eliminación de cuenta,
-correcciones de las copias de seguridad (19-dic-2026), política 1.2 revisada contra el código (D79; falta instalarla).
+correcciones de las copias de seguridad (19-dic-2026), política 1.2 revisada contra el código, publicada e instalada (D79).
 
 ## Comandos
 
