@@ -290,7 +290,7 @@ los movimientos, apartado en Ajustes y copias en dos partes. Sin cambio de esque
 Visto en un teléfono virtual: adjuntar fotos y archivos (uno de más de 10 MB se rechaza), ver, compartir, eliminar un mes desde
 Ajustes, restaurar una copia sin comprobantes sin perder los del teléfono, y tomar una foto mientras Android cierra la app.
 
-**Falta ver con la cuenta real:** que los comprobantes suban a Drive y se bajen al restaurar (probado con un Drive simulado).
+**Visto con la cuenta real** (20-dic-2026, por el usuario): los comprobantes suben a Drive y se bajan al restaurar.
 
 ## Pendientes y limitaciones abiertas
 
