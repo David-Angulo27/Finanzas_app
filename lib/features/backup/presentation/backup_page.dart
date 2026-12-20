@@ -15,7 +15,9 @@ import '../../../data/backup/backup_service.dart';
 import '../../../domain/attachments/attachment.dart';
 import '../../../domain/backup/backup.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import 'drive_backup_section.dart';
 
 /// Ajustes › Copias de seguridad: crear una copia cifrada y guardarla en
@@ -163,8 +165,9 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     final busy = _busy;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Copias de seguridad')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Copias de seguridad')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.only(bottom: 24)),
         children: [
           if (busy != null) const LinearProgressIndicator(),
@@ -685,8 +688,9 @@ class BackupReviewPage extends StatelessWidget {
     final warnings = inspection.problems.where((p) => !p.blocking).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Revisar copia')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Revisar copia')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.all(16)),
         children: [
           Row(

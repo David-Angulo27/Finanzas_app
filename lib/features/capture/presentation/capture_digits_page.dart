@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/di.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../shared/widgets/entity_avatar.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../accounts/presentation/account_editor.dart';
 import '../../accounts/presentation/debit_card_editor.dart';
 import '../../cards/presentation/card_editor.dart';
@@ -30,8 +32,9 @@ class CaptureDigitsPage extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Últimos 4 dígitos')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Últimos 4 dígitos')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(0, 8, 0, 32)),
         children: [
           Padding(

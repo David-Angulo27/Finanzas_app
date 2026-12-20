@@ -58,6 +58,16 @@ Future<void> _loadFonts() async {
     roboto.addFont(read(f));
   }
   await roboto.load();
+  // La tipografía de la app (D80).
+  final jakarta = FontLoader('PlusJakartaSans');
+  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    jakarta.addFont(
+      File('assets/fonts/PlusJakartaSans-$w.ttf')
+          .readAsBytes()
+          .then(ByteData.sublistView),
+    );
+  }
+  await jakarta.load();
   await (FontLoader(
     'MaterialIcons',
   )..addFont(read('materialicons-regular.otf'))).load();
@@ -223,10 +233,10 @@ void main() {
     await settleBackgroundTasks(tester);
     await tester.pumpAndSettle();
     await shot('2-prestamo');
-    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.drag(find.bySubtype<ListView>().last, const Offset(0, -900));
     await tester.pumpAndSettle();
     await shot('3-prestamo-abajo');
-    await tester.drag(find.byType(ListView).last, const Offset(0, 1500));
+    await tester.drag(find.bySubtype<ListView>().last, const Offset(0, 1500));
     await tester.pumpAndSettle();
     await tap(find.byKey(const Key('loan-pay')));
     await shot('4-pagar');
@@ -244,12 +254,12 @@ void main() {
     router.go(Routes.recurring);
     await tester.pumpAndSettle();
     await shot('10-recurrentes');
-    await tester.drag(find.byType(ListView).last, const Offset(0, -700));
+    await tester.drag(find.bySubtype<ListView>().last, const Offset(0, -700));
     await tester.pumpAndSettle();
     await shot('11-recurrentes-abajo');
     router.go(Routes.reports);
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).last, const Offset(0, -6000));
+    await tester.drag(find.bySubtype<ListView>().last, const Offset(0, -6000));
     await tester.pumpAndSettle();
     await shot('12-informes');
     router.go(Routes.accounts);

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme/app_typography.dart';
 import '../../app/theme/finance_colors.dart';
 import '../../core/money/money.dart';
 import '../../core/money/money_formatter.dart';
@@ -43,11 +44,15 @@ class MoneyText extends StatelessWidget {
       MoneyTone.signed => null,
     };
     final text = MoneyFormatter.format(money);
+    final base = style ?? DefaultTextStyle.of(context).style;
+    final weight = base.fontWeight ?? FontWeight.w400;
     return Text(
       showPlus && money.isPositive ? '+$text' : text,
-      style: (style ?? DefaultTextStyle.of(context).style).copyWith(
+      style: base.copyWith(
         color: color,
-        fontFeatures: const [FontFeature.tabularFigures()],
+        // Los importes van siempre en negrita, con números del mismo ancho.
+        fontWeight: weight.value < 700 ? FontWeight.w700 : weight,
+        fontFeatures: AppTypography.tabular,
       ),
     );
   }

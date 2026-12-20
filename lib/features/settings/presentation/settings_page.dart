@@ -10,7 +10,10 @@ import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../core/money/currency.dart';
 import '../../../domain/profile/user_profile.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/list_divider.dart';
+import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../account/presentation/account_section.dart';
 import '../../account/presentation/erase_data.dart';
 import '../../capture/presentation/auto_capture_page.dart';
@@ -29,8 +32,10 @@ class SettingsPage extends ConsumerWidget {
     final repo = ref.read(profileRepositoryProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ajustes')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Ajustes'), large: true),
+      body: PageListView(
+        padding: pageInsets(context, EdgeInsets.zero),
         children: [
           ListTile(
             leading: AvatarView(

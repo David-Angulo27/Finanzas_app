@@ -61,6 +61,7 @@ Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no e
 | SMS por el permiso oficial y ajustes de la captura | D76, D78 | ✅ |
 | Copias automáticas cifradas en Google Drive | D77 | ✅ |
 | Política 1.2: qué queda en el teléfono y cómo se protege | D79 | ✅ |
+| Tipografía, gráficos de Informes y barras de vidrio | D80 | ✅ |
 | Periodo de prueba | D75 | En curso |
 
 ## Requisitos

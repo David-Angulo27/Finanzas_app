@@ -16,7 +16,9 @@ import '../../../domain/capture/capture_settings.dart';
 import '../../../domain/capture/device_ai.dart';
 import '../../../domain/capture/recurring_matcher.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../permissions/permission_flow.dart';
 import '../../permissions/permission_texts.dart';
 import '../../permissions/presentation/disclosure_page.dart';
@@ -210,8 +212,9 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
     }
     final on = prefs.isEnabled;
     return Scaffold(
-      appBar: AppBar(title: const Text('Captura automática')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Captura automática')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 32)),
         children: [
           CaptureContainer(

@@ -16,8 +16,10 @@ import '../../../core/year_month.dart';
 import '../../../domain/budgets/budget.dart';
 import '../../../domain/categories/category.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import '../../permissions/permission_flow.dart';
 
@@ -40,13 +42,14 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
     final isCurrent = _month == YearMonth.of(today);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Presupuestos')),
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Presupuestos')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => unawaited(showBudgetEditor(context)),
         icon: const Icon(Icons.add),
         label: const Text('Nuevo presupuesto'),
       ),
-      body: ListView(
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 0, 16, 96)),
         children: [
           Row(
@@ -100,10 +103,14 @@ class BudgetCard extends StatelessWidget {
     this.today,
     this.onTap,
     this.dense = false,
+    this.bar,
     super.key,
   });
 
   final BudgetStatus status;
+
+  /// Barra de avance propia (Informes usa la de sus gráficos).
+  final Widget? bar;
 
   /// Si se indica (mes actual), muestra el gasto diario sugerido.
   final LocalDate? today;
@@ -179,12 +186,14 @@ class BudgetCard extends StatelessWidget {
           const SizedBox(height: 8),
           Semantics(
             label: '${s.percentUsed} por ciento usado',
-            child: LinearProgressIndicator(
-              value: (s.percentUsed / 100).clamp(0.0, 1.0),
-              minHeight: 8,
-              color: color,
-              borderRadius: BorderRadius.circular(4),
-            ),
+            child:
+                bar ??
+                LinearProgressIndicator(
+                  value: (s.percentUsed / 100).clamp(0.0, 1.0),
+                  minHeight: 8,
+                  color: color,
+                  borderRadius: BorderRadius.circular(4),
+                ),
           ),
           const SizedBox(height: 6),
           Text(

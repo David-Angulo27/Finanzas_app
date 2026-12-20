@@ -12,7 +12,9 @@ import '../../../domain/attachments/attachment.dart';
 import '../../../domain/backup/backup.dart';
 import '../../../domain/backup/drive_backup.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../permissions/permission_texts.dart';
 import '../../permissions/presentation/disclosure_page.dart';
 
@@ -526,8 +528,9 @@ class _DriveCopiesPageState extends ConsumerState<DriveCopiesPage> {
     final copies = _copies;
     final enabled = ref.watch(driveBackupProvider).value?.isEnabled ?? false;
     return Scaffold(
-      appBar: AppBar(title: const Text('Copias en Google Drive')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Copias en Google Drive')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.only(bottom: 24)),
         children: [
           if (_busy) const LinearProgressIndicator(),

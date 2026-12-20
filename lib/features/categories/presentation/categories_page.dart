@@ -7,8 +7,10 @@ import '../../../app/di.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../domain/categories/category.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 
 class CategoriesPage extends ConsumerStatefulWidget {
   const CategoriesPage({super.key});
@@ -26,50 +28,41 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
     final list = all.where((c) => c.kind == _kind).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Categorías')),
+      extendBodyBehindAppBar: true,
+      appBar: GlassAppBar(
+        title: const Text('Categorías'),
+        header: Padding(
+          padding: const EdgeInsets.all(16),
+          child: SegmentedButton<CategoryKind>(
+            segments: const [
+              ButtonSegment(value: CategoryKind.expense, label: Text('Gastos')),
+              ButtonSegment(
+                value: CategoryKind.income,
+                label: Text('Ingresos'),
+              ),
+            ],
+            selected: {_kind},
+            onSelectionChanged: (s) => setState(() => _kind = s.first),
+          ),
+        ),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => unawaited(_edit(context, kind: _kind)),
         icon: const Icon(Icons.add),
         label: const Text('Nueva'),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: SegmentedButton<CategoryKind>(
-              segments: const [
-                ButtonSegment(
-                  value: CategoryKind.expense,
-                  label: Text('Gastos'),
-                ),
-                ButtonSegment(
-                  value: CategoryKind.income,
-                  label: Text('Ingresos'),
-                ),
-              ],
-              selected: {_kind},
-              onSelectionChanged: (s) => setState(() => _kind = s.first),
+      body: PageListView(
+        padding: pageInsets(context, const EdgeInsets.only(bottom: 96)),
+        children: withDividers([
+          for (final c in list)
+            ListTile(
+              leading: Text(c.emoji, style: const TextStyle(fontSize: 24)),
+              title: Text(c.name),
+              subtitle: c.isArchived ? const Text('Desactivada') : null,
+              enabled: true,
+              onTap: () => unawaited(_edit(context, existing: c)),
             ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: pageInsets(context, const EdgeInsets.only(bottom: 96)),
-              children: withDividers([
-                for (final c in list)
-                  ListTile(
-                    leading: Text(
-                      c.emoji,
-                      style: const TextStyle(fontSize: 24),
-                    ),
-                    title: Text(c.name),
-                    subtitle: c.isArchived ? const Text('Desactivada') : null,
-                    enabled: true,
-                    onTap: () => unawaited(_edit(context, existing: c)),
-                  ),
-              ], indent: 64),
-            ),
-          ),
-        ],
+        ], indent: 64),
       ),
     );
   }

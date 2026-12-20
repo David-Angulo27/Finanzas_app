@@ -418,7 +418,10 @@ void main() {
     Future<void> tap(String key) async {
       final finder = find.byKey(Key(key));
       for (var i = 0; i < 10 && finder.evaluate().isEmpty; i++) {
-        await tester.drag(find.byType(ListView).last, const Offset(0, -200));
+        await tester.drag(
+          find.bySubtype<ListView>().last,
+          const Offset(0, -200),
+        );
         await work(tester, rounds: 2);
       }
       await Scrollable.ensureVisible(tester.element(finder), alignment: 0.4);

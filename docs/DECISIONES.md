@@ -919,6 +919,26 @@ algunas cosas.
 - **Sube la versión**, así que la app vuelve a pedir la autorización: cambia lo que la persona sabe al aceptar.
 - Una prueba compara las cantidades del texto (3 copias, 30 días) con las del código.
 
+## D80 — Tipografía, gráficos de Informes y barras de vidrio
+Pedido por el usuario el 20-dic-2026 con una especificación propia. **Solo visual:** no cambian textos, navegación, cálculos ni el
+verde de la marca.
+- **Plus Jakarta Sans en toda la app**, desde `AppTheme` (`app_typography.dart`): títulos 800, importes 700 u 800 con números del
+  mismo ancho, textos 500, botones y etiquetas 600. La licencia (OFL) sale en la lista de licencias.
+- **Sin el paquete `google_fonts`**, aunque la especificación lo nombraba: descarga la letra de internet al abrir, y la app funciona
+  sin conexión y no avisa a nadie. Además crea una familia por grosor, y los `copyWith(fontWeight: …)` saldrían con negrita falsa.
+  Van los mismos archivos de Google Fonts en `assets/fonts/` (320 KB).
+- **Los gráficos tienen su propia paleta** (`ReportChartColors`), solo para Informes. Reemplaza los colores de gráfico de D43 y D62.
+  El usuario dio los del modo claro; los del oscuro se derivaron.
+- **El verde de las cifras (`#1DB53C`) no llega a 4,5:1** sobre blanco ni sobre su pastel. Se usa porque lo eligió el usuario: el
+  importe exacto está siempre al lado en tinta normal. El selector y el valor destacado llevan un tono más oscuro que sí llega. La
+  prueba de contraste exceptúa solo esos porcentajes y variaciones, en modo claro.
+- **El riel de una barra es el total:** 50 % llena la mitad. Antes la barra era proporcional a la mayor.
+- **Cifras sobre las barras:** en dos renglones si no caben en uno; con más de 6 meses que no caben, solo las del mes elegido.
+- **Curva monótona** en las líneas: es suave, pero nunca dibuja un saldo mayor o menor que los reales.
+- **Barra superior de vidrio** (`GlassAppBar`) en todas las pantallas. Las listas son `PageListView`: reservan la franja tapada como
+  fija, para que un campo con el foco o lo que señale el lector de pantalla no quede detrás. El buscador y los filtros van en
+  `header`, sobre el mismo vidrio. Arriba del todo no hay desenfoque, así que no cuesta nada.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

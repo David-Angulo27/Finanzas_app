@@ -94,15 +94,6 @@ abstract final class AppPalette {
   static const googleYellow = Color(0xFFFBBC05);
   static const googleRed = Color(0xFFEA4335);
 
-  // Gráficos de Informes (D62, por decisión del usuario): solo el verde y el
-  // rojo de la app. Se eligió el verde que mejor se separa del rojo con
-  // daltonismo (ΔE 7,4 en claro, 13,1 en oscuro); además las barras llevan
-  // leyenda y orden fijo.
-  static const chartIncomeLight = Color(0xFF4E9B33); // verde de la dona
-  static const chartExpenseLight = errorLight;
-  static const chartIncomeDark = neon;
-  static const chartExpenseDark = errorDark;
-
   // Dona de gastos: un solo tono verde, de mayor a menor (validado como
   // escala ordinal: luminosidad monótona y el tono más suave ≥ 2:1).
   static const donutLight = [

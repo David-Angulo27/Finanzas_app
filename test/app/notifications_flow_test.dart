@@ -145,7 +145,7 @@ void main() {
     await tester.drag(
       find.descendant(
         of: find.byType(NotificationsPage),
-        matching: find.byType(ListView),
+        matching: find.bySubtype<ListView>(),
       ),
       Offset(0, dy),
     );

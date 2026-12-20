@@ -9,7 +9,9 @@ import '../../../app/app_lock.dart';
 import '../../../app/di.dart';
 import '../../../app/router.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../capture/capture_providers.dart';
 import '../../capture/presentation/auto_capture_page.dart';
 import '../permission_flow.dart';
@@ -59,8 +61,9 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage> {
     final iPhone = defaultTargetPlatform == TargetPlatform.iOS;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Permisos')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Permisos')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.only(bottom: 32)),
         children: [
           const _Section(

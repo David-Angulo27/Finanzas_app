@@ -14,7 +14,9 @@ import '../../../domain/errors.dart';
 import '../../../domain/rates/saved_rates.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import 'saved_rates_sheet.dart';
 
@@ -51,8 +53,9 @@ class SavedRatesPage extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tasas guardadas')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Tasas guardadas')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(0, 8, 0, 32)),
         children: [
           text(

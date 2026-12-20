@@ -13,7 +13,9 @@ import '../../../app/theme/finance_colors.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../domain/reminders/notification_preferences.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../capture/capture_providers.dart';
 import '../../capture/presentation/capture_widgets.dart';
 import '../../permissions/permission_flow.dart';
@@ -110,8 +112,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     ) => enabled ? (v) => _save(change(v)) : null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Notificaciones')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Notificaciones')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.only(bottom: 32)),
         children: [
           const _Pending(),

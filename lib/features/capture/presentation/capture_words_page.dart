@@ -10,7 +10,9 @@ import '../../../domain/capture/capture.dart';
 import '../../../domain/capture/generic_extractor.dart';
 import '../../../domain/capture/parser_template.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../capture_providers.dart';
 import '../template_updater.dart';
 
@@ -91,8 +93,9 @@ class CaptureWordsPage extends ConsumerWidget {
         : repo.saveKeyword(CaptureKeyword(k.word, k.type, isActive: false));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Formatos y palabras clave')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Formatos y palabras clave')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 32)),
         children: [
           Text('Palabras clave', style: theme.textTheme.titleMedium),

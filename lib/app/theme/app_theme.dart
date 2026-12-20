@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_shapes.dart';
+import 'app_typography.dart';
 import 'capture_colors.dart';
 import 'finance_colors.dart';
 import 'palette.dart';
@@ -122,8 +123,9 @@ abstract final class AppTheme {
           animationDuration: const Duration(milliseconds: 160),
         );
 
-    final theme = ThemeData(
+    final base = ThemeData(
       colorScheme: scheme,
+      fontFamily: AppTypography.family,
       scaffoldBackgroundColor: scheme.surface,
       extensions: [finance, capture],
       pageTransitionsTheme: const PageTransitionsTheme(
@@ -246,7 +248,14 @@ abstract final class AppTheme {
         ),
       ),
     );
+    // Sobre el tema ya armado, para partir de los estilos con su color.
+    final text = AppTypography.apply(
+      base.textTheme,
+      soft: scheme.onSurfaceVariant,
+    );
+    final theme = base.copyWith(textTheme: text);
     return theme.copyWith(
+      appBarTheme: theme.appBarTheme.copyWith(titleTextStyle: text.titleLarge),
       chipTheme: ChipThemeData(
         color: choiceColor,
         side: BorderSide.none,
@@ -255,7 +264,7 @@ abstract final class AppTheme {
         labelStyle: theme.textTheme.labelLarge?.copyWith(
           color: onChoiceColor,
           fontSize: 14,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
         ),
         elevation: 0,
         pressElevation: 0,

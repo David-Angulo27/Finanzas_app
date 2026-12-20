@@ -26,6 +26,7 @@ import 'package:finanzas_app/domain/budgets/budget.dart';
 import 'package:finanzas_app/domain/cards/card.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/profile/user_profile.dart';
+import 'package:finanzas_app/shared/widgets/page_list_view.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,6 +64,16 @@ Future<void> _loadFonts() async {
     roboto.addFont(read(f));
   }
   await roboto.load();
+  // La tipografía de la app (D80).
+  final jakarta = FontLoader('PlusJakartaSans');
+  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    jakarta.addFont(
+      File('assets/fonts/PlusJakartaSans-$w.ttf')
+          .readAsBytes()
+          .then(ByteData.sublistView),
+    );
+  }
+  await jakarta.load();
   await (FontLoader(
     'MaterialIcons',
   )..addFont(read('materialicons-regular.otf'))).load();
@@ -163,7 +174,7 @@ void main() {
           name: 'Nequi',
           kind: AccountKind.wallet,
           currencyCode: 'COP',
-          openingBalance: cop(320000),
+          openingBalance: cop(620000),
           openingDate: d(8, 1),
         ),
       );
@@ -300,6 +311,12 @@ void main() {
     await shot('05b-inicio-cuentas');
     await tab('Movimientos');
     await shot('06-movimientos');
+    await tester.drag(
+      find.bySubtype<PageListView>().hitTestable().first,
+      const Offset(0, -150),
+    );
+    await tester.pumpAndSettle();
+    await shot('06-movimientos-vidrio');
     if (demo) {
       debugDisableShadows = true;
       return;
@@ -325,14 +342,27 @@ void main() {
     await shot('10-datos');
     await tab('Informes');
     await shot('11-informes');
-    await tester.drag(
-      find.byType(Scrollable).hitTestable().first,
-      const Offset(0, -700),
-    );
-    await tester.pumpAndSettle();
-    await shot('12-informes-abajo');
+    for (var i = 1; i <= 5; i++) {
+      await tester.drag(
+        find.bySubtype<PageListView>().hitTestable().first,
+        const Offset(0, -560),
+      );
+      await tester.pumpAndSettle();
+      await shot('12-informes-abajo-$i');
+    }
     await tab('Ajustes');
     await shot('13-ajustes');
+    await tester.drag(
+      find.bySubtype<PageListView>().hitTestable().first,
+      const Offset(0, -130),
+    );
+    await tester.pumpAndSettle();
+    await shot('13-ajustes-vidrio');
+    await tester.drag(
+      find.bySubtype<PageListView>().hitTestable().first,
+      const Offset(0, 400),
+    );
+    await tester.pumpAndSettle();
     await tap(find.text('Categorías'));
     await shot('14-categorias');
     await tap(find.byType(BackButton).hitTestable());

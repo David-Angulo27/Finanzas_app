@@ -13,8 +13,6 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
     required this.available,
     required this.debt,
     required this.warning,
-    required this.chartIncome,
-    required this.chartExpense,
     required this.heroStart,
     required this.heroMid,
     required this.heroEnd,
@@ -27,10 +25,6 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
   final Color available;
   final Color debt;
   final Color warning;
-
-  /// Series de gráficos: ingresos (y saldo) y gastos (y deuda).
-  final Color chartIncome;
-  final Color chartExpense;
 
   /// Degradado de la tarjeta del saldo (de abajo a la izquierda hacia arriba
   /// a la derecha) y el color del texto encima. El texto queda sobre el
@@ -50,8 +44,6 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
     available: AppPalette.ink,
     debt: AppPalette.errorLight,
     warning: AppPalette.warningLight,
-    chartIncome: AppPalette.chartIncomeLight,
-    chartExpense: AppPalette.chartExpenseLight,
     heroStart: AppPalette.forest,
     heroMid: AppPalette.heroMidLight,
     heroEnd: AppPalette.lime,
@@ -65,8 +57,6 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
     available: AppPalette.chalk,
     debt: AppPalette.errorDark,
     warning: AppPalette.warningDark,
-    chartIncome: AppPalette.chartIncomeDark,
-    chartExpense: AppPalette.chartExpenseDark,
     heroStart: AppPalette.deepPine,
     heroMid: AppPalette.heroMidDark,
     heroEnd: AppPalette.meadow,
@@ -84,8 +74,6 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
     Color? available,
     Color? debt,
     Color? warning,
-    Color? chartIncome,
-    Color? chartExpense,
     Color? heroStart,
     Color? heroMid,
     Color? heroEnd,
@@ -97,8 +85,6 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
     available: available ?? this.available,
     debt: debt ?? this.debt,
     warning: warning ?? this.warning,
-    chartIncome: chartIncome ?? this.chartIncome,
-    chartExpense: chartExpense ?? this.chartExpense,
     heroStart: heroStart ?? this.heroStart,
     heroMid: heroMid ?? this.heroMid,
     heroEnd: heroEnd ?? this.heroEnd,
@@ -116,8 +102,6 @@ final class FinanceColors extends ThemeExtension<FinanceColors> {
       available: mix(available, other.available),
       debt: mix(debt, other.debt),
       warning: mix(warning, other.warning),
-      chartIncome: mix(chartIncome, other.chartIncome),
-      chartExpense: mix(chartExpense, other.chartExpense),
       heroStart: mix(heroStart, other.heroStart),
       heroMid: mix(heroMid, other.heroMid),
       heroEnd: mix(heroEnd, other.heroEnd),

@@ -67,6 +67,16 @@ Future<void> _loadFonts() async {
     roboto.addFont(read(f));
   }
   await roboto.load();
+  // La tipografía de la app (D80).
+  final jakarta = FontLoader('PlusJakartaSans');
+  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    jakarta.addFont(
+      File('assets/fonts/PlusJakartaSans-$w.ttf')
+          .readAsBytes()
+          .then(ByteData.sublistView),
+    );
+  }
+  await jakarta.load();
   await (FontLoader(
     'MaterialIcons',
   )..addFont(read('materialicons-regular.otf'))).load();

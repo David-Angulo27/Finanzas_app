@@ -414,6 +414,12 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   de datos depende del cifrado del teléfono. Al actualizar, la app pide aceptarla de nuevo.
 - Guía del desarrollador (Word) al día, hasta D79.
 
+### Tipografía, gráficos y vidrio (D80)
+- Plus Jakarta Sans en toda la app, incluida en el teléfono: no se descarga.
+- Informes con colores vivos: barras anchas con su cifra, líneas curvas con el último valor destacado, repartos con riel y
+  variaciones en píldoras. Tarjetas blancas con sombra suave.
+- El contenido pasa difuminado por detrás de la barra superior y de la inferior, en todas las pantallas.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - restaurar una copia en el teléfono, como parte de la prueba;

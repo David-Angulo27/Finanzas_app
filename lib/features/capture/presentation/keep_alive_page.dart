@@ -7,6 +7,8 @@ import '../../../app/di.dart';
 import '../../../app/theme/finance_colors.dart';
 import '../../../data/io/capture_bridge.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../capture_providers.dart';
 import '../phone_brand.dart';
 
@@ -76,13 +78,16 @@ class _KeepAlivePageState extends ConsumerState<KeepAlivePage> {
     final brand = PhoneBrand.of(care?.maker ?? '');
     final autoStart = ref.watch(captureAutoStartProvider).value;
     return Scaffold(
-      appBar: AppBar(title: const Text('Que no se detenga')),
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Que no se detenga')),
       body: SafeArea(
+        // La lista pasa por detrás de la barra.
+        top: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: ListView(
+              child: PageListView(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
                 children: [
                   Text(

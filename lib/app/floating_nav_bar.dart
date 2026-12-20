@@ -7,8 +7,9 @@ import 'theme/app_shapes.dart';
 /// Un destino de [FloatingNavBar].
 typedef NavItem = ({IconData icon, IconData selectedIcon, String label});
 
-/// Barra inferior en forma de isla flotante (D62): redondeada, translúcida y
-/// con sombra suave. La pastilla verde se desliza hasta la pestaña activa.
+/// Barra inferior en forma de isla flotante (D62): redondeada, de vidrio (el
+/// contenido pasa difuminado por detrás, D80) y con sombra suave. La pastilla
+/// verde se desliza hasta la pestaña activa.
 class FloatingNavBar extends StatelessWidget {
   const FloatingNavBar({
     required this.items,
@@ -47,12 +48,14 @@ class FloatingNavBar extends StatelessWidget {
               filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
               child: Material(
                 color: (dark ? scheme.surfaceContainer : scheme.surface)
-                    .withValues(alpha: 0.92),
+                    .withValues(alpha: 0.8),
                 shape: RoundedRectangleBorder(
                   borderRadius: radius,
                   side: dark
                       ? BorderSide(color: scheme.outlineVariant, width: 0.5)
-                      : BorderSide.none,
+                      : BorderSide(
+                          color: scheme.surface.withValues(alpha: 0.6),
+                        ),
                 ),
                 child: SizedBox(
                   height: _height,

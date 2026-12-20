@@ -2,21 +2,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
-import '../../../app/theme/finance_colors.dart';
+import '../../../app/theme/app_shapes.dart';
+import '../../../app/theme/app_typography.dart';
+import '../../../app/theme/report_chart_colors.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/year_month.dart';
 import '../../../domain/accounts/account.dart';
+import '../../../domain/budgets/budget.dart';
 import '../../../domain/cards/card.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan.dart';
 import '../../../domain/reports/reports.dart';
-import '../../../shared/widgets/charts.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../budgets/presentation/budgets_page.dart';
+import 'report_charts.dart';
 
 /// Informes (punto 27): ingresos y gastos, categorías, comparación de meses,
 /// cuentas y tarjetas, evolución de saldo y deuda, presupuestos y cuotas.
@@ -55,8 +60,9 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     final period = _range.periodAt(today);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Informes')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Informes'), large: true),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 0, 16, 32)),
         children: [
           SingleChildScrollView(
@@ -145,31 +151,43 @@ class _Section extends StatelessWidget {
   final Key? sectionKey;
 
   @override
-  Widget build(BuildContext context) => Card(
-    key: sectionKey,
-    margin: const EdgeInsets.only(bottom: 12),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+  Widget build(BuildContext context) {
+    final colors = ReportChartColors.of(context);
+    // La sombra va fuera de la tarjeta, que recorta su contenido.
+    return Container(
+      key: sectionKey,
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        boxShadow: colors.cardShadow,
+      ),
+      child: Card(
+        color: colors.card,
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: AppTypography.sectionTitle(context),
+                    ),
+                  ),
+                  ?trailing,
+                ],
               ),
-              ?trailing,
+              const SizedBox(height: 10),
+              ...children,
             ],
           ),
-          const SizedBox(height: 8),
-          ...children,
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Figure extends StatelessWidget {
@@ -213,7 +231,11 @@ class _MonthTable extends StatelessWidget {
           child: Text(
             text,
             textAlign: first ? TextAlign.start : TextAlign.end,
-            style: header ? theme.textTheme.labelMedium : null,
+            style: header
+                ? theme.textTheme.labelMedium
+                : theme.textTheme.bodyMedium?.copyWith(
+                    fontFeatures: AppTypography.tabular,
+                  ),
           ),
         );
     return Column(
@@ -282,7 +304,7 @@ class _FlowsCardState extends State<_FlowsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = FinanceColors.of(context);
+    final colors = ReportChartColors.of(context);
     final flows = ReportRules.monthlyFlows(
       widget.txs,
       period: widget.period,
@@ -294,12 +316,12 @@ class _FlowsCardState extends State<_FlowsCard> {
     final series = [
       ChartSeries(
         label: 'Ingresos',
-        color: colors.chartIncome,
+        tone: colors.income,
         values: [for (final f in flows) f.income],
       ),
       ChartSeries(
         label: 'Gastos',
-        color: colors.chartExpense,
+        tone: colors.expense,
         values: [for (final f in flows) f.expense],
       ),
     ];
@@ -383,7 +405,8 @@ class _CategoriesCardState extends State<_CategoriesCard> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = FinanceColors.of(context);
+    final colors = ReportChartColors.of(context);
+    final tone = _income ? colors.income : colors.expense;
     final slices = ReportRules.byCategory(
       widget.txs,
       period: widget.period,
@@ -401,6 +424,11 @@ class _CategoriesCardState extends State<_CategoriesCard> {
           ],
           selected: {_income},
           showSelectedIcon: false,
+          // El elegido toma el color de sus barras.
+          style: SegmentedButton.styleFrom(
+            selectedBackgroundColor: tone.soft,
+            selectedForegroundColor: tone.onSoft,
+          ),
           onSelectionChanged: (s) => setState(() => _income = s.first),
         ),
         const SizedBox(height: 8),
@@ -413,7 +441,7 @@ class _CategoriesCardState extends State<_CategoriesCard> {
           )
         else
           ShareBars(
-            color: _income ? colors.chartIncome : colors.chartExpense,
+            tone: tone,
             rows: [
               for (final s in slices)
                 (
@@ -442,6 +470,7 @@ class _ComparisonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = ReportChartColors.of(context);
     final c = ReportRules.compareMonths(
       txs,
       month: month,
@@ -460,34 +489,34 @@ class _ComparisonCard extends StatelessWidget {
           : diff.isPositive
           ? Icons.arrow_upward
           : Icons.arrow_downward;
-      final color = diff.isZero
-          ? theme.colorScheme.onSurfaceVariant
-          : worse
-          ? theme.colorScheme.error
-          : FinanceColors.of(context).income;
+      final tone = worse ? colors.expense : colors.income;
       final change = diff.isZero
           ? 'igual'
           : '${diff.isPositive ? '+' : ''}${MoneyFormatter.compact(diff)}'
                 '${pct == null ? '' : ' (${pct > 0 ? '+' : ''}$pct %)'}';
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
             Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
+            const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
                   MoneyFormatter.format(now),
-                  style: theme.textTheme.titleSmall,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontFeatures: AppTypography.tabular,
+                  ),
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon, size: 14, color: color),
-                    const SizedBox(width: 2),
-                    Text(change, style: theme.textTheme.bodySmall),
-                  ],
+                const SizedBox(height: 5),
+                _ChangePill(
+                  icon: icon,
+                  text: change,
+                  background: diff.isZero ? colors.empty : tone.soft,
+                  color: diff.isZero
+                      ? theme.colorScheme.onSurfaceVariant
+                      : tone.text,
                 ),
               ],
             ),
@@ -496,22 +525,70 @@ class _ComparisonCard extends StatelessWidget {
       );
     }
 
+    final line = Divider(height: 1, thickness: 1, color: colors.grid);
     final top = c.changes.where((x) => !x.difference.isZero).take(5);
     return _Section(
       sectionKey: const Key('report-comparison'),
       title: '${DateLabels.monthYear(month)} frente a $before',
       children: [
         row('Ingresos', c.current.income, c.previous.income, spending: false),
+        line,
         row('Gastos', c.current.expense, c.previous.expense),
         if (top.isNotEmpty) ...[
-          const Divider(),
-          Text('Mayores cambios en gastos', style: theme.textTheme.labelLarge),
-          for (final x in top)
+          line,
+          Padding(
+            padding: const EdgeInsets.only(top: 16, bottom: 2),
+            child: Text(
+              'Mayores cambios en gastos',
+              style: theme.textTheme.labelLarge,
+            ),
+          ),
+          for (final (i, x) in top.indexed) ...[
+            if (i > 0) line,
             row([?x.emoji, x.label].join(' '), x.current, x.previous),
+          ],
         ],
       ],
     );
   }
+}
+
+/// Cuánto cambió una cifra: flecha y texto en una píldora pastel.
+class _ChangePill extends StatelessWidget {
+  const _ChangePill({
+    required this.icon,
+    required this.text,
+    required this.background,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color background;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: ShapeDecoration(
+      color: background,
+      shape: const StadiumBorder(),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 3),
+          Text(
+            text,
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: color, fontFeatures: AppTypography.tabular),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _PaymentCard extends StatefulWidget {
@@ -561,7 +638,7 @@ class _PaymentCardState extends State<_PaymentCard> {
           )
         else
           ShareBars(
-            color: FinanceColors.of(context).chartExpense,
+            tone: ReportChartColors.of(context).expense,
             rows: [
               for (final s in slices)
                 (label: s.label, amount: s.amount, percent: s.percent),
@@ -614,7 +691,7 @@ class _EvolutionCardState extends State<_EvolutionCard> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = FinanceColors.of(context);
+    final colors = ReportChartColors.of(context);
     final debt = widget.series == BalanceSeries.debt;
     final points = ReportRules.balanceEvolution(
       widget.accounts,
@@ -663,7 +740,7 @@ class _EvolutionCardState extends State<_EvolutionCard> {
           MonthLineChart(
             months: [for (final p in points) p.month],
             values: [for (final p in points) p.value],
-            color: debt ? colors.chartExpense : colors.chartIncome,
+            tone: debt ? colors.expense : colors.income,
             selected: selected,
             onSelect: (i) => setState(() => _selected = i),
             semanticsLabel:
@@ -717,6 +794,12 @@ class _BudgetsCard extends ConsumerWidget {
               status: s,
               today: current ? ref.today : null,
               dense: true,
+              bar: ReportBar(
+                value: s.percentUsed / 100,
+                tone: s.level == BudgetLevel.ok
+                    ? ReportChartColors.of(context).income
+                    : ReportChartColors.of(context).expense,
+              ),
             ),
       ],
     );
@@ -785,11 +868,9 @@ class _LoansCard extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           ExcludeSemantics(
-            child: LinearProgressIndicator(
+            child: ReportBar(
               value: l.progress,
-              minHeight: 6,
-              borderRadius: BorderRadius.circular(3),
-              color: FinanceColors.of(context).chartIncome,
+              tone: ReportChartColors.of(context).income,
             ),
           ),
           const SizedBox(height: 4),
@@ -859,7 +940,7 @@ class _InstallmentsCardState extends ConsumerState<_InstallmentsCard> {
             series: [
               ChartSeries(
                 label: 'Cuotas',
-                color: FinanceColors.of(context).chartExpense,
+                tone: ReportChartColors.of(context).expense,
                 values: [for (final p in points) p.value],
               ),
             ],

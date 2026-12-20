@@ -11,6 +11,7 @@ import '../../../app/hidden_amounts.dart';
 import '../../../app/home_entrance.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/app_shapes.dart';
+import '../../../app/theme/app_typography.dart';
 import '../../../app/theme/finance_colors.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
@@ -29,10 +30,12 @@ import '../../../domain/reports/reports.dart';
 import '../../../shared/widgets/charts.dart';
 import '../../../shared/widgets/credit_card_face.dart';
 import '../../../shared/widgets/entity_avatar.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../../shared/widgets/pressable.dart';
 import '../../budgets/presentation/budgets_page.dart';
 import '../../capture/presentation/inbox_card.dart';
@@ -120,7 +123,8 @@ class HomePage extends ConsumerWidget {
           );
 
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: GlassAppBar(
         titleSpacing: 16,
         title: const _Brand(),
         actions: [
@@ -149,7 +153,7 @@ class HomePage extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: const Text('Registrar'),
       ),
-      body: ListView(
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)),
         children: [
           Padding(
@@ -781,8 +785,7 @@ class _Brand extends StatelessWidget {
         child: Text(
           'Hoymoni',
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
       ),
     ],
@@ -1161,7 +1164,7 @@ class _SectionHeader extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          child: Text(title, style: AppTypography.sectionTitle(context)),
         ),
         if (action != null)
           TextButton(onPressed: onAction, child: Text(action!)),

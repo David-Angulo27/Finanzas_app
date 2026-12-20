@@ -8,6 +8,9 @@ import '../../../app/di.dart';
 import '../../../app/theme/app_shapes.dart';
 import '../../../domain/security/security.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
+import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../permissions/permission_texts.dart';
 import '../../permissions/presentation/permission_sheet.dart';
 import 'pin_entry.dart';
@@ -94,8 +97,10 @@ class _SecurityPageState extends ConsumerState<SecurityPage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Seguridad')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Seguridad')),
+      body: PageListView(
+        padding: pageInsets(context, EdgeInsets.zero),
         children: [
           SwitchListTile(
             key: const Key('security-pin'),
@@ -279,7 +284,7 @@ class _CreatePinPageState extends State<_CreatePinPage> {
   Widget build(BuildContext context) {
     final confirming = _first != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('PIN')),
+      appBar: const GlassAppBar(title: Text('PIN')),
       body: SafeArea(
         top: false,
         child: PinEntry(
@@ -329,7 +334,7 @@ class _CheckPinPageState extends ConsumerState<_CheckPinPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('PIN actual')),
+    appBar: const GlassAppBar(title: Text('PIN actual')),
     body: SafeArea(
       top: false,
       child: PinEntry(

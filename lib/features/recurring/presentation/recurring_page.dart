@@ -24,10 +24,12 @@ import '../../../domain/recurring/recurring.dart';
 import '../../../domain/recurring/recurring_totals.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/entity_avatar.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import '../../capture/presentation/recurring_aliases_field.dart';
 import '../../categories/presentation/categories_page.dart';
@@ -61,13 +63,14 @@ class RecurringPage extends ConsumerWidget {
     final today = ref.today;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Recurrentes')),
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Recurrentes')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => unawaited(showRecurringEditor(context)),
         icon: const Icon(Icons.add),
         label: const Text('Nuevo recurrente'),
       ),
-      body: ListView(
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)),
         children: [
           if (totals.isNotEmpty) ...[

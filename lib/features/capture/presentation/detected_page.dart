@@ -15,8 +15,10 @@ import '../../../domain/capture/capture.dart';
 import '../../../domain/capture/capture_inbox.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../capture_ai.dart';
 import '../capture_providers.dart';
 import 'auto_capture_page.dart';
@@ -105,7 +107,8 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
         if (i.isSure) i,
     ];
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: GlassAppBar(
         title: const Text('Movimientos detectados'),
         actions: [
           PopupMenuButton<VoidCallback>(
@@ -130,7 +133,7 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
         icon: const Icon(Icons.content_paste),
         label: const Text('Pegar mensaje'),
       ),
-      body: ListView(
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)),
         children: [
           _HowItWorks(startsOpen: items.isEmpty),

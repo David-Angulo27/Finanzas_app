@@ -116,13 +116,19 @@ tool/avatar_preview_test.dart         genera una hoja PNG con los avatares para 
 
 ```
 app/theme/palette, app_theme          colores y tema vigente (claro y oscuro)
+app/theme/app_typography              Plus Jakarta Sans (incluida), grosores y números tabulares (D80)
+app/theme/report_chart_colors         colores de los gráficos de Informes, solo para esa pantalla (D80)
 app/theme/app_shapes                  radios, duraciones y sombras compartidas
 app/theme/soft_transitions            pantallas, hojas, diálogos y calendarios animados
 app/theme/onboarding_palette          degradados y botones del recorrido inicial
 app/floating_nav_bar, tab_transition  isla inferior y cambio de pestaña
+shared/widgets/glass_app_bar          barra superior de vidrio; `header` para buscador o filtros fijos (D80)
+shared/widgets/page_list_view         lista que pasa por detrás de esa barra (toda pantalla nueva usa las dos)
+features/reports/…/report_charts      gráficos de Informes: barras, líneas y repartos
 shared/widgets/page_insets            margen inferior de las listas (alto de la isla)
 shared/widgets/list_divider           separadores alineados con el texto
 features/home/.../spending_wheel      ruleta de gastos del inicio
+tool/report_charts_preview_test.dart  los gráficos con casos difíciles, en claro y oscuro
 tool/interface_preview_test.dart      capturas de las pantallas con datos inventados
 ```
 

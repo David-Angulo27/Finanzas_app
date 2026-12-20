@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
 import 'app/background_backup.dart';
 import 'app/background_capture.dart';
+import 'app/theme/app_typography.dart';
 
 void main() {
+  AppTypography.registerLicense();
   runApp(const ProviderScope(child: FinanzasApp()));
 }
 

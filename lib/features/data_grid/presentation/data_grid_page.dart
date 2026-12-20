@@ -15,8 +15,10 @@ import '../../../domain/ledger/transaction_filter.dart';
 import '../../../domain/ledger/transaction_table.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_filter_bar.dart';
@@ -60,8 +62,15 @@ class _DataGridPageState extends ConsumerState<DataGridPage> {
     final results = _sort.apply(_filter.apply(all));
 
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: GlassAppBar(
         title: const Text('Datos'),
+        large: true,
+        // La tabla se desplaza dentro de otra zona, la que va de lado a lado.
+        scrollDepth: 1,
+        header: txs is AsyncData && all.isNotEmpty
+            ? _searchAndFilters(all, results)
+            : null,
         actions: [
           PopupMenuButton<_Menu>(
             useRootNavigator: true,
@@ -121,20 +130,38 @@ class _DataGridPageState extends ConsumerState<DataGridPage> {
 
   Widget _body(List<TransactionView> all, List<TransactionView> results) {
     if (all.isEmpty) {
-      return EmptyState(
-        icon: Icons.table_chart_outlined,
-        title: 'Tabla vacía',
-        message:
-            'Agrega una fila con "Nueva fila" o importa tus movimientos '
-            'desde un archivo de Excel o CSV.',
-        action: TextButton.icon(
-          onPressed: () => unawaited(_import()),
-          icon: const Icon(Icons.upload_file_outlined),
-          label: const Text('Importar archivo'),
+      return SafeArea(
+        bottom: false,
+        child: EmptyState(
+          icon: Icons.table_chart_outlined,
+          title: 'Tabla vacía',
+          message:
+              'Agrega una fila con "Nueva fila" o importa tus movimientos '
+              'desde un archivo de Excel o CSV.',
+          action: TextButton.icon(
+            onPressed: () => unawaited(_import()),
+            icon: const Icon(Icons.upload_file_outlined),
+            label: const Text('Importar archivo'),
+          ),
         ),
       );
     }
+    return _Table(
+      rows: results,
+      sort: _sort,
+      onSort: (c) => setState(() => _sort = _sort.toggle(c)),
+      onCell: (tx, c) => unawaited(editCell(context, ref, tx, c)),
+      onRowMenu: (tx) => unawaited(showQuickEdit(context, ref, tx)),
+    );
+  }
+
+  /// Buscador y filtros: fijos bajo el título, sobre el mismo vidrio.
+  Widget _searchAndFilters(
+    List<TransactionView> all,
+    List<TransactionView> results,
+  ) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
@@ -181,15 +208,6 @@ class _DataGridPageState extends ConsumerState<DataGridPage> {
             onClear: _clearAll,
           ),
         const SizedBox(height: 4),
-        Expanded(
-          child: _Table(
-            rows: results,
-            sort: _sort,
-            onSort: (c) => setState(() => _sort = _sort.toggle(c)),
-            onCell: (tx, c) => unawaited(editCell(context, ref, tx, c)),
-            onRowMenu: (tx) => unawaited(showQuickEdit(context, ref, tx)),
-          ),
-        ),
       ],
     );
   }
@@ -328,85 +346,106 @@ class _Table extends StatelessWidget {
     final width = TableColumn.values.map(_width).reduce((a, b) => a + b);
     final border = BorderSide(color: scheme.outlineVariant, width: 0.5);
 
+    // Lo que tapan el título, el buscador y los filtros.
+    final media = MediaQuery.of(context);
+    final top = media.padding.top;
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: SizedBox(
         width: width,
-        child: Column(
+        child: Stack(
           children: [
+            // Las filas pasan por detrás de la barra y de los títulos.
+            Positioned.fill(
+              child: MediaQuery(
+                data: media.copyWith(
+                  padding: media.padding.copyWith(top: top + _rowHeight),
+                ),
+                child: rows.isEmpty
+                    ? const SafeArea(
+                        bottom: false,
+                        child: EmptyState(
+                          icon: Icons.search_off,
+                          title: 'Sin resultados',
+                          message:
+                              'Prueba con otra palabra o quita algún filtro.',
+                        ),
+                      )
+                    : PageListView.builder(
+                        key: const Key('grid-rows'),
+                        padding: pageInsets(
+                          context,
+                          const EdgeInsets.only(bottom: 88),
+                        ),
+                        itemExtent: _rowHeight,
+                        itemCount: rows.length,
+                        itemBuilder: (context, i) => _Row(
+                          tx: rows[i],
+                          shaded: i.isOdd,
+                          border: border,
+                          onCell: onCell,
+                          onMenu: onRowMenu,
+                        ),
+                      ),
+              ),
+            ),
             // DecoratedBox (no Container): el borde se pinta encima sin
             // quitarle alto a las zonas táctiles, que deben medir 48.
-            DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(border: Border(bottom: border)),
-              child: Container(
-                height: _rowHeight,
-                color: scheme.surfaceContainerHighest,
-                child: Row(
-                  children: [
-                    for (final c in TableColumn.values)
-                      InkWell(
-                        key: Key('grid-header-${c.name}'),
-                        onTap: () => onSort(c),
-                        child: SizedBox(
-                          width: _width(c),
-                          height: double.infinity,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Row(
-                              mainAxisAlignment: c == TableColumn.amount
-                                  ? MainAxisAlignment.end
-                                  : MainAxisAlignment.start,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    c.label,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.labelLarge,
+            Positioned(
+              top: top,
+              left: 0,
+              right: 0,
+              height: _rowHeight,
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(border: Border(bottom: border)),
+                child: Material(
+                  color: scheme.surfaceContainerHighest,
+                  child: Row(
+                    children: [
+                      for (final c in TableColumn.values)
+                        InkWell(
+                          key: Key('grid-header-${c.name}'),
+                          onTap: () => onSort(c),
+                          child: SizedBox(
+                            width: _width(c),
+                            height: double.infinity,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: c == TableColumn.amount
+                                    ? MainAxisAlignment.end
+                                    : MainAxisAlignment.start,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      c.label,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelLarge,
+                                    ),
                                   ),
-                                ),
-                                if (sort.column == c)
-                                  Icon(
-                                    sort.ascending
-                                        ? Icons.arrow_upward
-                                        : Icons.arrow_downward,
-                                    size: 16,
-                                    semanticLabel: sort.ascending
-                                        ? 'ascendente'
-                                        : 'descendente',
-                                  ),
-                              ],
+                                  if (sort.column == c)
+                                    Icon(
+                                      sort.ascending
+                                          ? Icons.arrow_upward
+                                          : Icons.arrow_downward,
+                                      size: 16,
+                                      semanticLabel: sort.ascending
+                                          ? 'ascendente'
+                                          : 'descendente',
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Expanded(
-              child: rows.isEmpty
-                  ? const EmptyState(
-                      icon: Icons.search_off,
-                      title: 'Sin resultados',
-                      message: 'Prueba con otra palabra o quita algún filtro.',
-                    )
-                  : ListView.builder(
-                      key: const Key('grid-rows'),
-                      padding: pageInsets(
-                        context,
-                        const EdgeInsets.only(bottom: 88),
-                      ),
-                      itemExtent: _rowHeight,
-                      itemCount: rows.length,
-                      itemBuilder: (context, i) => _Row(
-                        tx: rows[i],
-                        shaded: i.isOdd,
-                        border: border,
-                        onCell: onCell,
-                        onMenu: onRowMenu,
-                      ),
-                    ),
             ),
           ],
         ),

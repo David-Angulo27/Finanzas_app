@@ -15,7 +15,9 @@ import '../../../domain/import/import_values.dart';
 import '../../../domain/import/transaction_import.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 
 /// Resultado de una importación confirmada.
 typedef ImportResult = ({String batchId, int count});
@@ -107,8 +109,9 @@ class _ImportPageState extends ConsumerState<ImportPage> {
     final toImport = plan?.drafts(includeDuplicates: _includeDuplicates) ?? [];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Importar movimientos')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Importar movimientos')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.only(bottom: 24)),
         children: [
           ListTile(

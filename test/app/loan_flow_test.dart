@@ -156,7 +156,7 @@ void main() {
     expect(find.text('Te falta por pagar'), findsOneWidget);
     expect(find.text(r'$10.000.000'), findsWidgets);
     expect(find.text('Cuota 1 de 12'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.drag(find.bySubtype<ListView>(), const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(find.text('Ver las 12 cuotas'), findsOneWidget);
   });
@@ -183,7 +183,7 @@ void main() {
     expect(find.text(r'$669.978'), findsWidgets);
 
     // Tocar el movimiento abre la cuota para corregirla.
-    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.drag(find.bySubtype<ListView>(), const Offset(0, -900));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining(r'$12.000 de intereses'));
     await tester.pumpAndSettle();
@@ -191,7 +191,7 @@ void main() {
     await type(tester, 'loan-payment-interest', '12000');
     await tester.tap(find.text('Guardar cambios'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, 1500));
+    await tester.drag(find.bySubtype<ListView>(), const Offset(0, 1500));
     await tester.pumpAndSettle();
     expect(find.text(r'$671.978'), findsWidgets);
   });
@@ -272,7 +272,7 @@ void main() {
 
     // Se abre para corregirlo como abono, no como cuota.
     final movement = find.text('Abono a capital');
-    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.drag(find.bySubtype<ListView>(), const Offset(0, -900));
     await tester.pumpAndSettle();
     await tester.tap(movement.last);
     await tester.pumpAndSettle();

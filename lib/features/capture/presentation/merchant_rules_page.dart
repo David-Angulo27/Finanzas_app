@@ -10,7 +10,9 @@ import '../../../domain/accounts/account.dart';
 import '../../../domain/capture/merchant_catalog.dart';
 import '../../../domain/categories/category.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import '../capture_providers.dart';
 import 'capture_widgets.dart';
@@ -79,8 +81,9 @@ class MerchantRulesPage extends ConsumerWidget {
         b.account.id: b.account.name,
     };
     return Scaffold(
-      appBar: AppBar(title: const Text('Comercios que recuerda')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Comercios que recuerda')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(0, 8, 0, 32)),
         children: [
           Padding(

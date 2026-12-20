@@ -27,9 +27,20 @@ void main() {
 
   test('las únicas imágenes incluidas son las de Hoymoni', () {
     // Aparte: la animación de entrada (de Hoymoni), los avatares (hechos
-    // para la app) y los formatos de mensajes (texto).
-    final images = files('assets')
-        .where((f) => !f.path.endsWith('.json') && !f.path.endsWith('.glb'));
+    // para la app), los formatos de mensajes (texto) y la tipografía, que es
+    // libre (OFL) y lleva su licencia.
+    final fonts = files('assets/fonts').map((f) => f.uri.pathSegments.last);
+    expect(
+      fonts,
+      everyElement(matches(r'^PlusJakartaSans-(\w+\.ttf|OFL\.txt)$')),
+    );
+    expect(fonts, contains('PlusJakartaSans-OFL.txt'));
+    final images = files('assets').where(
+      (f) =>
+          !f.path.endsWith('.json') &&
+          !f.path.endsWith('.glb') &&
+          !fonts.contains(f.uri.pathSegments.last),
+    );
     expect(images.map((f) => f.uri.pathSegments.last), ['logo.png']);
   });
 

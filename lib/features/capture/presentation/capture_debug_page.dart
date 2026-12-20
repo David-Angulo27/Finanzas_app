@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/di.dart';
 import '../../../domain/capture/capture.dart';
 import '../../../domain/capture/parser_template.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../capture_ai.dart';
 import '../capture_providers.dart';
 
@@ -32,8 +34,9 @@ class CaptureDebugPage extends ConsumerWidget {
       trailing: Text('$value', style: theme.textTheme.titleMedium),
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Diagnóstico de la captura')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Diagnóstico de la captura')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 32)),
         children: [
           Text('Mensajes por capa', style: theme.textTheme.titleMedium),

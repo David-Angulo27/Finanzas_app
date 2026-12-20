@@ -9,10 +9,12 @@ import '../../../app/router.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/accounts/debit_card.dart';
 import '../../../shared/widgets/entity_avatar.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../cards/presentation/card_editor.dart';
 import '../../loans/presentation/loan_editor.dart';
 import '../../permissions/permission_flow.dart';
@@ -50,13 +52,14 @@ class AccountsPage extends ConsumerWidget {
     final archived = balances.where((b) => b.account.isArchived).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Cuentas')),
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Cuentas')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => unawaited(showAccountEditor(context)),
         icon: const Icon(Icons.add),
         label: const Text('Nueva cuenta'),
       ),
-      body: ListView(
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.only(bottom: 96)),
         children: [
           ...withDividers([

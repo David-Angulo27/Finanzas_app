@@ -1,11 +1,13 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/app/floating_nav_bar.dart';
 import 'package:finanzas_app/app/theme/app_theme.dart';
-import 'package:finanzas_app/app/theme/finance_colors.dart';
-import 'package:finanzas_app/app/theme/palette.dart';
+import 'package:finanzas_app/app/theme/app_typography.dart';
+import 'package:finanzas_app/app/theme/look_palette.dart';
+import 'package:finanzas_app/app/theme/report_chart_colors.dart';
 import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
@@ -317,11 +319,41 @@ void main() {
       }
     });
 
-    test('Informes usa el verde y el rojo de la app', () {
-      expect(FinanceColors.light.chartExpense, FinanceColors.light.expense);
-      expect(FinanceColors.dark.chartExpense, FinanceColors.dark.expense);
-      expect(AppPalette.donutLight, contains(FinanceColors.light.chartIncome));
-      expect(FinanceColors.dark.chartIncome, FinanceColors.dark.income);
+    test('Informes: los textos sobre pastel se leen (4,5:1)', () {
+      for (final c in [ReportChartColors.light, ReportChartColors.dark]) {
+        for (final tone in [c.income, c.expense]) {
+          expect(
+            LookStyle.contrast(tone.onSoft, tone.soft),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+      }
+      // En oscuro, también las cifras. En claro son los tonos que pidió el
+      // usuario (D80) y el verde no llega.
+      const dark = ReportChartColors.dark;
+      for (final tone in [dark.income, dark.expense]) {
+        for (final background in [tone.soft, dark.card]) {
+          expect(
+            LookStyle.contrast(tone.text, background),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+      }
+    });
+
+    test('la letra es la misma en toda la app y va incluida', () {
+      for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+        for (final style in [
+          theme.textTheme.titleLarge,
+          theme.textTheme.bodyMedium,
+          theme.textTheme.labelLarge,
+          theme.appBarTheme.titleTextStyle,
+        ]) {
+          expect(style?.fontFamily, AppTypography.family);
+        }
+      }
+      final files = Directory('assets/fonts').listSync().map((f) => f.path);
+      expect(files.where((f) => f.endsWith('.ttf')), hasLength(5));
     });
   });
 }

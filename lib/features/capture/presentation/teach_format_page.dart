@@ -12,7 +12,9 @@ import '../../../domain/capture/capture.dart';
 import '../../../domain/capture/template_teacher.dart';
 import '../../../domain/institutions/institution_detector.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import 'capture_widgets.dart';
 
 /// "Enseñar formato" (D66, capa 4): el usuario toca en el mensaje cuál es el
@@ -145,8 +147,9 @@ class _TeachFormatPageState extends ConsumerState<TeachFormatPage> {
     final theme = Theme.of(context);
     final colors = CaptureColors.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Enseñar formato')),
-      body: ListView(
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Enseñar formato')),
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 32)),
         children: [
           Text(

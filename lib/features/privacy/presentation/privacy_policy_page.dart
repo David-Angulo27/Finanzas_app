@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/privacy/legal_info.dart';
 import '../../../domain/privacy/privacy_policy.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 
 /// Abre la política por encima de todo (desde el registro o la aceptación).
 Future<void> showPrivacyPolicy(BuildContext context) =>
@@ -21,9 +23,10 @@ class PrivacyPolicyPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final styles = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text(PrivacyPolicy.title)),
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text(PrivacyPolicy.title)),
       body: SelectionArea(
-        child: ListView(
+        child: PageListView(
           padding: pageInsets(
             context,
             const EdgeInsets.fromLTRB(16, 8, 16, 32),

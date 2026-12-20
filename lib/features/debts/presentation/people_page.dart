@@ -15,9 +15,11 @@ import '../../../domain/debts/debt.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import 'debt_sheets.dart';
@@ -59,21 +61,26 @@ class PeoplePage extends ConsumerWidget {
     final archived = people.where((p) => p.isArchived).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Personas y deudas')),
+      extendBodyBehindAppBar: true,
+      appBar: const GlassAppBar(title: Text('Personas y deudas')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => unawaited(showDebtEditor(context)),
         icon: const Icon(Icons.add),
         label: const Text('Nueva deuda'),
       ),
       body: people.isEmpty
-          ? const EmptyState(
-              icon: Icons.handshake_outlined,
-              title: 'Préstamos con personas',
-              message:
-                  'Registra el dinero que prestas o te prestan. Prestar no es '
-                  'un gasto: el dinero pasa a "te deben" hasta que te pagan.',
+          ? const SafeArea(
+              bottom: false,
+              child: EmptyState(
+                icon: Icons.handshake_outlined,
+                title: 'Préstamos con personas',
+                message:
+                    'Registra el dinero que prestas o te prestan. Prestar no '
+                    'es un gasto: el dinero pasa a "te deben" hasta que te '
+                    'pagan.',
+              ),
             )
-          : ListView(
+          : PageListView(
               padding: pageInsets(context, const EdgeInsets.only(bottom: 96)),
               children: [
                 _Totals(balances: DebtRules.totals(debts)),
@@ -191,7 +198,7 @@ class PersonPage extends ConsumerWidget {
         .where((p) => p.id == personId)
         .firstOrNull;
     if (person == null) {
-      return Scaffold(appBar: AppBar());
+      return const Scaffold(appBar: GlassAppBar());
     }
     final debts = [
       for (final d in ref.watch(debtsProvider).value ?? const <Debt>[])
@@ -209,7 +216,8 @@ class PersonPage extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: GlassAppBar(
         title: Text(person.name),
         actions: [
           PopupMenuButton<String>(
@@ -243,7 +251,7 @@ class PersonPage extends ConsumerWidget {
               icon: const Icon(Icons.add),
               label: const Text('Nueva deuda'),
             ),
-      body: ListView(
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)),
         children: [
           if (balanceLine(DebtRules.byPerson(debts)[personId]) case final l?)

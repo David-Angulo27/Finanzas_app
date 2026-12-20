@@ -67,3 +67,20 @@ flutter:
     - assets/capture/
     # Avatares 3D (hechos por el usuario en Blender, D65).
     - assets/avatars/
+    # Licencia de la tipografía (SIL Open Font License).
+    - assets/fonts/PlusJakartaSans-OFL.txt
+
+  # Tipografía de la app (D80). Va incluida: nunca se descarga.
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800

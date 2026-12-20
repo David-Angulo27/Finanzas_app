@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/theme/app_typography.dart';
 import '../../../app/theme/finance_colors.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
@@ -12,10 +13,12 @@ import '../../../core/money/money_formatter.dart';
 import '../../../domain/accounts/debit_card.dart';
 import '../../../domain/cards/card.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
+import '../../../shared/widgets/page_list_view.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
@@ -37,7 +40,7 @@ class CardDetailPage extends ConsumerWidget {
     final card = cards.value?.where((c) => c.account.id == cardId).firstOrNull;
     if (card == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: const GlassAppBar(),
         body: Center(
           child: cards.isLoading
               ? const CircularProgressIndicator()
@@ -57,7 +60,8 @@ class CardDetailPage extends ConsumerWidget {
     final archived = card.account.isArchived;
 
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: GlassAppBar(
         title: Text(
           DebitCard.labelFor(card.account.name, card.account.lastDigits),
         ),
@@ -76,7 +80,7 @@ class CardDetailPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
+      body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 32)),
         children: [
           _Summary(card: card, today: today),
@@ -516,6 +520,6 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(left: 4, bottom: 8),
-    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+    child: Text(title, style: AppTypography.sectionTitle(context)),
   );
 }
