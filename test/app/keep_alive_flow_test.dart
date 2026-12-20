@@ -102,7 +102,17 @@ void main() {
     await openSettings(tester);
     await turnOn(tester);
     expect(guide, findsOneWidget);
-    expect(find.textContaining('Xiaomi, Redmi y POCO'), findsOneWidget);
+    // Los nombres que se vieron en un Xiaomi con Android 16 (HyperOS 3).
+    expect(
+      find.textContaining('"Permitir uso en segundo plano"'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('"Energía"'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('Xiaomi, Redmi y POCO'),
+      100,
+      scrollable: find.descendant(of: guide, matching: find.byType(Scrollable)),
+    );
 
     await tap(tester, battery);
     expect(bridge.batteryOpened, 1);

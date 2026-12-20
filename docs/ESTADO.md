@@ -19,11 +19,10 @@ Todo está en `main` y en el teléfono. En este orden:
 
 1. **Preguntar qué falló** en la prueba y corregirlo primero.
 2. ~~**GitHub Pages** desde `/docs`~~: hecho el 19-dic-2026; las tres páginas abren con la versión 1.1.
-3. **Google Cloud** (usuario): encender la API de Drive, datos de la app, permiso `drive.appdata` y **En producción**. No hay que
-   crear clientes: la firma de la app instalada ya está registrada en Firebase. Pasos:
-   [google-cloud-oauth.md](google-cloud-oauth.md).
-4. **Probar las copias en Drive** con su cuenta: activar, subir, ver la copia y restaurar hasta la vista previa. Comprobar
-   también una copia automática, no solo "Hacer una copia ahora".
+3. ~~**Google Cloud**~~: configurado por el usuario el 19-dic-2026, sin logo. Falta el cliente de la firma de Google Play, que
+   se crea al subir la app ([pasos](google-cloud-oauth.md)).
+4. **Copias en Drive** con su cuenta, en el Xiaomi (19-dic-2026): activar, subir, "Hacer una copia ahora", ver la lista,
+   descargar y abrir una hasta "Revisar copia" funcionan. Falta ver una copia automática.
 5. **Ver un SMS real** de su banco en la bandeja, importar los últimos 90 días (aún no ha dado ese permiso) y marcar un banco
    que avise desde su app.
 6. **Cerrar sesión y volver a entrar con Google**, porque Firebase ya no arranca con la app.
@@ -39,7 +38,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | Cuenta de Google Play y 12 personas para la prueba cerrada | Por hacer (usuario); conviene empezar ya |
 | Llave de firma, huellas en Firebase y reinstalar con copia | Por hacer, al final de la prueba |
 | Ficha de la tienda, formularios y archivo para subir | Por hacer |
-| Copia automática en Drive (D77) | Programada; falta configurar Google Cloud y probarla con una cuenta real |
+| Copia automática en Drive (D77) | Sube, lista, descarga y abre una copia con una cuenta real; falta ver una automática |
 | SMS por el permiso oficial (D76) | Instalado y encendido; probado en un teléfono virtual. Falta un SMS real y la declaración de Google Play |
 | Restaurar una copia desde la pantalla de error | Recomendado, sin empezar |
 | iPhone | Archivos listos; falta una Mac |
@@ -232,14 +231,17 @@ En `main` e instalado. La actualización conservó los datos del usuario.
   notificación" o "de servicio";
 - los avisos de las apps de bancos, que pueden no decir el valor, y que Google Wallet siga detectándose;
 - entrar con Google, ahora que Firebase no arranca con la app;
-- subir, descargar y restaurar una copia con una cuenta real. Con un servidor simulado sí se comprobó que va cifrada.
+- confirmar la restauración de una copia de Drive con una cuenta real (subir, descargar y abrirla ya funcionan), y una copia
+  automática. Con un servidor simulado sí se comprobó que va cifrada.
 
 **Lo que ya no se capta** frente a la versión anterior: un banco que escriba desde un número largo sin presentarse ni mostrar
 los 4 dígitos, y los avisos por chat (RCS) o WhatsApp, que no son SMS.
 
 **Ajustes del 19-dic-2026 (D78), instalados:** los consejos de seguridad ya no descartan compras; los repetidos solo se
-unen entre fuentes distintas; aviso sobre RCS y WhatsApp; guía de batería e inicio automático por marca. Falta ver en el teléfono
-la guía y que sus botones abran la pantalla correcta.
+unen entre fuentes distintas; aviso sobre RCS y WhatsApp; guía de batería e inicio automático por marca. Vista en el
+Xiaomi: reconoce el inicio automático y el botón de batería abre la lista de aplicaciones. Los pasos se corrigieron con los
+nombres de ese teléfono ("Energía", "Permitir uso en segundo plano", "Sin restricciones") y ya están instalados.
+En las demás marcas los nombres no se han comprobado.
 
 Límites: al actualizar hay que aceptar de nuevo los SMS; no hay página oficial encontrada sobre los datos que recoge el
 ingreso con Google.

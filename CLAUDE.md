@@ -14,13 +14,13 @@ abiertas y cómo retomar. Actualizarlo al cerrar cada fase. No empezar una fase 
 ### Qué falta (19-dic-2026)
 
 **Periodo de prueba** (D75): el usuario usa la app y anota lo que falle. **Al retomar: preguntar qué falló y corregir eso
-primero.** Los SMS por el permiso oficial (D76) y las copias en Drive (D77) están en `main` e instalados; faltan un SMS real y que el
-usuario configure Google Cloud para probar Drive. Los pasos exactos, en "Retomar aquí" de `docs/ESTADO.md`. La lista completa, con quién hace cada cosa, está en [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md); marcar ahí lo
+primero.** Los SMS por el permiso oficial (D76) y las copias en Drive (D77) están en `main` e instalados; Drive ya sube,
+descarga y abre una copia con una cuenta real; faltan ver una automática y un SMS real. Los pasos exactos, en "Retomar aquí" de `docs/ESTADO.md`. La lista completa, con quién hace cada cosa, está en [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md); marcar ahí lo
 que se termine y mantener este resumen al día.
 
 1. **Para publicar en Google Play:** cuenta de desarrollador, 12 personas para la prueba cerrada de 14 días, llave de firma,
    ficha de la tienda, formularios y video ([`docs/play-console.md`](docs/play-console.md)) y versión final.
-2. **Para que funcionen las copias en Drive:** configurar Google Cloud (GitHub Pages ya está)
+2. **Para las copias en Drive en la versión de la tienda:** el cliente de la firma de Google Play (lo demás ya está)
    ([`docs/google-cloud-oauth.md`](docs/google-cloud-oauth.md)).
 3. **Recomendado antes de lanzar:** restaurar una copia desde la pantalla de error, y probar en otras marcas de teléfono.
 4. **iPhone:** todo lo que necesita una Mac ([`docs/guia-app-store.md`](docs/guia-app-store.md)).

@@ -16,7 +16,7 @@ Ya está listo:
       [eliminar cuenta](https://david-angulo27.github.io/Finanzas_app/delete-account.html).
 - [x] Archivos de iPhone preparados, sin compilar (D74).
 - [x] SMS por el permiso oficial y copias automáticas en Drive (D76, D77). Instalado. Los SMS se
-      probaron en un teléfono virtual; **faltan un SMS real y una cuenta de Drive real**.
+      probaron en un teléfono virtual; **falta un SMS real**. Drive se probó con una cuenta real (19-dic-2026).
 - [x] Textos para [Play Console](play-console.md) y pasos de [Google Cloud](google-cloud-oauth.md).
 
 ## 1. Durante la prueba
@@ -31,8 +31,8 @@ Ya está listo:
 - [ ] Comprobar que detecta una compra real por SMS con la app abierta y cerrada. Importar los últimos 90 días. Que Google
       Wallet siga funcionando.
 - [ ] Marcar un banco que avise desde su app y ver si un pago pequeño llega a la bandeja.
-- [ ] **Copias en Drive (D77):** después de configurar [Google Cloud](google-cloud-oauth.md), activar, hacer una copia y ver
-      "Restaurar" hasta la vista previa.
+- [x] **Copias en Drive (D77):** activar, hacer una copia y abrirla hasta "Revisar copia" (19-dic-2026).
+- [ ] **Copias en Drive (D77):** comprobar que se haga una automática.
 - [ ] Captura automática: comprobar que sigue conectada después de reiniciar el teléfono.
 - [ ] Adjuntar un comprobante con la cámara y otro desde un archivo.
 - [ ] Widget "Gastos de hoy": que cambie al registrar y a medianoche.
@@ -66,8 +66,8 @@ Antes de subir la versión final, revisar:
 
 - [ ] **El nombre "Hoymoni":** que no lo tenga registrado otra persona (Superintendencia de Industria y Comercio) ni lo use
       otra app de Google Play.
-- [ ] **Google Cloud:** API de Drive, pantalla de consentimiento **En producción** y huellas
-      ([pasos](google-cloud-oauth.md)). En modo de prueba el permiso vence a los 7 días.
+- [x] **Google Cloud:** API de Drive y pantalla de consentimiento **En producción** (19-dic-2026).
+- [ ] **Google Cloud:** cliente con la huella de la firma de Google Play, al subir la app ([pasos](google-cloud-oauth.md)).
 - [x] **GitHub Pages** desde la carpeta `/docs` de `main`; las tres páginas abren (19-dic-2026).
 - [ ] **Firebase:** plan gratuito y límites vigentes.
 - [ ] **Política de privacidad:** que siga diciendo lo que la app hace. Si cambió, subir su versión.

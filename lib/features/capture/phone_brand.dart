@@ -6,7 +6,8 @@ enum PhoneBrand {
     ['xiaomi', 'redmi', 'poco'],
     battery: [
       'Abre Ajustes › Aplicaciones › Administrar aplicaciones › Hoymoni.',
-      'Entra a "Ahorro de batería" y elige "Sin restricciones".',
+      // "Energía" en HyperOS 3; "Ahorro de batería" en versiones anteriores.
+      'Entra a "Energía" o "Ahorro de batería" y elige "Sin restricciones".',
     ],
     autoStart: ['Busca Hoymoni en "Autoinicio" y actívalo.'],
     autoStartAction: 'Abrir Autoinicio',

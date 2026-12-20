@@ -101,9 +101,12 @@ class _KeepAlivePageState extends ConsumerState<KeepAlivePage> {
                     steps: _noBatteryScreen
                         ? brand.battery
                         : const [
-                            'Toca "Abrir ajustes de batería" y muestra todas las '
-                                'aplicaciones.',
-                            'Busca Hoymoni y elige "No optimizar".',
+                            'Toca "Abrir ajustes de batería", muestra todas las '
+                                'aplicaciones y entra a Hoymoni.',
+                            // Cambia con la versión de Android.
+                            'Toca el texto "Permitir uso en segundo plano" y '
+                                'elige "Sin restricciones". En otros teléfonos '
+                                'dice "No optimizar".',
                           ],
                     note: _noBatteryScreen
                         ? 'Tu teléfono no tiene esa pantalla. Hazlo así:'
