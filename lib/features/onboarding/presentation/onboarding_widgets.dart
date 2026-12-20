@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/onboarding_palette.dart';
 import '../../../domain/profile/avatar_config.dart';
+import '../../profile/avatar/avatar_motion.dart';
 import 'onboarding_hero.dart';
 
 /// Piezas comunes del recorrido inicial (D57, D65): el escenario con su
@@ -66,7 +67,7 @@ class _OnboardingSceneState extends State<OnboardingScene> {
 
   /// Cada toque, una reacción distinta.
   void _tapHero() {
-    const moves = [HeroMove.jump, HeroMove.wave, HeroMove.spin];
+    const moves = [AvatarMove.jump, AvatarMove.wave, AvatarMove.spin];
     _hero.currentState?.react(moves[_taps++ % moves.length]);
   }
 

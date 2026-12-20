@@ -79,7 +79,10 @@ class _GlassAppBarState extends State<GlassAppBar> {
     final bar = SizedBox(
       height: kToolbarHeight + top,
       child: AppBar(
-        title: widget.title,
+        title: switch (widget.title) {
+          Text(:final data?) => _FittedTitle(data),
+          final other => other,
+        },
         actions: widget.actions,
         titleSpacing: widget.titleSpacing,
         // Transparente, pero con el tono del fondo: de él sale el color de
@@ -113,6 +116,42 @@ class _GlassAppBarState extends State<GlassAppBar> {
       ),
     );
   }
+}
+
+/// Un título que no cabe se achica un poco antes de cortarse.
+class _FittedTitle extends StatelessWidget {
+  const _FittedTitle(this.text);
+
+  final String text;
+
+  static const _smallest = 0.78;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final style = DefaultTextStyle.of(context).style;
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final fit = (constraints.maxWidth - 1) / painter.width;
+      painter.dispose();
+      return Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: fit >= 1
+            ? null
+            : TextStyle(
+                fontSize: style.fontSize! * fit.clamp(_smallest, 1.0),
+                letterSpacing:
+                    (style.letterSpacing ?? 0) * fit.clamp(_smallest, 1.0),
+              ),
+      );
+    },
+  );
 }
 
 /// Fondo de vidrio que aparece y se va poco a poco, con una línea muy fina

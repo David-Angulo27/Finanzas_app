@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/avatar_moments.dart';
 import '../../../app/di.dart';
 import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/capture_colors.dart';
@@ -24,6 +25,7 @@ import '../capture_providers.dart';
 import 'auto_capture_page.dart';
 import 'capture_actions.dart';
 import 'capture_widgets.dart';
+import 'inbox_cleared_avatar.dart';
 import 'recurring_match_sheet.dart';
 
 /// Bandeja "Movimientos detectados": lo que llegó por SMS, Google Wallet o
@@ -41,6 +43,21 @@ class DetectedPage extends ConsumerStatefulWidget {
 class _DetectedPageState extends ConsumerState<DetectedPage> {
   final _focus = GlobalKey();
   late String? _toShow = widget.focusId;
+
+  /// La bandeja se acaba de vaciar en esta visita: el avatar celebra (D81).
+  /// Borrar todo de una vez no cuenta como haberla revisado.
+  bool _cleared = false;
+  bool _hadItems = false;
+  bool _erasing = false;
+
+  void _noticeCleared(List<InboxItem> items) {
+    if (items.isNotEmpty) {
+      _cleared = _erasing = false;
+    } else if (_hadItems) {
+      _cleared = !_erasing;
+    }
+    _hadItems = items.isNotEmpty;
+  }
 
   @override
   void didUpdateWidget(DetectedPage oldWidget) {
@@ -70,11 +87,13 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
           .markInboxOpened(ref.read(clockProvider).now()),
     );
     // Lo que no se entendió, o no tiene categoría.
-    ref.listenManual(
-      captureInboxProvider,
-      (_, items) => unawaited(ref.read(captureAiProvider).review(items)),
-      fireImmediately: true,
-    );
+    ref.listenManual(captureInboxProvider, (_, items) {
+      unawaited(ref.read(captureAiProvider).review(items));
+      // Ya se vieron aquí: en Inicio, el avatar no los anuncia.
+      ref
+          .read(announcedCapturesProvider)
+          .addAll(items.map((i) => i.transaction.id));
+    }, fireImmediately: true);
   }
 
   Future<void> _deleteAll() async {
@@ -89,9 +108,11 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
       destructive: true,
     );
     if (!ok) return;
+    _erasing = true;
     try {
       await ref.read(detectedRepositoryProvider).deleteUnconfirmed();
     } on Object catch (e) {
+      _erasing = false;
       if (mounted) showErrorSnack(context, e);
     }
   }
@@ -102,6 +123,7 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
     final theme = Theme.of(context);
     final items = ref.watch(captureInboxProvider);
     _showFocused(items);
+    _noticeCleared(items);
     final sure = [
       for (final i in items)
         if (i.isSure) i,
@@ -144,26 +166,43 @@ class _DetectedPageState extends ConsumerState<DetectedPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-                    child: Text(
-                      items.isEmpty ? 'Nada por revisar' : 'Por revisar',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: colors.textStrong,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                              child: Text(
+                                items.isEmpty
+                                    ? 'Nada por revisar'
+                                    : 'Por revisar',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: colors.textStrong,
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: Text(
+                                items.isEmpty
+                                    ? 'Cuando detectemos un pago aparecerá '
+                                          'aquí.'
+                                    : 'Nada de esto cuenta en tus saldos '
+                                          'hasta que lo confirmes.',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colors.textSoft,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(
-                      items.isEmpty
-                          ? 'Cuando detectemos un pago aparecerá aquí.'
-                          : 'Nada de esto cuenta en tus saldos hasta que lo '
-                                'confirmes.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.textSoft,
-                      ),
-                    ),
+                      if (_cleared) const InboxClearedAvatar(),
+                    ],
                   ),
                   if (sure.length > 1)
                     Padding(

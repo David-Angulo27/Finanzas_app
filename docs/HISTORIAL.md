@@ -420,6 +420,11 @@ Qué se construyó en cada etapa de **Hoymoni**, en orden. El detalle técnico d
   variaciones en píldoras. Tarjetas blancas con sombra suave.
 - El contenido pasa difuminado por detrás de la barra superior y de la inferior, en todas las pantallas.
 
+### Dos momentos del avatar (D81)
+- Se asoma en Inicio y saluda cuando hay movimientos detectados; tocarlo abre la bandeja.
+- Celebra, una vez, cuando la bandeja queda vacía.
+- Los títulos largos de la barra superior ya no se cortan.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - restaurar una copia en el teléfono, como parte de la prueba;

@@ -10,6 +10,7 @@ import '../../../domain/profile/avatar_config.dart';
 import '../../onboarding/presentation/onboarding_art.dart';
 import '../../onboarding/presentation/onboarding_hero.dart';
 import '../../onboarding/presentation/onboarding_widgets.dart';
+import '../../profile/avatar/avatar_motion.dart';
 import '../capture_providers.dart';
 import 'auto_capture_page.dart';
 import 'capture_widgets.dart';
@@ -286,7 +287,7 @@ class _CaptureNewsPageState extends ConsumerState<CaptureNewsPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _hero.currentState?.react(HeroMove.wave),
+      (_) => _hero.currentState?.react(AvatarMove.wave),
     );
   }
 

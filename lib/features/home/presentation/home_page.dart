@@ -47,6 +47,7 @@ import '../../recurring/presentation/recurring_page.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
+import 'home_greeting.dart';
 import 'spending_wheel.dart';
 import 'trend_arrow.dart';
 
@@ -156,15 +157,7 @@ class HomePage extends ConsumerWidget {
       body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)),
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 12),
-            child: Text(
-              name == null ? 'Hola' : 'Hola, $name',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
+          const HomeGreeting(),
           if (drive.needsAttention) ...[
             _DriveProblemCard(drive.lastProblem ?? DriveProblem.failed),
             const SizedBox(height: 16),

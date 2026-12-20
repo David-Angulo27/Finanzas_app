@@ -70,6 +70,34 @@ void main() {
       );
     });
 
+    testWidgets('un título largo se achica para caber, hasta un mínimo', (
+      tester,
+    ) async {
+      Future<double?> sizeOf(String title, double width) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            home: Center(
+              child: SizedBox(
+                width: width,
+                child: Scaffold(appBar: GlassAppBar(title: Text(title))),
+              ),
+            ),
+          ),
+        );
+        return tester.widget<Text>(find.text(title)).style?.fontSize;
+      }
+
+      // En las pruebas, cada letra mide lo mismo que su tamaño.
+      expect(await sizeOf('Corto', 400), isNull);
+      final fitted = (await sizeOf('Título de veinte let', 420))!;
+      expect(fitted, allOf(greaterThan(17), lessThan(22)));
+      expect(
+        await sizeOf('Un nombre larguísimo ' * 4, 400),
+        closeTo(17.2, 0.1),
+      );
+    });
+
     testWidgets('lo que se enfoca no queda escondido detrás', (tester) async {
       await pump(tester);
       await tester.drag(find.byType(PageListView), const Offset(0, -900));

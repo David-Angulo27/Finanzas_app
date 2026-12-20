@@ -107,8 +107,12 @@ domain/profile/avatar_config          AvatarConfig: personaje + piel + cabello +
 features/profile/avatar/glb_reader    lee los bloques y calcomanías de un .glb
 features/profile/avatar/avatar_model  quita caras tapadas y las ordena en un árbol, una vez
 features/profile/avatar/avatar_3d     Avatar3d: postura, luz y un drawVertices por cuadro
+features/profile/avatar/avatar_motion AvatarMove: los gestos (saludar, saltar, celebrar…), en el recorrido y en D81
+features/home/…/home_greeting         el saludo del inicio y el avatar que se asoma (D81)
+features/capture/…/inbox_cleared_avatar  el avatar que celebra la bandeja vacía (D81)
 app/theme/avatar_palette              5 pieles, 5 cabellos y 5 ojos, por nombre de material
 features/profile/presentation/        AvatarView (círculo) y AvatarEditor
+tool/avatar_moments_preview_test.dart los dos momentos del avatar, cuadro a cuadro
 tool/avatar_preview_test.dart         genera una hoja PNG con los avatares para revisarlos
 ```
 

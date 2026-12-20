@@ -939,6 +939,20 @@ verde de la marca.
   fija, para que un campo con el foco o lo que señale el lector de pantalla no quede detrás. El buscador y los filtros van en
   `header`, sobre el mismo vidrio. Arriba del todo no hay desenfoque, así que no cuesta nada.
 
+## D81 — Dos momentos del avatar
+El usuario quiso que el avatar tuviera más presencia sin robarle protagonismo a la app, y eligió solo estos dos.
+- **Se asoma en Inicio** por detrás de la primera tarjeta cuando hay movimientos detectados, saluda y lo dice en un globo que
+  lleva a la bandeja (`HomeGreeting`). El globo nunca muestra importes. Sin nada por revisar, el inicio es el de siempre.
+- **Saluda una vez por cada detección nueva** y se queda quieto. Lo que ya se vio en la bandeja no se anuncia. No se guarda qué
+  se anunció: al abrir la app de nuevo, vuelve a saludar si algo sigue pendiente.
+- **Celebra al vaciar la bandeja** (`InboxClearedAvatar`), confirmando o descartando. "Borrar lo no confirmado" no cuenta.
+- **No aparece** al registrar cada gasto (cansaría), en Informes (mandan las cifras) ni con errores o presupuestos pasados
+  (parecería un regaño).
+- **Mismos gestos del recorrido** (`AvatarMove`, antes dentro de `onboarding_hero`): sin modelos ni archivos nuevos. Solo se
+  dibuja mientras se mueve. Con "quitar animaciones" aparece quieto, y el lector de pantalla lee el globo, no el avatar.
+- De paso, un título de barra que no cabe se achica hasta el 78 % antes de cortarse: con la letra de D80, "Movimientos
+  detectados" salía cortado.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

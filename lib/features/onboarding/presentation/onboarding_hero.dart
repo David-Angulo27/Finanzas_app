@@ -6,13 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/onboarding_palette.dart';
 import '../../../domain/profile/avatar_config.dart';
 import '../../profile/avatar/avatar_3d.dart';
+import '../../profile/avatar/avatar_motion.dart';
 
 /// Si el avatar se mueve solo mientras nadie toca (respira y parpadea). Las
 /// pruebas lo apagan: con algo moviéndose siempre, nunca terminarían.
 final idleMotionProvider = Provider<bool>((_) => true);
-
-/// Lo que hace el avatar al llegar a un paso o al tocarlo.
-enum HeroMove { wave, nod, jump, spin, cheer }
 
 /// Cómo se acomoda el avatar en cada paso.
 final class HeroSpot {
@@ -20,7 +18,7 @@ final class HeroSpot {
     this.stage = 0.46,
     this.x = 0.5,
     this.look = 0,
-    this.move = HeroMove.jump,
+    this.move = AvatarMove.jump,
     this.turn = false,
   });
 
@@ -38,24 +36,24 @@ final class HeroSpot {
   /// Hacia dónde mira: −1, el contenido está a su izquierda; 1, a la derecha.
   final double look;
 
-  final HeroMove move;
+  final AvatarMove move;
 
   /// Da una vuelta completa al llegar deslizando.
   final bool turn;
 
   /// Los pasos del recorrido.
   static const all = [
-    HeroSpot(stage: 0.45, x: 0.37, move: HeroMove.wave),
-    HeroSpot(stage: 0.33, x: 0.36, look: 1, move: HeroMove.nod),
+    HeroSpot(stage: 0.45, x: 0.37, move: AvatarMove.wave),
+    HeroSpot(stage: 0.33, x: 0.36, look: 1, move: AvatarMove.nod),
     HeroSpot(stage: 0.32),
     HeroSpot(x: 0.2, look: 1, turn: true),
-    HeroSpot(x: 0.8, look: -1, move: HeroMove.wave),
-    HeroSpot(x: 0.2, look: 1, move: HeroMove.nod),
+    HeroSpot(x: 0.8, look: -1, move: AvatarMove.wave),
+    HeroSpot(x: 0.2, look: 1, move: AvatarMove.nod),
     HeroSpot(x: 0.8, look: -1),
-    HeroSpot(x: 0.2, look: 1, move: HeroMove.wave),
-    HeroSpot(x: 0.8, look: -1, move: HeroMove.nod, turn: true),
+    HeroSpot(x: 0.2, look: 1, move: AvatarMove.wave),
+    HeroSpot(x: 0.8, look: -1, move: AvatarMove.nod, turn: true),
     HeroSpot(x: 0.22, look: 1),
-    HeroSpot(x: 0.3, look: 1, move: HeroMove.cheer),
+    HeroSpot(x: 0.3, look: 1, move: AvatarMove.cheer),
   ];
 
   /// Ancho que usa el contenido, centrado en pantallas anchas.
@@ -91,7 +89,7 @@ class OnboardingHeroState extends ConsumerState<OnboardingHero>
     duration: const Duration(seconds: 6),
   );
   late final _reaction = AnimationController(vsync: this);
-  HeroMove _move = HeroMove.jump;
+  AvatarMove _move = AvatarMove.jump;
   bool _still = false;
 
   /// Paso donde el usuario puede girarlo.
@@ -116,44 +114,25 @@ class OnboardingHeroState extends ConsumerState<OnboardingHero>
   }
 
   /// Reacciona, salvo que el sistema pida quitar las animaciones.
-  void react(HeroMove move) {
+  void react(AvatarMove move) {
     if (_still) return;
     _move = move;
     _reaction
-      ..duration = Duration(
-        milliseconds: switch (move) {
-          HeroMove.wave || HeroMove.cheer => 1500,
-          HeroMove.spin => 1000,
-          _ => 800,
-        },
-      )
+      ..duration = move.duration
       ..forward(from: 0);
   }
 
   static double _lerp(double a, double b, double t) => a + (b - a) * t;
 
-  /// Sube de 0 a 1, se sostiene y vuelve a 0.
-  static double _hold(double t, double edge) =>
-      Curves.easeInOut.transform((math.min(t, 1 - t) / edge).clamp(0.0, 1.0));
-
-  /// Un salto: se agacha, sube y amortigua. Altura y aplastamiento.
-  static (double, double) _jump(double t, double height) {
-    if (t <= 0 || t >= 1) return (0, 0);
-    if (t < 0.2) return (0, 0.13 * math.sin(math.pi * t / 0.2));
-    if (t < 0.72) {
-      final u = (t - 0.2) / 0.52;
-      return (height * 4 * u * (1 - u), -0.05 * math.sin(math.pi * u));
-    }
-    return (0, 0.11 * math.sin(math.pi * (t - 0.72) / 0.28));
-  }
-
   AvatarPose _pose(HeroSpot from, HeroSpot to, double t) {
     final e = Curves.easeInOut.transform(t);
     final look = _lerp(from.look, to.look, e);
-    var yaw = look * 0.34;
-    var headYaw = look * 0.24;
-    var headPitch = 0.0, headRoll = 0.0, lift = 0.0, squash = 0.0;
-    var leftArm = 0.0, rightArm = 0.0, blink = 0.0;
+    final move = _move.at(
+      !_still && _reaction.isAnimating ? _reaction.value : 0,
+      look: look,
+    );
+    var AvatarPose(:yaw, :headYaw, :headRoll, :lift, :squash) = move;
+    var blink = 0.0;
 
     if (!_still) {
       // Al deslizar: mira hacia donde va y avanza a saltitos.
@@ -173,51 +152,14 @@ class OnboardingHeroState extends ConsumerState<OnboardingHero>
         blink = math.max(blink, 1 - (_idle.value - at).abs() / 0.014);
       }
       blink = blink.clamp(0.0, 1.0);
-
-      final r = _reaction.isAnimating ? _reaction.value : 0.0;
-      if (r > 0) {
-        var height = 0.0;
-        var hop = r;
-        switch (_move) {
-          case HeroMove.jump:
-            height = 0.75;
-          case HeroMove.spin:
-            height = 0.8;
-            yaw += 2 * math.pi * Curves.easeInOutCubic.transform(r);
-          case HeroMove.nod:
-            headPitch += 0.2 * math.sin(r * 4 * math.pi) * (1 - r);
-          case HeroMove.wave:
-            height = 0.4;
-            hop = r * 2.2;
-            final up = _hold(r, 0.2);
-            final arm = up * (2.0 + 0.3 * math.sin(r * 10 * math.pi));
-            // Saluda con el brazo de afuera.
-            if (look < 0) {
-              leftArm = arm;
-            } else {
-              rightArm = arm;
-            }
-            headRoll += (look < 0 ? -0.1 : 0.1) * up;
-          case HeroMove.cheer:
-            height = 0.65;
-            hop = r < 0.5 ? r * 2 : r * 2 - 1;
-            leftArm = rightArm =
-                _hold(r, 0.15) * (2.1 + 0.2 * math.sin(r * 8 * math.pi));
-        }
-        final (up, down) = _jump(hop, height);
-        if (height > 0) {
-          lift += up;
-          squash += down;
-        }
-      }
     }
     return AvatarPose(
       yaw: yaw,
       headYaw: headYaw,
-      headPitch: headPitch,
+      headPitch: move.headPitch,
       headRoll: headRoll,
-      leftArm: leftArm,
-      rightArm: rightArm,
+      leftArm: move.leftArm,
+      rightArm: move.rightArm,
       lift: lift,
       squash: squash,
       blink: blink,

@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 20-dic-2026: tipografía, gráficos de Informes y barras de vidrio (D80). Todo en `main` e instalado.
+> Última actualización: 20-dic-2026: dos momentos del avatar (D81). Todo en `main` e instalado.
 
 ## Resumen
 
@@ -10,12 +10,12 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-19-dic-2026)**: preguntar si configuró Google Cloud y qué falló con los SMS. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
-| Pruebas | 1102, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1110, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (19-dic-2026)
 
-Todo está en `main` y en el teléfono, también el cambio estético (D80). En este orden:
+Todo está en `main` y en el teléfono, también el cambio estético (D80) y los momentos del avatar (D81). En este orden:
 
 1. **Preguntar qué falló** en la prueba y corregirlo primero.
 2. ~~**GitHub Pages** desde `/docs`~~: hecho el 19-dic-2026; las tres páginas abren y la política publicada es la 1.2.
@@ -60,7 +60,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D80 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D81 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -258,6 +258,11 @@ Cambio estético pedido el 20-dic-2026. Plus Jakarta Sans en toda la app, gráfi
 de Informes con su paleta propia y barras de vidrio arriba y abajo. Revisado con capturas de datos inventados en claro y oscuro;
 instalado en el Xiaomi el 20-dic-2026, y el usuario pidió subirlo después de verlo. El verde claro de las cifras de Informes no llega a 4,5:1 de
 contraste: es decisión del usuario.
+
+## Dos momentos del avatar (D81)
+
+Pedido el 20-dic-2026: se asoma en Inicio cuando hay movimientos detectados y celebra al vaciar la bandeja. Solo visual. Revisado
+con capturas de datos inventados en claro y oscuro; instalado en el Xiaomi el 20-dic-2026, y el usuario pidió subirlo.
 
 ## Pendientes y limitaciones abiertas
 

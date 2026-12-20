@@ -1,0 +1,330 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/app_lock.dart';
+import '../../../app/avatar_moments.dart';
+import '../../../app/di.dart';
+import '../../../app/home_entrance.dart';
+import '../../../app/router.dart';
+import '../../../app/theme/app_shapes.dart';
+import '../../../app/theme/capture_colors.dart';
+import '../../../domain/profile/avatar_config.dart';
+import '../../capture/capture_providers.dart';
+import '../../profile/avatar/avatar_3d.dart';
+import '../../profile/avatar/avatar_motion.dart';
+
+/// El saludo del inicio. Con movimientos detectados por revisar, el avatar se
+/// asoma por detrás de la tarjeta de abajo, saluda y lo dice en un globo que
+/// lleva a la bandeja (D81). Nunca muestra importes.
+class HomeGreeting extends ConsumerStatefulWidget {
+  const HomeGreeting({super.key});
+
+  @override
+  ConsumerState<HomeGreeting> createState() => _HomeGreetingState();
+}
+
+class _HomeGreetingState extends ConsumerState<HomeGreeting>
+    with TickerProviderStateMixin {
+  /// Se abre el espacio, sube el avatar y, al final, saluda.
+  late final _room = AnimationController(
+    vsync: this,
+    duration: AppMotion.duration,
+  );
+  late final _rise = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 450),
+    reverseDuration: AppMotion.exit,
+  );
+  late final _wave = AnimationController(
+    vsync: this,
+    duration: AvatarMove.wave.duration,
+  );
+
+  static const _size = 92.0;
+
+  /// Los que anuncia el globo; se conserva mientras el avatar se esconde.
+  int _count = 0;
+
+  @override
+  void dispose() {
+    _room.dispose();
+    _rise.dispose();
+    _wave.dispose();
+    super.dispose();
+  }
+
+  /// Se ve el inicio: sin bloqueo, sin la presentación de marca encima y sin
+  /// otra pestaña o pantalla delante.
+  bool _visible() =>
+      ref.read(appLockProvider).status == LockStatus.unlocked &&
+      !ref.read(introShowingProvider) &&
+      TickerMode.valuesOf(context).enabled;
+
+  void _sync() {
+    if (!mounted) return;
+    final pending = {
+      for (final i in ref.read(captureInboxProvider)) i.transaction.id,
+    };
+    final animate = _visible() && !MediaQuery.disableAnimationsOf(context);
+    if (pending.isEmpty) {
+      if (_room.value == 0 || _room.status == AnimationStatus.reverse) return;
+      unawaited(_hide(animate: animate));
+      return;
+    }
+    final announced = ref.read(announcedCapturesProvider);
+    if (announced.containsAll(pending)) {
+      // Ya saludó: solo está ahí. Si se estaba escondiendo (al deshacer),
+      // vuelve a subir.
+      if (_room.status == AnimationStatus.reverse ||
+          _rise.status == AnimationStatus.reverse) {
+        unawaited(_room.forward());
+        unawaited(_rise.forward());
+      } else if (!_room.isAnimating && !_rise.isAnimating) {
+        _room.value = _rise.value = 1;
+      }
+      return;
+    }
+    if (!_visible()) {
+      // El espacio queda listo: al abrir, la tarjeta del saldo no se mueve.
+      _room.value = 1;
+      return;
+    }
+    announced.addAll(pending);
+    unawaited(_greet(animate: animate));
+  }
+
+  Future<void> _greet({required bool animate}) async {
+    if (!animate) {
+      _room.value = _rise.value = 1;
+      return;
+    }
+    await _room.forward();
+    if (!mounted) return;
+    await _rise.forward();
+    if (!mounted) return;
+    await _wave.forward(from: 0);
+  }
+
+  Future<void> _hide({required bool animate}) async {
+    _wave.value = 0;
+    if (!animate) {
+      _room.value = _rise.value = 0;
+      return;
+    }
+    await _rise.reverse();
+    if (!mounted) return;
+    await _room.reverse();
+  }
+
+  void _open() => context.go(Routes.detected);
+
+  @override
+  Widget build(BuildContext context) {
+    final items = ref.watch(captureInboxProvider);
+    ref
+      ..watch(appLockProvider.select((s) => s.status))
+      ..watch(introShowingProvider);
+    TickerMode.valuesOf(context);
+    if (items.isNotEmpty) _count = items.length;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+
+    final theme = Theme.of(context);
+    final name = ref.watch(profileProvider.select((p) => p.value?.displayName));
+    final avatar = AvatarConfig.parse(
+      ref.watch(profileProvider.select((p) => p.value?.avatarKey)),
+    );
+    final hello = Text(
+      name == null ? 'Hola' : 'Hola, $name',
+      style: theme.textTheme.titleMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+    return AnimatedBuilder(
+      animation: Listenable.merge([_room, _rise]),
+      builder: (context, _) {
+        final room = AppMotion.curve.transform(_room.value);
+        final rise = Curves.easeOutBack.transform(_rise.value);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    hello,
+                    if (room > 0)
+                      ClipRect(
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          heightFactor: room,
+                          child: Opacity(
+                            opacity: _rise.value,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: _Bubble(
+                                _count == 1
+                                    ? 'Tienes 1 movimiento por revisar'
+                                    : 'Tienes $_count movimientos por revisar',
+                                onTap: _open,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (room > 0)
+              // El globo ya dice lo mismo y lleva al mismo sitio.
+              ExcludeSemantics(
+                child: GestureDetector(
+                  key: const Key('home-avatar-peek'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _open,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: ClipRect(
+                      clipper: const _BehindCard(),
+                      child: SizedBox(
+                        width: _size,
+                        height: _size * room,
+                        child: OverflowBox(
+                          alignment: Alignment.bottomCenter,
+                          maxHeight: _size,
+                          child: Transform.translate(
+                            offset: Offset(0, _size * (1 - rise)),
+                            child: RepaintBoundary(
+                              child: AnimatedBuilder(
+                                animation: _wave,
+                                builder: (context, _) => Avatar3d(
+                                  config: avatar,
+                                  pose: AvatarMove.wave.at(
+                                    _wave.value,
+                                    look: -0.6,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Corta solo por abajo, donde empieza la tarjeta: al saltar, la cabeza y la
+/// mano pueden salirse por arriba.
+class _BehindCard extends CustomClipper<Rect> {
+  const _BehindCard();
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(-16, -48, size.width + 16, size.height);
+
+  @override
+  bool shouldReclip(_BehindCard old) => false;
+}
+
+/// Globo de diálogo con la punta hacia el avatar, del color de la captura.
+class _Bubble extends StatelessWidget {
+  const _Bubble(this.text, {required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = CaptureColors.of(context);
+    return Material(
+      color: colors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: _BubbleShape(BorderSide(color: colors.border, width: 1.5)),
+      child: InkWell(
+        key: const Key('home-detected-bubble'),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              14,
+              6,
+              12 + _BubbleShape.tail,
+              6,
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(
+                text,
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: colors.textStrong),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BubbleShape extends ShapeBorder {
+  const _BubbleShape(this.side);
+
+  final BorderSide side;
+
+  /// Cuánto sale la punta.
+  static const tail = 8.0;
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
+    final body = Rect.fromLTRB(
+      rect.left,
+      rect.top,
+      rect.right - tail,
+      rect.bottom,
+    );
+    final y = body.center.dy;
+    return Path.combine(
+      PathOperation.union,
+      Path()..addRRect(
+        RRect.fromRectAndRadius(body, const Radius.circular(AppRadii.field)),
+      ),
+      Path()
+        ..moveTo(body.right - 2, y - 7)
+        ..lineTo(rect.right, y)
+        ..lineTo(body.right - 2, y + 7)
+        ..close(),
+    );
+  }
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      getOuterPath(rect.deflate(side.width), textDirection: textDirection);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) =>
+      canvas.drawPath(
+        getOuterPath(rect.deflate(side.width / 2)),
+        side.toPaint()..strokeJoin = StrokeJoin.round,
+      );
+
+  @override
+  ShapeBorder scale(double t) => _BubbleShape(side.scale(t));
+}

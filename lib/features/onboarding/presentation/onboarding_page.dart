@@ -17,6 +17,7 @@ import '../../capture/presentation/auto_capture_page.dart';
 import '../../capture/presentation/capture_intro.dart';
 import '../../privacy/presentation/privacy_tick.dart';
 import '../../profile/avatar/avatar_models.dart';
+import '../../profile/avatar/avatar_motion.dart';
 import '../../profile/presentation/avatar_view.dart';
 import '../../security/presentation/security_page.dart';
 import 'onboarding_art.dart';
@@ -130,7 +131,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     const styles = AvatarStyle.values;
     final next = styles[(_avatar.style.index + by) % styles.length];
     setState(() => _avatarKey = _avatar.withStyle(next).key);
-    _hero.currentState?.react(HeroMove.jump);
+    _hero.currentState?.react(AvatarMove.jump);
   }
 
   Future<void> _skip() async {
@@ -219,7 +220,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         onCycle: _cycleAvatar,
         onTurn: (by) => _spin.value += by,
         onTurnEnd: () => _spin.value = 0,
-        onTap: () => _hero.currentState?.react(HeroMove.jump),
+        onTap: () => _hero.currentState?.react(AvatarMove.jump),
       ),
       children: [
         const StepTitle('Elige y modifica tu avatar'),
