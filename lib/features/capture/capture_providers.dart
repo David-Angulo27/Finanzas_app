@@ -107,6 +107,14 @@ final captureAutoStartProvider = FutureProvider<bool?>((ref) async {
   return bridge.canAutoStart();
 });
 
+/// Qué teléfono es y si le ahorra batería a la app. Se vuelve a mirar igual.
+final phoneCareProvider = FutureProvider<PhoneCare?>((ref) async {
+  final bridge = ref.watch(captureBridgeProvider);
+  if (!bridge.isSupported) return null;
+  await ref.watch(capturePermissionProvider.future);
+  return bridge.phoneCare();
+});
+
 /// Lo que detiene la captura encendida y con permiso, o `null`. Al mirarlo la
 /// vuelve a conectar; se repite cada vez que se vuelve a la app.
 final captureBlockProvider = FutureProvider<CaptureBlock?>((ref) async {
@@ -325,7 +333,8 @@ final class CaptureIntake {
   Future<ImportedCaptures> importMessages(List<RawCapture> messages) async {
     final pipeline = await _pipeline();
     final repo = _ref.read(detectedRepositoryProvider);
-    final fresh = <String>{};
+    final matched = <String>{};
+    var fresh = 0;
     var alreadyThere = 0;
     var ignored = 0;
     var withAi = 0;
@@ -343,14 +352,15 @@ final class CaptureIntake {
           ignored++;
           continue;
         }
-        final added = await repo.add(outcome.transaction, fresh: fresh);
-        added.isNew ? fresh.add(added.id) : alreadyThere++;
+        final added = await repo.add(outcome.transaction, matched: matched);
+        matched.add(added.id);
+        added.isNew ? fresh++ : alreadyThere++;
       } on Object catch (e) {
         ignored++;
         debugPrint('No se pudo importar un mensaje: ${e.runtimeType}');
       }
     }
-    return (added: fresh.length, alreadyThere: alreadyThere, ignored: ignored);
+    return (added: fresh, alreadyThere: alreadyThere, ignored: ignored);
   }
 
   static const _maxAiInImport = 20;

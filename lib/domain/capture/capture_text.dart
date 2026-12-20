@@ -1,4 +1,5 @@
-/// Limpieza, seguridad y privacidad del texto de un mensaje (capa 0).
+/// Limpieza y privacidad del texto de un mensaje (capa 0). Qué se descarta lo
+/// decide `SecurityFilter`.
 abstract final class CaptureText {
   /// Un SMS de banco no pasa de 300; lo demás no interesa.
   static const maxLength = 1000;
@@ -32,19 +33,6 @@ abstract final class CaptureText {
     'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n', //
     'à': 'a', 'è': 'e', 'ì': 'i', 'ò': 'o', 'ù': 'u', 'ç': 'c',
   };
-
-  static final _sensitive = RegExp(
-    r'\b(?:codigos?|claves?|otp|contrasenas?|verificacion|verifica|password|'
-    r'passcode|verification|one.time|'
-    r'no\s+(?:\w+\s+){0,2}comparta\w*|'
-    r'rechazad[oa]s?|declinad[oa]s?|declined|negad[oa]s?|'
-    r'intentos?\s+fallidos?|fallid[oa]s?|'
-    r'no\s+(?:fue\s+|es\s+)?(?:exitos[oa]|aprobad[oa]|autorizad[oa])|'
-    r'(?:fondos|saldo|cupo)\s+insuficientes?)\b',
-  );
-
-  /// Códigos, claves y pagos rechazados: se descartan sin guardar nada.
-  static bool isSensitive(String cleaned) => _sensitive.hasMatch(fold(cleaned));
 
   static final _link = RegExp(r'(?:https?://|www\.)\S+|\S+@\S+\.\S+');
   static final _balance = RegExp(

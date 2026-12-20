@@ -8,6 +8,7 @@ import 'field_finders.dart';
 import 'generic_extractor.dart';
 import 'merchant_names.dart';
 import 'parser_template.dart';
+import 'security_filter.dart';
 
 sealed class CaptureOutcome {
   const CaptureOutcome();
@@ -21,7 +22,7 @@ final class CaptureDropped extends CaptureOutcome {
 }
 
 enum DropReason {
-  /// Código, clave o pago rechazado (capa 0).
+  /// Trae un código, pide una verificación o es un pago rechazado (capa 0).
   sensitive,
 
   /// No habla de un movimiento de dinero.
@@ -55,7 +56,7 @@ final class CapturePipeline {
 
   CaptureOutcome read(RawCapture raw) {
     final text = CaptureText.clean(raw.text);
-    if (CaptureText.isSensitive(text)) {
+    if (SecurityFilter.isSensitive(text)) {
       return const CaptureDropped(DropReason.sensitive);
     }
     if (!BankSignal.isFromBank(raw, CaptureText.fold(text))) {

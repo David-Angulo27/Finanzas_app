@@ -143,8 +143,8 @@ class MainActivity : FlutterFragmentActivity() {
     /// - showNotice, closeNotice, keepNotices, takeConfirmations, takeOpened:
     ///   los avisos de lo detectado (CaptureNotices).
     /// - isAllowed / openPermission: acceso a las notificaciones.
-    /// - reconnect, autoStart, openAutoStart: que el teléfono no detenga la
-    ///   captura (CaptureLink).
+    /// - reconnect, autoStart, openAutoStart, phoneCare, openBattery: que el
+    ///   teléfono no detenga la captura (CaptureLink).
     /// - canReceiveSms, askReceiveSms, askReadSms: los dos permisos de SMS (D76).
     ///   Los que preguntan responden "granted", "denied" o "blocked" (el
     ///   teléfono ya no pregunta: solo se cambia en sus ajustes).
@@ -190,6 +190,8 @@ class MainActivity : FlutterFragmentActivity() {
                 "autoStart" -> result.success(CaptureLink.autoStart(this))
                 "openAutoStart" ->
                     openSystemScreen(CaptureLink.autoStartScreens(this), result)
+                "phoneCare" -> result.success(CaptureLink.phoneCare(this))
+                "openBattery" -> openSystemScreen(CaptureLink.batteryScreens(), result)
                 else -> result.notImplemented()
             }
         }

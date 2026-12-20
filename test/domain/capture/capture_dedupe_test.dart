@@ -21,6 +21,7 @@ ExtractedTransaction incoming({
   String? last4 = '1234',
   DetectedType type = DetectedType.expense,
   int minutes = 1,
+  DateTime? alsoReceivedAt,
 }) => ExtractedTransaction(
   source: source,
   type: type,
@@ -30,6 +31,7 @@ ExtractedTransaction incoming({
   last4: last4,
   occurredAt: at.add(Duration(minutes: minutes)),
   receivedAt: at.add(Duration(minutes: minutes)),
+  alsoReceivedAt: alsoReceivedAt,
   confidence: CaptureConfidence.high,
   layer: ExtractionLayer.template,
   fingerprint: CapturePipeline.fingerprintOf(
@@ -108,10 +110,52 @@ void main() {
     test('si algo se contradice, son dos pagos', () {
       expect(match(incoming(amount: 45901), known()), null);
       expect(match(incoming(last4: '9999'), known()), null);
-      expect(match(incoming(merchant: 'Uber'), known()), null);
       expect(match(incoming(type: DetectedType.income), known()), null);
-      expect(match(incoming(minutes: 11), known()), null);
+      expect(match(incoming(minutes: 10), known()), null);
+      // Sin los 4 dígitos de los dos, el comercio es lo que los distingue.
+      expect(match(incoming(merchant: 'Uber', last4: null), known()), null);
       expect(match(incoming(amount: null), known(amount: null)), null);
+    });
+
+    test('con los mismos 4 dígitos, el comercio puede llamarse distinto', () {
+      expect(match(incoming(merchant: 'INVERSIONES PEPE SAS'), known()), 'k');
+      // Pero si hay de dónde escoger, el del mismo comercio.
+      final found = CaptureDedupe.sameAs(incoming(minutes: 5), [
+        known(id: 'uber', merchant: 'Uber', minutes: 5),
+        known(id: 'rappi', minutes: 1),
+      ]);
+      expect(found?.id, 'rappi');
+    });
+
+    test('dos compras iguales y seguidas de la misma fuente no se unen', () {
+      for (final source in CaptureSource.values) {
+        for (final minutes in [1, 3, 9]) {
+          expect(
+            match(
+              incoming(source: source, minutes: minutes),
+              known(merchant: 'Rappi', sources: {source}),
+            ),
+            null,
+            reason: '${source.name}, $minutes min',
+          );
+        }
+      }
+    });
+
+    test('al importar, cada mensaje es de un solo movimiento', () {
+      final k = known(merchant: 'Rappi');
+      final first = incoming(
+        source: CaptureSource.sms,
+        minutes: 0,
+        alsoReceivedAt: at,
+      );
+      expect(CaptureDedupe.sameAs(first, [k])?.id, 'k');
+      // La segunda compra, un minuto después, no se puede quedar con el mismo.
+      final second = incoming(
+        source: CaptureSource.sms,
+        alsoReceivedAt: at.add(const Duration(minutes: 1)),
+      );
+      expect(CaptureDedupe.sameAs(second, [k], matched: {'k'}), null);
     });
 
     test('la misma fuente: dos avisos son dos pagos', () {

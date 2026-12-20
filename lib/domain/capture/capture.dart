@@ -228,10 +228,10 @@ abstract interface class DetectedRepository {
 
   /// Deja [extracted] en la bandeja, o lo une al que ya había si es el mismo
   /// pago (`CaptureDedupe`). No registra ningún gasto. Al importar varios,
-  /// [fresh] son los que ya dejó esa misma importación.
+  /// [matched] son los que ya encontró o dejó esa misma importación.
   Future<AddedCapture> add(
     ExtractedTransaction extracted, {
-    Set<String> fresh = const {},
+    Set<String> matched = const {},
   });
 
   /// Registra [draft] y saca el movimiento de la bandeja, todo o nada. Es lo

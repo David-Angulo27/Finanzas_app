@@ -24,6 +24,15 @@ void main() {
     );
   });
 
+  test('la batería se explica, no se pide el permiso restringido', () {
+    expect(
+      names('uses-permission'),
+      isNot(
+        contains('android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'),
+      ),
+    );
+  });
+
   test('el teléfono deja ver justo las apps de bancos que se ofrecen', () {
     expect(names('package').toSet(), ListenedApps.banks.keys.toSet());
     expect(ListenedApps.banks.keys.where(ListenedApps.isMessaging), isEmpty);

@@ -162,7 +162,9 @@ void main() {
 
   test('lo aprendido no se salta la seguridad', () {
     final format = teach(first, amount: r'$45.900');
-    expect(next(format, '$second. No comparta su clave'), isNull);
+    expect(next(format, '$second. Su clave es 483920'), isNull);
+    // Un consejo no es un código.
+    expect(next(format, '$second. No comparta su clave'), isNotNull);
   });
 
   test('explica qué falta', () {

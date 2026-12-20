@@ -182,6 +182,27 @@ void main() {
     expect(await detected.watchPending().first, hasLength(1));
   });
 
+  test('dos compras iguales seguidas, por la misma fuente, son dos', () async {
+    const plain = r'Banco: Compraste $45.900 en RAPPI con tu T.Cred *1234.';
+    final first = await detected.add(extract(plain));
+    final second = await detected.add(extract(plain, minute: 1));
+    expect((first.isNew, second.isNew), (true, true));
+
+    // Los avisos de Google Wallet de las dos: uno para cada una.
+    const wallet = 'Rappi\n\$45.900 con Visa ••1234';
+    for (final minute in [0, 1]) {
+      final added = await detected.add(
+        extract(wallet, minute: minute, source: CaptureSource.googleWallet),
+      );
+      expect(added.isNew, isFalse);
+    }
+    final pending = await detected.watchPending().first;
+    expect(pending, hasLength(2));
+    for (final t in pending) {
+      expect(t.sources, {CaptureSource.sms, CaptureSource.googleWallet});
+    }
+  });
+
   test('el segundo aviso no revive lo confirmado ni lo descartado', () async {
     final id = await put(extract(purchase));
     await detected.confirm(id, expense(45900), now);

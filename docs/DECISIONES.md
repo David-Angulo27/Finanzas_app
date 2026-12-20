@@ -894,6 +894,17 @@ Reemplaza el plan de D75.
   puede intentarlo de nuevo o desmarcar la casilla.
 - **Sin librerías de Drive:** `google_sign_in` da el permiso y `HttpClient` sube el archivo.
 
+## D78 — Captura: consejos de seguridad, repetidos y segundo plano
+Pedido por el usuario el 19-dic-2026. Ajusta D66 y D76, sin cambiar permisos ni política.
+- **Un consejo no es un código.** Antes bastaba la palabra "clave" para descartar, y se perdían compras reales. Ahora hace falta un
+  código de 4 a 8 dígitos cerca, o que pidan verificar. Ante la duda se descarta: por eso "código de autorización 004512" en una
+  compra también cae.
+- **Los pagos rechazados se siguen descartando:** no movieron dinero.
+- **Solo se unen fuentes distintas**, en menos de 10 minutos y con los mismos 4 dígitos; entonces el comercio no cuenta, porque el
+  banco suele usar la razón social. Si falta un dígito sí cuenta: unir de más perdería un gasto sin avisar.
+- **RCS y WhatsApp no se leen:** la pantalla lo dice y ofrece pegar o compartir.
+- **La batería se explica, no se pide el permiso**, que Google Play restringe.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

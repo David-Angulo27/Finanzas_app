@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 19-dic-2026, cierre de la sesión: SMS (D76) y copias en Drive (D77) en `main` e instalados.
+> Última actualización: 19-dic-2026: ajustes de la captura (D78) instalados, en la rama `arreglos/captura`; D76 y D77 en `main`.
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-19-dic-2026)**: preguntar si configuró Google Cloud y qué falló con los SMS. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
-| Pruebas | 1078, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1093, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (19-dic-2026)
@@ -61,7 +61,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D77 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D78 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -237,6 +237,10 @@ En `main` e instalado. La actualización conservó los datos del usuario.
 
 **Lo que ya no se capta** frente a la versión anterior: un banco que escriba desde un número largo sin presentarse ni mostrar
 los 4 dígitos, y los avisos por chat (RCS) o WhatsApp, que no son SMS.
+
+**Ajustes del 19-dic-2026 (D78), instalados:** los consejos de seguridad ya no descartan compras; los repetidos solo se
+unen entre fuentes distintas; aviso sobre RCS y WhatsApp; guía de batería e inicio automático por marca. Falta ver en el teléfono
+la guía y que sus botones abran la pantalla correcta.
 
 Límites: al actualizar hay que aceptar de nuevo los SMS; no hay página oficial encontrada sobre los datos que recoge el
 ingreso con Google.

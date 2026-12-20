@@ -6,7 +6,7 @@ import 'merchant_names.dart';
 /// Reconoce cuándo dos avisos hablan del mismo pago, y cuándo un pago
 /// detectado parece estar ya registrado a mano.
 abstract final class CaptureDedupe {
-  /// Entre el aviso de una fuente y el de otra.
+  /// Entre el aviso de una fuente y el de otra: tiene que ser menos.
   static const window = Duration(minutes: 10);
 
   /// Entre lo detectado y lo que el usuario ya registró.
@@ -16,28 +16,36 @@ abstract final class CaptureDedupe {
   /// El movimiento de [known] que es el mismo pago que [incoming], o `null`.
   ///
   /// Dos avisos de la **misma** fuente son dos pagos (el banco sí puede cobrar
-  /// dos veces), salvo que sea exactamente el mismo mensaje.
+  /// dos veces). Leer otra vez el mismo mensaje, con su misma hora, no es otro
+  /// aviso.
   ///
-  /// [fresh] son los que dejó la importación en curso: de esos solo se exige
-  /// la hora exacta, para no unir dos compras iguales y seguidas.
+  /// [matched] son los que ya encontró o dejó la importación en curso: cada
+  /// uno es de un solo mensaje, así que otro igual y seguido es otra compra.
   static DetectedTransaction? sameAs(
     ExtractedTransaction incoming,
     Iterable<DetectedTransaction> known, {
-    Set<String> fresh = const {},
+    Set<String> matched = const {},
   }) {
     final exact = known.where((k) => _sameMessage(incoming, k)).firstOrNull;
     if (exact != null) return exact;
     DetectedTransaction? best;
     Duration? gap;
+    var bestNamed = false;
     for (final k in known) {
-      if (!fresh.contains(k.id) && _sameImported(incoming, k)) return k;
+      if (!matched.contains(k.id) && _sameImported(incoming, k)) return k;
       if (k.sources.contains(incoming.source) || !_samePayment(incoming, k)) {
         continue;
       }
       final distance = _distance(incoming, k);
-      if (distance > window || (gap != null && distance >= gap)) continue;
+      if (distance >= window) continue;
+      // Entre varios, primero el del mismo comercio; luego, el más cercano.
+      final named = _sameMerchant(incoming, k);
+      if (gap != null && (named == bestNamed ? distance >= gap : bestNamed)) {
+        continue;
+      }
       best = k;
       gap = distance;
+      bestNamed = named;
     }
     return best;
   }
@@ -71,6 +79,12 @@ abstract final class CaptureDedupe {
       a.amount == b.amount &&
       (a.type == DetectedType.income) == (b.type == DetectedType.income) &&
       _compatible(a.last4, b.last4, (x, y) => x == y) &&
+      // Con los mismos 4 dígitos el comercio no cuenta: el banco suele usar la
+      // razón social y Google Wallet, el nombre del local. Sin ellos es lo
+      // único que distingue dos pagos del mismo valor.
+      ((a.last4 != null && b.last4 != null) || _sameMerchant(a, b));
+
+  static bool _sameMerchant(ExtractedTransaction a, DetectedTransaction b) =>
       _compatible(a.merchantKey, b.merchantKey, MerchantNames.areSame);
 
   /// Si uno de los dos no lo dice, no se contradicen.

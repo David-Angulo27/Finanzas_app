@@ -23,11 +23,16 @@ Todo en `lib/domain/capture/` (Dart puro):
 
 | Capa | Qué hace | Archivo |
 |---|---|---|
-| 0 | Descarta códigos, claves y pagos rechazados, y lo que no parece de un banco, sin guardar nada | `capture_text.dart`, `bank_signal.dart` |
+| 0 | Descarta códigos, solicitudes de verificación y pagos rechazados, y lo que no parece de un banco, sin guardar nada | `security_filter.dart`, `bank_signal.dart` |
 | 1 | Plantillas: primero las enseñadas, luego las descargadas, luego las de la app | `parser_template.dart` |
 | 2 | Palabras clave y reglas generales | `generic_extractor.dart`, `field_finders.dart` |
 | 3 | IA del teléfono, si la hay | `device_ai.dart` |
 | 4 | "Enséñale a la app": crea plantillas para la capa 1 | `template_teacher.dart` |
+
+**Códigos (D78):** la palabra "clave" sola no descarta, porque los bancos terminan sus avisos con "no compartas tu clave". Se
+descarta si hay de 4 a 8 dígitos sueltos cerca de código, clave, OTP, token, PIN o verificación, o si pide confirmar algo que aún
+no pasó ("autoriza la compra…"). Antes se apartan los números conocidos: importes, fechas, tarjetas, teléfonos, comprobantes y
+locales.
 
 Antes de las plantillas, un SMS o un aviso solo sigue si parece de un banco (`BankSignal`): código corto o nombre de una
 entidad, y palabras como "compra", "tarjeta" o "cuenta". Si lo manda un número de teléfono se exige más. Los mensajes
@@ -113,14 +118,18 @@ El permiso puede estar dado y la captura, muerta: Xiaomi (MIUI) no deja que Andr
 - **Avisa** en Inicio, la bandeja, Ajustes y Captura automática, con un botón a la pantalla donde se arregla.
 - Si el Autoinicio está apagado avisa aunque esté conectada, porque volverá a pasar. Saberlo depende de un permiso
   interno de MIUI (10008): si no se puede leer, solo se avisa cuando de verdad no conecta.
+- **Guía al encenderla (D78):** `keep_alive_page.dart` explica cómo quitar la optimización de batería y permitir el inicio
+  automático según la marca (`phone_brand.dart`). Abre la lista de Android (`ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`) o, si
+  no existe, deja los pasos. Sin `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`. No sale si el teléfono ya está bien configurado.
 - **Para comprobarlo:** `adb shell dumpsys activity services com.hoymoni.app` debe mostrar `CaptureListenerService`.
 
 ### Duplicados (`capture_dedupe.dart`)
 
-- **Entre fuentes:** mismo importe, hasta 10 minutos y sin datos que se contradigan (4 dígitos, comercio) → un
-  solo movimiento con las dos fuentes. Vale también si el primero ya se confirmó o descartó.
-- **De la misma fuente:** son dos pagos, porque el banco sí puede cobrar dos veces; salvo que sea exactamente el
-  mismo mensaje.
+- **Entre fuentes distintas:** mismo importe, los mismos 4 dígitos y menos de 10 minutos → un solo movimiento con las dos
+  fuentes. Si a alguno le faltan los dígitos, el comercio no se puede contradecir. Vale también si el primero ya se confirmó o
+  descartó.
+- **De la misma fuente:** nunca se unen, porque el banco sí puede cobrar dos veces. Volver a leer el mismo mensaje (al
+  importar, por ejemplo) no crea otro, y cada mensaje importado corresponde a un solo movimiento.
 - **Contra lo anotado a mano:** hasta dos días de diferencia. Pregunta "Es el mismo" o "Es otro" antes de dejar
   confirmar.
 
@@ -177,7 +186,8 @@ habla de pegar el mensaje y no hay novedad.
 
 ### Configurar (Ajustes → Captura automática)
 
-Fuentes y permisos, bancos que avisan desde su app (los que no mandan SMS), importar los últimos 90 días, últimos 4 dígitos, comercios que recuerda (cambiar u olvidar) y palabras
+Fuentes y permisos, bancos que avisan desde su app (los que no mandan SMS), qué hacer con los que escriben por chat (RCS) o
+WhatsApp, la guía para que el teléfono no la detenga, importar los últimos 90 días, últimos 4 dígitos, comercios que recuerda (cambiar u olvidar) y palabras
 clave (apagar las de la app o agregar propias). El lector toma los ajustes al leer cada mensaje.
 
 ## Plantillas

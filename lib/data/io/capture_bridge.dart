@@ -25,6 +25,15 @@ enum PhoneAnswer {
   blocked,
 }
 
+/// Lo que se necesita saber del teléfono para que no detenga la captura.
+typedef PhoneCare = ({
+  /// Fabricante y marca, como los dice Android ("Xiaomi POCO").
+  String maker,
+
+  /// ¿Hoymoni ya está fuera de la optimización de batería?
+  bool batteryFree,
+});
+
 /// Puente con el teléfono: los SMS y las notificaciones de Google Wallet y de
 /// las apps de bancos (D66, D76). Solo Android.
 abstract interface class CaptureBridge implements TransactionSource {
@@ -50,6 +59,13 @@ abstract interface class CaptureBridge implements TransactionSource {
 
   /// Abre "Inicio automático" y espera a que el usuario vuelva.
   Future<void> openAutoStart();
+
+  /// Qué teléfono es y si le ahorra batería a Hoymoni. `null`: no se sabe.
+  Future<PhoneCare?> phoneCare();
+
+  /// Abre la lista de optimización de batería y espera a que el usuario
+  /// vuelva. `false` si el teléfono no tiene esa pantalla.
+  Future<bool> openBattery();
 
   /// Qué escuchar: avisos de esas apps y, con [sms], los SMS que lleguen.
   Future<void> listen({
@@ -170,6 +186,26 @@ final class SystemCaptureBridge implements CaptureBridge {
 
   @override
   Future<void> openAutoStart() => _call<void>('openAutoStart');
+
+  @override
+  Future<PhoneCare?> phoneCare() async =>
+      switch (await _call<Map<Object?, Object?>>('phoneCare')) {
+        {'maker': final String maker, 'batteryFree': final bool free} => (
+          maker: maker,
+          batteryFree: free,
+        ),
+        _ => null,
+      };
+
+  @override
+  Future<bool> openBattery() async {
+    try {
+      await _call<void>('openBattery');
+      return true;
+    } on PlatformException {
+      return false;
+    }
+  }
 
   @override
   Future<void> listen({

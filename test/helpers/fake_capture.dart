@@ -93,6 +93,26 @@ class FakeCaptureBridge implements CaptureBridge {
     connected = true;
   }
 
+  /// Qué teléfono es. De fábrica, uno que no detiene la captura: así la guía
+  /// no sale en las pruebas que no son de ella.
+  PhoneCare? phone = (maker: 'Google', batteryFree: true);
+
+  /// Si tiene la pantalla de optimización de batería.
+  bool hasBatteryScreen = true;
+  int batteryOpened = 0;
+
+  @override
+  Future<PhoneCare?> phoneCare() async => phone;
+
+  /// El usuario deja a Hoymoni sin restricciones.
+  @override
+  Future<bool> openBattery() async {
+    batteryOpened++;
+    if (!hasBatteryScreen) return false;
+    phone = (maker: phone?.maker ?? '', batteryFree: true);
+    return true;
+  }
+
   @override
   Future<void> listen({
     required Set<String> wallet,

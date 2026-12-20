@@ -22,10 +22,12 @@ import '../../permissions/permission_texts.dart';
 import '../../permissions/presentation/disclosure_page.dart';
 import '../capture_ai.dart';
 import '../capture_providers.dart';
+import 'capture_actions.dart';
 import 'capture_debug_page.dart';
 import 'capture_digits_page.dart';
 import 'capture_widgets.dart';
 import 'capture_words_page.dart';
+import 'keep_alive_page.dart';
 import 'merchant_rules_page.dart';
 
 /// Aviso obligatorio (D66): su nombre solo aparece como texto.
@@ -58,6 +60,7 @@ Future<void> enableCapture(BuildContext context, WidgetRef ref) async {
     await settings.setEnabled(enabled: true);
     // Para avisar de cada movimiento.
     if (context.mounted) await offerNotifications(context);
+    if (context.mounted) await offerKeepAlive(context);
   } on Object catch (e) {
     if (context.mounted) showErrorSnack(context, e);
   }
@@ -100,6 +103,8 @@ Future<void> _enableOne(
     await save(settings, prefs.isEnabled);
     await settings.setEnabled(enabled: true);
     if (context.mounted) await offerNotifications(context);
+    // Solo al encender la captura, no al sumarle otra fuente.
+    if (!prefs.isEnabled && context.mounted) await offerKeepAlive(context);
   } on Object catch (e) {
     if (context.mounted) showErrorSnack(context, e);
   }
@@ -289,6 +294,16 @@ class _AutoCapturePageState extends ConsumerState<AutoCapturePage> {
             if (on)
               _BankApps(prefs.bankApps, onChanged: _setBanks, onAdd: _addApp),
             const Divider(),
+            const _ChatMessages(),
+            ListTile(
+              key: const Key('capture-keep-alive'),
+              leading: const Icon(Icons.battery_saver_outlined),
+              title: const Text('Que tu teléfono no la detenga'),
+              subtitle: const Text('Batería e inicio automático, paso a paso'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => unawaited(showKeepAlive(context)),
+            ),
+            const Divider(),
             ListTile(
               key: const Key('capture-import'),
               enabled: !_importing,
@@ -460,6 +475,43 @@ class _BankApps extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Lo que no se puede detectar, y qué hacer con eso. Las apps de mensajes no se
+/// leen nunca (D76).
+class _ChatMessages extends StatelessWidget {
+  const _ChatMessages();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('capture-chat-messages'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Text(
+          '¿Tu banco te escribe por chat o WhatsApp?',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+      ),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 2, 16, 0),
+        child: Text(
+          'Algunos bancos mandan sus mensajes por chat (RCS) o por WhatsApp, y '
+          'no por SMS. Esos no se pueden detectar automáticamente: compártelos '
+          'con Hoymoni desde esa app, o cópialos y pégalos aquí.',
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: TextButton.icon(
+          onPressed: () => unawaited(showPasteMessage(context)),
+          icon: const Icon(Icons.content_paste, size: 18),
+          label: const Text('Pegar un mensaje'),
+        ),
+      ),
+    ],
+  );
 }
 
 /// La IA del teléfono. No aparece en los que no la tienen.

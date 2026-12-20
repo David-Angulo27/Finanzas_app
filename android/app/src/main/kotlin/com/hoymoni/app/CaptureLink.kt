@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -81,6 +82,21 @@ object CaptureLink {
             null
         }
     }
+
+    /// Qué teléfono es y si le ahorra batería a la app. Solo se consulta: no
+    /// necesita ningún permiso.
+    fun phoneCare(context: Context): Map<String, Any> = mapOf(
+        "maker" to "${Build.MANUFACTURER} ${Build.BRAND}",
+        "batteryFree" to (
+            context.getSystemService(PowerManager::class.java)
+                ?.isIgnoringBatteryOptimizations(context.packageName) ?: false
+            ),
+    )
+
+    /// La lista de optimización de batería, para que la persona la cambie. Sin
+    /// REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: Google Play lo restringe.
+    fun batteryScreens(): List<Intent> =
+        listOf(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
 
     /// "Inicio automático", o si no los ajustes de la app, donde también está.
     fun autoStartScreens(context: Context): List<Intent> = buildList {

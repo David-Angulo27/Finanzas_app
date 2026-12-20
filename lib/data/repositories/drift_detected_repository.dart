@@ -43,9 +43,9 @@ final class DriftDetectedRepository implements DetectedRepository {
   @override
   Future<AddedCapture> add(
     ExtractedTransaction extracted, {
-    Set<String> fresh = const {},
+    Set<String> matched = const {},
   }) => _db.transaction(() async {
-    final known = await _sameAs(extracted, fresh);
+    final known = await _sameAs(extracted, matched);
     if (known != null) {
       await _merge(known, extracted);
       return (id: known.id, isNew: false);
@@ -82,7 +82,7 @@ final class DriftDetectedRepository implements DetectedRepository {
   /// que el segundo aviso no lo reviva.
   Future<DetectedTransaction?> _sameAs(
     ExtractedTransaction e,
-    Set<String> fresh,
+    Set<String> matched,
   ) async {
     final amount = e.amount;
     if (amount == null) return null;
@@ -93,7 +93,7 @@ final class DriftDetectedRepository implements DetectedRepository {
                   t.currencyCode.equals(amount.currencyCode),
             ))
             .get();
-    return CaptureDedupe.sameAs(e, rows.map(_toDomain), fresh: fresh);
+    return CaptureDedupe.sameAs(e, rows.map(_toDomain), matched: matched);
   }
 
   /// Suma la fuente y completa lo que faltaba.
