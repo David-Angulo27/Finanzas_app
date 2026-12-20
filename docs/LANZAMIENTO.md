@@ -12,8 +12,8 @@ Ya está listo:
 - [x] Permisos explicados antes de pedirlos (D72).
 - [x] Política de privacidad, autorización y eliminación de cuenta (D73).
 - [x] Datos del responsable en la política y páginas publicadas:
-      [política](https://david-angulo27.github.io/Finanzas_app/legal/politica-privacidad.html) y
-      [eliminar cuenta](https://david-angulo27.github.io/Finanzas_app/legal/eliminar-cuenta.html).
+      [política](https://david-angulo27.github.io/Finanzas_app/privacy.html) y
+      [eliminar cuenta](https://david-angulo27.github.io/Finanzas_app/delete-account.html).
 - [x] Archivos de iPhone preparados, sin compilar (D74).
 - [x] SMS por el permiso oficial y copias automáticas en Drive (D76, D77). Instalado. Los SMS se
       probaron en un teléfono virtual; **faltan un SMS real y una cuenta de Drive real**.
@@ -68,7 +68,7 @@ Antes de subir la versión final, revisar:
       otra app de Google Play.
 - [ ] **Google Cloud:** API de Drive, pantalla de consentimiento **En producción** y huellas
       ([pasos](google-cloud-oauth.md)). En modo de prueba el permiso vence a los 7 días.
-- [ ] **GitHub Pages** desde la carpeta `/docs` de `main`, y que las tres páginas abran.
+- [x] **GitHub Pages** desde la carpeta `/docs` de `main`; las tres páginas abren (19-dic-2026).
 - [ ] **Firebase:** plan gratuito y límites vigentes.
 - [ ] **Política de privacidad:** que siga diciendo lo que la app hace. Si cambió, subir su versión.
 - [ ] `flutter analyze` y todas las pruebas sin errores, y el número de versión más alto que el anterior.

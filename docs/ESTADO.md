@@ -18,8 +18,7 @@
 Todo está en `main` y en el teléfono. En este orden:
 
 1. **Preguntar qué falló** en la prueba y corregirlo primero.
-2. **GitHub Pages:** cambiar la carpeta a `/docs` (usuario). Hasta entonces `privacy.html` y `delete-account.html` dan error 404,
-   y la política 1.1 de la app ya enlaza la segunda.
+2. ~~**GitHub Pages** desde `/docs`~~: hecho el 19-dic-2026; las tres páginas abren con la versión 1.1.
 3. **Google Cloud** (usuario): encender la API de Drive, datos de la app, permiso `drive.appdata` y **En producción**. No hay que
    crear clientes: la firma de la app instalada ya está registrada en Firebase. Pasos:
    [google-cloud-oauth.md](google-cloud-oauth.md).
@@ -206,8 +205,8 @@ Instalado en el teléfono.
 
 Las cuatro fases terminadas: 0 auditoría, 1 permisos con explicación (D72), 2 política de privacidad, aceptación y
 eliminación de cuenta (D73), 3 iOS sin compilar (D74). La política tiene los datos del responsable y las páginas están
-[publicadas](https://david-angulo27.github.io/Finanzas_app/legal/politica-privacidad.html) desde el 11-dic-2026.
-La versión 1.1 va en `docs/`: falta subirla y cambiar la carpeta de GitHub Pages ([pasos](google-cloud-oauth.md)).
+[publicadas](https://david-angulo27.github.io/Finanzas_app/privacy.html) desde el 11-dic-2026, y desde el 19-dic-2026 en la
+versión 1.1, en la carpeta `docs/`.
 
 ## Periodo de prueba (D75, en curso)
 

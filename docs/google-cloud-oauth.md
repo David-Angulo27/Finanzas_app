@@ -19,9 +19,8 @@ En GitHub, en el repositorio: **Settings › Pages › Build and deployment**.
    - <https://david-angulo27.github.io/Finanzas_app/privacy.html>
    - <https://david-angulo27.github.io/Finanzas_app/delete-account.html>
 
-**Cuidado:** hoy se publica desde la raíz. Al cambiar a `/docs`, las direcciones viejas (`/legal/politica-privacidad.html`
-y `/legal/eliminar-cuenta.html`) dejan de abrir. Si ya se pusieron en algún formulario, cambiarlas por las nuevas. Primero
-hay que subir estos archivos a `main`; después, cambiar la carpeta.
+**Hecho el 19-dic-2026.** Las direcciones viejas (`/legal/politica-privacidad.html` y `/legal/eliminar-cuenta.html`) ya no
+abren: si se pusieron en algún formulario, cambiarlas por las nuevas.
 
 Las páginas se hacen con `dart run tool/legal_pages.dart`: no editarlas a mano.
 

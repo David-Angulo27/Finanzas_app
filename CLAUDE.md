@@ -20,7 +20,7 @@ que se termine y mantener este resumen al día.
 
 1. **Para publicar en Google Play:** cuenta de desarrollador, 12 personas para la prueba cerrada de 14 días, llave de firma,
    ficha de la tienda, formularios y video ([`docs/play-console.md`](docs/play-console.md)) y versión final.
-2. **Para que funcionen las copias en Drive:** configurar Google Cloud y GitHub Pages
+2. **Para que funcionen las copias en Drive:** configurar Google Cloud (GitHub Pages ya está)
    ([`docs/google-cloud-oauth.md`](docs/google-cloud-oauth.md)).
 3. **Recomendado antes de lanzar:** restaurar una copia desde la pantalla de error, y probar en otras marcas de teléfono.
 4. **iPhone:** todo lo que necesita una Mac ([`docs/guia-app-store.md`](docs/guia-app-store.md)).
