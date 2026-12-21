@@ -940,8 +940,13 @@ verde de la marca.
   `header`, sobre el mismo vidrio. Arriba del todo no hay desenfoque, así que no cuesta nada.
 - **Un solo desenfoque para las dos barras** (20-dic-2026): en las pestañas, la barra de arriba y la isla de abajo van en un
   `BackdropGroup` (en el shell) con `BackdropFilter.grouped`. Lo de detrás se toma una vez y se difumina junto: el aspecto es el
-  mismo y deslizar cuesta menos (dibujo por cuadro en el teléfono: Inicio 8,5 → 7,7 ms, Movimientos 8,4 → 6,1 ms). Informes sigue
-  por encima de 8,3 ms por sus gráficos, no por el vidrio. Fuera de las pestañas no hay grupo y cada barra difumina sola.
+  mismo y deslizar cuesta menos (dibujo por cuadro en el teléfono: Inicio 8,5 → 7,7 ms, Movimientos 8,4 → 6,1 ms). Fuera de las
+  pestañas no hay grupo y cada barra difumina sola.
+- **Tarjetas de Informes más livianas** (20-dic-2026): medido quitando una cosa a la vez, lo que pesaba no eran los gráficos
+  (degradados y brillo del punto, casi nada) sino la tarjeta: su sombra difuminada y el recorte de sus esquinas. Ahora la sombra
+  se difumina una sola vez como imagen (`CachedShadow`, fuera del hilo de la pantalla) y se estira a la medida de cada tarjeta;
+  una prueba la compara píxel a píxel con el `BoxShadow` (diferencia máxima 1 de 255). El recorte se quitó: el contenido va con
+  margen y nunca llega a las esquinas. Informes pasó de 11,8 a 8,8 ms por cuadro, sin cambiar cómo se ve.
 
 ## D81 — Dos momentos del avatar
 El usuario quiso que el avatar tuviera más presencia sin robarle protagonismo a la app, y eligió solo estos dos.

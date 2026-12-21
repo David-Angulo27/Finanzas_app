@@ -16,6 +16,7 @@ import '../../../domain/cards/card.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan.dart';
 import '../../../domain/reports/reports.dart';
+import '../../../shared/widgets/cached_shadow.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/money_text.dart';
@@ -154,36 +155,40 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ReportChartColors.of(context);
-    // La sombra va fuera de la tarjeta, que recorta su contenido.
-    return Container(
+    return Padding(
       key: sectionKey,
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadii.card),
-        boxShadow: colors.cardShadow,
-      ),
-      child: Card(
-        color: colors.card,
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: AppTypography.sectionTitle(context),
+      padding: const EdgeInsets.only(bottom: 16),
+      // La sombra, ya difuminada como imagen: difuminarla en cada cuadro era
+      // lo que más costaba al deslizar Informes.
+      child: CachedShadow(
+        shadows: colors.cardShadow,
+        radius: AppRadii.card,
+        child: Card(
+          color: colors.card,
+          margin: EdgeInsets.zero,
+          // Sin recorte: el contenido va con margen y nunca llega a las
+          // esquinas, y recortar en cada cuadro también costaba.
+          clipBehavior: Clip.none,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: AppTypography.sectionTitle(context),
+                      ),
                     ),
-                  ),
-                  ?trailing,
-                ],
-              ),
-              const SizedBox(height: 10),
-              ...children,
-            ],
+                    ?trailing,
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ...children,
+              ],
+            ),
           ),
         ),
       ),

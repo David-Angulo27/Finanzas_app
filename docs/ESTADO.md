@@ -122,8 +122,8 @@ de cuadros lentos al deslizar; apertura en frío ~0,7 s; memoria ~150 MB; APK 23
 [DESARROLLO.md](DESARROLLO.md#medir-el-rendimiento-en-el-teléfono).
 
 Con el diseño de D80 (20-dic-2026, revisión de salud), dibujo medio por cuadro al deslizar: Inicio 7,7 ms, Movimientos 6,1 ms,
-Datos 6,6 ms e Informes 11,8 ms (por sus gráficos; pasa de los 8,3 ms de un cuadro a 120 Hz). Las dos barras de vidrio ya
-comparten un solo desenfoque (D80).
+Datos 6,8 ms e Informes 8,8 ms (antes 11,8; un cuadro a 120 Hz son 8,3 ms). Las dos barras de vidrio comparten un solo
+desenfoque, y la sombra de las tarjetas de Informes se dibuja como imagen, sin recorte (D80).
 
 ## Rendimiento medido (Fase 10)
 
