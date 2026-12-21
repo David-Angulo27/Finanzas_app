@@ -41,18 +41,17 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.5';
+  static const version = '1.6';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'Nuevo y opcional: exportar tus movimientos a una hoja de Google Sheets '
-        'llamada "Hoymoni", en una carpeta "Hoymoni" de tu propio Google '
-        'Drive. Se actualiza cuando lo pides y una vez por semana.',
-    'Para eso, solo si la activas, Google te pide un permiso nuevo: que la '
-        'app vea y cambie únicamente los archivos que ella misma crea. No ve '
-        'el resto de tu Drive.',
-    'No recibimos nada nuevo: los datos van directo de tu teléfono a tu '
-        'cuenta de Google.',
+    'Nuevo: puedes compartir una deuda, un préstamo, un gasto compartido, un '
+        'movimiento o una compra a cuotas con la aplicación que elijas, como '
+        'imagen o como texto, después de ver una vista previa.',
+    'Hoymoni no agrega saldos de cuentas, bancos ni datos de tarjetas a lo '
+        'que compartes, y no recibe copia. Los comprobantes solo van si tú '
+        'los marcas.',
+    'No se piden permisos nuevos.',
   ];
 
   static const title = 'Política de privacidad';
@@ -254,6 +253,19 @@ abstract final class PrivacyPolicy {
               'se ajustan a la Política de datos de usuario de los servicios '
               'de API de Google (Google API Services User Data Policy), '
               'incluidos los requisitos de uso limitado.',
+        ),
+        _t(
+          'Compartir',
+          'puedes compartir una deuda, un préstamo, un gasto compartido, un '
+              'movimiento o una compra a cuotas con la aplicación que elijas '
+              '(por ejemplo, WhatsApp o correo). Antes '
+              'de enviar, verás una vista previa con exactamente lo que se '
+              'compartirá. Hoymoni no agrega saldos de cuentas, bancos ni datos '
+              'de tarjetas a lo que compartes, y no recibe copia de lo que '
+              'compartes. Los comprobantes (fotos o archivos) solo se envían si '
+              'tú los incluyes en la vista previa, y van tal como los guardaste, '
+              'con lo que contengan. Lo que envíes queda sujeto a las políticas '
+              'de la aplicación que uses.',
         ),
         _t(
           'Quien tú elijas',

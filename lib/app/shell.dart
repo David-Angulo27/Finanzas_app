@@ -51,6 +51,8 @@ class _AppShellState extends ConsumerState<AppShell>
       _showPendingNotice();
       unawaited(_runDailyTasks());
       unawaited(_readIncoming());
+      // La imagen del último resumen compartido (D88) no se guarda.
+      unawaited(_clearSummaries());
       _reminderTaps = ref
           .read(notificationSchedulerProvider)
           .taps
@@ -257,6 +259,14 @@ class _AppShellState extends ConsumerState<AppShell>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(notice), duration: const Duration(seconds: 6)),
     );
+  }
+
+  Future<void> _clearSummaries() async {
+    try {
+      await ref.read(fileSharerProvider).clearSummaries();
+    } on Object catch (e) {
+      debugPrint('Limpieza de resúmenes: ${e.runtimeType}');
+    }
   }
 
   /// Registra cuotas de manejo y recurrentes automáticos vencidos, y

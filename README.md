@@ -69,6 +69,7 @@ Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no e
 | Próxima fecha de los recurrentes y registro automático sin fechas pasadas | D85 | ✅ |
 | Agregar un pago recurrente al calendario, sin permisos | D86 | ✅ |
 | Exportar los movimientos a Google Sheets, con resumen y cada semana | D87 | ✅ |
+| Compartir una deuda, un préstamo, un gasto compartido, un movimiento o una compra a cuotas, con vista previa | D88 | ✅ |
 | Revisión de salud: deslizar más fluido, Excel dañado con mensaje claro, menos código | D80 | ✅ |
 | Periodo de prueba | D75 | En curso |
 

@@ -12,6 +12,7 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/accounts/debit_card.dart';
 import '../../../domain/cards/card.dart';
+import '../../../domain/sharing/share_summary.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
@@ -21,6 +22,7 @@ import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
+import '../../sharing/presentation/share_preview_page.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import 'card_editor.dart';
@@ -397,6 +399,19 @@ class _PlanTile extends ConsumerWidget {
           subtitle: plan.terms.note == null ? null : Text(plan.terms.note!),
           trailing: const Icon(Icons.edit_outlined, size: 20),
           onTap: () => unawaited(showPlanTermsSheet(context, plan)),
+        ),
+        ListTile(
+          key: Key('plan-share-${plan.id}'),
+          dense: true,
+          leading: const Icon(Icons.share_outlined),
+          title: const Text('Compartir'),
+          onTap: () => unawaited(
+            showSharePreview(
+              context,
+              ShareRules.ofPlan(plan),
+              transactionId: plan.transactionId,
+            ),
+          ),
         ),
         if (plan.isLegacy)
           Align(

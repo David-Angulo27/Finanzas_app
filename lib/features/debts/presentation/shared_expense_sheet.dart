@@ -17,12 +17,14 @@ import '../../../domain/debts/debt.dart';
 import '../../../domain/errors.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/rates/conversion.dart';
+import '../../../domain/sharing/share_summary.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import '../../attachments/presentation/attachments_section.dart';
 import '../../rates/presentation/currency_fields.dart';
+import '../../sharing/presentation/share_preview_page.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 import 'debt_sheets.dart';
 
@@ -383,7 +385,30 @@ class _SharedState extends ConsumerState<_SharedExpenseSheet> {
         busy: _saving,
       ),
       children: [
-        Text('Gasto compartido', style: theme.textTheme.titleLarge),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Gasto compartido',
+                style: theme.textTheme.titleLarge,
+              ),
+            ),
+            // Lo guardado, no lo que se está editando (D88).
+            if (widget.existing case final saved?)
+              IconButton(
+                key: const Key('shared-share'),
+                tooltip: 'Compartir',
+                icon: const Icon(Icons.share_outlined),
+                onPressed: () => unawaited(
+                  showSharePreview(
+                    context,
+                    ShareRules.ofTransaction(saved),
+                    transactionId: saved.id,
+                  ),
+                ),
+              ),
+          ],
+        ),
         const SizedBox(height: 12),
         CurrencyAmountField(
           key: const Key('shared-total'),

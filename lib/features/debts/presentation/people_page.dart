@@ -13,6 +13,7 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/debts/debt.dart';
 import '../../../domain/ledger/transaction.dart';
+import '../../../domain/sharing/share_summary.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
@@ -20,6 +21,7 @@ import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
+import '../../sharing/presentation/share_preview_page.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import 'debt_sheets.dart';
@@ -321,6 +323,29 @@ class PersonPage extends ConsumerWidget {
   }
 }
 
+/// Abre la vista previa para compartir la deuda (D88), con sus abonos.
+class _ShareDebtButton extends ConsumerWidget {
+  const _ShareDebtButton(this.debt);
+
+  final Debt debt;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+    key: Key('share-debt-${debt.id}'),
+    tooltip: 'Compartir',
+    icon: const Icon(Icons.share_outlined),
+    onPressed: () async {
+      // Del repositorio: un proveedor sin pantalla que lo mire queda en pausa.
+      final movements = await ref
+          .read(ledgerRepositoryProvider)
+          .watchTransactions()
+          .first;
+      if (!context.mounted) return;
+      await showSharePreview(context, ShareRules.ofDebt(debt, movements));
+    },
+  );
+}
+
 class _DebtCard extends StatelessWidget {
   const _DebtCard({required this.debt, required this.today});
 
@@ -377,11 +402,12 @@ class _DebtCard extends StatelessWidget {
                     'Pagado ${MoneyFormatter.format(debt.paid)} de '
                     '${MoneyFormatter.format(total)}',
               ),
-              if (!debt.isSettled) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (!debt.isSettled) ...[
                     FilledButton.tonalIcon(
                       key: Key('pay-${debt.id}'),
                       onPressed: () =>
@@ -400,8 +426,9 @@ class _DebtCard extends StatelessWidget {
                       child: Text(owedToMe ? 'Prestar más' : 'Me prestó más'),
                     ),
                   ],
-                ),
-              ],
+                  _ShareDebtButton(debt),
+                ],
+              ),
             ],
           ),
         ),

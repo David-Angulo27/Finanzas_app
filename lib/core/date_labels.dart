@@ -74,6 +74,11 @@ abstract final class DateLabels {
   static String monthYear(YearMonth month) =>
       '${_monthNames[month.month - 1]} ${month.year}';
 
+  /// Fecha completa, sin "Hoy" ni "Ayer": "26 nov 2026". Para lo que otra
+  /// persona lee después.
+  static String full(LocalDate date) =>
+      '${date.day} ${_months[date.month - 1]} ${date.year}';
+
   /// Fecha para tablas y exportaciones: 26/11/2026.
   static String numeric(LocalDate date) =>
       '${date.day.toString().padLeft(2, '0')}/'

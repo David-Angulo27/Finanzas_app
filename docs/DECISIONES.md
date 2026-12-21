@@ -1115,6 +1115,44 @@ Pedido por el usuario el 20-dic-2026, el segundo de cuatro cambios.
   Sheets releen su estado al abrirse y al volver a la app, si no hay nada en curso (antes mostraban la copia anterior hasta
   reiniciar la app; venía de D77).
 
+## D88 — Compartir una deuda, un gasto compartido o un movimiento
+Pedido por el usuario el 21-dic-2026, el tercero de cuatro cambios.
+- **Qué se comparte, y nada más:** una deuda (persona, concepto, monto original, abonado, abonos con fecha y monto, saldo
+  pendiente), un gasto compartido (concepto, fecha, número de personas, total y la parte de cada una, la mía primero como
+  "Yo"), un movimiento (tipo, concepto, categoría, fecha y monto), una compra a cuotas (concepto, categoría, fecha y valor
+  de la compra, cuotas pagadas "3 de 12", cuotas que faltan, próxima cuota con su interés y lo que falta por pagar; nunca
+  la tarjeta ni la tasa) o un préstamo de un banco (concepto, monto prestado, valor de la cuota, cuotas pagadas y las que
+  faltan, próxima cuota con su valor y fecha y saldo pendiente; nunca el banco ni la tasa). Las dos últimas, pedidas por el
+  usuario el mismo día. **Con intereses** (pedido por el usuario al probarlo): se agrega "Intereses que faltan: unos $X
+  (estimado)" y la última fila pasa a "Capital que falta", porque el saldo es solo capital y sin esa fila se leería como
+  todo lo que se debe. A tasa cero queda "Falta por pagar" / "Saldo pendiente" sin la fila de intereses.
+- **Modelo con solo esos campos** (`lib/domain/sharing/share_summary.dart`): `ShareRules.ofTransaction` y `ofDebt` copian
+  los campos permitidos; el texto y la imagen salen de `ShareSummary.content`, nunca del movimiento ni de la deuda. Así no
+  pueden llevar saldos, cuentas, bancos, tarjetas (ni sus últimos dígitos), otra moneda ni el texto de un SMS. Un ajuste no
+  se comparte (habla del saldo de una cuenta). Pruebas en `test/domain/share_summary_test.dart` con un movimiento que tiene
+  todo eso.
+- **Dónde:** "Compartir" en el menú de un movimiento (mantener presionado; si es una compra a cuotas, sale con sus cuotas),
+  en el ícono del gasto compartido abierto (lo guardado, no lo que se está editando), en cada deuda de la pantalla de la
+  persona, en cada compra a cuotas del detalle de la tarjeta y en la barra del detalle de un préstamo.
+- **Leer del repositorio, no de un proveedor:** las cuotas de la compra y los abonos de la deuda se piden al repositorio
+  (`watchPlans().first`, `watchTransactions().first`). Riverpod 3 pausa un proveedor que ninguna pantalla mira, y
+  `ref.read(proveedor.future)` se quedaba esperando.
+- **Vista previa obligatoria** (`SharePreviewPage`): lo que se ve es lo que se envía. Imagen o texto; ocultar el concepto y
+  los nombres (sin nombres, "Persona 1", "Persona 2"…). Los comprobantes del movimiento aparecen sin marcar; solo van los que
+  se marcan, tal como están.
+- **Imagen "Resumen Hoymoni":** logo, degradado verde y letra de la marca, siempre en claro y con el texto a tamaño fijo, y
+  la leyenda "Generado con Hoymoni · No es un comprobante de pago". Colores en `ShareCardPalette`. No imita a ningún banco
+  ni billetera (nada de "transacción exitosa" ni sellos).
+- **Archivo temporal:** la imagen y las copias de comprobantes van a `compartir/resumen` en la caché de la app y se borran
+  al compartir otro resumen y al abrir la app; lo que quede, con la limpieza diaria (D84). No se borra apenas se cierra la
+  hoja de compartir porque la app que la recibe puede leerla un momento después.
+- **Sin permisos nuevos ni registros del contenido:** `share_plus`, que ya estaba.
+- **Política 1.6:** punto "Compartir" en "Con quién se comparten". Dice que Hoymoni **no agrega** saldos, bancos ni datos
+  de tarjetas, y no "nunca incluye": un comprobante que la persona marque va tal cual, con lo que tenga (pedido del usuario,
+  para que la política sea exacta).
+- La vista previa se abre en el navegador de la sección y no en el principal: allí chocarían las animaciones de los botones
+  flotantes de todas las secciones.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

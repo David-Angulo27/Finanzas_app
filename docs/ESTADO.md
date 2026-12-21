@@ -85,7 +85,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D87 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D88 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -236,7 +236,8 @@ Las cuatro fases terminadas: 0 auditoría, 1 permisos con explicación (D72), 2 
 eliminación de cuenta (D73), 3 iOS sin compilar (D74). La política tiene los datos del responsable y las páginas están
 [publicadas](https://david-angulo27.github.io/Finanzas_app/privacy.html) desde el 11-dic-2026, y desde el 19-dic-2026 en la
 carpeta `docs/`. La versión 1.3 (D84) está en `main` desde el 20-dic-2026; la 1.4 (D86, calendario), en la rama
-`feature/calendario-d86`; la 1.5 (D87, Google Sheets), con su commit en `feature/google-sheets-d87` (21-dic-2026).
+`feature/calendario-d86`; la 1.5 (D87, Google Sheets), con su commit en `feature/google-sheets-d87` (21-dic-2026); la 1.6
+(D88, compartir), en `feature/compartir-d88`, sin commit.
 
 ## Periodo de prueba (D75, en curso)
 
@@ -350,6 +351,15 @@ el Xiaomi el 21-dic-2026: primera exportación, formato, Resumen, pestaña propi
 día que la copia automática (las dos juntas terminaron bien), las dos sin internet (reintentan, ninguna traba a la otra) y la
 ida y vuelta .xlsx → importar. De paso se arregló que las pantallas de copias y de la hoja no mostraban lo que hizo la tarea en
 segundo plano hasta reiniciar la app. Detalle en [DECISIONES.md](DECISIONES.md).
+
+## Compartir (D88)
+
+Pedido por el usuario el 21-dic-2026, el tercero de cuatro cambios. Compartir una deuda, un préstamo, un gasto compartido,
+un movimiento o una compra a cuotas (cuántas van y cuántas faltan) con la hoja del sistema, siempre con vista previa: imagen "Resumen Hoymoni" o texto, ocultar concepto y nombres, y
+comprobantes solo si se marcan. Sale de un modelo con solo los campos permitidos (nunca saldos, cuentas, bancos, tarjetas ni
+SMS). Con intereses, la compra a cuotas y el préstamo dicen "Intereses que faltan: unos $X (estimado)" y "Capital que
+falta" (nunca la tasa); probado en el Xiaomi con datos de prueba que se borraron después. Política 1.6. En la rama `feature/compartir-d88` (sale de `feature/google-sheets-d87`), sin commit. Detalle en
+[DECISIONES.md](DECISIONES.md).
 
 ## Pendientes y limitaciones abiertas
 

@@ -87,6 +87,18 @@ final class GuardedFileSharer implements FileSharer {
   @override
   Future<void> shareAttachment(Attachment attachment, String path) =>
       _activity.run(() => _inner.shareAttachment(attachment, path));
+
+  @override
+  Future<void> shareSummary({
+    String? text,
+    List<int>? png,
+    List<({Attachment attachment, String path})> attachments = const [],
+  }) => _activity.run(
+    () => _inner.shareSummary(text: text, png: png, attachments: attachments),
+  );
+
+  @override
+  Future<void> clearSummaries() => _inner.clearSummaries();
 }
 
 final class GuardedBackupExchange implements BackupExchange {

@@ -122,4 +122,22 @@ final class FakeSharer implements FileSharer {
   @override
   Future<void> shareAttachment(Attachment attachment, String path) async =>
       attachments.add((attachment.originalName, path));
+
+  /// Resúmenes compartidos (D88): texto, si iba imagen y qué comprobantes.
+  final summaries = <({String? text, bool image, List<String> files})>[];
+  var cleared = 0;
+
+  @override
+  Future<void> shareSummary({
+    String? text,
+    List<int>? png,
+    List<({Attachment attachment, String path})> attachments = const [],
+  }) async => summaries.add((
+    text: text,
+    image: png != null && png.isNotEmpty,
+    files: [for (final a in attachments) a.attachment.originalName],
+  ));
+
+  @override
+  Future<void> clearSummaries() async => cleared++;
 }

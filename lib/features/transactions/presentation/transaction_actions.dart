@@ -11,13 +11,16 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/attachments/attachment.dart';
+import '../../../domain/cards/card.dart';
 import '../../../domain/categories/category.dart';
 import '../../../domain/ledger/ledger_rules.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan_payment_kind.dart';
+import '../../../domain/sharing/share_summary.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../attachments/presentation/attachments_section.dart';
+import '../../sharing/presentation/share_preview_page.dart';
 import 'refund_sheet.dart';
 import 'transaction_editor.dart';
 
@@ -100,7 +103,16 @@ Future<bool> confirmAndDeleteTransaction(
   return true;
 }
 
-enum _QuickAction { amount, category, date, refund, attachments, edit, delete }
+enum _QuickAction {
+  amount,
+  category,
+  date,
+  refund,
+  attachments,
+  share,
+  edit,
+  delete,
+}
 
 /// Edición rápida (mantener presionado): cambiar importe, categoría o fecha
 /// en un paso, con "Deshacer". Las reglas validan igual que en la edición
@@ -167,6 +179,13 @@ Future<void> showQuickEdit(
                 : Text(AttachmentRules.countLabel(tx.attachmentCount)),
             onTap: () => Navigator.of(context).pop(_QuickAction.attachments),
           ),
+          if (ShareRules.canShare(tx))
+            ListTile(
+              key: const Key('quick-share'),
+              leading: const Icon(Icons.share_outlined),
+              title: const Text('Compartir'),
+              onTap: () => Navigator.of(context).pop(_QuickAction.share),
+            ),
           ListTile(
             leading: const Icon(Icons.edit_outlined),
             title: const Text('Editar todo'),
@@ -249,6 +268,20 @@ Future<void> showQuickEdit(
       await showRefundSheet(context, original: tx);
     case _QuickAction.attachments:
       await showAttachmentsSheet(context, tx);
+    case _QuickAction.share:
+      // Una compra a cuotas se comparte con sus cuotas pagadas y las que
+      // faltan. Se leen del repositorio: un proveedor sin pantalla que lo
+      // mire queda en pausa (Riverpod 3) y no respondería.
+      final plans = tx.installmentCount == null
+          ? const <InstallmentPlanView>[]
+          : await ref.read(cardRepositoryProvider).watchPlans().first;
+      final plan = plans.where((p) => p.transactionId == tx.id).firstOrNull;
+      if (!context.mounted) return;
+      await showSharePreview(
+        context,
+        plan == null ? ShareRules.ofTransaction(tx) : ShareRules.ofPlan(plan),
+        transactionId: tx.id,
+      );
     case _QuickAction.edit:
       await showTransactionEditor(context, existing: tx);
     case _QuickAction.delete:

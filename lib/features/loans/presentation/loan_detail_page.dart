@@ -12,6 +12,7 @@ import '../../../core/money/money_formatter.dart';
 import '../../../core/year_month.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan.dart';
+import '../../../domain/sharing/share_summary.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/large_text.dart';
@@ -20,6 +21,7 @@ import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
+import '../../sharing/presentation/share_preview_page.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import 'loan_editor.dart';
@@ -92,6 +94,13 @@ class _LoanDetailPageState extends ConsumerState<LoanDetailPage> {
       appBar: GlassAppBar(
         title: Text(loan.name),
         actions: [
+          IconButton(
+            key: const Key('loan-share'),
+            tooltip: 'Compartir',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () =>
+                unawaited(showSharePreview(context, ShareRules.ofLoan(loan))),
+          ),
           if (!archived)
             IconButton(
               tooltip: 'Conciliar con el extracto',

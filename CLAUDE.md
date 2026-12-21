@@ -55,6 +55,8 @@ Flutter está en `C:\Users\davis\Desktop\flutter\bin` (en el PATH de usuario).
 - Un movimiento con comprobantes se registra con `AttachmentDrafts.record` (D84). Un ZIP nunca se descomprime en la app.
 - Tabla o columna nueva → su dato de prueba en `test/helpers/full_database.dart`, para comprobar que la copia de seguridad la guarda.
 - Del grupo SMS, solo `RECEIVE_SMS` y `READ_SMS`; nunca leer notificaciones de apps de mensajes. Ningún dato de un mensaje sale del teléfono.
+- Lo que se comparte con otras apps sale solo de `ShareSummary` (D88), nunca del movimiento o la deuda completos: sin
+  saldos, cuentas, bancos, tarjetas ni SMS, y siempre con vista previa.
 - De Google Drive, `drive.appdata` para las copias (cifradas siempre) y `drive.file` para Google Sheets (D87); nunca
   `drive`, `drive.readonly` ni `spreadsheets`.
 - Si cambia qué datos se usan: política (`privacy_policy.dart`), subir su versión y `dart run tool/legal_pages.dart`.
