@@ -191,6 +191,44 @@ void main() {
     expect(order(tester), ['Almuerzo', 'Netflix', 'Pago de Juan']);
   });
 
+  testWidgets('una transferencia muestra en Categoría el mismo dibujo que en '
+      'Movimientos', (tester) async {
+    await tester.runAsync(
+      () => DriftLedgerRepository(db).record(
+        TransferDraft(
+          date: today,
+          amount: cop(30000),
+          fromAccountId: bancolombia,
+          toAccountId: nequi,
+        ),
+      ),
+    );
+    await pumpGrid(tester);
+    final transfer = (await allTxs(tester))
+        .firstWhere((t) => t.type == TransactionType.transfer);
+    final category = cell(transfer.id, 'category');
+    expect(
+      find.descendant(of: category, matching: findEmojiText('Transferencia')),
+      findsOneWidget,
+    );
+    final image = tester.widget<Image>(
+      find.descendant(of: category, matching: find.byType(Image)),
+    );
+    expect(
+      (image.image as AssetImage).assetName,
+      'assets/emojis/light/transferencia.webp',
+    );
+    // Un gasto sigue con el emoji de su categoría.
+    final lunch = await txNamed(tester, 'Almuerzo');
+    expect(
+      find.descendant(
+        of: cell(lunch.id, 'category'),
+        matching: findEmojiText('🍽️ Alimentación'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('editar celdas: descripción, cuenta y tipo; los saldos se '
       'recalculan', (tester) async {
     await pumpGrid(tester);

@@ -94,6 +94,7 @@ class EmojiText extends StatelessWidget {
     this.style,
     this.maxLines,
     this.overflow,
+    this.leading,
     super.key,
   });
 
@@ -102,9 +103,16 @@ class EmojiText extends StatelessWidget {
   final int? maxLines;
   final TextOverflow? overflow;
 
+  /// Un dibujo antes del texto, para los que no tienen emoji del teléfono
+  /// (como el de una transferencia).
+  final HoymoniEmoji? leading;
+
   @override
   Widget build(BuildContext context) {
-    final parts = HoymoniEmoji.split(text);
+    final parts = [
+      if (leading case final drawing?) (text: '', drawing: drawing),
+      ...HoymoniEmoji.split(text),
+    ];
     if (parts.every((p) => p.drawing == null)) {
       return Text(text, style: style, maxLines: maxLines, overflow: overflow);
     }

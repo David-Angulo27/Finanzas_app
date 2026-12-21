@@ -13,6 +13,7 @@ import '../../../domain/errors.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/ledger/transaction_filter.dart';
 import '../../../domain/ledger/transaction_table.dart';
+import '../../../shared/emojis/transaction_drawing.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -489,11 +490,22 @@ class _Row extends StatelessWidget {
     Widget content(TableColumn c) => switch (c) {
       TableColumn.date => text(DateLabels.numeric(tx.date)),
       TableColumn.type => text(tx.type.label),
-      TableColumn.category => text(
-        tx.categoryName == null
-            ? null
-            : '${tx.categoryEmoji ?? ''} ${tx.categoryName}'.trim(),
-      ),
+      TableColumn.category => switch ((
+        tx.categoryName,
+        transactionDrawing(tx.type),
+      )) {
+        // Una transferencia o un pago no tiene categoría: se ve con el mismo
+        // dibujo que en Movimientos y el nombre de su tipo.
+        (null, final drawing?) => EmojiText(
+          tx.type.label,
+          leading: drawing,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodyMedium,
+        ),
+        (null, null) => text(null),
+        (final name?, _) => text('${tx.categoryEmoji ?? ''} $name'.trim()),
+      },
       TableColumn.description => text(
         tx.description?.isEmpty ?? true ? null : tx.description,
       ),

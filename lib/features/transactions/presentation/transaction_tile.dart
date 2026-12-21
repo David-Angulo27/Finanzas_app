@@ -4,7 +4,7 @@ import '../../../core/money/money_formatter.dart';
 import '../../../domain/attachments/attachment.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan_payment_kind.dart';
-import '../../../shared/emojis/hoymoni_emoji.dart';
+import '../../../shared/emojis/transaction_drawing.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/large_text.dart';
 import '../../../shared/widgets/money_text.dart';
@@ -54,21 +54,14 @@ class TransactionTile extends StatelessWidget {
       if (tx.refunded != null)
         'Devuelto ${MoneyFormatter.format(tx.refunded!)}',
     ].join(' · ');
-    final avatar = switch (tx.type) {
-      TransactionType.cardPayment => EmojiAvatar.drawing(
-        HoymoniEmoji.cuotaManejo,
-      ),
-      TransactionType.bankLoan || TransactionType.bankLoanPayment =>
-        EmojiAvatar.drawing(HoymoniEmoji.banco),
-      TransactionType.adjustment => CircleAvatar(
+    final avatar = switch (transactionDrawing(tx.type)) {
+      final drawing? => EmojiAvatar.drawing(drawing),
+      null when tx.type == TransactionType.adjustment => CircleAvatar(
         backgroundColor: scheme.secondaryContainer,
         foregroundColor: scheme.onSecondaryContainer,
         child: const Icon(Icons.tune),
       ),
-      TransactionType.loan ||
-      TransactionType.debtPayment => EmojiAvatar.drawing(HoymoniEmoji.prestamo),
-      _ when isMove => EmojiAvatar.drawing(HoymoniEmoji.transferencia),
-      _ => EmojiAvatar(tx.categoryEmoji ?? '•'),
+      null => EmojiAvatar(tx.categoryEmoji ?? '•'),
     };
 
     final slots = amountSlots(

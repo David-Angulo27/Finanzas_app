@@ -4,7 +4,9 @@ import 'package:finanzas_app/app/theme/app_theme.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/categories/category.dart';
 import 'package:finanzas_app/domain/institutions/account_look.dart';
+import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/shared/emojis/hoymoni_emoji.dart';
+import 'package:finanzas_app/shared/emojis/transaction_drawing.dart';
 import 'package:finanzas_app/shared/widgets/emoji_view.dart';
 import 'package:finanzas_app/shared/widgets/entity_avatar.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +70,30 @@ void main() {
         HoymoniEmoji.alimentacion,
         null,
       ]);
+    });
+
+    test('todo movimiento sin categoría propia tiene su dibujo', () {
+      for (final type in TransactionType.values) {
+        final drawing = transactionDrawing(type);
+        // Los que mueven dinero entre cuentas o deudas no llevan categoría.
+        expect(drawing != null, type.showsPlainAmount, reason: type.name);
+      }
+      expect(
+        transactionDrawing(TransactionType.transfer),
+        HoymoniEmoji.transferencia,
+      );
+      expect(
+        transactionDrawing(TransactionType.cardPayment),
+        HoymoniEmoji.cuotaManejo,
+      );
+      expect(
+        transactionDrawing(TransactionType.debtPayment),
+        HoymoniEmoji.prestamo,
+      );
+      expect(
+        transactionDrawing(TransactionType.bankLoanPayment),
+        HoymoniEmoji.banco,
+      );
     });
 
     test('no parte un emoji compuesto ni uno con tono de piel', () {
@@ -135,6 +161,20 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(app(const EmojiText('🍽️ Alimentación')));
       expect(find.bySemanticsLabel('Alimentación'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('un texto puede llevar un dibujo sin emoji antes', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        app(
+          const EmojiText('Transferencia', leading: HoymoniEmoji.transferencia),
+        ),
+      );
+      expect(images(tester), ['assets/emojis/light/transferencia.webp']);
+      expect(find.bySemanticsLabel('Transferencia'), findsOneWidget);
       handle.dispose();
     });
 
