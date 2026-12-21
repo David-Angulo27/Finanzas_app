@@ -1,3 +1,4 @@
+import 'package:finanzas_app/app/floating_nav_bar.dart';
 import 'package:finanzas_app/app/theme/app_theme.dart';
 import 'package:finanzas_app/app/theme/report_chart_colors.dart';
 import 'package:finanzas_app/core/money/money.dart';
@@ -5,6 +6,7 @@ import 'package:finanzas_app/core/year_month.dart';
 import 'package:finanzas_app/features/reports/presentation/report_charts.dart';
 import 'package:finanzas_app/shared/widgets/glass_app_bar.dart';
 import 'package:finanzas_app/shared/widgets/page_list_view.dart';
+import 'package:flutter/rendering.dart' show RenderBackdropFilter;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -124,6 +126,58 @@ void main() {
       await tester.pumpAndSettle();
       expect(taps, 0);
     });
+
+    testWidgets(
+      'con la isla, las dos barras difuminan una sola vez lo de detrás',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            // Como en el shell de las pestañas.
+            home: BackdropGroup(
+              child: Scaffold(
+                extendBody: true,
+                extendBodyBehindAppBar: true,
+                appBar: const GlassAppBar(title: Text('Título')),
+                body: PageListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    for (var i = 0; i < 40; i++)
+                      ListTile(title: Text('Fila $i')),
+                  ],
+                ),
+                bottomNavigationBar: FloatingNavBar(
+                  selectedIndex: 0,
+                  onSelected: (_) {},
+                  items: const [
+                    (
+                      icon: Icons.home_outlined,
+                      selectedIcon: Icons.home,
+                      label: 'A',
+                    ),
+                    (
+                      icon: Icons.receipt_long_outlined,
+                      selectedIcon: Icons.receipt_long,
+                      label: 'B',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.drag(find.byType(PageListView), const Offset(0, -300));
+        await tester.pumpAndSettle();
+
+        final keys = tester
+            .renderObjectList<RenderBackdropFilter>(find.byType(BackdropFilter))
+            .map((r) => r.backdropKey)
+            .toList();
+        expect(keys, hasLength(2));
+        expect(keys.first, isNotNull);
+        expect(keys.toSet(), hasLength(1));
+      },
+    );
   });
 
   group('gráficos', () {

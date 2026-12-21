@@ -70,20 +70,22 @@ void main() {
   Finder inside(Type page, Finder finder) =>
       find.descendant(of: find.byType(page), matching: finder);
 
-  Finder vertical() => find
-      .byWidgetPredicate(
-        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-      )
-      .first;
+  /// Centro de la pantalla. Deslizar desde ahí sirve para todas las
+  /// pestañas: en Datos la lista es más ancha que la pantalla y su centro queda
+  /// fuera, así que un `fling` sobre la lista no la movía.
+  Offset middle(WidgetTester tester) =>
+      (tester.view.physicalSize / tester.view.devicePixelRatio).center(
+        Offset.zero,
+      );
 
   /// Desliza rápido hacia abajo y hacia arriba, como al buscar algo.
   Future<void> flingAround(WidgetTester tester) async {
     for (var i = 0; i < 3; i++) {
-      await tester.fling(vertical(), const Offset(0, -900), 4000);
+      await tester.flingFrom(middle(tester), const Offset(0, -900), 4000);
       await tester.pumpAndSettle();
     }
     for (var i = 0; i < 3; i++) {
-      await tester.fling(vertical(), const Offset(0, 900), 4000);
+      await tester.flingFrom(middle(tester), const Offset(0, 900), 4000);
       await tester.pumpAndSettle();
     }
   }

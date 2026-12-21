@@ -14,6 +14,7 @@ import '../../domain/institutions/account_look.dart';
 import '../../domain/ledger/transaction.dart';
 import '../../domain/recurring/recurring.dart';
 import '../database/app_database.dart';
+import 'account_names.dart';
 import 'charge_category.dart';
 import 'drift_ledger_repository.dart';
 import 'drift_rates_repository.dart';
@@ -600,20 +601,6 @@ final class DriftCardRepository implements CardRepository {
     return generated;
   });
 
-  Future<void> _checkUniqueName(String name, {String? exceptId}) async {
-    final rows = await _db
-        .customSelect(
-          'SELECT id FROM accounts WHERE lower(name) = lower(?) '
-          'AND kind NOT IN (?, ?)',
-          variables: [
-            Variable.withString(name),
-            Variable.withString(AccountKind.personReceivable.name),
-            Variable.withString(AccountKind.personPayable.name),
-          ],
-        )
-        .get();
-    if (rows.any((r) => r.read<String>('id') != exceptId)) {
-      throw DomainException('Ya existe una cuenta llamada "$name".');
-    }
-  }
+  Future<void> _checkUniqueName(String name, {String? exceptId}) =>
+      checkUniqueAccountName(_db, name, exceptId: exceptId);
 }

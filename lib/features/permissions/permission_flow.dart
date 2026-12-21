@@ -95,7 +95,7 @@ Future<void> offerNotifications(BuildContext context) async {
     await requestNotifications(context);
   } on Object catch (e) {
     // Ofrecerlas es un extra: lo que se acaba de guardar ya quedó.
-    debugPrint('No se pudieron ofrecer las notificaciones: $e');
+    debugPrint('No se pudieron ofrecer las notificaciones: ${e.runtimeType}');
   }
 }
 

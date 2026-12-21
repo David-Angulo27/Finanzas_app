@@ -96,7 +96,7 @@ final class LocalNotificationScheduler implements NotificationScheduler {
         _tapped(launch?.notificationResponse?.payload);
       }
     } on Object catch (e) {
-      debugPrint('No se pudo leer el aviso que abrió la app: $e');
+      debugPrint('No se pudo leer el aviso que abrió la app: ${e.runtimeType}');
     }
   }
 

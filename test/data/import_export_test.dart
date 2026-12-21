@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:archive/archive.dart';
 import 'package:finanzas_app/core/io/csv.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
@@ -82,6 +83,45 @@ void main() {
         () => TableFile.read(PickedFile('viejo.xls', utf8.encode('x'))),
         throwsA(isA<FormatException>()),
       );
+    });
+
+    test('un Excel dañado por dentro da el mismo error claro', () {
+      List<int> zip(Map<String, String> files) {
+        final archive = Archive();
+        for (final MapEntry(:key, :value) in files.entries) {
+          final bytes = utf8.encode(value);
+          archive.addFile(ArchiveFile(key, bytes.length, bytes));
+        }
+        return ZipEncoder().encode(archive)!;
+      }
+
+      final broken = [
+        // El libro no describe ninguna hoja.
+        zip({
+          'xl/workbook.xml': '<workbook><sheets/></workbook>',
+          'xl/_rels/workbook.xml.rels': '<Relationships/>',
+        }),
+        // La hoja no dice cuál es su relación.
+        zip({
+          'xl/workbook.xml':
+              '<workbook><sheets><sheet name="A"/></sheets></workbook>',
+          'xl/_rels/workbook.xml.rels': '<Relationships/>',
+        }),
+        // La hoja está cortada a la mitad.
+        zip({'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row>'}),
+      ];
+      for (final bytes in broken) {
+        expect(
+          () => Xlsx.decode(bytes),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              'El archivo no es un Excel (.xlsx) válido.',
+            ),
+          ),
+        );
+      }
     });
 
     test('importes exactos sin double', () {

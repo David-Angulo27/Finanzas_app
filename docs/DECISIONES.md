@@ -938,6 +938,10 @@ verde de la marca.
 - **Barra superior de vidrio** (`GlassAppBar`) en todas las pantallas. Las listas son `PageListView`: reservan la franja tapada como
   fija, para que un campo con el foco o lo que señale el lector de pantalla no quede detrás. El buscador y los filtros van en
   `header`, sobre el mismo vidrio. Arriba del todo no hay desenfoque, así que no cuesta nada.
+- **Un solo desenfoque para las dos barras** (20-dic-2026): en las pestañas, la barra de arriba y la isla de abajo van en un
+  `BackdropGroup` (en el shell) con `BackdropFilter.grouped`. Lo de detrás se toma una vez y se difumina junto: el aspecto es el
+  mismo y deslizar cuesta menos (dibujo por cuadro en el teléfono: Inicio 8,5 → 7,7 ms, Movimientos 8,4 → 6,1 ms). Informes sigue
+  por encima de 8,3 ms por sus gráficos, no por el vidrio. Fuera de las pestañas no hay grupo y cada barra difumina sola.
 
 ## D81 — Dos momentos del avatar
 El usuario quiso que el avatar tuviera más presencia sin robarle protagonismo a la app, y eligió solo estos dos.

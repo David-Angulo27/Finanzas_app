@@ -6,6 +6,7 @@ import '../../domain/accounts/account.dart';
 import '../../domain/errors.dart';
 import '../../domain/institutions/account_look.dart';
 import '../database/app_database.dart';
+import 'account_names.dart';
 import 'funds_guard.dart';
 import 'mappers.dart';
 
@@ -200,24 +201,8 @@ final class DriftAccountRepository implements AccountRepository {
     return row;
   }
 
-  Future<void> _checkUniqueName(String name, {String? exceptId}) async {
-    final rows = await _db
-        .customSelect(
-          // Las deudas con personas son cuentas internas: su nombre es una
-          // descripción y puede repetirse.
-          'SELECT id FROM accounts WHERE lower(name) = lower(?) '
-          'AND kind NOT IN (?, ?)',
-          variables: [
-            Variable.withString(name),
-            Variable.withString(AccountKind.personReceivable.name),
-            Variable.withString(AccountKind.personPayable.name),
-          ],
-        )
-        .get();
-    if (rows.any((r) => r.read<String>('id') != exceptId)) {
-      throw DomainException('Ya existe una cuenta llamada "$name".');
-    }
-  }
+  Future<void> _checkUniqueName(String name, {String? exceptId}) =>
+      checkUniqueAccountName(_db, name, exceptId: exceptId);
 
   Future<bool> _hasEntries(String accountId) async {
     final row = await _db

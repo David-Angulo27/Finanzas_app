@@ -332,44 +332,49 @@ class _AppShellState extends ConsumerState<AppShell>
       ..listen(loansProvider, (_, _) => _scheduleSync())
       ..listen(cardsProvider, (_, _) => _scheduleSync());
 
-    return Scaffold(
-      // El contenido pasa por debajo de la isla.
-      extendBody: true,
-      body: _IslandSpace(child: navigationShell),
-      bottomNavigationBar: FloatingNavBar(
-        selectedIndex: navigationShell.currentIndex,
-        onSelected: (index) => navigationShell.goBranch(
-          index,
-          // Tocar la pestaña activa vuelve a su pantalla inicial.
-          initialLocation: index == navigationShell.currentIndex,
+    // Las dos barras de vidrio (la de arriba de cada pestaña y la isla) toman
+    // una sola vez lo que hay detrás y lo difuminan juntas: mismo aspecto,
+    // menos trabajo por cuadro.
+    return BackdropGroup(
+      child: Scaffold(
+        // El contenido pasa por debajo de la isla.
+        extendBody: true,
+        body: _IslandSpace(child: navigationShell),
+        bottomNavigationBar: FloatingNavBar(
+          selectedIndex: navigationShell.currentIndex,
+          onSelected: (index) => navigationShell.goBranch(
+            index,
+            // Tocar la pestaña activa vuelve a su pantalla inicial.
+            initialLocation: index == navigationShell.currentIndex,
+          ),
+          items: const [
+            (
+              icon: Icons.home_outlined,
+              selectedIcon: Icons.home,
+              label: 'Inicio',
+            ),
+            (
+              icon: Icons.receipt_long_outlined,
+              selectedIcon: Icons.receipt_long,
+              label: 'Movimientos',
+            ),
+            (
+              icon: Icons.table_chart_outlined,
+              selectedIcon: Icons.table_chart,
+              label: 'Datos',
+            ),
+            (
+              icon: Icons.insights_outlined,
+              selectedIcon: Icons.insights,
+              label: 'Informes',
+            ),
+            (
+              icon: Icons.settings_outlined,
+              selectedIcon: Icons.settings,
+              label: 'Ajustes',
+            ),
+          ],
         ),
-        items: const [
-          (
-            icon: Icons.home_outlined,
-            selectedIcon: Icons.home,
-            label: 'Inicio',
-          ),
-          (
-            icon: Icons.receipt_long_outlined,
-            selectedIcon: Icons.receipt_long,
-            label: 'Movimientos',
-          ),
-          (
-            icon: Icons.table_chart_outlined,
-            selectedIcon: Icons.table_chart,
-            label: 'Datos',
-          ),
-          (
-            icon: Icons.insights_outlined,
-            selectedIcon: Icons.insights,
-            label: 'Informes',
-          ),
-          (
-            icon: Icons.settings_outlined,
-            selectedIcon: Icons.settings,
-            label: 'Ajustes',
-          ),
-        ],
       ),
     );
   }

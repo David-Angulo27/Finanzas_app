@@ -44,7 +44,8 @@ class FloatingNavBar extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: radius,
-            child: BackdropFilter(
+            // En grupo con la barra de arriba (BackdropGroup en el shell).
+            child: BackdropFilter.grouped(
               filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
               child: Material(
                 color: (dark ? scheme.surfaceContainer : scheme.surface)

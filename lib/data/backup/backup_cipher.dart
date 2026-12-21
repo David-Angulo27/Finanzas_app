@@ -72,10 +72,7 @@ final class BackupCipher {
     );
   }
 
-  Future<void> encryptFile(File plain, File target, String password) async =>
-      encryptFileWithKey(plain, target, await deriveKey(password));
-
-  /// Igual que [encryptFile], con una clave ya derivada. Se puede repetir con
+  /// Cifra [plain] en [target] con una clave ya derivada. Se puede repetir con
   /// la misma clave: cada archivo lleva su propio nonce al azar.
   Future<void> encryptFileWithKey(
     File plain,

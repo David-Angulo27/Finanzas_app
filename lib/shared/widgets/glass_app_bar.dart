@@ -180,7 +180,9 @@ class Glass extends StatelessWidget {
         if (t == 0) return const SizedBox.expand();
         final blur = lerpDouble(0, _blur, t)!;
         return ClipRect(
-          child: BackdropFilter(
+          // Comparte lo de detrás con la isla si hay un BackdropGroup encima;
+          // sin él, funciona igual que un BackdropFilter normal.
+          child: BackdropFilter.grouped(
             filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
             child: DecoratedBox(
               decoration: BoxDecoration(

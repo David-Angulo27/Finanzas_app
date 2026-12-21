@@ -207,8 +207,24 @@ abstract final class Xlsx {
     try {
       archive = ZipDecoder().decodeBytes(bytes);
     } on Object {
-      throw const FormatException('El archivo no es un Excel (.xlsx) válido.');
+      throw const FormatException(_invalid);
     }
+    try {
+      return _rows(archive);
+    } on FormatException catch (e) {
+      // Un texto que no es UTF-8 también lanza FormatException, con un
+      // mensaje técnico: se cambia por el de siempre.
+      if (e.message == _invalid) rethrow;
+      throw const FormatException(_invalid);
+    } on Object {
+      // Un .xlsx con la estructura rota (XML cortado, hoja sin relación…).
+      throw const FormatException(_invalid);
+    }
+  }
+
+  static const _invalid = 'El archivo no es un Excel (.xlsx) válido.';
+
+  static List<List<String>> _rows(Archive archive) {
     String? read(String name) {
       final file = archive.findFile(name);
       if (file == null) return null;
@@ -217,9 +233,7 @@ abstract final class Xlsx {
 
     final sheetPath = _firstSheetPath(read);
     final sheetXml = sheetPath == null ? null : read(sheetPath);
-    if (sheetXml == null) {
-      throw const FormatException('El archivo no es un Excel (.xlsx) válido.');
-    }
+    if (sheetXml == null) throw const FormatException(_invalid);
     final shared = _sharedStrings(read('xl/sharedStrings.xml'));
     final dateStyles = _dateStyles(read('xl/styles.xml'));
 

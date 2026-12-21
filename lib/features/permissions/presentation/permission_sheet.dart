@@ -31,20 +31,6 @@ Future<bool> showPermissionSheet(
     ) ??
     false;
 
-/// La misma explicación, sin pedir nada.
-Future<void> showPermissionInfo(BuildContext context, PermissionText text) =>
-    _show<void>(
-      context,
-      text,
-      (context) => [
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
-          style: _size,
-          child: const Text('Entendido'),
-        ),
-      ],
-    );
-
 final _size = ButtonStyle(
   minimumSize: WidgetStateProperty.all(const Size.fromHeight(52)),
 );

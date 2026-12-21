@@ -108,8 +108,10 @@ final class DailyTasks {
       for (final alert in alerts) {
         if (await log.markSent(alert.key)) await scheduler.showNow(alert);
       }
-    } on Object catch (e, stack) {
-      debugPrint('No se pudieron actualizar las notificaciones: $e\n$stack');
+    } on Object catch (e) {
+      debugPrint(
+        'No se pudieron actualizar las notificaciones: ${e.runtimeType}',
+      );
     }
   }
 }
