@@ -10,13 +10,13 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-20-dic-2026)**: preguntar qué falló en la prueba y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
-| Pruebas | 1189, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1199, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (20-dic-2026)
 
-Todo está en `main`, en GitHub y en el Xiaomi (instalado el 20-dic-2026, 17:50): los comprobantes (D84) con sus cuatro
-arreglos y las fechas de los recurrentes (D85). En este orden:
+Todo está en `main`, en GitHub y en el Xiaomi (instalado el 20-dic-2026, 20:13): los comprobantes (D84) con sus cuatro
+arreglos, las fechas de los recurrentes (D85) y la revisión de salud (ver abajo). En este orden:
 
 1. **Preguntar qué falló** en la prueba y corregirlo primero.
 2. **Recurrentes automáticos (D85):** el 1-ene-2027, al abrir la app, las dos reglas automáticas del usuario deben quedar
@@ -30,7 +30,26 @@ arreglos y las fechas de los recurrentes (D85). En este orden:
    empezar ya. El cliente de Google Cloud con la firma de Google Play se crea al subir la app ([pasos](google-cloud-oauth.md)).
 
 Ya hecho: GitHub Pages (19-dic-2026), Google Cloud sin logo (19-dic-2026), cerrar sesión y volver a entrar con Google
-(20-dic-2026), comprobantes en Drive con la cuenta real (20-dic-2026) y la guía del desarrollador hasta D85 (20-dic-2026).
+(20-dic-2026), comprobantes en Drive con la cuenta real (20-dic-2026) y la guía del desarrollador hasta D85, con la revisión de
+salud (20-dic-2026).
+
+### Revisión de salud (20-dic-2026)
+
+A pedido del usuario: errores, código sin usar, rendimiento, funciones y seguridad, primero solo el diagnóstico. Nada crítico.
+Con su visto bueno (commits `7c08527` y `72de7a5`):
+- Quitadas dos funciones sin uso (`BackupCipher.encryptFile`, `showPermissionInfo`). `cupertino_icons` se queda: los widgets
+  de `cupertino_ui` dibujan sus íconos con esa fuente.
+- La revisión de nombre de cuenta repetido, que estaba copiada en cuentas, tarjetas y préstamos, quedó en
+  `lib/data/repositories/account_names.dart`, con los mismos mensajes.
+- Un Excel dañado por dentro dice "El archivo no es un Excel (.xlsx) válido." en vez de un error técnico.
+- Tres registros de error anotan solo el tipo de error, como el resto.
+- Fluidez al deslizar: las dos barras de vidrio comparten un solo desenfoque, y la sombra de las tarjetas de Informes se dibuja
+  como imagen y sin recorte (D80). La medición de Datos ahora desliza de verdad.
+
+Quedan para que el usuario decida: los últimos ~0,5 ms de Informes (no dibujar la sombra bajo la tarjeta), si "Ahorro Niño" y
+"AHORRO NIÑO" deben contar como el mismo nombre (`lower()` de SQLite solo cambia letras sin tilde), borrar funciones que solo
+usan las pruebas (`netWorth`, `clearFilters`, `installmentsDueBy`, `interestStart`, `percentChange`), un manejo general de
+errores imprevistos y actualizar dependencias (13 menores; `archive` 3 → 4).
 
 ## Qué falta
 
@@ -351,6 +370,7 @@ teléfono la regla dañada se corrigió sola al abrir la app, y el usuario lo co
   `Info.plist` (D56).
 - Flutter avisa al compilar que algunos plugins (p. ej. `cryptography_flutter`) aún usan el plugin Kotlin de
   Gradle; funcionan, pero habrá que actualizarlos cuando Flutter deje de aceptarlo.
+- Informes queda cerca del límite de fluidez: 8,8 ms por cuadro al deslizar, cuando a 120 Hz el límite es 8,3 (D80).
 
 ## Cómo retomar
 

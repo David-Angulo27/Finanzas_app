@@ -47,7 +47,9 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 --sp
 adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 ```
 
-- Pesa unos **28 MB** (11-dic-2026).
+- Pesa unos **30 MB** (20-dic-2026).
+- Siempre con `--split-per-abi`: el APK con todas las arquitecturas lleva otro número de versión (1 en vez de
+  2001) y el teléfono lo rechaza como si fuera una versión anterior.
 - Se firma con la llave de depuración (`build.gradle.kts`), igual que la de desarrollo: se instala encima
   sin borrar los datos. Antes de publicarla en una tienda hay que crear una llave propia.
 - En Xiaomi, después de instalar, comprobar que la captura siga conectada (D69):
@@ -93,7 +95,11 @@ adb shell pm list packages hoymoni   # la app real sigue instalada
 - **Nunca** correr `flutter drive` sin `--use-application-binary`: calcula mal el identificador y desinstaló
   una vez la app real con sus datos (D58). Al terminar, desinstala la app de prueba (es normal).
 - `--no-dds` es necesario para que la prueba se conecte.
-- El teléfono Xiaomi pide aceptar en pantalla cada instalación por USB.
+- El teléfono Xiaomi pide aceptar en pantalla cada instalación por USB. Si nadie la acepta, `flutter drive` lo
+  intenta tres veces y se rinde sin medir.
+- Para buscar qué pesa en una pantalla, medirla quitando una cosa a la vez en una rama aparte que no se guarda
+  (así se encontró la sombra de Informes, D80). Con Impeller no hay caché de dibujos: un `RepaintBoundary` no
+  ahorra trabajo a la tarjeta gráfica.
 - `--dart-define=PERF_BUILDS=true` marca cada widget reconstruido (más lento; solo para buscar causas).
 - Si tras actualizar un plugin falla con `cannot find symbol ...Plugin`, borrar `build/<plugin>` y
   compilar de nuevo (caché de Gradle desactualizada).
@@ -107,7 +113,8 @@ las publica solo en unos minutos. Detalle en [legal/README.md](../legal/README.m
 
 ## Guía en Word
 
-`docs/Hoymoni_Guia_del_desarrollador.docx` resume todo el proyecto a una fecha (la última, 20-dic-2026, hasta D85). Se pone al
+`docs/Hoymoni_Guia_del_desarrollador.docx` resume todo el proyecto a una fecha (la última, 20-dic-2026, hasta D85 y la revisión
+de salud). Se pone al
 día cuando el usuario la pide. Si no coincide con estos documentos, mandan estos.
 
 ## Firebase (cuenta de Google)

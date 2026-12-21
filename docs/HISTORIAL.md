@@ -455,6 +455,15 @@ Encontrados al revisar el código, sin que fallaran en el uso:
 - Al recuperar varias fotos tras un cierre de Android, una que no se puede agregar no deja sin las demás.
 - La miniatura de un comprobante que todavía se está bajando de Drive se hace cuando llega, y una a medias no se usa.
 
+### Revisión de salud (20-dic-2026)
+A pedido del usuario, primero solo el diagnóstico: compila sin avisos, todas las pruebas pasan, nada crítico. Con su visto bueno:
+- Deslizar es más fluido: las dos barras de vidrio comparten un solo desenfoque, y la sombra de las tarjetas de Informes se
+  dibuja como imagen y sin recorte, con la misma apariencia. Informes pasó de 11,8 a 8,8 ms por cuadro; Inicio y Movimientos
+  quedaron por debajo del límite de 8,3 ms.
+- Un Excel dañado por dentro da un mensaje claro.
+- Menos código: dos funciones sin uso fuera y la revisión de nombres de cuenta repetidos en un solo lugar.
+- Guía del desarrollador (Word) al día.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - restaurar una copia en el teléfono, como parte de la prueba;

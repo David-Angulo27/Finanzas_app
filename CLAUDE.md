@@ -29,7 +29,8 @@ que se termine y mantener este resumen al día.
 Ya hecho, no repetir: permisos con explicación, política de privacidad con datos y páginas publicadas, eliminación de cuenta,
 correcciones de las copias de seguridad (19-dic-2026), política 1.2 revisada contra el código, publicada e instalada (D79).
 La 1.3 (comprobantes, D84), en `main` desde el 20-dic-2026. Comprobantes con sus cuatro arreglos y fechas de los recurrentes
-(D85), en `main` e instalados el 20-dic-2026. Guía del desarrollador al día hasta D85.
+(D85), en `main` e instalados el 20-dic-2026. Revisión de salud (20-dic-2026): más fluido y limpieza, en `main` e instalada;
+lo que quedó por decidir, en `docs/ESTADO.md`. Guía del desarrollador al día hasta D85 y la revisión.
 
 ## Comandos
 

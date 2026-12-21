@@ -127,6 +127,8 @@ app/theme/soft_transitions            pantallas, hojas, diálogos y calendarios 
 app/theme/onboarding_palette          degradados y botones del recorrido inicial
 app/floating_nav_bar, tab_transition  isla inferior y cambio de pestaña
 shared/widgets/glass_app_bar          barra superior de vidrio; `header` para buscador o filtros fijos (D80)
+app/shell (BackdropGroup)             la barra de arriba y la isla difuminan el fondo una sola vez, juntas (D80)
+shared/widgets/cached_shadow          sombra de tarjeta difuminada una vez como imagen y estirada (Informes, D80)
 shared/widgets/page_list_view         lista que pasa por detrás de esa barra (toda pantalla nueva usa las dos)
 shared/emojis/hoymoni_emoji          qué dibujo corresponde a cada emoji (D83)
 shared/widgets/emoji_view            EmojiIcon, EmojiAvatar y EmojiText: todo emoji en pantalla pasa por aquí
