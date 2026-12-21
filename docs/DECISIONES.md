@@ -1071,6 +1071,50 @@ Pedido por el usuario el 20-dic-2026.
 - Sin modo automático por ahora.
 - **Política 1.4:** sección "Recordatorios en el calendario" y "calendario" entre lo que la app no pide.
 
+## D87 — Exportar los movimientos a Google Sheets
+Pedido por el usuario el 20-dic-2026, el segundo de cuatro cambios.
+- **Dónde:** Ajustes › Copias y almacenamiento › "Google Sheets". Apagada de fábrica. Antes de la primera exportación sale un
+  aviso (`PermissionTexts.sheetsExport`): qué se envía, a dónde y que Hoymoni no tiene servidores. Hasta aceptarlo no se pide
+  el permiso ni se envía nada.
+- **Permiso `drive.file`** (solo los archivos que crea la app), con el mismo cliente de Google de las copias
+  (`GoogleDriveAccess(scope:)`). Nunca `drive`, `drive.readonly` ni `spreadsheets`: la API de Sheets acepta `drive.file`
+  para los archivos de la app. Una prueba revisa que en el código solo estén `drive.appdata` y `drive.file`.
+- **Carpeta visible "Hoymoni" en Mi unidad con la hoja "Hoymoni" adentro**, aparte de las copias (que siguen en la carpeta
+  oculta, D77). La app guarda los dos ID en el almacén seguro y nunca busca otros archivos. Si la hoja ya no está (borrada o
+  en la papelera), lo dice y ofrece crear otra en la misma carpeta, si sigue.
+- **Pestañas:** "Movimientos" (las 13 columnas de la exportación a Excel, en el mismo orden, para poder bajarla e importarla),
+  "Resumen" y "Léeme". En cada exportación se limpian y se reescriben solo esas tres; las pestañas de la persona no se tocan.
+  Una hoja recién creada trae una pestaña vacía, que se quita solo en la primera exportación.
+- **Formato de "Movimientos":** encabezado fijo y en negrita, filtros, fechas como fecha (`dd/mm/yyyy`), montos con el formato
+  de la moneda de cada fila, columnas ajustadas, filas alternadas y tipo e importe en verde (ingresos) o rojo (gastos). Todo
+  es formato: los valores son los mismos del Excel.
+- **"Resumen" con fórmulas** (`SUMPRODUCT` sobre "Movimientos"), por mes y por categoría, **cada moneda por separado**: nunca
+  suma pesos con dólares. Gastos = gasto, cargo de tarjeta y gasto compartido, menos devoluciones; transferencias, pagos de
+  tarjeta, préstamos, cuotas de préstamo y ajustes no cuentan. El gasto compartido va por el total pagado (la hoja no sabe
+  cuál fue la parte de la persona) y la cuota de préstamo no cuenta, aunque sus intereses sí son gasto en la app: por eso los
+  totales pueden diferir de Informes en esos casos. "Léeme" lo explica. Colores de marca (`AppPalette`).
+- **Textos nunca como fórmulas:** todo texto va como `stringValue`; una descripción o un SMS que empiece con "=" queda como
+  texto. Las únicas fórmulas son las del resumen, y las arma la app.
+- **Cada semana, en segundo plano** (`SheetsExportWorker.kt`, `sheetsMain`, canal `finanzas/sheets`): una tarea de WorkManager
+  propia, no encadenada con las copias. La primera se programa para el día de la próxima copia, si están activas
+  (`SheetsExportRules.firstDelay`), y después lleva el mismo ritmo semanal; con las mismas condiciones (Wi-Fi si las copias lo
+  piden, batería no baja). Si cambia el horario de las copias, la hoja se vuelve a alinear. Android elige la hora. Si una
+  falla o está apagada, la otra sigue igual. "Exportar ahora" sigue a mano.
+- **Desconectar:** olvida la hoja y deja de exportar; la hoja y la carpeta se quedan en Drive. Google da un solo permiso por
+  app: con las copias activas no se quita el acceso (se avisa); sin ellas, se quita. Al revés igual: desactivar las copias no
+  quita el acceso si la hoja sigue conectada. Borrar todos los datos la desconecta, sin borrarla.
+- **Errores:** sin conexión, permiso vencido o quitado, hoja borrada, Drive lleno o la API de Sheets apagada en Google Cloud,
+  cada uno con su mensaje. A la tercera falla seguida, o enseguida si hace falta la persona, un aviso del teléfono. A los
+  registros solo va el tipo de error, nunca datos de la hoja.
+- **Política 1.5:** sección "Exportación a Google Sheets (opcional)" con cada columna, la carpeta, la actualización semanal y
+  el Uso Limitado; y los arreglos en propósitos, con quién se comparte, permisos, protección, conservación, borrado e iPhone.
+  Una prueba revisa que la política y el aviso nombren cada columna que se envía.
+- **Google Cloud:** activar la API de Sheets y agregar `drive.file` a la pantalla de consentimiento
+  ([pasos](google-cloud-oauth.md)); hecho el 21-dic-2026. Solo Android, como las copias.
+- **Pantallas al día:** la tarea en segundo plano guarda su resultado desde otro motor, así que Copias de seguridad y Google
+  Sheets releen su estado al abrirse y al volver a la app, si no hay nada en curso (antes mostraban la copia anterior hasta
+  reiniciar la app; venía de D77).
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

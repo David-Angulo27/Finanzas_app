@@ -65,6 +65,7 @@ class MainActivity : FlutterFragmentActivity() {
         configureCapture(flutterEngine)
         TodayWidgetStore.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         DriveBackupWorker.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+        SheetsExportWorker.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         attachments.attach(flutterEngine.dartExecutor.binaryMessenger)
         calendar.attach(flutterEngine.dartExecutor.binaryMessenger)
         ai = DeviceAi(this, flutterEngine.dartExecutor.binaryMessenger)
@@ -117,6 +118,7 @@ class MainActivity : FlutterFragmentActivity() {
                     "openNotificationSettings" ->
                         openSystemScreen(listOf(notificationSettings(), appSettings()), result)
                     "openMail" -> result.success(openMail(call.argument<String>("uri")))
+                    "openSheet" -> result.success(openSheet(call.argument<String>("uri")))
                     "openAppSettings" -> openSystemScreen(listOf(appSettings()), result)
                     else -> result.notImplemented()
                 }
@@ -244,6 +246,19 @@ class MainActivity : FlutterFragmentActivity() {
         if (uri == null || !uri.startsWith("mailto:")) return false
         return try {
             startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(uri)))
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    /// Abre la hoja de Google Sheets que creó la app (D87), en la app de
+    /// Sheets o en el navegador. Solo enlaces de docs.google.com.
+    private fun openSheet(uri: String?): Boolean {
+        val parsed = uri?.let(Uri::parse) ?: return false
+        if (parsed.scheme != "https" || parsed.host != "docs.google.com") return false
+        return try {
+            startActivity(Intent(Intent.ACTION_VIEW, parsed))
             true
         } catch (e: ActivityNotFoundException) {
             false

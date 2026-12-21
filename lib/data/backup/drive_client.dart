@@ -26,7 +26,11 @@ abstract interface class DriveAccess {
 }
 
 final class GoogleDriveAccess implements DriveAccess {
-  const GoogleDriveAccess();
+  /// [scope]: la carpeta oculta de las copias (D77) o, para Google Sheets,
+  /// solo los archivos que crea la app (D87).
+  const GoogleDriveAccess({this.scope = DriveBackupRules.scope});
+
+  final String scope;
 
   GoogleSignInPlatform get _google => GoogleSignInPlatform.instance;
 
@@ -39,7 +43,7 @@ final class GoogleDriveAccess implements DriveAccess {
       final data = await _google.clientAuthorizationTokensForScopes(
         ClientAuthorizationTokensForScopesParameters(
           request: AuthorizationRequestDetails(
-            scopes: const [DriveBackupRules.scope],
+            scopes: [scope],
             userId: null,
             email: email,
             promptIfUnauthorized: ask,

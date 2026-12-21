@@ -6,23 +6,29 @@ import 'package:drift/native.dart';
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/app/drive_backup.dart';
+import 'package:finanzas_app/app/sheets_export.dart';
 import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
 import 'package:finanzas_app/data/backup/app_paths.dart';
 import 'package:finanzas_app/data/backup/backup_cipher.dart';
 import 'package:finanzas_app/data/backup/backup_exchange.dart';
+import 'package:finanzas_app/data/backup/drive_backup_repository.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_attachment_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
+import 'package:finanzas_app/data/security/secure_store.dart';
+import 'package:finanzas_app/data/sheets/sheets_export_repository.dart';
 import 'package:finanzas_app/domain/account/account.dart';
 import 'package:finanzas_app/domain/backup/drive_backup.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
+import 'package:finanzas_app/domain/sheets/sheets_export.dart';
 import 'package:finanzas_app/features/backup/presentation/backup_page.dart';
 import 'package:finanzas_app/features/permissions/permission_texts.dart';
 import 'package:finanzas_app/features/security/presentation/brand_intro.dart';
+import 'package:finanzas_app/features/sheets/presentation/sheets_export_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +40,7 @@ import '../helpers/fake_auth.dart';
 import '../helpers/fake_drive.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
+import '../helpers/fake_sheets.dart';
 import '../helpers/onboarding.dart';
 import '../helpers/test_database.dart';
 
@@ -351,6 +358,8 @@ void main() {
   Future<void> openBackupsOffline(
     WidgetTester tester, {
     List<Override> more = const [],
+    MemorySecureStore? store,
+    String open = 'Copias de seguridad',
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
@@ -369,7 +378,11 @@ void main() {
             ref.onDispose(() => unawaited(closeQuietly(db)));
             return db;
           }),
-          ...securityOverrides(accountMode: AccountMode.google, auth: offline),
+          ...securityOverrides(
+            accountMode: AccountMode.google,
+            auth: offline,
+            store: store,
+          ),
           backupExchangeProvider.overrideWithValue(exchange),
           backupCipherProvider.overrideWithValue(
             const BackupCipher(iterations: 1000),
@@ -396,13 +409,142 @@ void main() {
     await skipOnboarding(tester, settle: () => work(tester));
     await tester.tap(find.text('Ajustes'));
     await work(tester);
-    await tester.scrollUntilVisible(find.text('Copias de seguridad'), 200);
+    await tester.scrollUntilVisible(find.text(open), 200);
     // Arriba de la lista: no queda detrás de la barra de navegación.
-    await tester.ensureVisible(find.text('Copias de seguridad'));
+    await tester.ensureVisible(find.text(open));
     await work(tester, rounds: 2);
-    await tester.tap(find.text('Copias de seguridad'));
+    await tester.tap(find.text(open));
     await work(tester);
   }
+
+  /// La app se va al fondo y vuelve.
+  Future<void> resumeApp(WidgetTester tester) async {
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await work(tester);
+  }
+
+  testWidgets('Google Sheets: aviso antes del permiso, exportar, cada semana '
+      'el día de las copias, hoja borrada y desconectar', (tester) async {
+    final store = MemorySecureStore();
+    // Copias automáticas activas, la última hace dos días.
+    await DriveBackupRepository(store).save(
+      DriveBackupState(
+        isEnabled: true,
+        email: driveEmail,
+        lastSuccessAt: DateTime(2026, 11, 28, 15, 20),
+      ),
+    );
+    final access = FakeDriveAccess();
+    final sheets = FakeSheetsFiles();
+    final schedule = FakeSheetsSchedule();
+    await openBackupsOffline(
+      tester,
+      store: store,
+      open: 'Google Sheets',
+      more: [
+        sheetsAccessProvider.overrideWithValue(access),
+        sheetsFilesProvider.overrideWithValue(sheets),
+        sheetsScheduleProvider.overrideWithValue(schedule),
+        driveAccessProvider.overrideWithValue(FakeDriveAccess()),
+        driveFilesProvider.overrideWithValue(FakeDriveFiles()),
+        backupScheduleProvider.overrideWithValue(FakeBackupSchedule()),
+      ],
+    );
+    Future<void> tap(String key) async {
+      final finder = find.byKey(Key(key));
+      await Scrollable.ensureVisible(tester.element(finder), alignment: 0.4);
+      await work(tester, rounds: 3);
+      await tester.tap(finder);
+      await work(tester);
+    }
+
+    // Apagada de fábrica, y sin pedir nada.
+    expect((access.tokens, access.asked, sheets.created), (0, 0, 0));
+
+    // "Ahora no": ni permiso ni archivos.
+    await tap('sheets-enable');
+    expect(find.text(PermissionTexts.sheetsExport.title), findsOneWidget);
+    expect(find.textContaining('Hoymoni no tiene servidores'), findsOneWidget);
+    await tester.tap(find.text('Ahora no'));
+    await work(tester);
+    expect((access.asked, sheets.created), (0, 0));
+
+    await tap('sheets-enable');
+    await tester.tap(find.text('Aceptar y exportar'));
+    await workUntil(tester, find.textContaining('ya está al día'));
+    expect((access.asked, sheets.created), (1, 1));
+    final id = sheets.sheets.keys.single;
+    expect(sheets.sheets[id]!.map((t) => t.title), [
+      'Movimientos',
+      'Resumen',
+      'Léeme',
+    ]);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('sheets-last'))).data,
+      endsWith('1 movimiento'),
+    );
+    // Cada semana, el día de la próxima copia (dentro de 5 días).
+    expect(schedule.current, (const Duration(days: 5), true));
+
+    await tap('sheets-weekly');
+    expect(schedule.current, isNull);
+    await tap('sheets-weekly');
+    expect(schedule.current?.$1, const Duration(days: 5));
+
+    // La tarea semanal exporta con la app cerrada, desde otro motor: al volver
+    // a la app se ve, sin reiniciarla.
+    final saved = SheetsExportRepository(store);
+    await saved.save(
+      (await saved.load()).copyWith(
+        lastExportAt: DateTime(2026, 12, 7, 9, 5),
+        lastRows: 3,
+      ),
+    );
+    await resumeApp(tester);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('sheets-last'))).data,
+      '7 dic 2026, 09:05 · 3 movimientos',
+    );
+
+    // La persona borró la hoja.
+    sheets.deleteSheet(id);
+    await tap('sheets-now');
+    expect(find.text('No encontramos tu hoja'), findsOneWidget);
+    await tap('sheets-recreate');
+    await tester.tap(find.text('Crear hoja'));
+    await workUntil(tester, find.byKey(const Key('sheets-open')));
+    expect(sheets.created, 2);
+
+    // Desconectar: la hoja se queda y el acceso también (lo usan las copias).
+    ScaffoldMessenger.of(tester.element(find.byType(SheetsExportPage)))
+        .clearSnackBars();
+    await work(tester);
+    await tap('sheets-off');
+    expect(find.textContaining('lo usan también tus copias'), findsOneWidget);
+    await tester.tap(find.text('Desconectar'));
+    await workUntil(tester, find.byKey(const Key('sheets-enable')));
+    expect(access.revoked, isEmpty);
+    expect(schedule.current, isNull);
+    expect(sheets.sheets, hasLength(1));
+    expect(
+      await SheetsExportRepository(store).load(),
+      isA<SheetsExportState>()
+          .having((s) => s.isEnabled, 'encendida', isFalse)
+          .having((s) => s.spreadsheetId, 'hoja', isNull),
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    await work(tester);
+  });
 
   testWidgets('copias automáticas en Drive: se explican, se activan con '
       'contraseña, se restauran y se borran', (tester) async {
@@ -460,6 +602,22 @@ void main() {
     expect(
       tester.widget<Text>(find.byKey(const Key('drive-last'))).data,
       isNot('Todavía ninguna'),
+    );
+
+    // La copia automática corre con la app cerrada, desde otro motor: al
+    // volver a la app se ve, sin reiniciarla.
+    final backups = ProviderScope.containerOf(
+      tester.element(find.byType(BackupPage)),
+    ).read(driveBackupRepositoryProvider);
+    await backups.save(
+      (await backups.load()).copyWith(
+        lastSuccessAt: DateTime(2026, 12, 7, 9, 5),
+      ),
+    );
+    await resumeApp(tester);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('drive-last'))).data,
+      '7 dic 2026, 09:05',
     );
 
     await tap('drive-wifi');

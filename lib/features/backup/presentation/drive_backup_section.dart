@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/drive_backup.dart';
+import '../../../app/sheets_export.dart';
 import '../../../app/theme/finance_colors.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
@@ -34,6 +35,27 @@ class DriveBackupSection extends ConsumerStatefulWidget {
 
 class _DriveBackupSectionState extends ConsumerState<DriveBackupSection> {
   String? _busy;
+
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // La tarea en segundo plano guarda su resultado desde otro motor: al abrir
+    // y al volver a la app se relee, si aquí no hay nada en curso.
+    _lifecycle = AppLifecycleListener(onResume: _reload);
+    scheduleMicrotask(_reload);
+  }
+
+  void _reload() {
+    if (mounted && _busy == null) ref.invalidate(driveBackupProvider);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   DriveBackupController get _drive => ref.read(driveBackupProvider.notifier);
 
@@ -117,10 +139,15 @@ class _DriveBackupSectionState extends ConsumerState<DriveBackupSection> {
     );
     if (deleteCopies == null || !mounted) return;
     await _busyWhile('Desactivando…', () async {
+      // Si la hoja de Google Sheets sigue conectada, el acceso se queda (D87).
+      final sheets = ref.read(sheetsExportProvider).value?.isEnabled ?? false;
       final revoked = await _drive.deactivate(deleteCopies: deleteCopies);
       if (!mounted) return;
       _say(
-        revoked
+        sheets
+            ? 'Copias automáticas desactivadas. El acceso de Google sigue '
+                  'para tu hoja de Google Sheets.'
+            : revoked
             ? 'Copias automáticas desactivadas.'
             : 'Copias desactivadas. No se pudo quitar el acceso a tu Drive '
                   'ahora: puedes hacerlo en tu cuenta de Google.',

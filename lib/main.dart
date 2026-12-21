@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
 import 'app/background_backup.dart';
 import 'app/background_capture.dart';
+import 'app/background_sheets.dart';
 import 'app/theme/app_typography.dart';
 
 void main() {
@@ -20,3 +21,8 @@ Future<void> captureMain() => runBackgroundCapture();
 /// (D77, `DriveBackupWorker.kt`).
 @pragma('vm:entry-point')
 Future<void> backupMain() => runBackgroundBackup();
+
+/// Lo arranca Android, sin pantalla, cuando toca actualizar la hoja de Google
+/// Sheets (D87, `SheetsExportWorker.kt`). Es aparte de las copias.
+@pragma('vm:entry-point')
+Future<void> sheetsMain() => runBackgroundSheets();

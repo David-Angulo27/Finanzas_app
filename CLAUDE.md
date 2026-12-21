@@ -15,7 +15,7 @@ abiertas y cómo retomar. Actualizarlo al cerrar cada fase. No empezar una fase 
 
 **Periodo de prueba** (D75): el usuario usa la app y anota lo que falle. **Al retomar: preguntar qué falló y corregir eso
 primero.** Los SMS por el permiso oficial (D76) y las copias en Drive (D77) están en `main` e instalados; Drive ya sube,
-descarga y abre una copia con una cuenta real, también con comprobantes; faltan ver una automática, un SMS real y, el
+descarga y abre una copia con una cuenta real, también con comprobantes, y la automática ya se vio (21-dic-2026); faltan un SMS real y, el
 1-ene-2027, los recurrentes automáticos registrándose solos (D85). Los pasos exactos, en "Retomar aquí" de `docs/ESTADO.md`. La lista completa, con quién hace cada cosa, está en [`docs/LANZAMIENTO.md`](docs/LANZAMIENTO.md); marcar ahí lo
 que se termine y mantener este resumen al día.
 
@@ -55,7 +55,8 @@ Flutter está en `C:\Users\davis\Desktop\flutter\bin` (en el PATH de usuario).
 - Un movimiento con comprobantes se registra con `AttachmentDrafts.record` (D84). Un ZIP nunca se descomprime en la app.
 - Tabla o columna nueva → su dato de prueba en `test/helpers/full_database.dart`, para comprobar que la copia de seguridad la guarda.
 - Del grupo SMS, solo `RECEIVE_SMS` y `READ_SMS`; nunca leer notificaciones de apps de mensajes. Ningún dato de un mensaje sale del teléfono.
-- De Google Drive, solo el permiso `drive.appdata`, y nada sin cifrar.
+- De Google Drive, `drive.appdata` para las copias (cifradas siempre) y `drive.file` para Google Sheets (D87); nunca
+  `drive`, `drive.readonly` ni `spreadsheets`.
 - Si cambia qué datos se usan: política (`privacy_policy.dart`), subir su versión y `dart run tool/legal_pages.dart`.
 - Nunca guardar números completos de tarjeta/cuenta, contraseñas ni credenciales bancarias.
 - Repo **público**: nunca subir bases de datos, backups, exportaciones, datos reales ni imágenes con derechos.

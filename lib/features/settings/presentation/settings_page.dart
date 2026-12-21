@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
 import '../../../app/router.dart';
+import '../../../app/sheets_export.dart';
 import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../core/money/currency.dart';
@@ -129,6 +130,19 @@ class SettingsPage extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go(Routes.storage),
           ),
+          if (ref.watch(sheetsAccessProvider).isSupported) ...[
+            const RowDivider(),
+            ListTile(
+              key: const Key('settings-sheets'),
+              leading: const Icon(Icons.table_chart_outlined),
+              title: const Text('Google Sheets'),
+              subtitle: const Text(
+                'Tus movimientos en una hoja de cálculo de tu Drive',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go(Routes.sheets),
+            ),
+          ],
           const Divider(),
           const _SectionTitle('Privacidad y seguridad'),
           ListTile(

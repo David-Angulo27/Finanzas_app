@@ -496,15 +496,19 @@ final class DriveBackupService {
 
   /// Apaga las copias y olvida la clave. Con [deleteCopies], primero borra
   /// las de Drive: si eso falla, no cambia nada. Devuelve si además se pudo
-  /// quitar el acceso de Hoymoni en la cuenta de Google.
-  Future<bool> deactivate({required bool deleteCopies}) async {
+  /// quitar el acceso de Hoymoni en la cuenta de Google. Sin [revoke] (lo usa
+  /// la hoja de Google Sheets, D87) no se quita y devuelve `true`.
+  Future<bool> deactivate({
+    required bool deleteCopies,
+    bool revoke = true,
+  }) async {
     final email = (await _repo.load()).email;
     if (deleteCopies) {
       await _drive.delete(email, await _drive.list(email));
       await _writeUses(const {});
     }
     await _repo.clear();
-    if (email == null) return true;
+    if (email == null || !revoke) return true;
     try {
       await _access.revoke(email).timeout(const Duration(seconds: 20));
       return true;

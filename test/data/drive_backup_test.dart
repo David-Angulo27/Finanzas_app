@@ -311,7 +311,10 @@ void main() {
     });
   });
 
-  test('en el código solo está el permiso de la carpeta de la app', () {
+  // Las copias usan la carpeta oculta (D77) y Google Sheets, solo los archivos
+  // que crea la app (D87). Nunca drive, drive.readonly ni spreadsheets.
+  test('en el código solo están los permisos de la carpeta de la app y de sus '
+      'propios archivos', () {
     final scopes = {
       for (final f in Directory('lib').listSync(recursive: true))
         if (f is File && f.path.endsWith('.dart'))
@@ -320,7 +323,10 @@ void main() {
           ).allMatches(f.readAsStringSync()))
             m[0]!,
     };
-    expect(scopes, {'googleapis.com/auth/drive.appdata'});
+    expect(scopes, {
+      'googleapis.com/auth/drive.appdata',
+      'googleapis.com/auth/drive.file',
+    });
   });
 }
 

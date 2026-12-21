@@ -25,6 +25,7 @@ import '../features/recurring/presentation/recurring_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/security/presentation/security_page.dart';
 import '../features/settings/presentation/settings_page.dart';
+import '../features/sheets/presentation/sheets_export_page.dart';
 import '../features/transactions/presentation/transactions_page.dart';
 import '../shared/widgets/enter_fade.dart';
 import 'account.dart';
@@ -63,6 +64,7 @@ abstract final class Routes {
   static const security = '/ajustes/seguridad';
   static const backups = '/ajustes/copias';
   static const storage = '/ajustes/comprobantes';
+  static const sheets = '/ajustes/sheets';
   static const capture = '/ajustes/captura';
   static const notifications = '/ajustes/notificaciones';
   static const permissions = '/ajustes/permisos';
@@ -262,6 +264,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'copias',
                     builder: (_, _) => const BackupPage(),
+                  ),
+                  GoRoute(
+                    path: 'sheets',
+                    builder: (_, _) => const SheetsExportPage(),
                   ),
                 ],
               ),

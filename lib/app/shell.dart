@@ -22,6 +22,7 @@ import 'floating_nav_bar.dart';
 import 'home_entrance.dart';
 import 'privacy.dart';
 import 'router.dart';
+import 'sheets_export.dart';
 
 /// Estructura principal con navegación inferior. Cada pestaña conserva su
 /// propio estado y su pila de navegación.
@@ -287,6 +288,13 @@ class _AppShellState extends ConsumerState<AppShell>
       await ref.read(driveBackupProvider.notifier).keepScheduled();
     } on Object catch (e) {
       debugPrint('Copias en Drive: ${e.runtimeType}');
+    }
+    if (!mounted) return;
+    // Aparte de las copias: si una falla, la otra sigue (D87).
+    try {
+      await ref.read(sheetsExportProvider.notifier).keepScheduled();
+    } on Object catch (e) {
+      debugPrint('Hoja de Sheets: ${e.runtimeType}');
     }
     if (!mounted) return;
     final restored = await ref.read(driveRestoreProvider.notifier).resume();

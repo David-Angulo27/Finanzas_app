@@ -29,6 +29,9 @@ final class _FakeLinks implements ExternalLinks {
     if (hasMail) mails.add(address);
     return hasMail;
   }
+
+  @override
+  Future<bool> sheet(Uri url) async => false;
 }
 
 void main() {

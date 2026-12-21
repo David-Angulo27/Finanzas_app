@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/backup/drive_backup_repository.dart';
@@ -9,6 +10,7 @@ import '../domain/backup/drive_backup.dart';
 import '../domain/reminders/reminder_planner.dart';
 import 'account.dart';
 import 'di.dart';
+import 'sheets_export.dart';
 
 final driveAccessProvider = Provider<DriveAccess>(
   (ref) => const GoogleDriveAccess(),
@@ -87,6 +89,19 @@ final class DriveBackupController extends AsyncNotifier<DriveBackupState> {
       ),
     );
     await _schedule.schedule(frequency, wifiOnly: wifiOnly, replace: true);
+    await _realignSheets();
+  }
+
+  /// La hoja de Google Sheets se actualiza el mismo día que la próxima copia,
+  /// en su propia tarea (D87). Si eso falla, las copias siguen igual.
+  Future<void> _realignSheets() async {
+    try {
+      await ref
+          .read(sheetsExportProvider.notifier)
+          .realign(backupsJustScheduled: true);
+    } on Object catch (e) {
+      debugPrint('Hoja de Sheets: ${e.runtimeType}');
+    }
   }
 
   Future<void> change({
@@ -110,6 +125,7 @@ final class DriveBackupController extends AsyncNotifier<DriveBackupState> {
       wifiOnly: next.wifiOnly,
       replace: true,
     );
+    await _realignSheets();
   }
 
   /// Hace una copia ya. Si se perdió el permiso, lo vuelve a pedir.
@@ -123,8 +139,14 @@ final class DriveBackupController extends AsyncNotifier<DriveBackupState> {
     return problem;
   }
 
+  /// Si la hoja de Google Sheets sigue conectada, no quita el acceso de
+  /// Google: lo comparten (D87).
   Future<bool> deactivate({required bool deleteCopies}) async {
-    final revoked = await _service.deactivate(deleteCopies: deleteCopies);
+    final sheets = await ref.read(sheetsExportRepositoryProvider).load();
+    final revoked = await _service.deactivate(
+      deleteCopies: deleteCopies,
+      revoke: !sheets.isEnabled,
+    );
     await _schedule.cancel();
     await reload();
     return revoked;

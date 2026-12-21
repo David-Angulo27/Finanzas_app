@@ -132,6 +132,13 @@ Google llama "recopilar" a enviar datos **fuera del teléfono**. Lo que se proce
 6. **Agregar al calendario** (D86). La app abre la app de calendario del teléfono con el evento lleno; no pide permisos de
    calendario, no lee el calendario y no recibe nada. Lo que la persona guarde queda en su calendario. **No se declara.** La
    política 1.4 lo dice.
+7. **Exportar a Google Sheets** (D87). Si la persona lo activa, sus movimientos van, sin cifrar, a una hoja de su propio
+   Google Drive, directo desde el teléfono a su cuenta de Google. Nosotros no tenemos servidores ni recibimos nada. Para
+   Play, "recopilar" es que los datos salgan del teléfono hacia el desarrollador o un tercero, y aquí la persona los envía a
+   su propia cuenta porque lo pide, como cuando exporta un archivo. **Recomendación: no declararlo.** Si la revisión no
+   está de acuerdo, marcar "Otra información financiera": recopilada, opcional, no compartida, finalidad "Funcionalidad de
+   la app". La política 1.5 lo dice, con cada columna y el Uso Limitado de las API de Google. En la **verificación de Google
+   Cloud**, `drive.file` es un permiso no sensible.
 
 ## 4. Ficha de la tienda
 

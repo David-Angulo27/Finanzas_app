@@ -41,15 +41,18 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.4';
+  static const version = '1.5';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'No recibimos nada nuevo ni se piden permisos nuevos.',
-    'En un pago recurrente puedes tocar "Agregar al calendario": la app abre '
-        'tu aplicación de calendario con el nombre, la fecha y, si lo activas, '
-        'el monto del pago, y tú decides si lo guardas. Hoymoni no lee ni '
-        'modifica tu calendario.',
+    'Nuevo y opcional: exportar tus movimientos a una hoja de Google Sheets '
+        'llamada "Hoymoni", en una carpeta "Hoymoni" de tu propio Google '
+        'Drive. Se actualiza cuando lo pides y una vez por semana.',
+    'Para eso, solo si la activas, Google te pide un permiso nuevo: que la '
+        'app vea y cambie únicamente los archivos que ella misma crea. No ve '
+        'el resto de tu Drive.',
+    'No recibimos nada nuevo: los datos van directo de tu teléfono a tu '
+        'cuenta de Google.',
   ];
 
   static const title = 'Política de privacidad';
@@ -64,6 +67,8 @@ abstract final class PrivacyPolicy {
         'No los recibimos ni podemos verlos.',
     'Si lo activas, se guarda una copia cifrada en tu propio Google Drive. No '
         'tenemos acceso a ella.',
+    'Si la activas, tus movimientos van también a una hoja de Google Sheets '
+        'en tu Drive, sin pasar por nosotros.',
     'Entrar con Google es opcional. Si lo haces, Google guarda tu nombre, tu '
         'correo y los datos de tu cuenta de Hoymoni.',
     'No vendemos tus datos, no mostramos publicidad y no medimos cómo usas '
@@ -148,6 +153,36 @@ abstract final class PrivacyPolicy {
               'detenga: no se guardan ni se envían.',
         ),
       ]),
+      const PolicyText(
+        'En tu Google Drive, solo si activas la exportación a Google Sheets:',
+      ),
+      PolicyList([
+        _t(
+          'Exportación a Google Sheets (opcional)',
+          'si la activas, Hoymoni crea en tu Google Drive una carpeta llamada '
+              '"Hoymoni" y, dentro, una hoja de cálculo llamada "Hoymoni", donde '
+              'guarda tus movimientos: fecha, tipo, categoría, descripción, '
+              'cuenta, destino, tarjeta débito (su nombre y los últimos 4 '
+              'dígitos), cuotas, monto, moneda, un identificador del '
+              'movimiento, lo pagado en otra divisa y la tasa de cambio, más un '
+              'resumen por mes y por categoría. La hoja se actualiza cuando '
+              'tocas "Exportar ahora" y una vez por semana, con la app cerrada, '
+              'si dejas activa esa opción. La app solo puede ver y modificar '
+              'los archivos que ella misma crea; no tiene acceso al resto de tu '
+              'Drive. Los datos van directamente de tu teléfono a tu cuenta de '
+              'Google: Hoymoni no tiene servidores, no recibe copia, no los usa '
+              'para publicidad, no los vende y no los comparte con terceros. '
+              'La hoja no va cifrada: la puede leer quien entre a tu Drive o a '
+              'quien se la compartas. En el teléfono quedan el correo de la '
+              'cuenta y el identificador de la hoja. Puedes desconectar esta '
+              'función en Ajustes › Google Sheets o quitar el acceso en '
+              'myaccount.google.com/permissions; la hoja seguirá en tu Drive '
+              'hasta que la borres. El uso que Hoymoni hace de la información '
+              'recibida de las API de Google cumple con la Política de datos '
+              'de usuario de los servicios de API de Google, incluidos los '
+              'requisitos de Uso Limitado.',
+        ),
+      ]),
       const PolicyText('En Google, solo si entras con tu cuenta de Google:'),
       PolicyList([
         _t(
@@ -181,6 +216,10 @@ abstract final class PrivacyPolicy {
         _p('Registrar y mostrarte tus finanzas.'),
         _p('Identificarte y administrar tu cuenta, si entras con Google.'),
         _p('Detectar tus pagos, si activas la captura automática.'),
+        _p(
+          'Guardar tus copias y exportar tus movimientos a Google Sheets, en '
+          'tu propio Drive, si los activas.',
+        ),
         _p('Enviarte recordatorios, si los permites.'),
         _p('Proteger el acceso a la app.'),
         _p('Responder tus solicitudes y cumplir la ley.'),
@@ -205,9 +244,12 @@ abstract final class PrivacyPolicy {
               'datos tuyos.',
         ),
         _t(
-          'Google Drive (si activas las copias automáticas)',
-          'guarda la copia y los comprobantes, cifrados, en una carpeta oculta de tu Drive, a la que '
-              'solo accede Hoymoni con tu autorización. El uso y la '
+          'Google Drive y Google Sheets (si activas las copias automáticas o '
+              'la exportación)',
+          'guarda la copia y los comprobantes, cifrados, en una carpeta oculta '
+              'de tu Drive, a la que solo accede Hoymoni con tu autorización; '
+              'y, si activas la exportación, la hoja "Hoymoni", sin cifrar, en '
+              'la carpeta "Hoymoni" de tu Drive. El uso y la '
               'transferencia de la información recibida de las APIs de Google '
               'se ajustan a la Política de datos de usuario de los servicios '
               'de API de Google (Google API Services User Data Policy), '
@@ -273,8 +315,17 @@ abstract final class PrivacyPolicy {
               'puedes hacer copias a mano.',
         ),
         _t(
+          'Google Drive (archivos que crea la app)',
+          'para crear y actualizar la carpeta y la hoja "Hoymoni", si activas '
+              'la exportación a Google Sheets. Solo permite usar los archivos '
+              'que la app misma crea: no puede ver tus demás archivos. Te lo '
+              'pide Google, no el teléfono. Si no lo das, puedes exportar a '
+              'Excel o CSV.',
+        ),
+        _t(
           'Notificaciones',
-          'para recordarte pagos y copias, avisarte si llegas al límite de un '
+          'para recordarte pagos y copias, avisarte si tu hoja de Google Sheets '
+              'no se pudo actualizar o si llegas al límite de un '
               'presupuesto y mostrarte los pagos detectados. Si no lo das, no '
               'recibes avisos.',
         ),
@@ -295,20 +346,22 @@ abstract final class PrivacyPolicy {
         _t(
           'Internet',
           'para entrar con Google, descargar los formatos de los mensajes de '
-              'los bancos y subir tus copias a Drive, si las activas.',
+              'los bancos, subir tus copias a Drive y actualizar tu hoja de '
+              'Google Sheets, si las activas.',
         ),
         _t(
           'Estado de la conexión',
-          'para saber si hay internet, al entrar con Google o subir una copia.',
+          'para saber si hay internet, al entrar con Google, subir una copia o '
+              'actualizar tu hoja.',
         ),
         _t(
           'Saber que el teléfono se reinició',
-          'para volver a programar tus recordatorios y tus copias.',
+          'para volver a programar tus recordatorios, tus copias y tu hoja.',
         ),
         _t(
           'Terminar lo que empezó',
-          'para acabar de leer un SMS o de subir una copia aunque la pantalla '
-              'esté apagada.',
+          'para acabar de leer un SMS, de subir una copia o de actualizar tu '
+              'hoja aunque la pantalla esté apagada.',
         ),
         _t('Vibración', 'para vibrar cuando llega un aviso.'),
         _t(
@@ -367,6 +420,11 @@ abstract final class PrivacyPolicy {
           'seguro de tu teléfono.',
         ),
         _p(
+          'La hoja de Google Sheets, si la activas, no va cifrada: la protege '
+          'tu cuenta de Google. Hoymoni escribe los textos tal como están, '
+          'nunca como fórmulas.',
+        ),
+        _p(
           'Las copias que la app hace antes de restaurar no llevan contraseña. '
           'Quedan en esa misma carpeta privada y no salen de tu teléfono.',
         ),
@@ -416,7 +474,9 @@ abstract final class PrivacyPolicy {
           'se guardan las últimas 5 copias automáticas, hasta que las borres, '
               'y los comprobantes que usa alguna de ellas. '
               'Al desactivar la función dejan de hacerse y puedes borrar '
-              'también las que ya están.',
+              'también las que ya están. La hoja "Hoymoni" de Google Sheets, '
+              'si la activas, queda hasta que la borres: al desconectarla, la '
+              'app deja de actualizarla, pero no la borra.',
         ),
         _t(
           'Tu cuenta',
@@ -491,6 +551,12 @@ abstract final class PrivacyPolicy {
               'Drive › Configuración › Administrar apps.',
         ),
         _t(
+          'Tu hoja de Google Sheets',
+          'en Ajustes › Google Sheets puedes desconectarla. La hoja y la '
+              'carpeta "Hoymoni" las borras tú desde tu Google Drive. Al borrar '
+              'todos tus datos, la app también la desconecta, pero no la borra.',
+        ),
+        _t(
           'Sin la app',
           'sigue los pasos de ${LegalInfo.deletePage} o escríbenos a '
               '${LegalInfo.email} desde el correo de tu cuenta y la '
@@ -508,8 +574,9 @@ abstract final class PrivacyPolicy {
       PolicyText(
         'La captura automática de pagos todavía no está disponible en iPhone: '
         'ahí registras tus gastos a mano o pegas el mensaje de tu banco. Las '
-        'copias automáticas en Google Drive tampoco están disponibles todavía; '
-        'puedes hacer copias a mano.',
+        'copias automáticas en Google Drive y la exportación a Google Sheets '
+        'tampoco están disponibles todavía; puedes hacer copias a mano y '
+        'exportar a Excel o CSV.',
       ),
     ]),
     const PolicySection('11. Menores de edad', [

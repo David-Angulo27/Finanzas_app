@@ -32,12 +32,13 @@ a:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; border-r
 <header>Hoymoni</header>
 <main>
 <h1>Política de privacidad de Hoymoni</h1>
-<p class="meta">Versión 1.4 · Vigente desde el 20 de diciembre de 2026</p>
+<p class="meta">Versión 1.5 · Vigente desde el 20 de diciembre de 2026</p>
 <div class="resumen">
 <h2>En pocas palabras</h2>
 <ul>
   <li>Tus cuentas, gastos, tarjetas y comprobantes se guardan en tu teléfono. No los recibimos ni podemos verlos.</li>
   <li>Si lo activas, se guarda una copia cifrada en tu propio Google Drive. No tenemos acceso a ella.</li>
+  <li>Si la activas, tus movimientos van también a una hoja de Google Sheets en tu Drive, sin pasar por nosotros.</li>
   <li>Entrar con Google es opcional. Si lo haces, Google guarda tu nombre, tu correo y los datos de tu cuenta de Hoymoni.</li>
   <li>No vendemos tus datos, no mostramos publicidad y no medimos cómo usas la app.</li>
   <li>Puedes borrar tus datos y tu cuenta desde la app cuando quieras.</li>
@@ -67,6 +68,10 @@ a:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; border-r
   <li><strong>Seguridad y ajustes:</strong> tu PIN, protegido para que no se pueda leer, tus preferencias y la fecha y la versión de esta política que aceptaste. Tu huella y tu rostro los comprueba el teléfono: la app nunca los recibe.</li>
   <li><strong>Tu teléfono:</strong> la marca y si le ahorra batería a Hoymoni. Solo se miran para mostrarte los pasos que evitan que la captura automática se detenga: no se guardan ni se envían.</li>
 </ul>
+<p>En tu Google Drive, solo si activas la exportación a Google Sheets:</p>
+<ul>
+  <li><strong>Exportación a Google Sheets (opcional):</strong> si la activas, Hoymoni crea en tu Google Drive una carpeta llamada &quot;Hoymoni&quot; y, dentro, una hoja de cálculo llamada &quot;Hoymoni&quot;, donde guarda tus movimientos: fecha, tipo, categoría, descripción, cuenta, destino, tarjeta débito (su nombre y los últimos 4 dígitos), cuotas, monto, moneda, un identificador del movimiento, lo pagado en otra divisa y la tasa de cambio, más un resumen por mes y por categoría. La hoja se actualiza cuando tocas &quot;Exportar ahora&quot; y una vez por semana, con la app cerrada, si dejas activa esa opción. La app solo puede ver y modificar los archivos que ella misma crea; no tiene acceso al resto de tu Drive. Los datos van directamente de tu teléfono a tu cuenta de Google: Hoymoni no tiene servidores, no recibe copia, no los usa para publicidad, no los vende y no los comparte con terceros. La hoja no va cifrada: la puede leer quien entre a tu Drive o a quien se la compartas. En el teléfono quedan el correo de la cuenta y el identificador de la hoja. Puedes desconectar esta función en Ajustes › Google Sheets o quitar el acceso en myaccount.google.com/permissions; la hoja seguirá en tu Drive hasta que la borres. El uso que Hoymoni hace de la información recibida de las API de Google cumple con la Política de datos de usuario de los servicios de API de Google, incluidos los requisitos de Uso Limitado.</li>
+</ul>
 <p>En Google, solo si entras con tu cuenta de Google:</p>
 <ul>
   <li><strong>Tu cuenta de Hoymoni:</strong> nombre, correo, enlace a tu foto de perfil, un identificador y las fechas en que la creaste y en que entraste. No podemos ver tu contraseña de Google.</li>
@@ -84,6 +89,7 @@ a:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; border-r
   <li>Registrar y mostrarte tus finanzas.</li>
   <li>Identificarte y administrar tu cuenta, si entras con Google.</li>
   <li>Detectar tus pagos, si activas la captura automática.</li>
+  <li>Guardar tus copias y exportar tus movimientos a Google Sheets, en tu propio Drive, si los activas.</li>
   <li>Enviarte recordatorios, si los permites.</li>
   <li>Proteger el acceso a la app.</li>
   <li>Responder tus solicitudes y cumplir la ley.</li>
@@ -95,7 +101,7 @@ a:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; border-r
 <ul>
   <li><strong>Google (Firebase Authentication e inicio de sesión):</strong> guarda los datos de tu cuenta por encargo nuestro, en Estados Unidos. Al aceptar esta política y entrar con Google, autorizas ese tratamiento. Los datos viajan y se guardan cifrados.</li>
   <li><strong>GitHub:</strong> entrega los formatos para entender los mensajes de los bancos. Al descargarlos ve tu dirección IP, pero no recibe tus mensajes ni datos tuyos.</li>
-  <li><strong>Google Drive (si activas las copias automáticas):</strong> guarda la copia y los comprobantes, cifrados, en una carpeta oculta de tu Drive, a la que solo accede Hoymoni con tu autorización. El uso y la transferencia de la información recibida de las APIs de Google se ajustan a la Política de datos de usuario de los servicios de API de Google (Google API Services User Data Policy), incluidos los requisitos de uso limitado.</li>
+  <li><strong>Google Drive y Google Sheets (si activas las copias automáticas o la exportación):</strong> guarda la copia y los comprobantes, cifrados, en una carpeta oculta de tu Drive, a la que solo accede Hoymoni con tu autorización; y, si activas la exportación, la hoja &quot;Hoymoni&quot;, sin cifrar, en la carpeta &quot;Hoymoni&quot; de tu Drive. El uso y la transferencia de la información recibida de las APIs de Google se ajustan a la Política de datos de usuario de los servicios de API de Google (Google API Services User Data Policy), incluidos los requisitos de uso limitado.</li>
   <li><strong>Quien tú elijas:</strong> cuando guardas tú una copia en Google Drive o en otro lugar, exportas un archivo o lo compartes, rige la política de ese servicio.</li>
   <li><strong>Autoridades:</strong> solo si la ley nos obliga, y solo lo que tengamos: los datos de tu cuenta y lo que nos hayas escrito.</li>
 </ul>
@@ -109,16 +115,17 @@ a:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; border-r
   <li><strong>Mensajes SMS (recibir y leer):</strong> para registrar automáticamente las compras que te notifica tu banco, incluso cuando la app está cerrada o no la estás usando. Los mensajes se revisan en tu teléfono y se guardan solo el tipo, el valor, la moneda, el comercio, los últimos 4 dígitos y la fecha; el texto completo no se guarda. La app descarta los códigos de verificación y los mensajes que no son de bancos. Si lo pides, importa los mensajes bancarios de los últimos 90 días. Sin este permiso, registras tus gastos a mano o pegas el mensaje.</li>
   <li><strong>Acceso a notificaciones:</strong> para detectar tus pagos, incluso cuando la app está cerrada o no la estás usando. Solo lee los avisos de Google Wallet y de las apps de bancos que elijas, nunca los de las apps de mensajes. Los revisa en tu teléfono y descarta los que no son pagos. Si no lo das, registras tus gastos a mano.</li>
   <li><strong>Google Drive (carpeta de la app):</strong> para guardar, mostrarte y borrar tus copias automáticas, si las activas o si quieres restaurar una. Solo permite usar la carpeta oculta de Hoymoni: la app no puede ver tus demás archivos. Te lo pide Google, no el teléfono. Si no lo das, puedes hacer copias a mano.</li>
-  <li><strong>Notificaciones:</strong> para recordarte pagos y copias, avisarte si llegas al límite de un presupuesto y mostrarte los pagos detectados. Si no lo das, no recibes avisos.</li>
+  <li><strong>Google Drive (archivos que crea la app):</strong> para crear y actualizar la carpeta y la hoja &quot;Hoymoni&quot;, si activas la exportación a Google Sheets. Solo permite usar los archivos que la app misma crea: no puede ver tus demás archivos. Te lo pide Google, no el teléfono. Si no lo das, puedes exportar a Excel o CSV.</li>
+  <li><strong>Notificaciones:</strong> para recordarte pagos y copias, avisarte si tu hoja de Google Sheets no se pudo actualizar o si llegas al límite de un presupuesto y mostrarte los pagos detectados. Si no lo das, no recibes avisos.</li>
   <li><strong>Huella o rostro:</strong> para abrir la app más rápido. Si no lo usas, entras con tu PIN.</li>
   <li><strong>Autoinicio:</strong> solo en algunos teléfonos, como los Xiaomi: para que el teléfono no detenga la detección de pagos al cerrar la app.</li>
 </ul>
 <p>Estos los da el teléfono al instalar la app, sin preguntarte:</p>
 <ul>
-  <li><strong>Internet:</strong> para entrar con Google, descargar los formatos de los mensajes de los bancos y subir tus copias a Drive, si las activas.</li>
-  <li><strong>Estado de la conexión:</strong> para saber si hay internet, al entrar con Google o subir una copia.</li>
-  <li><strong>Saber que el teléfono se reinició:</strong> para volver a programar tus recordatorios y tus copias.</li>
-  <li><strong>Terminar lo que empezó:</strong> para acabar de leer un SMS o de subir una copia aunque la pantalla esté apagada.</li>
+  <li><strong>Internet:</strong> para entrar con Google, descargar los formatos de los mensajes de los bancos, subir tus copias a Drive y actualizar tu hoja de Google Sheets, si las activas.</li>
+  <li><strong>Estado de la conexión:</strong> para saber si hay internet, al entrar con Google, subir una copia o actualizar tu hoja.</li>
+  <li><strong>Saber que el teléfono se reinició:</strong> para volver a programar tus recordatorios, tus copias y tu hoja.</li>
+  <li><strong>Terminar lo que empezó:</strong> para acabar de leer un SMS, de subir una copia o de actualizar tu hoja aunque la pantalla esté apagada.</li>
   <li><strong>Vibración:</strong> para vibrar cuando llega un aviso.</li>
   <li><strong>Sensor de huella o rostro:</strong> para preguntarle al teléfono si eres tú.</li>
   <li><strong>Inteligencia artificial del teléfono:</strong> para leer mensajes de bancos que la app no conoce, sin enviarlos por internet.</li>
@@ -136,6 +143,7 @@ a:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; border-r
   <li>Puedes ocultar tus cifras y la vista previa de la app.</li>
   <li>Las copias de seguridad que guardas fuera de la app van cifradas con tu contraseña. Los archivos de Excel o CSV que exportas no van cifrados: cualquiera que los tenga puede leerlos.</li>
   <li>Las copias automáticas en Drive, si las activas, también van cifradas con tu contraseña antes de salir del teléfono, y cada comprobante igual. Google ve cuántos archivos hay, cuánto pesan y cuándo se subieron, pero no lo que contienen. La contraseña no se guarda; la clave que sale de ella queda protegida en el almacén seguro de tu teléfono.</li>
+  <li>La hoja de Google Sheets, si la activas, no va cifrada: la protege tu cuenta de Google. Hoymoni escribe los textos tal como están, nunca como fórmulas.</li>
   <li>Las copias que la app hace antes de restaurar no llevan contraseña. Quedan en esa misma carpeta privada y no salen de tu teléfono.</li>
   <li>Al exportar un archivo, compartir un comprobante o guardar una copia fuera, la app deja uno temporal en su carpeta privada, que después se limpia. También se borra con &quot;Borrar todos mis datos&quot;.</li>
   <li>El respaldo automático de Android en la nube está apagado para Hoymoni. Es distinto de las copias de Hoymoni en Drive, que son opcionales y van cifradas.</li>
@@ -150,7 +158,7 @@ a:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; border-r
 <ul>
   <li><strong>En tu teléfono:</strong> hasta que los borres o desinstales la app. Los movimientos que elimines dejan de verse y de contar enseguida, y se borran del todo a los 30 días, con sus comprobantes. Los pagos detectados que descartes también se borran a los 30 días.</li>
   <li><strong>Las copias antes de restaurar:</strong> quedan las últimas 3, hasta que otras las reemplacen, borres todos tus datos o desinstales la app.</li>
-  <li><strong>En tu Google Drive:</strong> se guardan las últimas 5 copias automáticas, hasta que las borres, y los comprobantes que usa alguna de ellas. Al desactivar la función dejan de hacerse y puedes borrar también las que ya están.</li>
+  <li><strong>En tu Google Drive:</strong> se guardan las últimas 5 copias automáticas, hasta que las borres, y los comprobantes que usa alguna de ellas. Al desactivar la función dejan de hacerse y puedes borrar también las que ya están. La hoja &quot;Hoymoni&quot; de Google Sheets, si la activas, queda hasta que la borres: al desconectarla, la app deja de actualizarla, pero no la borra.</li>
   <li><strong>Tu cuenta:</strong> hasta que la elimines. Después, Google puede tardar hasta 180 días en borrarla también de sus copias. Las direcciones IP las conserva unas semanas.</li>
   <li><strong>Tus mensajes:</strong> el tiempo necesario para responderte y demostrar que lo hicimos.</li>
 </ul>
@@ -179,13 +187,14 @@ a:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; border-r
 <ul>
   <li><strong>En la app:</strong> Ajustes › Privacidad y seguridad › &quot;Eliminar mi cuenta&quot; o &quot;Borrar todos mis datos&quot;. Ahí mismo puedes borrar también tus copias automáticas de Drive y quitar el acceso.</li>
   <li><strong>Tus copias automáticas de Drive:</strong> en Ajustes › Copias de seguridad puedes borrarlas, desactivarlas y quitar el acceso de Hoymoni. También desde tu cuenta de Google: Drive › Configuración › Administrar apps.</li>
+  <li><strong>Tu hoja de Google Sheets:</strong> en Ajustes › Google Sheets puedes desconectarla. La hoja y la carpeta &quot;Hoymoni&quot; las borras tú desde tu Google Drive. Al borrar todos tus datos, la app también la desconecta, pero no la borra.</li>
   <li><strong>Sin la app:</strong> sigue los pasos de https://david-angulo27.github.io/Finanzas_app/delete-account.html o escríbenos a dangulo973@gmail.com desde el correo de tu cuenta y la eliminaremos. Al desinstalar Hoymoni se borra lo que había en el teléfono; las copias de Drive las borras desde tu cuenta de Google.</li>
 </ul>
 <p>Las copias que guardaste tú en Drive o en otro lugar son tuyas: bórralas allí.</p>
 </section>
 <section>
 <h2>10. En iPhone</h2>
-<p>La captura automática de pagos todavía no está disponible en iPhone: ahí registras tus gastos a mano o pegas el mensaje de tu banco. Las copias automáticas en Google Drive tampoco están disponibles todavía; puedes hacer copias a mano.</p>
+<p>La captura automática de pagos todavía no está disponible en iPhone: ahí registras tus gastos a mano o pegas el mensaje de tu banco. Las copias automáticas en Google Drive y la exportación a Google Sheets tampoco están disponibles todavía; puedes hacer copias a mano y exportar a Excel o CSV.</p>
 </section>
 <section>
 <h2>11. Menores de edad</h2>
@@ -197,7 +206,7 @@ a:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; border-r
 </section>
 <section>
 <h2>13. Vigencia</h2>
-<p>Versión 1.4, vigente desde el 20 de diciembre de 2026. Se rige por la Ley 1581 de 2012 y el Decreto 1377 de 2013 de Colombia.</p>
+<p>Versión 1.5, vigente desde el 20 de diciembre de 2026. Se rige por la Ley 1581 de 2012 y el Decreto 1377 de 2013 de Colombia.</p>
 </section>
 <p class="pie"><a href="eliminar-cuenta.html">Cómo eliminar tu cuenta y tus datos</a></p>
 </main>

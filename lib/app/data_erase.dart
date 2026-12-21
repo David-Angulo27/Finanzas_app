@@ -9,6 +9,7 @@ import 'app_lock.dart';
 import 'di.dart';
 import 'drive_backup.dart';
 import 'privacy.dart';
+import 'sheets_export.dart';
 
 /// Borra todos los datos de Hoymoni en este teléfono y, si [deleteAccount],
 /// también la cuenta de Google en Firebase (D60). Al terminar la app queda
@@ -17,7 +18,8 @@ import 'privacy.dart';
 /// Orden:
 /// 0. Apaga las copias automáticas en Drive y quita el acceso (D77). Con
 ///    [deleteDriveCopies], antes borra esas copias: si falla, lanza el error y
-///    **no se borra nada**.
+///    **no se borra nada**. Desconecta la hoja de Google Sheets, que se queda
+///    en el Drive (D87).
 /// 1. Si se elimina la cuenta, sigue eso (necesita internet). Si falla,
 ///    lanza [AuthException] y **no se borra nada**.
 ///    Si no, solo se cierra la sesión de Google (la cuenta se conserva).
@@ -39,6 +41,11 @@ Future<void> eraseAllData(
     await container
         .read(driveBackupProvider.notifier)
         .deactivate(deleteCopies: deleteDriveCopies);
+  }
+  // La hoja de Google Sheets se queda en el Drive; se deja de usar y se quita
+  // el acceso (D87).
+  if ((await container.read(sheetsExportRepositoryProvider).load()).isEnabled) {
+    await container.read(sheetsExportProvider.notifier).disconnect();
   }
   final auth = container.read(authServiceProvider);
   final external = container.read(externalActivityProvider);
@@ -77,6 +84,7 @@ Future<void> eraseAllData(
       ..invalidate(privacyProvider)
       ..invalidate(privacyTickProvider)
       ..invalidate(driveBackupProvider)
+      ..invalidate(sheetsExportProvider)
       ..invalidate(backupReminderDatesProvider);
   }
 }

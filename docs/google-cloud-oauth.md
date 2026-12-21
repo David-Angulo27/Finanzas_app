@@ -1,12 +1,15 @@
-# Google Cloud: permiso de Drive y páginas web
+# Google Cloud: permisos de Drive y Sheets, y páginas web
 
-Lo que hay que configurar una vez para que funcionen las copias automáticas en Drive (D77). **Sin los pasos 1 a 4, al
-activarlas sale un error** y la app sigue haciendo copias a mano. Consola: <https://console.cloud.google.com>. Usar el
+Lo que hay que configurar una vez para que funcionen las copias automáticas en Drive (D77) y la exportación a Google Sheets
+(D87). **Sin los pasos 1 a 4, al activarlas sale un error** y la app sigue haciendo copias a mano y exportando a Excel. Consola: <https://console.cloud.google.com>. Usar el
 **mismo proyecto** de Firebase de Hoymoni. Los nombres de los menús pueden variar un poco.
 
-## 1. Encender la API de Drive
+## 1. Encender las API de Drive y de Sheets
 
-**APIs y servicios › Biblioteca › Google Drive API › Habilitar.**
+**APIs y servicios › Biblioteca › Google Drive API › Habilitar.** Hecho para las copias (D77).
+
+**APIs y servicios › Biblioteca › Google Sheets API › Habilitar.** Nuevo para la exportación a Google Sheets (D87). Sin ella,
+"Exportar a Google Sheets" crea la carpeta y la hoja, pero no puede escribirla y dice que Google Sheets no está disponible.
 
 ## 2. Publicar las páginas (GitHub Pages)
 
@@ -40,9 +43,16 @@ Las páginas se hacen con `dart run tool/legal_pages.dart`: no editarlas a mano.
 | Tipo de usuario | **Externo** |
 | Correo del desarrollador | El mismo de la política |
 
-**Acceso a los datos (scopes):** agregar **solo** `https://www.googleapis.com/auth/drive.appdata`. Ver, crear y borrar solo
-los archivos de la propia app en su carpeta oculta. No agregar `drive`, `drive.file` ni `drive.readonly`: la app no los pide
-y exigirían más revisión. Los de identidad (`openid`, `email`, `profile`) son los del ingreso con Google.
+**Acceso a los datos (scopes):** agregar **solo** estos dos:
+
+- `https://www.googleapis.com/auth/drive.appdata`, para las copias: ver, crear y borrar solo los archivos de la propia app en
+  su carpeta oculta.
+- `https://www.googleapis.com/auth/drive.file`, para Google Sheets (D87): ver y cambiar solo los archivos que crea la app (la
+  carpeta y la hoja "Hoymoni"). Agregarlo con **Agregar o quitar permisos** y buscar "drive.file"; si no aparece, pegarlo en
+  **Agregar permisos manualmente**. Guardar.
+
+No agregar `drive`, `drive.readonly` ni `spreadsheets`: la app no los pide y `drive` y `drive.readonly` son restringidos
+(exigen una auditoría de seguridad). Los de identidad (`openid`, `email`, `profile`) son los del ingreso con Google.
 
 ## 4. Clientes de Android
 
@@ -65,8 +75,10 @@ y exigirían más revisión. Los de identidad (`openid`, `email`, `profile`) son
 
 - En modo **Prueba** solo entran las personas anotadas en la lista y el permiso vence a los 7 días: las copias dejarían de
   subirse cada semana.
-- `drive.appdata` no es un permiso sensible ni restringido, así que no debería pedir la revisión de permisos. Confirmar en
-  la consola que aparezca como **no sensible**.
+- `drive.appdata` y `drive.file` no son permisos sensibles ni restringidos, así que no deberían pedir la revisión de
+  permisos. Confirmar en la consola que los dos aparezcan como **no sensibles**.
+- **Antes del lanzamiento**, revisar que siga **En producción** y no en **Prueba**: en Prueba el permiso vence a los 7 días
+  y la hoja dejaría de actualizarse cada semana, igual que las copias.
 - Si la consola pide **verificar la marca** (por el logo o el nombre), tocar **Preparar para la verificación** y enviarla. Hay
   que demostrar que la página es tuya en [Google Search Console](https://search.google.com/search-console), con la cuenta
   dueña del proyecto. Mientras tanto la app funciona, pero puede no mostrar el logo.
@@ -80,8 +92,17 @@ y exigirían más revisión. Los de identidad (`openid`, `email`, `profile`) son
 4. "Restaurar desde Drive" hasta la vista previa, sin confirmar.
 5. Con las copias desactivadas y borradas, Hoymoni ya no debe tener datos ocultos en esa lista.
 
+Google Sheets (D87):
+
+1. Ajustes › Google Sheets › "Exportar a Google Sheets". Primero sale el aviso de Hoymoni; al aceptar, la pregunta de Google
+   debe hablar solo de **los archivos que esta app crea o abre**, no de todos tus archivos.
+2. En Drive debe aparecer la carpeta **Hoymoni** con la hoja **Hoymoni** dentro: pestañas Movimientos, Resumen y Léeme.
+3. "Desconectar Google Sheets": la hoja se queda en Drive. Si las copias automáticas están activas, el acceso de Google se
+   queda (lo comparten); si no, Hoymoni sale de myaccount.google.com/permissions.
+
 | Si sale… | Revisar |
 |---|---|
 | No se pudo dar permiso | El SHA-1 y el paquete del paso 4 |
 | Drive rechazó la copia | Que la API de Drive esté encendida (paso 1) |
+| "Google Sheets no está disponible" al exportar | Que la API de Sheets esté encendida (paso 1) |
 | Deja de funcionar a los 7 días | Que esté En producción (paso 5) |

@@ -210,6 +210,48 @@ abstract final class PermissionTexts {
     ],
   );
 
+  /// Antes de la primera exportación a Google Sheets (D87). Hasta aceptarlo
+  /// no se pide el permiso de Google ni se envía nada.
+  static const sheetsExport = Disclosure(
+    icon: Icons.table_chart_outlined,
+    title: 'Exportar tus movimientos a Google Sheets',
+    accept: 'Aceptar y exportar',
+    parts: [
+      (
+        'Qué se envía',
+        'Tus movimientos, con las mismas columnas de la exportación a Excel: '
+            'fecha, tipo, categoría, descripción, cuenta, destino, tarjeta '
+            'débito (su nombre y los últimos 4 dígitos), cuotas, monto, '
+            'moneda, un identificador, lo pagado en otra divisa y la tasa de '
+            'cambio. También un resumen por mes y por categoría.',
+      ),
+      (
+        'A dónde',
+        'A una hoja llamada "Hoymoni", en una carpeta "Hoymoni" de tu propio '
+            'Google Drive. La app solo puede ver y cambiar los archivos que '
+            'ella misma crea: no ve el resto de tu Drive.',
+      ),
+      (
+        'Quién lo ve',
+        'Hoymoni no tiene servidores y no ve esos datos: van directo de tu '
+            'teléfono a tu cuenta de Google. La hoja no va cifrada: la puede '
+            'leer quien entre a tu Drive o a quien se la compartas.',
+      ),
+      (
+        'Cada cuánto',
+        'Ahora, y después una vez por semana, con la app cerrada, el mismo día '
+            'que tus copias en Drive si las tienes. Y cuando toques "Exportar '
+            'ahora".',
+      ),
+      (
+        'Tú decides',
+        'Puedes desconectarla en Ajustes › Google Sheets o quitar el acceso en '
+            'myaccount.google.com/permissions. La hoja se queda en tu Drive '
+            'hasta que la borres.',
+      ),
+    ],
+  );
+
   /// Para restaurar en un teléfono donde no están activas.
   static const driveRestore = Disclosure(
     icon: Icons.restore,

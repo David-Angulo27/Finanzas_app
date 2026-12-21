@@ -23,7 +23,8 @@ arreglos, las fechas de los recurrentes (D85) y la revisión de salud (ver abajo
    registradas solas con esa fecha, sin pedir confirmación. Las que se confirman a mano siguen saliendo "por confirmar". El
    usuario ya vio en el teléfono que la próxima fecha quedó bien.
 3. **Copias en Drive** con su cuenta: a mano (19-dic-2026) y con comprobantes, subir y bajar al restaurar (20-dic-2026),
-   funcionan. Falta ver una copia automática.
+   funcionan. La automática también corrió sola en segundo plano, junto con la de Google Sheets (21-dic-2026, en una
+   versión de prueba que adelanta la primera a 2 minutos; lo demás es igual).
 4. **Ver un SMS real** de su banco en la bandeja, importar los últimos 90 días (aún no ha dado ese permiso) y marcar un banco
    que avise desde su app.
 5. **Google Play:** la cuenta de desarrollador y las 12 personas para la prueba cerrada las consigue el usuario; conviene
@@ -62,7 +63,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | Cuenta de Google Play y 12 personas para la prueba cerrada | Por hacer (usuario); conviene empezar ya |
 | Llave de firma, huellas en Firebase y reinstalar con copia | Por hacer, al final de la prueba |
 | Ficha de la tienda, formularios y archivo para subir | Por hacer |
-| Copia automática en Drive (D77) | Sube, lista, descarga y abre una copia, también con comprobantes, con una cuenta real; falta ver una automática |
+| Copia automática en Drive (D77) | Sube, lista, descarga y abre una copia, también con comprobantes, con una cuenta real; la automática se vio el 21-dic-2026 |
 | Recurrentes automáticos (D85) | Corregido e instalado; falta verlos registrarse solos el 1-ene-2027 |
 | SMS por el permiso oficial (D76) | Instalado y encendido; probado en un teléfono virtual. Falta un SMS real y la declaración de Google Play |
 | Restaurar una copia desde la pantalla de error | Recomendado, sin empezar |
@@ -84,7 +85,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D86 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D87 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -234,8 +235,8 @@ Instalado en el teléfono.
 Las cuatro fases terminadas: 0 auditoría, 1 permisos con explicación (D72), 2 política de privacidad, aceptación y
 eliminación de cuenta (D73), 3 iOS sin compilar (D74). La política tiene los datos del responsable y las páginas están
 [publicadas](https://david-angulo27.github.io/Finanzas_app/privacy.html) desde el 11-dic-2026, y desde el 19-dic-2026 en la
-carpeta `docs/`. La versión 1.3 (D84) está en `main` desde el 20-dic-2026; la 1.4 (D86, calendario), en el árbol de
-trabajo, sin commit.
+carpeta `docs/`. La versión 1.3 (D84) está en `main` desde el 20-dic-2026; la 1.4 (D86, calendario), en la rama
+`feature/calendario-d86`; la 1.5 (D87, Google Sheets), en `feature/google-sheets-d87`, sin commit.
 
 ## Periodo de prueba (D75, en curso)
 
@@ -335,8 +336,20 @@ teléfono la regla dañada se corrigió sola al abrir la app, y el usuario lo co
 
 Pedido por el usuario el 20-dic-2026, el primero de cuatro cambios. En el editor de un recurrente de gasto, "Agregar al
 calendario" abre Google Calendar (o, si no está, la app de calendario del teléfono) con el evento lleno, sin permisos de
-calendario; el monto solo si se activa. Probado en el Xiaomi con Google Calendar el 20-dic-2026. Política 1.4. En el árbol de trabajo de `main`, **sin commit ni push** hasta que el usuario lo confirme. En iPhone,
+calendario; el monto solo si se activa. Probado en el Xiaomi con Google Calendar el 20-dic-2026. Política 1.4. Commit `d7178cd` en la rama `feature/calendario-d86`,
+sin push ni unir a `main`. En iPhone,
 escrito sin compilar y solo desde iOS 17. Detalle en [DECISIONES.md](DECISIONES.md).
+
+## Exportar a Google Sheets (D87)
+
+Pedido por el usuario el 20-dic-2026, el segundo de cuatro cambios. Ajustes › Google Sheets: aviso, permiso `drive.file`,
+carpeta y hoja "Hoymoni" en Mi unidad con Movimientos, Resumen y Léeme; "Exportar ahora" y cada semana en segundo plano, como
+tarea aparte de las copias y el mismo día. Política 1.5. En la rama `feature/google-sheets-d87` (sale de
+`feature/calendario-d86`), **sin commit** hasta que el usuario lo confirme. Google Cloud listo (API de Sheets y `drive.file`, 21-dic-2026). Probado en
+el Xiaomi el 21-dic-2026: primera exportación, formato, Resumen, pestaña propia conservada, la tarea semanal sola el mismo
+día que la copia automática (las dos juntas terminaron bien), las dos sin internet (reintentan, ninguna traba a la otra) y la
+ida y vuelta .xlsx → importar. De paso se arregló que las pantallas de copias y de la hoja no mostraban lo que hizo la tarea en
+segundo plano hasta reiniciar la app. Detalle en [DECISIONES.md](DECISIONES.md).
 
 ## Pendientes y limitaciones abiertas
 
