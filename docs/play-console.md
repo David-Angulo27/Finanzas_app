@@ -1,6 +1,6 @@
 # Play Console: textos listos para copiar
 
-Respuestas para los formularios de Google Play, según lo que hace el código al **20-dic-2026** (D76 a D79). Si la app
+Respuestas para los formularios de Google Play, según lo que hace el código al **21-dic-2026** (hasta D88). Si la app
 cambia, hay que revisarlas. El orden de los pasos está en [guia-play-console.md](guia-play-console.md).
 
 Google decide si aprueba el permiso de SMS: estos textos lo explican, no lo garantizan. Los nombres del formulario pueden
@@ -139,6 +139,9 @@ Google llama "recopilar" a enviar datos **fuera del teléfono**. Lo que se proce
    está de acuerdo, marcar "Otra información financiera": recopilada, opcional, no compartida, finalidad "Funcionalidad de
    la app". La política 1.5 lo dice, con cada columna y el Uso Limitado de las API de Google. En la **verificación de Google
    Cloud**, `drive.file` es un permiso no sensible.
+8. **Compartir** (D88). La persona elige qué compartir y con qué app, ve antes una vista previa y la envía con la hoja de
+   compartir del sistema. Nosotros no recibimos nada. Google excluye de "compartir" lo que la persona envía porque lo
+   pide, a quien elige. **No se declara.** La política 1.6 lo dice.
 
 ## 4. Ficha de la tienda
 

@@ -113,9 +113,8 @@ las publica solo en unos minutos. Detalle en [legal/README.md](../legal/README.m
 
 ## Guía en Word
 
-`docs/Hoymoni_Guia_del_desarrollador.docx` resume todo el proyecto a una fecha (la última, 20-dic-2026, hasta D85 y la revisión
-de salud). Se pone al
-día cuando el usuario la pide. Si no coincide con estos documentos, mandan estos.
+`docs/Hoymoni_Guia_del_desarrollador.docx` resume todo el proyecto a una fecha (la última, 21-dic-2026, hasta D88 y la corrección de los emojis en
+Datos). Se pone al día cuando el usuario la pide. Si no coincide con estos documentos, mandan estos.
 
 ## Firebase (cuenta de Google)
 

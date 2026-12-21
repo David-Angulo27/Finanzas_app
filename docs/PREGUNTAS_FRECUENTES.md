@@ -66,6 +66,16 @@ los 30 días.
 Solo si activas las copias automáticas, y se pueden dejar por fuera. Cada uno se sube cifrado y una sola vez. Cuentan en el espacio de
 la cuenta de Google, el mismo de Gmail y Google Fotos; la pantalla de copias dice cuánto ocupan.
 
+## ¿La hoja de Google Sheets va cifrada?
+
+No (D87). Es una hoja normal en tu Drive, para verla y usarla: la protege tu cuenta de Google. La app solo puede abrir los
+archivos que ella crea (`drive.file`), no el resto de tu Drive. Las copias de seguridad, en cambio, siempre van cifradas.
+
+## ¿Qué ve quien recibe lo que comparto?
+
+Solo lo que muestra la vista previa (D88): por ejemplo, el monto, la fecha y cuántas cuotas faltan. Nunca saldos, cuentas,
+bancos, tarjetas ni SMS. El concepto y los nombres se pueden ocultar, y los comprobantes solo van si los marcas.
+
 ## Si restauro una copia sin comprobantes, ¿pierdo los del teléfono?
 
 No. Se conservan los que sean de un movimiento de la copia. En otro teléfono, esos movimientos quedan sin sus archivos.

@@ -15,8 +15,8 @@ Ya está listo:
       [política](https://david-angulo27.github.io/Finanzas_app/privacy.html) y
       [eliminar cuenta](https://david-angulo27.github.io/Finanzas_app/delete-account.html).
 - [x] Política revisada contra el código: versión 1.2 (D79), publicada e instalada. La 1.3 (D84, comprobantes), en
-      `main` desde el 20-dic-2026. La 1.4 (D86, calendario), en su rama. La 1.5 (D87, Google Sheets), en su rama. La 1.6 (D88,
-      compartir), sin commit.
+      `main` desde el 20-dic-2026. La 1.4 (D86, calendario), la 1.5 (D87, Google Sheets) y la 1.6 (D88,
+      compartir), en `main` y publicadas desde el 21-dic-2026.
 - [x] Archivos de iPhone preparados, sin compilar (D74).
 - [x] SMS por el permiso oficial y copias automáticas en Drive (D76, D77). Instalado. Los SMS se
       probaron en un teléfono virtual; **falta un SMS real**. Drive se probó con una cuenta real (19-dic-2026).
@@ -24,8 +24,8 @@ Ya está listo:
 
 ## 1. Durante la prueba
 
-- [x] Instalar la última versión: instalación limpia el 11-dic-2026 y actualizada el 20-dic-2026 (comprobantes con sus
-      arreglos y fechas de los recurrentes).
+- [x] Instalar la última versión: instalación limpia el 11-dic-2026 y actualizada el 21-dic-2026 (calendario, Google Sheets, compartir
+      y los emojis de la tabla de Datos).
 - [ ] **Hacer una copia de seguridad** al empezar y repetirla cada semana. Los datos solo están en el teléfono: entrar con
       Google no los recupera.
 - [ ] Restaurar una copia al menos una vez, para comprobar que sirve y que se recuerda la contraseña.

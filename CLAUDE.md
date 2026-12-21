@@ -11,7 +11,7 @@ Prioridad: 1) integridad financiera 2) funcionalidad 3) arquitectura 4) segurida
 **Al empezar, leer [`docs/ESTADO.md`](docs/ESTADO.md)**: fases hechas y pendientes, próxima fase, limitaciones
 abiertas y cómo retomar. Actualizarlo al cerrar cada fase. No empezar una fase nueva sin que el usuario lo pida.
 
-### Qué falta (20-dic-2026)
+### Qué falta (21-dic-2026)
 
 **Periodo de prueba** (D75): el usuario usa la app y anota lo que falle. **Al retomar: preguntar qué falló y corregir eso
 primero.** Los SMS por el permiso oficial (D76) y las copias en Drive (D77) están en `main` e instalados; Drive ya sube,
@@ -30,7 +30,9 @@ Ya hecho, no repetir: permisos con explicación, política de privacidad con dat
 correcciones de las copias de seguridad (19-dic-2026), política 1.2 revisada contra el código, publicada e instalada (D79).
 La 1.3 (comprobantes, D84), en `main` desde el 20-dic-2026. Comprobantes con sus cuatro arreglos y fechas de los recurrentes
 (D85), en `main` e instalados el 20-dic-2026. Revisión de salud (20-dic-2026): más fluido y limpieza, en `main` e instalada;
-lo que quedó por decidir, en `docs/ESTADO.md`. Guía del desarrollador al día hasta D85 y la revisión.
+lo que quedó por decidir, en `docs/ESTADO.md`. Calendario (D86), Google Sheets (D87), compartir (D88) con la política 1.6
+publicada, y los emojis de la tabla de Datos: en `main` e instalados el 21-dic-2026. Guía del desarrollador al día hasta D88.
+De los cuatro cambios que pidió el usuario, falta que diga el cuarto.
 
 ## Comandos
 

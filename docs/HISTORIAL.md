@@ -464,6 +464,27 @@ A pedido del usuario, primero solo el diagnóstico: compila sin avisos, todas la
 - Menos código: dos funciones sin uso fuera y la revisión de nombres de cuenta repetidos en un solo lugar.
 - Guía del desarrollador (Word) al día.
 
+### Agregar al calendario (D86)
+- En un recurrente de gasto, "Agregar al calendario" abre Google Calendar (o la app de calendario del teléfono) con el evento
+  lleno y su repetición. El monto va solo si se activa. Sin permisos de calendario. Política 1.4.
+
+### Exportar a Google Sheets (D87)
+- Ajustes › Google Sheets: una hoja "Hoymoni" en el Drive de la persona, con Movimientos, Resumen y Léeme. "Exportar ahora" y
+  cada semana con la app cerrada, como tarea aparte de las copias: si una falla, la otra sigue.
+- Solo el permiso `drive.file`: la app ve únicamente los archivos que ella crea. Política 1.5.
+- De paso: las pantallas de copias y de la hoja muestran lo que hizo la tarea en segundo plano sin reiniciar la app.
+
+### Compartir (D88)
+- Una deuda, un préstamo, un gasto compartido, un movimiento o una compra a cuotas (cuántas van y cuántas faltan), por la app
+  que se elija. Siempre con vista previa: imagen "Resumen Hoymoni" o texto, ocultar concepto y nombres, y comprobantes solo
+  si se marcan.
+- Nunca saldos, cuentas, bancos, tarjetas ni SMS. Con intereses: "Intereses que faltan: unos $X (estimado)" y "Capital que
+  falta", sin la tasa. Política 1.6.
+
+### Emojis en la tabla de Datos (21-dic-2026)
+- La columna Categoría mostraba "—" en transferencias, pagos de tarjeta y de deuda, préstamos y cuotas de préstamo. Ahora
+  muestra el mismo dibujo que Movimientos y el nombre del tipo, decididos en un solo lugar.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - restaurar una copia en el teléfono, como parte de la prueba;

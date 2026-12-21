@@ -8,17 +8,19 @@
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | **[Retomar aquí](#retomar-aquí-20-dic-2026)**: preguntar qué falló en la prueba y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
+| Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, cuál es el cuarto cambio y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
-| Pruebas | 1199, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1281, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
-## Retomar aquí (20-dic-2026)
+## Retomar aquí (21-dic-2026)
 
-Todo está en `main`, en GitHub y en el Xiaomi (instalado el 20-dic-2026, 20:13): los comprobantes (D84) con sus cuatro
-arreglos, las fechas de los recurrentes (D85) y la revisión de salud (ver abajo). En este orden:
+Todo está en `main`, en GitHub y en el Xiaomi (21-dic-2026): los comprobantes (D84), las fechas de los recurrentes (D85), la
+revisión de salud (ver abajo), y tres de los cuatro cambios que pidió el usuario: calendario (D86), Google Sheets (D87) y
+compartir (D88), con la política 1.6 publicada. También la corrección de los emojis en la tabla de Datos. **El cambio 4 aún no lo
+ha dicho el usuario.** En este orden:
 
-1. **Preguntar qué falló** en la prueba y corregirlo primero.
+1. **Preguntar qué falló** en la prueba y corregirlo primero, y cuál es el cambio 4.
 2. **Recurrentes automáticos (D85):** el 1-ene-2027, al abrir la app, las dos reglas automáticas del usuario deben quedar
    registradas solas con esa fecha, sin pedir confirmación. Las que se confirman a mano siguen saliendo "por confirmar". El
    usuario ya vio en el teléfono que la próxima fecha quedó bien.
@@ -31,8 +33,8 @@ arreglos, las fechas de los recurrentes (D85) y la revisión de salud (ver abajo
    empezar ya. El cliente de Google Cloud con la firma de Google Play se crea al subir la app ([pasos](google-cloud-oauth.md)).
 
 Ya hecho: GitHub Pages (19-dic-2026), Google Cloud sin logo (19-dic-2026), cerrar sesión y volver a entrar con Google
-(20-dic-2026), comprobantes en Drive con la cuenta real (20-dic-2026) y la guía del desarrollador hasta D85, con la revisión de
-salud (20-dic-2026).
+(20-dic-2026), comprobantes en Drive con la cuenta real (20-dic-2026) y la guía del desarrollador hasta D88, con la corrección de
+los emojis (21-dic-2026).
 
 ### Revisión de salud (20-dic-2026)
 
@@ -306,6 +308,10 @@ largo ya sale entero y con el brazo. El usuario confirmó que los dos funcionan.
 Pedido el 20-dic-2026: 87 dibujos del usuario en lugar de los emojis del teléfono. Solo visual; no cambia lo que se guarda.
 Probado en el emulador sobre un perfil que ya existía e instalado en el Xiaomi el 20-dic-2026: Categorías se ve bien y los datos siguen.
 
+Corrección del 21-dic-2026: la columna Categoría de Datos mostraba "—" en transferencias, pagos de tarjeta, pagos de deuda,
+préstamos y cuotas de préstamo. Ahora muestra el mismo dibujo que Movimientos y el nombre del tipo. La regla tipo → dibujo
+está en un solo lugar (`lib/shared/emojis/transaction_drawing.dart`), y una prueba exige dibujo para cada tipo sin categoría.
+
 **Pendiente:**
 
 - corregir 13 dibujos, si el usuario quiere (por ahora van como están). Les faltan partes blancas: negocio, entretenimiento, moto,
@@ -337,16 +343,14 @@ teléfono la regla dañada se corrigió sola al abrir la app, y el usuario lo co
 
 Pedido por el usuario el 20-dic-2026, el primero de cuatro cambios. En el editor de un recurrente de gasto, "Agregar al
 calendario" abre Google Calendar (o, si no está, la app de calendario del teléfono) con el evento lleno, sin permisos de
-calendario; el monto solo si se activa. Probado en el Xiaomi con Google Calendar el 20-dic-2026. Política 1.4. Commit `d7178cd` en la rama `feature/calendario-d86`,
-sin push ni unir a `main`. En iPhone,
+calendario; el monto solo si se activa. Probado en el Xiaomi con Google Calendar el 20-dic-2026. Política 1.4. Commit `d7178cd`, en `main` y en GitHub. En iPhone,
 escrito sin compilar y solo desde iOS 17. Detalle en [DECISIONES.md](DECISIONES.md).
 
 ## Exportar a Google Sheets (D87)
 
 Pedido por el usuario el 20-dic-2026, el segundo de cuatro cambios. Ajustes › Google Sheets: aviso, permiso `drive.file`,
 carpeta y hoja "Hoymoni" en Mi unidad con Movimientos, Resumen y Léeme; "Exportar ahora" y cada semana en segundo plano, como
-tarea aparte de las copias y el mismo día. Política 1.5. En la rama `feature/google-sheets-d87` (sale de
-`feature/calendario-d86`), con su commit (21-dic-2026), aún sin subir ni unir a `main`. Google Cloud listo (API de Sheets y `drive.file`, 21-dic-2026). Probado en
+tarea aparte de las copias y el mismo día. Política 1.5. Commits `d90e3df` y `2959e58`, en `main` y en GitHub (21-dic-2026). Google Cloud listo (API de Sheets y `drive.file`, 21-dic-2026). Probado en
 el Xiaomi el 21-dic-2026: primera exportación, formato, Resumen, pestaña propia conservada, la tarea semanal sola el mismo
 día que la copia automática (las dos juntas terminaron bien), las dos sin internet (reintentan, ninguna traba a la otra) y la
 ida y vuelta .xlsx → importar. De paso se arregló que las pantallas de copias y de la hoja no mostraban lo que hizo la tarea en
@@ -358,7 +362,7 @@ Pedido por el usuario el 21-dic-2026, el tercero de cuatro cambios. Compartir un
 un movimiento o una compra a cuotas (cuántas van y cuántas faltan) con la hoja del sistema, siempre con vista previa: imagen "Resumen Hoymoni" o texto, ocultar concepto y nombres, y
 comprobantes solo si se marcan. Sale de un modelo con solo los campos permitidos (nunca saldos, cuentas, bancos, tarjetas ni
 SMS). Con intereses, la compra a cuotas y el préstamo dicen "Intereses que faltan: unos $X (estimado)" y "Capital que
-falta" (nunca la tasa); probado en el Xiaomi con datos de prueba que se borraron después. Política 1.6. En la rama `feature/compartir-d88` (sale de `feature/google-sheets-d87`), sin commit. Detalle en
+falta" (nunca la tasa); probado en el Xiaomi con datos de prueba que se borraron después. Política 1.6, publicada. Commit `20829cf`, en `main` y en GitHub (21-dic-2026). Detalle en
 [DECISIONES.md](DECISIONES.md).
 
 ## Pendientes y limitaciones abiertas

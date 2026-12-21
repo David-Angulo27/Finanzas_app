@@ -33,7 +33,9 @@ lib/
     notifications/     programar los recordatorios
     privacy/           qué versión de la política aceptó el usuario y cuándo
     security/          almacenamiento seguro, huella del PIN, biometría, ocultar la ventana
+    sheets/            exportar a Google Sheets (D87)
   features/            un módulo por funcionalidad (onboarding, home, transactions, data_grid, debts, reconciliation, attachments, reports, backup, security, settings…)
+  shared/emojis/       los dibujos propios (D83) y el dibujo de cada tipo de movimiento
   shared/widgets/      widgets reutilizables (importes, gráficos, filas que se reacomodan con letra grande)
 test/                  espejo de lib/ + helpers (base de datos en memoria)
 legal/                 páginas web de la política y de eliminar la cuenta (las hace tool/legal_pages.dart)
@@ -202,9 +204,10 @@ Dónde queda cada cosa en el teléfono y cómo se protege (lo mismo que dice la 
 | Miniaturas y archivos por guardar o compartir | caché de la app | la limpieza diaria o el teléfono |
 | Comprobantes por bajar de una copia | `respaldos/comprobantes-por-bajar.json` | su clave, en el almacén seguro mientras falten |
 | Copias antes de restaurar (3) | `respaldos/previas` | igual; sin contraseña, no pasan a otro teléfono |
-| PIN, clave de Drive y ajustes de seguridad | `flutter_secure_storage` | Android Keystore |
+| PIN, clave de Drive, ajustes de seguridad y de Google Sheets (D87) | `flutter_secure_storage` | Android Keystore |
 | Exportaciones y copia por guardar | carpeta temporal de la app | la limpia el teléfono |
 | Copias fuera del teléfono | Drive o donde elija la persona | AES-256-GCM con su contraseña |
+| Hoja "Hoymoni" de Google Sheets (D87) | Drive de la persona | su cuenta de Google; sin cifrado propio |
 
 `eraseAllData` borra todo lo del teléfono y vacía el widget. Las de Drive, solo si la persona lo marca.
 
@@ -234,6 +237,52 @@ app/drive_backup, app/background_backup   providers y copia sin pantalla (backup
 DriveBackupWorker.kt                      WorkManager: cuándo corre y reintentos. No recibe datos
 features/backup/presentation/drive_backup_section   pantalla
 ```
+
+## Agregar al calendario (D86)
+
+```
+domain/recurring/calendar_event           el evento que sale de un recurrente de gasto (título, fecha, repetición, monto opcional)
+data/io/calendar_bridge                   canal finanzas/calendar: ¿hay calendario?, abrir el evento lleno
+features/recurring/presentation/calendar_event_sheet   la hoja del editor
+android: CalendarChannel.kt (intent INSERT, primero Google Calendar)   ios: AppDelegate.swift (EventKitUI, iOS 17)
+```
+
+Sin permisos de calendario: la app nunca lee ni escribe el calendario, solo abre la app de calendario con el evento.
+
+## Exportar a Google Sheets (D87)
+
+```
+domain/sheets/sheets_export               qué columnas, resumen por mes y categoría, totales con enteros, cuándo toca
+data/sheets/sheets_client                 API de Sheets y Drive con drive.file (solo los archivos que crea la app)
+data/sheets/sheets_layout                 formato de la hoja: encabezados, anchos, formato de número
+data/sheets/sheets_export_repository      ajustes e ID de la hoja, en el almacén seguro; no viajan en las copias
+data/sheets/sheets_export_service         crea la carpeta y la hoja "Hoymoni" y reescribe Movimientos, Resumen y Léeme
+data/io/sheets_schedule                   programa la tarea semanal
+app/sheets_export, app/background_sheets  providers y exportación sin pantalla
+SheetsExportWorker.kt                     WorkManager, aparte del de las copias: si una falla, la otra sigue
+features/sheets/presentation/sheets_export_page   Ajustes › Google Sheets
+```
+
+Los textos se escriben siempre como texto (`stringValue`), nunca como fórmulas. La hoja no va cifrada: lo dice la política.
+
+## Compartir (D88)
+
+```
+domain/sharing/share_summary              el único modelo de lo que sale: deuda, préstamo, gasto compartido, movimiento, compra a cuotas
+app/theme/share_card_palette              colores de la imagen "Resumen Hoymoni"
+features/sharing/presentation/share_preview_page   vista previa: imagen o texto, ocultar concepto y nombres, comprobantes
+data/io/file_sharer                       hoja de compartir del sistema; la imagen va a la carpeta temporal compartir/,
+                                          que la limpieza diaria (attachment_cleaner) vacía
+data/io/guarded_io                        al volver de la hoja de compartir no se pide el PIN
+```
+
+Lo que se comparte sale solo de `ShareSummary`, nunca de la operación completa: sin saldos, cuentas, bancos, tarjetas ni
+SMS. Con intereses, se muestran estimados ("unos $X") y nunca la tasa.
+
+## Dibujo por tipo de movimiento (D83)
+
+`shared/emojis/transaction_drawing` decide el dibujo de lo que no tiene categoría (transferencias, pagos de tarjeta y de
+deuda, préstamos). Lo usan la lista de movimientos y la tabla de Datos, para que se vean igual.
 
 ## Saldo insuficiente (D70)
 

@@ -408,6 +408,18 @@ que el resto de la app. Cada informe es de **una moneda** (se elige si hay varia
 - **Cuotas pendientes**: capital por mes de vencimiento en los próximos 12 meses; las vencidas sin pagar se
   suman al mes actual. Incluye los planes anteriores a la app (D41).
 
+## Calendario, Google Sheets y compartir (D86 a D88)
+
+- **Calendario (`CalendarEventDraft`, D86):** solo recurrentes de gasto activos. El evento lleva "Pago:" y el nombre, la
+  fecha del próximo cobro y la misma repetición de la regla; el 31 cae el último día en los meses cortos, como en la app. El
+  monto va solo si se pide, en la moneda de la regla. Nunca la cuenta, la tarjeta ni el banco.
+- **Resumen de Google Sheets (`SheetsExport`, D87):** ingresos y gastos por mes y por categoría, sumados con enteros (`Money`)
+  y cada moneda por separado. Un gasto compartido cuenta por lo que salió de la cuenta y las devoluciones lo restan.
+  Transferencias, pagos de tarjeta, préstamos, cuotas de préstamo y ajustes no son ingreso ni gasto.
+- **Compartir (`ShareSummary`, D88):** lo que sale tiene solo los campos permitidos. Una compra a cuotas o un préstamo dice
+  cuántas cuotas van y cuántas faltan. Con intereses, "Intereses que faltan: unos $X (estimado)" y "Capital que falta"; la
+  tasa nunca sale.
+
 ## Copias de seguridad y seguridad (Fase 9)
 
 Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security/`); decisiones D45 y D46.
@@ -504,3 +516,6 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Tasas guardadas, gasto en dólares, transferir, deuda y tarjeta en otra moneda, intereses al pagar | `test/data/rates_repository_test.dart` |
 | Comprar en dólares a cuotas con interés, pagar los intereses, agregar y borrar tasas | `test/app/rates_flow_test.dart` |
 | Migración v10 → v11 conserva los datos y deja las cuotas a tasa cero; v11 → v12, como esenciales | `test/drift/app_database/migration_test.dart` |
+| Evento del calendario: título, fecha, repetición, fin de mes, monto solo si se pide (D86) | `test/domain/calendar_event_rules_test.dart` |
+| Resumen de Google Sheets: tipos que cuentan, una moneda por mes, cuándo toca, solo `drive.file` (D87) | `test/domain/sheets_export_rules_test.dart` |
+| Compartir: solo campos permitidos, cuotas que van y faltan, intereses estimados sin tasa (D88) | `test/domain/share_summary_test.dart` |
