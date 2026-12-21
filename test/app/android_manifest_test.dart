@@ -24,6 +24,26 @@ void main() {
     );
   });
 
+  test('el calendario se abre con el evento lleno, sin permisos (D86)', () {
+    expect(
+      names('uses-permission').where((n) => (n ?? '').contains('CALENDAR')),
+      isEmpty,
+    );
+    final insert = manifest
+        .findAllElements('queries')
+        .single
+        .findElements('intent')
+        .where(
+          (i) =>
+              i.getElement('action')?.getAttribute('android:name') ==
+              'android.intent.action.INSERT',
+        );
+    expect(
+      insert.single.getElement('data')?.getAttribute('android:mimeType'),
+      'vnd.android.cursor.dir/event',
+    );
+  });
+
   test('la batería se explica, no se pide el permiso restringido', () {
     expect(
       names('uses-permission'),

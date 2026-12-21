@@ -67,6 +67,7 @@ Principio central: **dinero disponible ≠ deuda**. Una tarjeta de crédito no e
 | Emojis propios, iguales en Android y iPhone | D83 | ✅ |
 | Comprobantes en todos los movimientos, su espacio en Ajustes y copias en dos partes | D84 | ✅ |
 | Próxima fecha de los recurrentes y registro automático sin fechas pasadas | D85 | ✅ |
+| Agregar un pago recurrente al calendario, sin permisos | D86 | ✅ |
 | Revisión de salud: deslizar más fluido, Excel dañado con mensaje claro, menos código | D80 | ✅ |
 | Periodo de prueba | D75 | En curso |
 

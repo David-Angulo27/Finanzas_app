@@ -129,6 +129,9 @@ Google llama "recopilar" a enviar datos **fuera del teléfono**. Lo que se proce
    recopilados, opcionales, finalidad "Estadísticas".
 5. **La marca del teléfono y el ahorro de batería** (D78). La app los mira para mostrar los pasos que evitan que la captura se
    detenga. No los guarda ni los envía, así que no se declaran. La política 1.2 lo dice.
+6. **Agregar al calendario** (D86). La app abre la app de calendario del teléfono con el evento lleno; no pide permisos de
+   calendario, no lee el calendario y no recibe nada. Lo que la persona guarde queda en su calendario. **No se declara.** La
+   política 1.4 lo dice.
 
 ## 4. Ficha de la tienda
 

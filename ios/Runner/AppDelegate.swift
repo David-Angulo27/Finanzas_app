@@ -1,3 +1,5 @@
+import EventKit
+import EventKitUI
 import Flutter
 import PDFKit
 import PhotosUI
@@ -8,6 +10,7 @@ import UniformTypeIdentifiers
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let files = FilesChannel()
   private let attachments = AttachmentChannel()
+  private let calendar = CalendarChannel()
   private let privacy = PrivacyCover()
 
   override func application(
@@ -56,6 +59,12 @@ import UniformTypeIdentifiers
     FlutterMethodChannel(name: "finanzas/attachments", binaryMessenger: messenger)
       .setMethodCallHandler { [weak self] call, result in
         self?.attachments.handle(call, result: result)
+      }
+
+    // Canal "finanzas/calendar" (D86): como CalendarChannel.kt.
+    FlutterMethodChannel(name: "finanzas/calendar", binaryMessenger: messenger)
+      .setMethodCallHandler { [weak self] call, result in
+        self?.calendar.handle(call, result: result)
       }
 
     // Canal "finanzas/security" (D46): en iOS no se pueden bloquear las
@@ -478,6 +487,110 @@ private final class AttachmentChannel: NSObject, UIDocumentPickerDelegate,
     } catch {
       result(failed)
     }
+  }
+}
+
+/// "Agregar al calendario" de un pago recurrente (D86). Abre el editor de
+/// eventos del sistema con el evento lleno; la persona lo revisa y lo guarda.
+/// Desde iOS 17 ese editor corre fuera de la app y no pide permiso: la app no
+/// pide acceso al calendario ni hay claves de calendario en Info.plist. En iOS 15 y 16
+/// sí lo pediría, así que ahí el botón no se muestra (isAvailable = false).
+/// Escrito pero no compilado ni probado.
+private final class CalendarChannel: NSObject, EKEventEditViewDelegate {
+  private let store = EKEventStore()
+  private var pending: FlutterResult?
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "isAvailable":
+      if #available(iOS 17.0, *) { result(true) } else { result(false) }
+    case "addEvent":
+      if #available(iOS 17.0, *) {
+        addEvent(call.arguments as? [String: Any] ?? [:], result)
+      } else {
+        result(false)
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  @available(iOS 17.0, *)
+  private func addEvent(_ args: [String: Any], _ result: @escaping FlutterResult) {
+    guard pending == nil else {
+      result(FlutterError(code: "busy", message: "Ya hay un evento abierto", details: nil))
+      return
+    }
+    guard let host = topViewController(), let start = CalendarChannel.day(args["date"]) else {
+      result(false)
+      return
+    }
+    let event = EKEvent(eventStore: store)
+    event.title = args["title"] as? String
+    event.notes = args["description"] as? String
+    event.isAllDay = true
+    event.startDate = start
+    event.endDate = start
+    event.availability = .free
+    if let recurrence = args["recurrence"] as? [String: Any],
+      let rule = CalendarChannel.rule(recurrence)
+    {
+      event.recurrenceRules = [rule]
+    }
+    let editor = EKEventEditViewController()
+    editor.eventStore = store
+    editor.event = event
+    editor.editViewDelegate = self
+    pending = result
+    host.present(editor, animated: true)
+  }
+
+  func eventEditViewController(
+    _ controller: EKEventEditViewController, didCompleteWith action: EKEventEditViewAction
+  ) {
+    controller.dismiss(animated: true)
+    let result = pending
+    pending = nil
+    result?(true)
+  }
+
+  /// La misma repetición que la regla RRULE de Android.
+  private static func rule(_ r: [String: Any]) -> EKRecurrenceRule? {
+    let frequency: EKRecurrenceFrequency
+    switch r["frequency"] as? String {
+    case "WEEKLY": frequency = .weekly
+    case "MONTHLY": frequency = .monthly
+    case "YEARLY": frequency = .yearly
+    default: return nil
+    }
+    let days = (r["byMonthDays"] as? [Int] ?? []).map { NSNumber(value: $0) }
+    let weekdays: [String: EKWeekday] = [
+      "MO": .monday, "TU": .tuesday, "WE": .wednesday, "TH": .thursday, "FR": .friday,
+      "SA": .saturday, "SU": .sunday,
+    ]
+    let weekday = (r["byDay"] as? String).flatMap { weekdays[$0] }.map {
+      [EKRecurrenceDayOfWeek($0)]
+    }
+    let months = (r["byMonth"] as? Int).map { [NSNumber(value: $0)] }
+    let positions = (r["bySetPosition"] as? Int).map { [NSNumber(value: $0)] }
+    // Hasta el final de ese día, incluido.
+    let end = day(r["until"]).flatMap {
+      Calendar.current.date(byAdding: .day, value: 1, to: $0)
+    }.map { EKRecurrenceEnd(end: $0.addingTimeInterval(-1)) }
+    return EKRecurrenceRule(
+      recurrenceWith: frequency, interval: r["interval"] as? Int ?? 1,
+      daysOfTheWeek: weekday, daysOfTheMonth: days.isEmpty ? nil : days,
+      monthsOfTheYear: months, weeksOfTheYear: nil, daysOfTheYear: nil,
+      setPositions: positions, end: end)
+  }
+
+  /// Medianoche de `yyyy-MM-dd` en la zona del teléfono.
+  private static func day(_ value: Any?) -> Date? {
+    guard let iso = value as? String else { return nil }
+    let parts = iso.split(separator: "-").compactMap { Int($0) }
+    guard parts.count == 3 else { return nil }
+    return Calendar.current.date(
+      from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
   }
 }
 

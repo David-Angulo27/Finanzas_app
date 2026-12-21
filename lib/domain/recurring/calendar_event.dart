@@ -1,0 +1,174 @@
+import '../../core/local_date.dart';
+import '../../core/money/money_formatter.dart';
+import '../ledger/transaction.dart';
+import 'recurring.dart';
+
+/// Cómo se repite un evento del calendario (RFC 5545, como lo entienden
+/// Google Calendar, el calendario del teléfono y el de iPhone). El día va
+/// siempre escrito (BYDAY, BYMONTHDAY, BYMONTH): sin él, el calendario de
+/// Xiaomi muestra "cada mes el primer domingo" (probado el 20-dic-2026).
+final class CalendarRecurrence {
+  const CalendarRecurrence({
+    required this.frequency,
+    this.interval = 1,
+    this.byMonth,
+    this.byMonthDays = const [],
+    this.byDay,
+    this.bySetPosition,
+    this.until,
+  });
+
+  /// `WEEKLY`, `MONTHLY` o `YEARLY`.
+  final String frequency;
+  final int interval;
+
+  /// Mes del año (1-12), en las anuales.
+  final int? byMonth;
+
+  /// Días del mes candidatos; con [bySetPosition] -1 se toma el último que
+  /// exista en cada mes ("el 31, o el último día si el mes es más corto").
+  final List<int> byMonthDays;
+
+  /// Día de la semana en las semanales: `MO`, `TU`… `SU`.
+  final String? byDay;
+  final int? bySetPosition;
+
+  /// Último día en que puede ocurrir (incluido).
+  final LocalDate? until;
+
+  /// La regla en texto, p. ej. `FREQ=MONTHLY;INTERVAL=2;UNTIL=20271231`.
+  String toRRule() => [
+    'FREQ=$frequency',
+    if (interval != 1) 'INTERVAL=$interval',
+    if (byMonth != null) 'BYMONTH=$byMonth',
+    if (byMonthDays.isNotEmpty) 'BYMONTHDAY=${byMonthDays.join(',')}',
+    if (byDay != null) 'BYDAY=$byDay',
+    if (bySetPosition != null) 'BYSETPOS=$bySetPosition',
+    // Evento de todo el día: la fecha final va sin hora.
+    if (until case final u?) 'UNTIL=${u.toIso().replaceAll('-', '')}',
+  ].join(';');
+
+  Map<String, Object?> toMap() => {
+    'rrule': toRRule(),
+    'frequency': frequency,
+    'interval': interval,
+    'byMonth': byMonth,
+    'byMonthDays': byMonthDays,
+    'byDay': byDay,
+    'bySetPosition': bySetPosition,
+    'until': until?.toIso(),
+  };
+}
+
+/// Evento que la app de calendario del teléfono recibe ya lleno (D86). La
+/// persona lo revisa y decide si lo guarda: Hoymoni no lee ni escribe el
+/// calendario.
+final class CalendarEventDraft {
+  const CalendarEventDraft({
+    required this.title,
+    required this.description,
+    required this.date,
+    this.recurrence,
+    this.repeatNote,
+  });
+
+  final String title;
+  final String description;
+
+  /// Día del pago; el evento es de todo el día.
+  final LocalDate date;
+
+  /// `null`: un solo evento.
+  final CalendarRecurrence? recurrence;
+
+  /// Aviso para la persona si el evento no se pudo repetir igual que el pago.
+  final String? repeatNote;
+
+  Map<String, Object?> toMap() => {
+    'title': title,
+    'description': description,
+    'date': date.toIso(),
+    'recurrence': recurrence?.toMap(),
+  };
+}
+
+abstract final class CalendarEvents {
+  /// Si los calendarios respetan "el último día del mes" (BYSETPOS). Si no,
+  /// los pagos del 29, 30 o 31 en meses más cortos van como un solo evento.
+  /// Probado el 20-dic-2026: el calendario de Xiaomi muestra "cada mes el 28,
+  /// 29, 30, 31" (no entiende BYSETPOS), así que van sin repetición.
+  static const monthEndRepeats = false;
+
+  /// Solo los gastos son pagos (D86).
+  static bool canAdd(RecurringRule rule) =>
+      rule.type == TransactionType.expense && rule.isActive;
+
+  /// El evento del próximo pago de [rule]. El monto solo si [includeAmount];
+  /// nunca cuentas, tarjetas ni bancos.
+  static CalendarEventDraft forRule(
+    RecurringRule rule, {
+    required bool includeAmount,
+    bool monthEndRepeats = CalendarEvents.monthEndRepeats,
+  }) {
+    final amount = rule.exchange?.original ?? rule.amount;
+    final repeats = monthEndRepeats || !needsMonthEnd(rule);
+    return CalendarEventDraft(
+      title: 'Pago: ${rule.title}',
+      description: [
+        'Recordatorio de Hoymoni.',
+        if (includeAmount) 'Monto: ${MoneyFormatter.format(amount)}',
+      ].join('\n'),
+      date: rule.nextDate,
+      recurrence: repeats ? recurrenceOf(rule) : null,
+      repeatNote: repeats
+          ? null
+          : 'Como este pago cae a fin de mes, el evento no se repite. Puedes '
+                'hacer que se repita desde tu calendario.',
+    );
+  }
+
+  /// La repetición de [rule], igual a la de la app: las mensuales conservan
+  /// el día de la fecha de inicio y, si el mes es más corto, caen en su
+  /// último día ([RecurrenceRules.next]).
+  static CalendarRecurrence recurrenceOf(RecurringRule rule) {
+    final f = rule.frequency;
+    final until = rule.endDate;
+    if (f.months == 0) {
+      return CalendarRecurrence(
+        frequency: 'WEEKLY',
+        interval: f.days ~/ 7,
+        byDay: _weekdays[rule.nextDate.toDateTime().weekday - 1],
+        until: until,
+      );
+    }
+    final yearly = f.months % 12 == 0;
+    final day = rule.startDate.day;
+    final monthEnd = needsMonthEnd(rule);
+    return CalendarRecurrence(
+      frequency: yearly ? 'YEARLY' : 'MONTHLY',
+      interval: yearly ? f.months ~/ 12 : f.months,
+      byMonth: yearly ? rule.startDate.month : null,
+      byMonthDays: monthEnd ? [for (var d = 28; d <= day; d++) d] : [day],
+      bySetPosition: monthEnd ? -1 : null,
+      until: until,
+    );
+  }
+
+  /// Algún mes en que cae el pago tiene menos días que el de la fecha de
+  /// inicio (p. ej. el 31 en abril, o el 29 de febrero).
+  static bool needsMonthEnd(RecurringRule rule) {
+    final months = rule.frequency.months;
+    final start = rule.startDate;
+    if (months == 0 || start.day < 29) return false;
+    for (var k = 0; k < 12; k++) {
+      final month = (start.month - 1 + k * months) % 12 + 1;
+      // Febrero cuenta con 28: la mayoría de los años no es bisiesto.
+      if (_daysIn(month) < start.day) return true;
+    }
+    return false;
+  }
+
+  static const _weekdays = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+
+  static int _daysIn(int month) => DateTime.utc(2027, month + 1, 0).day;
+}

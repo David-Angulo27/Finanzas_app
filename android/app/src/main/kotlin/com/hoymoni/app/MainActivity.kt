@@ -43,6 +43,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var pending: MethodChannel.Result? = null
     private var copyToCache = false
     private val attachments = AttachmentChannel(this)
+    private val calendar = CalendarChannel(this)
     private var saveSource: File? = null
     private var capture: MethodChannel? = null
     private var pendingScreen: MethodChannel.Result? = null
@@ -65,6 +66,7 @@ class MainActivity : FlutterFragmentActivity() {
         TodayWidgetStore.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         DriveBackupWorker.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         attachments.attach(flutterEngine.dartExecutor.binaryMessenger)
+        calendar.attach(flutterEngine.dartExecutor.binaryMessenger)
         ai = DeviceAi(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/files")
             .setMethodCallHandler { call, result ->
@@ -283,6 +285,7 @@ class MainActivity : FlutterFragmentActivity() {
         // Sin la app, los mensajes se leen aparte (CaptureHub).
         if (CaptureHub.app === capture) CaptureHub.app = null
         attachments.detach()
+        calendar.detach()
         ai?.close()
         ai = null
         super.cleanUpFlutterEngine(flutterEngine)

@@ -42,6 +42,18 @@ void main() {
     }, PermissionTexts.ios);
   });
 
+  test('el calendario se abre sin pedir permiso (D86)', () {
+    expect(
+      plist('ios/Runner/Info.plist').keys.where((k) => k.contains('Calendar')),
+      isEmpty,
+    );
+    final delegate = File('ios/Runner/AppDelegate.swift').readAsStringSync();
+    expect(delegate, contains('EKEventEditViewController'));
+    expect(delegate, isNot(contains('requestAccess')));
+    expect(delegate, isNot(contains('requestFullAccess')));
+    expect(delegate, isNot(contains('requestWriteOnlyAccess')));
+  });
+
   test(
     'el archivo de privacidad va dentro de la app y dice que no rastrea',
     () {

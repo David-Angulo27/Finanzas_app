@@ -1041,6 +1041,36 @@ Error reportado por el usuario el 20-dic-2026: una regla mensual desde el 1 de d
   que ya era automática.
 - Sigue sin haber registro con la app cerrada (D27): al abrirla, el movimiento queda con su fecha.
 
+## D86 — Agregar un pago recurrente al calendario
+Pedido por el usuario el 20-dic-2026.
+- **Dónde:** en el editor de un recurrente de **gasto** activo, el botón "Agregar al calendario" abre una hoja con el evento y
+  "Abrir calendario". Ingresos y transferencias no lo tienen; préstamos y cuotas de manejo quedan para después.
+- **Sin permisos de calendario.** La app no lee ni escribe el calendario: abre la app de calendario del teléfono con el evento
+  lleno y la persona decide si lo guarda. Android: `ACTION_INSERT` con `CalendarContract` (`CalendarChannel.kt`), con el
+  `<queries>` para saber si hay una app de calendario; si no hay, la hoja lo dice. iPhone: `EKEventEditViewController`, que desde
+  iOS 17 no pide permiso; en iOS 15 y 16 el botón no aparece (el mínimo sigue en iOS 15). Sin paquetes nuevos: `add_2_calendar`
+  pediría permiso en iOS.
+- **El evento** (`CalendarEvents.forRule`, en el dominio): "Pago: <nombre>", de todo el día, en la fecha del próximo pago, que se
+  repite con la frecuencia de la regla y termina en su fecha final. El monto solo si la persona activa "Incluir monto en el
+  evento", apagado cada vez que se abre la hoja (no se guarda). Nunca cuentas, tarjetas ni bancos.
+- **Pagos del 29, 30 o 31:** la app los pasa al último día en los meses más cortos (D61). Eso se escribe
+  `BYMONTHDAY=28..31;BYSETPOS=-1`, pero el calendario de Xiaomi lo muestra como "cada mes el 28, 29, 30, 31" (probado en el
+  Xiaomi el 20-dic-2026). Por decisión del usuario, `CalendarEvents.monthEndRepeats` está en `false`: si algún mes de la regla
+  es más corto, el evento va una sola vez y la hoja avisa que se puede repetir desde el calendario. Si los demás meses tienen
+  ese día (p. ej. cada 6 meses desde el 31 de enero), se repite normal.
+- **El día va siempre escrito** (`BYDAY` en las semanales, `BYMONTHDAY` en las mensuales, `BYMONTH` y `BYMONTHDAY` en las
+  anuales): sin él, el calendario de Xiaomi muestra "cada mes el primer domingo". La fecha final (`UNTIL` sin hora) la entiende
+  bien.
+- **Va a Google Calendar si está instalado**, aunque otra app de calendario sea la predeterminada (en el Xiaomi lo es la de
+  Xiaomi): el usuario quiere sus recordatorios ahí. `CalendarChannel.kt` pone el paquete `com.google.android.calendar` en el
+  intent; si no está, usa la app de calendario que haya. No pide permisos ni `QUERY_ALL_PACKAGES`: el `<queries>` del INSERT ya
+  deja ver Google Calendar. Probado en el Xiaomi el 20-dic-2026: abre "Pago: Gym", todo el día, el 1 ene 2027, "Se repite
+  todos los meses", en "Mi calendario" de la cuenta; al tocar la X, Google Calendar queda en su vista del mes y "atrás" vuelve a
+  Hoymoni sin PIN. En Google Calendar el evento del 31 con `BYSETPOS` se ve como "Se repite todos los meses" (no se guardó para
+  ver los meses cortos); `monthEndRepeats` sigue en `false` porque los teléfonos sin Google Calendar usan otra app.
+- Sin modo automático por ahora.
+- **Política 1.4:** sección "Recordatorios en el calendario" y "calendario" entre lo que la app no pide.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

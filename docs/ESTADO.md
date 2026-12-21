@@ -84,7 +84,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D84 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D86 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -234,8 +234,8 @@ Instalado en el teléfono.
 Las cuatro fases terminadas: 0 auditoría, 1 permisos con explicación (D72), 2 política de privacidad, aceptación y
 eliminación de cuenta (D73), 3 iOS sin compilar (D74). La política tiene los datos del responsable y las páginas están
 [publicadas](https://david-angulo27.github.io/Finanzas_app/privacy.html) desde el 11-dic-2026, y desde el 19-dic-2026 en la
-carpeta `docs/`. La versión actual es la 1.3 (D84), en `main` desde el
-20-dic-2026.
+carpeta `docs/`. La versión 1.3 (D84) está en `main` desde el 20-dic-2026; la 1.4 (D86, calendario), en el árbol de
+trabajo, sin commit.
 
 ## Periodo de prueba (D75, en curso)
 
@@ -330,6 +330,13 @@ Reportado por el usuario el 20-dic-2026: una regla mensual tenía su próximo co
 registro automático llegaban avisos de confirmar fechas pasadas. Corregido, con commit `defec9b`, en `main` e instalado. En el
 teléfono la regla dañada se corrigió sola al abrir la app, y el usuario lo comprobó. Falta verla registrarse sola el
 1-ene-2027.
+
+## Agregar al calendario (D86)
+
+Pedido por el usuario el 20-dic-2026, el primero de cuatro cambios. En el editor de un recurrente de gasto, "Agregar al
+calendario" abre Google Calendar (o, si no está, la app de calendario del teléfono) con el evento lleno, sin permisos de
+calendario; el monto solo si se activa. Probado en el Xiaomi con Google Calendar el 20-dic-2026. Política 1.4. En el árbol de trabajo de `main`, **sin commit ni push** hasta que el usuario lo confirme. En iPhone,
+escrito sin compilar y solo desde iOS 17. Detalle en [DECISIONES.md](DECISIONES.md).
 
 ## Pendientes y limitaciones abiertas
 

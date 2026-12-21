@@ -41,19 +41,15 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.3';
+  static const version = '1.4';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
     'No recibimos nada nuevo ni se piden permisos nuevos.',
-    'Como comprobante ahora puedes adjuntar también archivos de Word, Excel, '
-        'texto, XML y ZIP. Se quedan en tu teléfono, como las fotos.',
-    'Si activas las copias en tu Google Drive, los comprobantes se suben '
-        'aparte, uno por uno y cifrados con tu misma contraseña. Puedes '
-        'dejarlos por fuera.',
-    'En Ajustes › Comprobantes y almacenamiento ves cuánto ocupan y los '
-        'borras. Uno borrado sale de tu Google Drive cuando ya no lo usa '
-        'ninguna de tus copias.',
+    'En un pago recurrente puedes tocar "Agregar al calendario": la app abre '
+        'tu aplicación de calendario con el nombre, la fecha y, si lo activas, '
+        'el monto del pago, y tú decides si lo guardas. Hoymoni no lee ni '
+        'modifica tu calendario.',
   ];
 
   static const title = 'Política de privacidad';
@@ -326,15 +322,27 @@ abstract final class PrivacyPolicy {
         ),
       ]),
       const PolicyText(
-        'La app no pide ubicación, contactos, micrófono, cámara ni acceso a tus '
-        'archivos, y no puede enviar SMS: para un comprobante se abre la '
-        'cámara o el selector del teléfono y solo recibe lo que elijas. '
+        'La app no pide ubicación, contactos, calendario, micrófono, cámara ni '
+        'acceso a tus archivos, y no puede enviar SMS: para un comprobante se '
+        'abre la cámara o el selector del teléfono y solo recibe lo que elijas. '
         'Tampoco cambia por su cuenta el ahorro de batería: te muestra los '
         'pasos y tú decides. En iPhone, el sistema sí te pide permiso para '
         'usar la cámara y para guardar un comprobante en tus fotos. '
         'Los permisos se explican y se cambian en Ajustes › Privacidad y '
         'seguridad › Permisos.',
       ),
+      PolicyList([
+        _t(
+          'Recordatorios en el calendario',
+          'Hoymoni no lee ni modifica tu calendario y no pide permiso para '
+              'acceder a él. Al tocar "Agregar al calendario" en un pago '
+              'recurrente, la app abre tu aplicación de calendario con los '
+              'datos del pago: el nombre, la fecha y, si lo activas, el monto. '
+              'Tú decides si lo guardas. Lo que guardes queda en tu calendario '
+              'y se rige por la política de tu proveedor, como Google Calendar '
+              'o iCloud.',
+        ),
+      ]),
     ]),
     PolicySection('6. Cómo se protegen', [
       PolicyList([

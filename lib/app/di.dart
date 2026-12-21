@@ -16,6 +16,7 @@ import '../data/backup/backup_service.dart';
 import '../data/database/app_database.dart';
 import '../data/io/attachment_picker.dart';
 import '../data/io/attachment_tools.dart';
+import '../data/io/calendar_bridge.dart';
 import '../data/io/capture_bridge.dart';
 import '../data/io/device_ai.dart';
 import '../data/io/external_links.dart';
@@ -258,6 +259,17 @@ final phonePermissionsProvider = Provider<PhonePermissions>(
 
 final externalLinksProvider = Provider<ExternalLinks>(
   (ref) => const SystemExternalLinks(),
+);
+
+/// La app de calendario del teléfono, sin permisos (D86). Las pruebas lo
+/// sustituyen.
+final calendarBridgeProvider = Provider<CalendarBridge>(
+  (ref) => SystemCalendarBridge(ref.watch(externalActivityProvider)),
+);
+
+/// En iPhone, solo desde iOS 17 (D86).
+final calendarAvailableProvider = FutureProvider<bool>(
+  (ref) => ref.watch(calendarBridgeProvider).isAvailable(),
 );
 
 /// Selector de archivos del sistema. Las pruebas lo sustituyen.

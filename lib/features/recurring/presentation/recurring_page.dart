@@ -20,6 +20,7 @@ import '../../../domain/errors.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan.dart';
 import '../../../domain/rates/conversion.dart';
+import '../../../domain/recurring/calendar_event.dart';
 import '../../../domain/recurring/recurring.dart';
 import '../../../domain/recurring/recurring_totals.dart';
 import '../../../shared/emojis/hoymoni_emoji.dart';
@@ -38,6 +39,7 @@ import '../../categories/presentation/categories_page.dart';
 import '../../loans/presentation/loan_payment_sheet.dart';
 import '../../permissions/permission_flow.dart';
 import '../../rates/presentation/currency_fields.dart';
+import 'calendar_event_sheet.dart';
 
 /// Movimientos recurrentes: pendientes por confirmar y reglas.
 class RecurringPage extends ConsumerWidget {
@@ -1348,6 +1350,18 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           value: _automatic,
           onChanged: (v) => setState(() => _automatic = v),
         ),
+        // Con lo guardado: el evento es el del pago tal como está (D86).
+        if (_rule case final rule?
+            when CalendarEvents.canAdd(rule) &&
+                (ref.watch(calendarAvailableProvider).value ?? false)) ...[
+          const SizedBox(height: 4),
+          OutlinedButton.icon(
+            key: const Key('add-to-calendar'),
+            onPressed: () => unawaited(showCalendarEventSheet(context, rule)),
+            icon: const Icon(Icons.event_available_outlined),
+            label: const Text('Agregar al calendario'),
+          ),
+        ],
         if (_rule case final rule? when _type != TransactionType.transfer) ...[
           const SizedBox(height: 8),
           RecurringAliasesField(ruleId: rule.id),
