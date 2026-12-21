@@ -236,7 +236,7 @@ Las cuatro fases terminadas: 0 auditoría, 1 permisos con explicación (D72), 2 
 eliminación de cuenta (D73), 3 iOS sin compilar (D74). La política tiene los datos del responsable y las páginas están
 [publicadas](https://david-angulo27.github.io/Finanzas_app/privacy.html) desde el 11-dic-2026, y desde el 19-dic-2026 en la
 carpeta `docs/`. La versión 1.3 (D84) está en `main` desde el 20-dic-2026; la 1.4 (D86, calendario), en la rama
-`feature/calendario-d86`; la 1.5 (D87, Google Sheets), en `feature/google-sheets-d87`, sin commit.
+`feature/calendario-d86`; la 1.5 (D87, Google Sheets), con su commit en `feature/google-sheets-d87` (21-dic-2026).
 
 ## Periodo de prueba (D75, en curso)
 
@@ -345,7 +345,7 @@ escrito sin compilar y solo desde iOS 17. Detalle en [DECISIONES.md](DECISIONES.
 Pedido por el usuario el 20-dic-2026, el segundo de cuatro cambios. Ajustes › Google Sheets: aviso, permiso `drive.file`,
 carpeta y hoja "Hoymoni" en Mi unidad con Movimientos, Resumen y Léeme; "Exportar ahora" y cada semana en segundo plano, como
 tarea aparte de las copias y el mismo día. Política 1.5. En la rama `feature/google-sheets-d87` (sale de
-`feature/calendario-d86`), **sin commit** hasta que el usuario lo confirme. Google Cloud listo (API de Sheets y `drive.file`, 21-dic-2026). Probado en
+`feature/calendario-d86`), con su commit (21-dic-2026), aún sin subir ni unir a `main`. Google Cloud listo (API de Sheets y `drive.file`, 21-dic-2026). Probado en
 el Xiaomi el 21-dic-2026: primera exportación, formato, Resumen, pestaña propia conservada, la tarea semanal sola el mismo
 día que la copia automática (las dos juntas terminaron bien), las dos sin internet (reintentan, ninguna traba a la otra) y la
 ida y vuelta .xlsx → importar. De paso se arregló que las pantallas de copias y de la hoja no mostraban lo que hizo la tarea en
