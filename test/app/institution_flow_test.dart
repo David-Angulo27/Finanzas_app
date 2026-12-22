@@ -172,7 +172,9 @@ void main() {
 
     // Reabrirla y cambiarle el nombre tampoco la toca.
     await settleBackgroundTasks(tester);
+    // La cuenta abre su pantalla (D90); el editor está en su barra.
     await tap(tester, find.text('Nequi'));
+    await tap(tester, find.byKey(const Key('account-edit')));
     await type(tester, 'Bancolombia');
     expect(find.text('Entidad: Wise · Cambiar'), findsOneWidget);
   });
@@ -196,6 +198,7 @@ void main() {
     await openAccounts(tester);
     expect(find.text('CA'), findsOneWidget);
     await tap(tester, find.text('Nómina'));
+    await tap(tester, find.byKey(const Key('account-edit')));
     expect(find.text('Otra entidad · Cambiar'), findsOneWidget);
     expect(find.text('Cooperativa Andes'), findsOneWidget);
     await tap(tester, find.text('Guardar cambios'));

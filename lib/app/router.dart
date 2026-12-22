@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/account/presentation/welcome_page.dart';
+import '../features/accounts/presentation/account_detail_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
 import '../features/attachments/presentation/storage_page.dart';
 import '../features/backup/presentation/backup_page.dart';
@@ -40,6 +41,7 @@ abstract final class Routes {
   static const onboarding = '/bienvenida';
   static const home = '/inicio';
   static const accounts = '/inicio/cuentas';
+  static String account(String id) => '/inicio/cuentas/$id';
   static String card(String id) => '/inicio/tarjetas/$id';
   static String loan(String id) => '/inicio/prestamos/$id';
   static const budgets = '/inicio/presupuestos';
@@ -152,6 +154,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'cuentas',
                     builder: (_, _) => const AccountsPage(),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder: (_, state) => AccountDetailPage(
+                          accountId: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'presupuestos',

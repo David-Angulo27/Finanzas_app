@@ -144,7 +144,8 @@ class AccountsPage extends ConsumerWidget {
 }
 
 class _AccountTile extends StatelessWidget {
-  // Las tarjetas y los préstamos abren su propia pantalla.
+  // Cada cuenta abre su propia pantalla: las tarjetas y los préstamos, la
+  // suya; las demás, AccountDetailPage (D90).
   const _AccountTile(this.balance, {this.reconciled});
 
   final AccountBalance balance;
@@ -184,7 +185,8 @@ class _AccountTile extends StatelessWidget {
       onTap: switch (a.kind) {
         AccountKind.creditCard => () => context.go(Routes.card(a.id)),
         AccountKind.bankLoan => () => context.go(Routes.loan(a.id)),
-        _ => () => unawaited(showAccountEditor(context, existing: balance)),
+        // Su propia pantalla, con el editor en la barra (D90).
+        _ => () => context.go(Routes.account(a.id)),
       },
     );
   }

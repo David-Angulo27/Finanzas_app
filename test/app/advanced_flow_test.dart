@@ -126,11 +126,10 @@ void main() {
     await showOnHome(tester, find.text('Administrar'));
     await tester.tap(find.text('Administrar'));
     await tester.pumpAndSettle();
+    // La cuenta abre su pantalla (D90); conciliar está en su barra.
     await tester.tap(find.text('Bancolombia'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('reconcile')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('reconcile')));
+    await tester.tap(find.byKey(const Key('account-reconcile')));
     await settleBackgroundTasks(tester);
 
     expect(

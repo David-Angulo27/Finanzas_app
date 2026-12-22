@@ -10,8 +10,9 @@ import '../../domain/institutions/account_look.dart';
 import '../../domain/institutions/institution.dart';
 import 'entity_avatar.dart';
 
-/// Una tarjeta de crédito sobre su color (D63). La franquicia va solo como
-/// texto: sin logos ni símbolos de pago.
+/// Una tarjeta sobre su color (D63): de crédito o, en la pantalla de una
+/// cuenta, débito (D90). La franquicia va solo como texto: sin logos ni
+/// símbolos de pago.
 class CreditCardFace extends StatelessWidget {
   const CreditCardFace({
     required this.name,
@@ -20,6 +21,8 @@ class CreditCardFace extends StatelessWidget {
     this.amount,
     this.detail = '',
     this.onTap,
+    this.onLongPress,
+    this.kindLabel = 'Crédito',
     super.key,
   });
 
@@ -33,6 +36,10 @@ class CreditCardFace extends StatelessWidget {
   /// "Pagar $X al 15 dic".
   final String detail;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  /// "Crédito" o "Débito".
+  final String kindLabel;
 
   static const _radius = BorderRadius.all(Radius.circular(AppRadii.card));
 
@@ -55,6 +62,7 @@ class CreditCardFace extends StatelessWidget {
           child: InkWell(
             borderRadius: _radius,
             onTap: onTap,
+            onLongPress: onLongPress,
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -79,7 +87,7 @@ class CreditCardFace extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            Text('Crédito', style: text.bodySmall),
+                            Text(kindLabel, style: text.bodySmall),
                           ],
                         ),
                       ),

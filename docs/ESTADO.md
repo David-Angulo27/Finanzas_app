@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 21-dic-2026: accesos directos a "Agregar gasto" (D89), el cuarto cambio.
+> Última actualización: 22-dic-2026: pantalla propia de cada cuenta (D90), en `main` e instalada.
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, si D89 quedó bien en el teléfono y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
-| Pruebas | 1288, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1298, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (21-dic-2026)
@@ -88,7 +88,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D89 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D90 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -374,6 +374,13 @@ desde Ajustes › Accesos directos. Todos entran por un solo camino, solo dicen 
 huella. Sin paquetes ni permisos nuevos. iPhone, escrito pero sin compilar, con un TODO para el Centro de control de iOS 18.
 Probado en el Xiaomi; ahí se halló y corrigió que, tras forzar el cierre, podían quedar dos copias de la app. En `main` y
 en GitHub (21-dic-2026). Detalle en [DECISIONES.md](DECISIONES.md).
+
+## Pantalla de cada cuenta (D90)
+
+Pedido por el usuario el 21-dic-2026. Tocar una cuenta de dinero en Cuentas abre su pantalla: el saldo sobre su color, lo
+que entró y salió este mes (y, de eso, ingresos y gastos según Informes), Gasto/Ingreso/Transferir, sus tarjetas débito
+con su color (tocar una filtra sus movimientos) y los movimientos por mes con filtros. El editor queda en la barra. Sin
+cambios en la base ni en permisos. En `main`, en GitHub e instalada (22-dic-2026). Detalle en [DECISIONES.md](DECISIONES.md).
 
 ## Pendientes y limitaciones abiertas
 

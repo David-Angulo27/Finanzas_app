@@ -33,7 +33,7 @@ La 1.3 (comprobantes, D84), en `main` desde el 20-dic-2026. Comprobantes con sus
 lo que quedó por decidir, en `docs/ESTADO.md`. Calendario (D86), Google Sheets (D87), compartir (D88) con la política 1.6
 publicada, y los emojis de la tabla de Datos: en `main` e instalados el 21-dic-2026. Guía del desarrollador al día hasta D88.
 El cuarto cambio, accesos directos a "Agregar gasto" (D89): en `main` e instalado el 21-dic-2026; falta probar el
-mosaico con el teléfono bloqueado.
+mosaico con el teléfono bloqueado. La pantalla propia de cada cuenta (D90): en `main` e instalada el 22-dic-2026.
 
 ## Comandos
 

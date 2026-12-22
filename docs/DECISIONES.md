@@ -1187,6 +1187,32 @@ alternativa sin paquete, con menos piezas y una sola entrada.
   abierto (no abre otro).
 - **iOS 18:** queda un TODO en `ShortcutChannel` para un control del Centro de control (necesita una Mac).
 
+## D90 — Pantalla propia de cada cuenta
+
+Pedido por el usuario el 21-dic-2026: al tocar una cuenta en Cuentas (p. ej. Bancolombia) solo se abría el editor. Ahora
+las cuentas de dinero (banco, ahorro, billetera, efectivo…) abren `AccountDetailPage` en `/inicio/cuentas/:id`; las
+tarjetas de crédito y los préstamos siguen con la suya.
+
+- **Arriba**, la cuenta sobre su color (D63): nombre, tipo, moneda, el saldo en grande y "Conciliada: …".
+- **Este mes: "Entró" y "Salió"** (opción C, elegida por el usuario). Suman las partidas de la cuenta, así que cuadran
+  con su saldo: saldo al empezar el mes + entró − salió = saldo al terminarlo (lo comprueba una prueba). Incluyen
+  transferencias, pagos de tarjeta, cuotas completas y ajustes.
+- **Debajo, "De eso, ingresos $X · gastos $Y"**, con las reglas de Informes (`ReportRules`, sin copiarlas): un gasto
+  compartido cuenta solo mi parte, una cuota de préstamo solo intereses y seguro, y una devolución resta. Se descartó
+  mostrar solo ingresos y gastos (no explica por qué cambió el saldo) y solo entró/salió (no dice cuánto fue gasto).
+- Gasto, Ingreso y Transferir con la cuenta ya elegida; una cuenta archivada se ve, sin esos botones.
+- Las tarjetas débito, dibujadas con el color de la cuenta (`CreditCardFace` con `kindLabel: 'Débito'`). Tocar una
+  muestra solo sus movimientos; tocarla otra vez quita el filtro; mantenerla presionada la edita.
+- Movimientos por mes con filtros Todos / Entradas / Salidas, de 40 en 40. Con una tarjeta elegida, el título dice
+  "Movimientos de Débito Bancolombia ••1234" y ofrece "Ver todos" (idea del usuario), para no confundirlos con los de la cuenta.
+- Dentro de la cuenta, una transferencia o un pago se muestran con signo según la cuenta (−$50.000 si salió, +$1.000 si
+  entró), sin color, porque no son ingreso ni gasto. En las demás listas siguen sin signo.
+- Cada tarjeta débito es un nodo propio para TalkBack, sin el título de la sección.
+- Regla en `lib/domain/accounts/account_flow.dart` (`AccountFlowRules`), con pruebas. Usa los movimientos ya
+  cargados: sin consultas, tablas ni permisos nuevos, y la política no cambia. Una dirección con una tarjeta de crédito o
+  una cuenta inexistente muestra "La cuenta no existe.".
+- Las cifras del mes no se convierten: solo cuentan las partidas en la moneda de la cuenta.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

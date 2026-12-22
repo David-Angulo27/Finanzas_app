@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/attachments/attachment.dart';
 import '../../../domain/ledger/transaction.dart';
@@ -15,6 +16,7 @@ class TransactionTile extends StatelessWidget {
     required this.tx,
     this.onTap,
     this.onLongPress,
+    this.movement,
     super.key,
   });
 
@@ -23,6 +25,11 @@ class TransactionTile extends StatelessWidget {
 
   /// Edición rápida (importe, categoría, fecha).
   final VoidCallback? onLongPress;
+
+  /// En la pantalla de una cuenta (D90): cuánto movió el movimiento esa
+  /// cuenta. Una transferencia o un pago se muestran entonces con signo
+  /// (salió o entró), aunque sigan sin color: no son ingreso ni gasto.
+  final Money? movement;
 
   @override
   Widget build(BuildContext context) {
@@ -68,9 +75,9 @@ class TransactionTile extends StatelessWidget {
       context,
       subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
       amount: MoneyText(
-        isMove ? tx.amount : tx.effect,
+        isMove ? movement ?? tx.amount : tx.effect,
         tone: isMove ? MoneyTone.neutral : MoneyTone.signed,
-        showPlus: !isMove,
+        showPlus: !isMove || movement != null,
         style: Theme.of(context).textTheme.titleMedium,
       ),
     );
