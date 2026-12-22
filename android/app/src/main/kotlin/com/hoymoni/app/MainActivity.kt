@@ -6,6 +6,7 @@ import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -155,6 +156,7 @@ class MainActivity : FlutterFragmentActivity() {
                     "openMail" -> result.success(openMail(call.argument<String>("uri")))
                     "openSheet" -> result.success(openSheet(call.argument<String>("uri")))
                     "openAppSettings" -> openSystemScreen(listOf(appSettings()), result)
+                    "appVersion" -> result.success(appVersion())
                     else -> result.notImplemented()
                 }
             }
@@ -277,6 +279,19 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     /// Abre la app de correo; `false` si no hay ninguna.
+    /// La versión instalada ("1.0.0"), la de `version:` en pubspec.yaml.
+    private fun appVersion(): String? = try {
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, 0)
+        }
+        info.versionName
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+
     private fun openMail(uri: String?): Boolean {
         if (uri == null || !uri.startsWith("mailto:")) return false
         return try {
@@ -288,7 +303,8 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     /// Abre la hoja de Google Sheets que creó la app (D87), en la app de
-    /// Sheets o en el navegador. Solo enlaces de docs.google.com.
+    /// Sheets o en el navegador, o el formulario de sugerencias (D92). Solo
+    /// enlaces https de docs.google.com.
     private fun openSheet(uri: String?): Boolean {
         val parsed = uri?.let(Uri::parse) ?: return false
         if (parsed.scheme != "https" || parsed.host != "docs.google.com") return false

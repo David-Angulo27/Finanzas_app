@@ -5,6 +5,8 @@ import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/data/io/app_info.dart';
+import 'package:finanzas_app/data/io/external_links.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_card_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
@@ -27,6 +29,8 @@ import '../helpers/test_database.dart';
 
 /// Entidad, color y franquicia de cuentas y tarjetas (D63).
 void main() {
+  late _FakeLinks links;
+  setUp(() => links = _FakeLinks());
   late AppDatabase db;
 
   setUp(() => db = createTestDatabase());
@@ -57,6 +61,8 @@ void main() {
           clockProvider.overrideWithValue(
             FixedClock(DateTime(2026, 11, 26, 10)),
           ),
+          appInfoProvider.overrideWithValue(const _FakeAppInfo('1.0.0')),
+          externalLinksProvider.overrideWithValue(links),
         ],
         child: const FinanzasApp(),
       ),
@@ -273,5 +279,52 @@ void main() {
     );
     expect(find.text('Acerca de'), findsOneWidget);
     expect(find.textContaining('no está afiliada'), findsOneWidget);
+
+    // Sugerencias (D92): abre el formulario; sin navegador, lo dice.
+    await tester.tap(find.byKey(const Key('settings-suggestions')));
+    await tester.pumpAndSettle();
+    expect(links.suggestionsOpened, 1);
+    expect(find.textContaining('No hay un navegador'), findsNothing);
+    links.canOpen = false;
+    await tester.tap(find.byKey(const Key('settings-suggestions')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No hay un navegador'), findsOneWidget);
+
+    // Al final, solo la versión.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('app-version')),
+      300,
+      scrollable: find.byType(Scrollable).hitTestable().first,
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('app-version'))).data,
+      'Versión 1.0.0',
+    );
   });
+}
+
+final class _FakeLinks implements ExternalLinks {
+  bool canOpen = true;
+  int suggestionsOpened = 0;
+
+  @override
+  Future<bool> mail(String address, {required String subject}) async => false;
+
+  @override
+  Future<bool> sheet(Uri url) async => false;
+
+  @override
+  Future<bool> suggestions() async {
+    if (canOpen) suggestionsOpened++;
+    return canOpen;
+  }
+}
+
+final class _FakeAppInfo implements AppInfo {
+  const _FakeAppInfo(this.value);
+
+  final String? value;
+
+  @override
+  Future<String?> version() async => value;
 }

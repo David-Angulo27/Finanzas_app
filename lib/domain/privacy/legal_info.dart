@@ -17,8 +17,14 @@ abstract final class LegalInfo {
   static const policyPage = '$site/privacy.html';
   static const deletePage = '$site/delete-account.html';
 
+  /// Formulario de sugerencias (D92), en Google Forms: no pide nombre ni
+  /// correo. La app solo lo abre, sin pasarle datos.
+  static const suggestionsForm =
+      'https://docs.google.com/forms/d/e/'
+      '1FAIpQLSfGg7_IrpTiH70qaRTGjT0UEP4jBwTyEqZpWHOioB6KWrcTdg/viewform';
+
   /// Desde cuándo rige la versión actual de la política.
-  static const effectiveDate = '21 de diciembre de 2026';
+  static const effectiveDate = '22 de diciembre de 2026';
 
   /// Lo que falta por llenar en [text].
   static Set<String> pendingIn(String text) => {

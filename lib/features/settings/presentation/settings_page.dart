@@ -248,6 +248,17 @@ class SettingsPage extends ConsumerWidget {
             const Divider(),
           ],
           const _SectionTitle('Acerca de'),
+          ListTile(
+            key: const Key('settings-suggestions'),
+            leading: const Icon(Icons.rate_review_outlined),
+            title: const Text('Envíanos tus sugerencias'),
+            subtitle: const Text(
+              'Se abre un formulario en tu navegador. No pide tu nombre ni '
+              'tu correo.',
+            ),
+            trailing: const Icon(Icons.open_in_new),
+            onTap: () => unawaited(_openSuggestions(context, ref)),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             child: Text(
@@ -261,6 +272,18 @@ class SettingsPage extends ConsumerWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
+          // Solo la versión, sin nada más. Si el teléfono no la da, no se
+          // muestra.
+          if (ref.watch(appVersionProvider).value case final version?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              child: Text(
+                'Versión $version',
+                key: const Key('app-version'),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
         ],
       ),
     );
@@ -311,6 +334,19 @@ Future<void> _offerTile(BuildContext context, WidgetRef ref) async {
             'arrastra "Agregar gasto" a tus mosaicos.',
       );
   }
+}
+
+/// Abre el formulario de sugerencias (D92). Sin navegador, lo dice.
+Future<void> _openSuggestions(BuildContext context, WidgetRef ref) async {
+  final opened = await ref.read(externalLinksProvider).suggestions();
+  if (opened || !context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      const SnackBar(
+        content: Text('No hay un navegador para abrir el formulario.'),
+      ),
+    );
 }
 
 class _SectionTitle extends StatelessWidget {

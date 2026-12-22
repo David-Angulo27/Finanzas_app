@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 22-dic-2026: presupuestos con el aspecto de Informes (D91), en `main` e instalado.
+> Última actualización: 22-dic-2026: sugerencias y versión en Ajustes (D92), política 1.7.
 
 ## Resumen
 
@@ -88,7 +88,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D91 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D92 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -387,6 +387,13 @@ cambios en la base ni en permisos. En `main`, en GitHub e instalada (22-dic-2026
 Pedido por el usuario el 22-dic-2026. "Presupuestos del mes" en Inicio y la pantalla Presupuestos usan la barra y la tarjeta
 de Informes (verde bien, roja desde el 80 %), con la misma tarjeta liviana: sombra como imagen y sin recorte. En `main`,
 en GitHub e instalado (22-dic-2026). Detalle en [DECISIONES.md](DECISIONES.md).
+
+## Sugerencias y versión en Ajustes (D92)
+
+Pedido por el usuario el 22-dic-2026: "Envíanos tus sugerencias" abre su Google Forms (sin nombre ni correo; la app no le
+pasa datos), con la política 1.7; y "Versión 1.0.0" al final de Ajustes, leída de la app instalada. Hasta publicar, la
+versión es 1.0.0. Falta, ya acordado: "Califica Hoymoni" al publicar. En `main`, en GitHub e instalado (22-dic-2026); el usuario
+confirmó que el formulario abre y no recopila correos. Detalle en [DECISIONES.md](DECISIONES.md).
 
 ## Pendientes y limitaciones abiertas
 

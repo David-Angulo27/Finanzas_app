@@ -41,16 +41,15 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.6';
+  static const version = '1.7';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'Nuevo: puedes compartir una deuda, un préstamo, un gasto compartido, un '
-        'movimiento o una compra a cuotas con la aplicación que elijas, como '
-        'imagen o como texto, después de ver una vista previa.',
-    'Hoymoni no agrega saldos de cuentas, bancos ni datos de tarjetas a lo '
-        'que compartes, y no recibe copia. Los comprobantes solo van si tú '
-        'los marcas.',
+    'Nuevo: en Ajustes › Envíanos tus sugerencias puedes abrir un formulario '
+        'de Google Forms para contarnos qué mejorar. Es opcional y no pide tu '
+        'nombre ni tu correo.',
+    'Hoymoni no le pasa ningún dato tuyo al formulario: solo recibimos lo que '
+        'tú escribas en él.',
     'No se piden permisos nuevos.',
   ];
 
@@ -266,6 +265,15 @@ abstract final class PrivacyPolicy {
               'tú los incluyes en la vista previa, y van tal como los guardaste, '
               'con lo que contengan. Lo que envíes queda sujeto a las políticas '
               'de la aplicación que uses.',
+        ),
+        _t(
+          'Google Forms (si nos envías una sugerencia)',
+          'Ajustes › Envíanos tus sugerencias abre un formulario de Google '
+              'Forms en tu navegador. Hoymoni no le pasa ningún dato tuyo: solo '
+              'recibimos, por medio de Google, lo que tú escribas en él. No pide '
+              'tu nombre ni tu correo; no escribas montos ni datos de tus '
+              'cuentas o tarjetas. Lo que envíes queda también sujeto a la '
+              'política de privacidad de Google.',
         ),
         _t(
           'Quien tú elijas',

@@ -14,6 +14,7 @@ import '../data/backup/backup_exchange.dart';
 import '../data/backup/backup_restorer.dart';
 import '../data/backup/backup_service.dart';
 import '../data/database/app_database.dart';
+import '../data/io/app_info.dart';
 import '../data/io/app_shortcuts.dart';
 import '../data/io/attachment_picker.dart';
 import '../data/io/attachment_tools.dart';
@@ -260,6 +261,15 @@ final phonePermissionsProvider = Provider<PhonePermissions>(
 
 final externalLinksProvider = Provider<ExternalLinks>(
   (ref) => const SystemExternalLinks(),
+);
+
+/// Datos de la app instalada. Las pruebas lo sustituyen.
+final appInfoProvider = Provider<AppInfo>((ref) => const SystemAppInfo());
+
+/// La versión que se muestra al final de Ajustes. Hasta publicar en Google
+/// Play es siempre 1.0.0.
+final appVersionProvider = FutureProvider<String?>(
+  (ref) => ref.watch(appInfoProvider).version(),
 );
 
 /// Atajos del ícono y mosaico de los ajustes rápidos (D89). Las pruebas lo

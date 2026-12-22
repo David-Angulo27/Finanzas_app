@@ -72,6 +72,11 @@ import UniformTypeIdentifiers
     // capturas; se tapa el contenido en el selector de apps.
     FlutterMethodChannel(name: "finanzas/security", binaryMessenger: messenger)
       .setMethodCallHandler { [weak self] call, result in
+        // La versión instalada ("1.0.0"), la de `version:` en pubspec.yaml.
+        if call.method == "appVersion" {
+          result(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String)
+          return
+        }
         guard call.method == "setSecure" else {
           result(FlutterMethodNotImplemented)
           return

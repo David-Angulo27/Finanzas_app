@@ -1229,6 +1229,23 @@ deslice tan liviana como Informes.
 - Los colores de `ReportChartColors` siguen siendo solo de los gráficos: el verde de la marca, en el resto de la app, no
   cambia. Sin cambios en la base, los cálculos ni los permisos.
 
+## D92 — Sugerencias y versión en Ajustes
+Pedido por el usuario el 22-dic-2026: un lugar para recibir sugerencias y, al final de Ajustes, debajo del aviso legal,
+solo "Versión 1.0.0", sin nada más.
+- **Sale de la app instalada**, no escrita a mano: en Android, `versionName` del paquete; en iOS,
+  `CFBundleShortVersionString`. Las dos vienen de `version:` en pubspec.yaml. Va por el canal `finanzas/security`
+  (`appVersion`), sin dependencias nuevas. iOS sin compilar (necesita una Mac).
+- **Hasta publicar en Google Play, la versión es 1.0.0** (lo decidió el usuario): los cambios de la prueba no la suben.
+- Solo el número visible, sin el número de compilación. Si el teléfono no la da, la fila no aparece.
+- **Sugerencias con un Google Forms del usuario** ("Envíanos tus sugerencias", en Acerca de): no pide nombre ni correo
+  y se responde sin iniciar sesión (revisado el 22-dic-2026). La app solo abre el enlace completo de `docs.google.com`
+  (`LegalInfo.suggestionsForm`), fijo y sin datos de la persona, por el mismo camino que la hoja de Sheets (solo https
+  de docs.google.com). Sin navegador, lo dice. Sin dependencias ni permisos nuevos.
+- **Política 1.7:** Google Forms en "Con quién se comparten": Hoymoni no le pasa datos y solo recibe lo que la persona
+  escribe. Páginas rehechas con `tool/legal_pages.dart`.
+- **Reseñas, pendiente:** "Califica Hoymoni" abre la ficha de Google Play y se agrega al publicar, cuando esa ficha
+  exista. No se usa la ventana de reseña dentro de la app: Google decide cuándo sale y no permite ponerla tras un botón.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

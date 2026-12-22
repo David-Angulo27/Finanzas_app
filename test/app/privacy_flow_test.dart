@@ -32,6 +32,9 @@ final class _FakeLinks implements ExternalLinks {
 
   @override
   Future<bool> sheet(Uri url) async => false;
+
+  @override
+  Future<bool> suggestions() async => false;
 }
 
 void main() {
