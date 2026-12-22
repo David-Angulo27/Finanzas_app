@@ -62,6 +62,8 @@ Encontrado al revisar el código. Los tres primeros impiden publicar.
       Privacy Report).
 - [ ] **Captura por Atajos:** un App Intent que reciba el texto y llame a `CapturePipeline.read`.
 - [ ] **Copias en Drive:** en iPhone están apagadas; falta programar las tareas en segundo plano.
+- [ ] **Atajos del ícono (D89):** compilar `ShortcutChannel` y probar "Agregar gasto" con la app cerrada, en segundo plano
+      y con Face ID. Más adelante, el control del Centro de control (iOS 18), anotado como TODO.
 
 ## 4. Privacidad en App Store Connect
 

@@ -90,6 +90,18 @@
                 <action android:name="android.service.notification.NotificationListenerService"/>
             </intent-filter>
         </service>
+        <!-- Mosaico "Agregar gasto" de los ajustes rápidos (D89). Solo el sistema
+             puede conectarse. -->
+        <service
+            android:name=".AddExpenseTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_expense"
+            android:label="Agregar gasto"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
         <!-- "Confirmar" en el aviso de un movimiento detectado (D66). -->
         <receiver android:name=".ConfirmReceiver" android:exported="false" />
         <!-- Widget "Gastos de hoy" (D71). -->

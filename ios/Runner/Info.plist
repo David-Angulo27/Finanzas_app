@@ -76,5 +76,25 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Atajos al mantener presionado el ícono (D89); los recibe ShortcutChannel. -->
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.hoymoni.app.agregar-gasto</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Agregar gasto</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>arrow.up.right</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.hoymoni.app.agregar-ingreso</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Agregar ingreso</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>plus</string>
+		</dict>
+	</array>
 </dict>
 </plist>

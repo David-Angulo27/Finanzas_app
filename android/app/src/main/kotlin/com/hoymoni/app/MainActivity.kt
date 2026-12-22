@@ -2,6 +2,7 @@ package com.hoymoni.app
 
 import android.Manifest
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
@@ -52,12 +53,45 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) CaptureNotices.readOpened(intent)
+        removeOtherTasks()
+        AppShortcuts.publish(this)
+        if (savedInstanceState == null) {
+            CaptureNotices.readOpened(intent)
+            AppShortcuts.read(intent)
+        }
+    }
+
+    /// Una sola copia de la app (D89). Después de forzar el cierre, "recientes"
+    /// conserva la tarea vieja, y un acceso directo abre otra: al tocar la vieja
+    /// quedarían dos copias, cada una con su base abierta y sus tareas diarias.
+    /// Se quitan las demás tareas de esta pantalla.
+    private fun removeOtherTasks() {
+        val manager = getSystemService(ActivityManager::class.java) ?: return
+        for (task in manager.appTasks) {
+            val info = try {
+                task.taskInfo
+            } catch (e: IllegalArgumentException) {
+                null
+            } ?: continue
+            val id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                info.taskId
+            } else {
+                @Suppress("DEPRECATION")
+                info.persistentId
+            }
+            if (id == taskId) continue
+            // Sin la app viva, la tarea no informa baseActivity; el Intent con
+            // que se creó sí queda.
+            val root = info.baseActivity ?: info.baseIntent?.component
+            if (root?.className != MainActivity::class.java.name) continue
+            task.finishAndRemoveTask()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         CaptureNotices.readOpened(intent)
+        AppShortcuts.read(intent)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -68,6 +102,7 @@ class MainActivity : FlutterFragmentActivity() {
         SheetsExportWorker.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         attachments.attach(flutterEngine.dartExecutor.binaryMessenger)
         calendar.attach(flutterEngine.dartExecutor.binaryMessenger)
+        AppShortcuts.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         ai = DeviceAi(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/files")
             .setMethodCallHandler { call, result ->
@@ -301,6 +336,7 @@ class MainActivity : FlutterFragmentActivity() {
         if (CaptureHub.app === capture) CaptureHub.app = null
         attachments.detach()
         calendar.detach()
+        AppShortcuts.detach()
         ai?.close()
         ai = null
         super.cleanUpFlutterEngine(flutterEngine)

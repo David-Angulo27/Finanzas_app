@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
   private let attachments = AttachmentChannel()
   private let calendar = CalendarChannel()
   private let privacy = PrivacyCover()
+  private let shortcuts = ShortcutChannel()
 
   override func application(
     _ application: UIApplication,
@@ -79,6 +80,65 @@ import UniformTypeIdentifiers
         self?.privacy.enabled = (args?["enabled"] as? Bool) ?? false
         result(nil)
       }
+
+    // Canal "finanzas/shortcuts" (D89): como AppShortcuts.kt, sin el mosaico.
+    shortcuts.attach(FlutterMethodChannel(name: "finanzas/shortcuts", binaryMessenger: messenger))
+    registrar.addSceneDelegate(shortcuts)
+  }
+}
+
+/// Atajos al mantener presionado el ícono (D89): "Agregar gasto" y "Agregar
+/// ingreso", fijos en Info.plist. Como en Android, el atajo solo dice cuál de
+/// los dos; Dart abre el registro cuando la app está lista y desbloqueada.
+/// Se recibe como delegado de la escena de Flutter (no en SceneDelegate, que
+/// dejaría a Flutter sin preparar la ventana).
+/// TODO(D89): un control del Centro de control (iOS 18, ControlWidget en una
+/// extensión de widgets) que abra "Agregar gasto". Necesita una Mac.
+/// Escrito pero no compilado ni probado.
+private final class ShortcutChannel: NSObject, FlutterSceneLifeCycleDelegate {
+  private var pending: String?
+  private var channel: FlutterMethodChannel?
+
+  func attach(_ channel: FlutterMethodChannel) {
+    self.channel = channel
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "take" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(self?.pending)
+      self?.pending = nil
+    }
+  }
+
+  private func arrived(_ item: UIApplicationShortcutItem) -> Bool {
+    switch item.type {
+    case "com.hoymoni.app.agregar-gasto": pending = "expense"
+    case "com.hoymoni.app.agregar-ingreso": pending = "income"
+    default: return false
+    }
+    channel?.invokeMethod("changed", arguments: nil)
+    return true
+  }
+
+  /// La app estaba cerrada. Devuelve false: solo mira, no se queda con la
+  /// conexión.
+  func scene(
+    _ scene: UIScene, willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions?
+  ) -> Bool {
+    if let item = connectionOptions?.shortcutItem { _ = arrived(item) }
+    return false
+  }
+
+  /// La app estaba abierta o en segundo plano.
+  func windowScene(
+    _ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem,
+    completionHandler: @escaping (Bool) -> Void
+  ) -> Bool {
+    let handled = arrived(shortcutItem)
+    completionHandler(handled)
+    return handled
   }
 }
 

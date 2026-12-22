@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +11,9 @@ import '../../../app/sheets_export.dart';
 import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../core/money/currency.dart';
+import '../../../data/io/app_shortcuts.dart';
 import '../../../domain/profile/user_profile.dart';
+import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/list_divider.dart';
 import '../../../shared/widgets/page_insets.dart';
@@ -230,6 +233,20 @@ class SettingsPage extends ConsumerWidget {
             ),
           ),
           const Divider(),
+          if (defaultTargetPlatform == TargetPlatform.android) ...[
+            const _SectionTitle('Accesos directos'),
+            ListTile(
+              key: const Key('settings-quick-tile'),
+              leading: const Icon(Icons.north_east),
+              title: const Text('Agregar gasto en los ajustes rápidos'),
+              subtitle: const Text(
+                'Un mosaico para registrar un gasto sin buscar la app. '
+                'También puedes mantener presionado el ícono de Hoymoni.',
+              ),
+              onTap: () => unawaited(_offerTile(context, ref)),
+            ),
+            const Divider(),
+          ],
           const _SectionTitle('Acerca de'),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -265,6 +282,34 @@ class SettingsPage extends ConsumerWidget {
     await ref
         .read(profileRepositoryProvider)
         .updateProfile(displayName: result.name, avatarKey: result.avatar);
+  }
+}
+
+/// Le pide al teléfono que ofrezca el mosaico "Agregar gasto" (D89). Donde
+/// no se puede (antes de Android 13 o en algunas marcas), explica cómo
+/// agregarlo a mano.
+Future<void> _offerTile(BuildContext context, WidgetRef ref) async {
+  final answer = await ref.read(appShortcutsProvider).offerTile();
+  if (!context.mounted) return;
+  void say(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+  switch (answer) {
+    case TileOffer.added:
+      say('Listo: "Agregar gasto" ya está en tus ajustes rápidos.');
+    case TileOffer.already:
+      say('"Agregar gasto" ya está en tus ajustes rápidos.');
+    case TileOffer.declined:
+      break;
+    case TileOffer.unsupported || TileOffer.unavailable:
+      await showInfoDialog(
+        context,
+        title: 'Agrégalo a mano',
+        message:
+            'Desliza hacia abajo desde la parte de arriba de la pantalla '
+            'hasta ver todos los mosaicos, toca el lápiz para editarlos y '
+            'arrastra "Agregar gasto" a tus mosaicos.',
+      );
   }
 }
 

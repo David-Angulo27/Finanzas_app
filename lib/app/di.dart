@@ -14,6 +14,7 @@ import '../data/backup/backup_exchange.dart';
 import '../data/backup/backup_restorer.dart';
 import '../data/backup/backup_service.dart';
 import '../data/database/app_database.dart';
+import '../data/io/app_shortcuts.dart';
 import '../data/io/attachment_picker.dart';
 import '../data/io/attachment_tools.dart';
 import '../data/io/calendar_bridge.dart';
@@ -259,6 +260,12 @@ final phonePermissionsProvider = Provider<PhonePermissions>(
 
 final externalLinksProvider = Provider<ExternalLinks>(
   (ref) => const SystemExternalLinks(),
+);
+
+/// Atajos del ícono y mosaico de los ajustes rápidos (D89). Las pruebas lo
+/// sustituyen.
+final appShortcutsProvider = Provider<AppShortcuts>(
+  (ref) => SystemAppShortcuts(ref.watch(externalActivityProvider)),
 );
 
 /// La app de calendario del teléfono, sin permisos (D86). Las pruebas lo

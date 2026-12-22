@@ -1,26 +1,27 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 20-dic-2026: arreglos de los comprobantes, documentación y guía del desarrollador al día.
+> Última actualización: 21-dic-2026: accesos directos a "Agregar gasto" (D89), el cuarto cambio.
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, cuál es el cuarto cambio y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
+| Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, si D89 quedó bien en el teléfono y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
-| Pruebas | 1281, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1288, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (21-dic-2026)
 
 Todo está en `main`, en GitHub y en el Xiaomi (21-dic-2026): los comprobantes (D84), las fechas de los recurrentes (D85), la
 revisión de salud (ver abajo), y tres de los cuatro cambios que pidió el usuario: calendario (D86), Google Sheets (D87) y
-compartir (D88), con la política 1.6 publicada. También la corrección de los emojis en la tabla de Datos. **El cambio 4 aún no lo
-ha dicho el usuario.** En este orden:
+compartir (D88), con la política 1.6 publicada. También la corrección de los emojis en la tabla de Datos. El cambio 4, accesos
+directos a "Agregar gasto" (D89), también está en `main`, en GitHub y en el Xiaomi (21-dic-2026). En este orden:
 
-1. **Preguntar qué falló** en la prueba y corregirlo primero, y cuál es el cambio 4.
+1. **Preguntar qué falló** en la prueba y corregirlo primero. De D89 falta que el usuario pruebe el mosaico con el teléfono
+   bloqueado: debe pedir desbloquearlo y luego abrir el registro.
 2. **Recurrentes automáticos (D85):** el 1-ene-2027, al abrir la app, las dos reglas automáticas del usuario deben quedar
    registradas solas con esa fecha, sin pedir confirmación. Las que se confirman a mano siguen saliendo "por confirmar". El
    usuario ya vio en el teléfono que la próxima fecha quedó bien.
@@ -87,7 +88,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D88 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D89 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -364,6 +365,15 @@ comprobantes solo si se marcan. Sale de un modelo con solo los campos permitidos
 SMS). Con intereses, la compra a cuotas y el préstamo dicen "Intereses que faltan: unos $X (estimado)" y "Capital que
 falta" (nunca la tasa); probado en el Xiaomi con datos de prueba que se borraron después. Política 1.6, publicada. Commit `20829cf`, en `main` y en GitHub (21-dic-2026). Detalle en
 [DECISIONES.md](DECISIONES.md).
+
+## Accesos directos (D89)
+
+Pedido por el usuario el 21-dic-2026, el cuarto de cuatro cambios. "Agregar gasto" y "Agregar ingreso" al mantener
+presionado el ícono (Android e iPhone), y el mosaico "Agregar gasto" en los ajustes rápidos de Android, que se puede agregar
+desde Ajustes › Accesos directos. Todos entran por un solo camino, solo dicen "gasto" o "ingreso" y esperan al PIN o la
+huella. Sin paquetes ni permisos nuevos. iPhone, escrito pero sin compilar, con un TODO para el Centro de control de iOS 18.
+Probado en el Xiaomi; ahí se halló y corrigió que, tras forzar el cierre, podían quedar dos copias de la app. En `main` y
+en GitHub (21-dic-2026). Detalle en [DECISIONES.md](DECISIONES.md).
 
 ## Pendientes y limitaciones abiertas
 

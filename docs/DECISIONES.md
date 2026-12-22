@@ -1153,6 +1153,40 @@ Pedido por el usuario el 21-dic-2026, el tercero de cuatro cambios.
 - La vista previa se abre en el navegador de la sección y no en el principal: allí chocarían las animaciones de los botones
   flotantes de todas las secciones.
 
+## D89 — Accesos directos a "Agregar gasto"
+Pedido por el usuario el 21-dic-2026, el cuarto de cuatro cambios. Él pidió el paquete `quick_actions`; se aprobó la
+alternativa sin paquete, con menos piezas y una sola entrada.
+- **Atajos al mantener presionado el ícono:** "Agregar gasto" y "Agregar ingreso". En Android se crean desde el código al
+  abrir la app (`AppShortcuts.kt`, `ShortcutManagerCompat`, desde la API 25; antes no aparece nada). No van en
+  `shortcuts.xml` porque Android abre los atajos fijos con `CLEAR_TASK` y reiniciaría la app. En iPhone, fijos en
+  `Info.plist` (`UIApplicationShortcutItems`, íconos SF Symbols) y recibidos por `ShortcutChannel` en
+  `AppDelegate.swift` como delegado de la escena de Flutter (`addSceneDelegate`); no en `SceneDelegate`, que
+  reemplazaría el método de Flutter que prepara la ventana. Escrito pero no compilado ni probado.
+- **Mosaico de los ajustes rápidos (Android):** `AddExpenseTile.kt`, solo "Agregar gasto". Android 14+ con
+  `startActivityAndCollapse(PendingIntent)` inmutable; antes, con el Intent. Con el teléfono bloqueado, `unlockAndRun`.
+  Ajustes › Accesos directos lo ofrece con `requestAddTileService` (Android 13+); antes, o si el teléfono no lo permite,
+  explica cómo agregarlo a mano.
+- **Una sola entrada:** todos abren `MainActivity` con la acción `AGREGAR_GASTO` o `AGREGAR_INGRESO` (con
+  `SINGLE_TOP | CLEAR_TOP`, sin reiniciar la app). Dart la pide por el canal `finanzas/shortcuts` y abre
+  `showTransactionEditor` desde `AppShell._readShortcut`.
+- **Seguridad:**
+  - El acceso no trae datos: solo `expense` o `income` (`ShortcutAction.parse`). Los extras que otra app ponga en el
+    Intent no se leen. Otra app puede abrir Hoymoni en el registro, como puede abrirla sin más, pero no llenarlo.
+  - No se registra un esquema `hoymoni://`: ninguna página ni app abre la app por un enlace.
+  - El registro se abre solo con la app a la vista, después de la entrada y del PIN o la huella. Al volver, primero decide el
+    bloqueo. Sin el recorrido inicial terminado, el acceso se descarta.
+  - Volver desde "recientes" no repite el acceso. Con un panel abierto no se abre otro encima: el acceso se descarta.
+  - Ni los atajos ni el mosaico muestran montos ni saldos. Solo el sistema puede conectarse al mosaico
+    (`BIND_QUICK_SETTINGS_TILE`). No hay permisos nuevos y la política no cambia.
+- **Una sola copia de la app:** después de forzar el cierre, "recientes" conserva la tarea vieja (sin la app viva) y un
+  acceso abre otra; al tocar la vieja quedaban dos `MainActivity` en el mismo proceso, cada una con su base abierta y sus
+  tareas diarias (visto en el Xiaomi). `MainActivity.removeOtherTasks` quita al arrancar las demás tareas de la app. Sin la
+  app viva, la tarea no informa `baseActivity`: se reconoce por su `baseIntent`.
+- **Probado en el Xiaomi (HyperOS):** atajos con la app cerrada, en segundo plano (mismo proceso) y desde "recientes" (no se
+  repite); mosaico ofrecido desde Ajustes ("Añadir recuadro" del sistema), tocado con la app abierta y con el registro ya
+  abierto (no abre otro).
+- **iOS 18:** queda un TODO en `ShortcutChannel` para un control del Centro de control (necesita una Mac).
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

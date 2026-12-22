@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/io/app_shortcuts.dart';
 import '../data/io/attachment_picker.dart';
+import '../domain/ledger/transaction.dart';
 import '../domain/reminders/reminder_planner.dart';
 import '../features/capture/capture_providers.dart';
 import '../features/capture/presentation/capture_actions.dart';
@@ -42,6 +44,8 @@ class _AppShellState extends ConsumerState<AppShell>
   StreamSubscription<ReminderKind>? _reminderTaps;
   bool _incomingRead = false;
   bool _newsShown = false;
+  bool _readingShortcut = false;
+  late final AppShortcuts _shortcuts = ref.read(appShortcutsProvider);
 
   @override
   void initState() {
@@ -57,6 +61,11 @@ class _AppShellState extends ConsumerState<AppShell>
           .read(notificationSchedulerProvider)
           .taps
           .listen(_openReminder);
+      _shortcuts.listen(() {
+        // Con la app tapada (por ejemplo, por los ajustes rápidos), se lee
+        // al volver.
+        if (_inFront) unawaited(_readShortcut());
+      });
     });
   }
 
@@ -65,6 +74,7 @@ class _AppShellState extends ConsumerState<AppShell>
     WidgetsBinding.instance.removeObserver(this);
     _syncDebounce?.cancel();
     unawaited(_reminderTaps?.cancel());
+    _shortcuts.stopListening();
     super.dispose();
   }
 
@@ -94,6 +104,7 @@ class _AppShellState extends ConsumerState<AppShell>
   /// de cargar el perfil y la cuenta: antes, esta pantalla puede cambiarse
   /// por el recorrido inicial y se perderían.
   Future<void> _readIncoming() async {
+    unawaited(_readShortcut());
     if (!_isIn) return;
     final bridge = ref.read(captureBridgeProvider);
     final detected = await bridge.takeOpened();
@@ -117,6 +128,52 @@ class _AppShellState extends ConsumerState<AppShell>
     ref.read(routerProvider).go(Routes.detected);
     await showPasteMessage(context, text: text);
   }
+
+  /// Un acceso directo (D89): el atajo del ícono o el mosaico de los ajustes
+  /// rápidos abre el registro en su tipo. Solo con la app lista, a la vista y
+  /// desbloqueada (el PIN y la huella nunca se saltan); mientras tanto el
+  /// acceso espera en el teléfono. Sin el recorrido inicial terminado se
+  /// descarta.
+  Future<void> _readShortcut() async {
+    // Al volver a la app, el bloqueo decide primero: todos los observadores
+    // del ciclo de vida corren antes que esta microtarea.
+    await Future<void>.microtask(() {});
+    if (!mounted || _readingShortcut) return;
+    final profile = ref.read(profileProvider).value;
+    final discard = profile != null && !profile.onboardingCompleted;
+    final ready =
+        _isIn &&
+        ref.read(appLockProvider).status == LockStatus.unlocked &&
+        !ref.read(introShowingProvider) &&
+        _inFront;
+    if (!ready && !discard) return;
+    _readingShortcut = true;
+    final ShortcutAction? action;
+    try {
+      action = await _shortcuts.take();
+    } finally {
+      _readingShortcut = false;
+    }
+    if (action == null || discard || !mounted) return;
+    // Con un panel abierto (por ejemplo, un registro a medias) no se abre
+    // otro encima.
+    if (ModalRoute.isCurrentOf(context) == false) return;
+    unawaited(
+      showTransactionEditor(
+        context,
+        initialType: switch (action) {
+          ShortcutAction.expense => TransactionType.expense,
+          ShortcutAction.income => TransactionType.income,
+        },
+      ),
+    );
+  }
+
+  /// La app está a la vista (en las pruebas, sin estado todavía).
+  bool get _inFront => switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed => true,
+    _ => false,
+  };
 
   /// La foto que se tomó (o lo que se eligió) mientras Android cerraba la app
   /// (D84): si era de un movimiento, queda en él; si era de uno nuevo, se
@@ -239,6 +296,7 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   Future<void> _afterUnlock() async {
+    unawaited(_readShortcut());
     if (_incomingRead && await _recoverAttachments() || !mounted) return;
     await _showNews();
   }
@@ -343,7 +401,10 @@ class _AppShellState extends ConsumerState<AppShell>
       // La novedad espera a que se vea el inicio.
       ..listen(capturePreferencesProvider, (_, _) => unawaited(_showNews()))
       ..listen(appLockProvider, (_, _) => unawaited(_afterUnlock()))
-      ..listen(introShowingProvider, (_, _) => unawaited(_showNews()))
+      ..listen(introShowingProvider, (_, _) {
+        unawaited(_readShortcut());
+        unawaited(_showNews());
+      })
       ..listen(transactionsProvider, (_, _) => _scheduleSync())
       ..listen(recurringRulesProvider, (_, _) => _scheduleSync())
       ..listen(budgetsProvider, (_, _) => _scheduleSync())
