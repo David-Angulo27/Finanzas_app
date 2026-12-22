@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
-import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../app/theme/report_chart_colors.dart';
 import '../../../core/date_labels.dart';
@@ -11,12 +10,11 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/year_month.dart';
 import '../../../domain/accounts/account.dart';
-import '../../../domain/budgets/budget.dart';
 import '../../../domain/cards/card.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan.dart';
 import '../../../domain/reports/reports.dart';
-import '../../../shared/widgets/cached_shadow.dart';
+import '../../../shared/widgets/chart_card.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/money_text.dart';
@@ -154,41 +152,31 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = ReportChartColors.of(context);
     return Padding(
       key: sectionKey,
       padding: const EdgeInsets.only(bottom: 16),
-      // La sombra, ya difuminada como imagen: difuminarla en cada cuadro era
-      // lo que más costaba al deslizar Informes.
-      child: CachedShadow(
-        shadows: colors.cardShadow,
-        radius: AppRadii.card,
-        child: Card(
-          color: colors.card,
-          margin: EdgeInsets.zero,
-          // Sin recorte: el contenido va con margen y nunca llega a las
-          // esquinas, y recortar en cada cuadro también costaba.
-          clipBehavior: Clip.none,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: AppTypography.sectionTitle(context),
-                      ),
+      // Sombra ya difuminada como imagen y sin recorte: difuminar y recortar
+      // en cada cuadro era lo que más costaba al deslizar Informes.
+      child: ChartCard(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: AppTypography.sectionTitle(context),
                     ),
-                    ?trailing,
-                  ],
-                ),
-                const SizedBox(height: 10),
-                ...children,
-              ],
-            ),
+                  ),
+                  ?trailing,
+                ],
+              ),
+              const SizedBox(height: 10),
+              ...children,
+            ],
           ),
         ),
       ),
@@ -800,12 +788,6 @@ class _BudgetsCard extends ConsumerWidget {
               status: s,
               today: current ? ref.today : null,
               dense: true,
-              bar: ReportBar(
-                value: s.percentUsed / 100,
-                tone: s.level == BudgetLevel.ok
-                    ? ReportChartColors.of(context).income
-                    : ReportChartColors.of(context).expense,
-              ),
             ),
       ],
     );

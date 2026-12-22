@@ -1,5 +1,6 @@
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/app/theme/report_chart_colors.dart';
 import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
@@ -13,12 +14,13 @@ import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/budgets/budget.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/recurring/recurring.dart';
+import 'package:finanzas_app/features/reports/presentation/report_charts.dart';
+import 'package:finanzas_app/shared/widgets/chart_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/emoji_finder.dart';
-
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/home_scroll.dart';
@@ -134,9 +136,22 @@ void main() {
       await settleBackgroundTasks(tester);
     }
 
+    // La barra es la de Informes (D91): verde mientras va bien…
+    ReportBar bar() => tester.widget<ReportBar>(
+      find.descendant(
+        of: find.byType(ChartCard),
+        matching: find.byType(ReportBar),
+      ),
+    );
+    await showOnHome(tester, find.byType(ReportBar));
+    expect(bar().tone, ReportChartColors.light.income);
+
     await spend('85000');
     await showOnHome(tester, find.textContaining('85 %'));
     expect(find.textContaining('85 %'), findsOneWidget);
+    // …y roja al acercarse al límite.
+    expect(bar().tone, ReportChartColors.light.expense);
+    expect(bar().value, closeTo(0.85, 0.001));
     expect(notifications.shown.map((a) => a.key), [
       'budget:$budgetId:2026-11:warning',
     ]);

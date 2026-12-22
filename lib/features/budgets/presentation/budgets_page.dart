@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
 import '../../../app/theme/app_shapes.dart';
-import '../../../app/theme/finance_colors.dart';
+import '../../../app/theme/report_chart_colors.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
@@ -15,6 +15,7 @@ import '../../../core/money/money_input_formatter.dart';
 import '../../../core/year_month.dart';
 import '../../../domain/budgets/budget.dart';
 import '../../../domain/categories/category.dart';
+import '../../../shared/widgets/chart_card.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
@@ -23,6 +24,7 @@ import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
 import '../../../shared/widgets/sheet_form.dart';
 import '../../permissions/permission_flow.dart';
+import '../../reports/presentation/report_charts.dart';
 
 /// Presupuestos mensuales: límite, gastado (derivado) y lo que queda.
 class BudgetsPage extends ConsumerStatefulWidget {
@@ -85,11 +87,19 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
             )
           else
             for (final s in statuses)
-              BudgetCard(
-                status: s,
-                today: isCurrent ? today : null,
-                onTap: () =>
-                    unawaited(showBudgetEditor(context, existing: s.budget)),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ChartCard(
+                  onTap: () =>
+                      unawaited(showBudgetEditor(context, existing: s.budget)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: BudgetCard(
+                      status: s,
+                      today: isCurrent ? today : null,
+                    ),
+                  ),
+                ),
               ),
         ],
       ),
@@ -97,37 +107,29 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
   }
 }
 
-/// Tarjeta de un presupuesto con su barra de avance.
+/// Un presupuesto con su barra de avance, la misma de Informes (D91): verde
+/// mientras va bien y roja al acercarse al límite o pasarlo. Solo el
+/// contenido: la tarjeta y el toque los pone quien lo muestra.
 class BudgetCard extends StatelessWidget {
   const BudgetCard({
     required this.status,
     this.today,
-    this.onTap,
     this.dense = false,
-    this.bar,
     super.key,
   });
 
   final BudgetStatus status;
 
-  /// Barra de avance propia (Informes usa la de sus gráficos).
-  final Widget? bar;
-
   /// Si se indica (mes actual), muestra el gasto diario sugerido.
   final LocalDate? today;
-  final VoidCallback? onTap;
   final bool dense;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = FinanceColors.of(context);
+    final chart = ReportChartColors.of(context);
     final s = status;
-    final color = switch (s.level) {
-      BudgetLevel.ok => theme.colorScheme.primary,
-      BudgetLevel.warning => colors.debt,
-      BudgetLevel.exceeded => theme.colorScheme.error,
-    };
+    final tone = s.level == BudgetLevel.ok ? chart.income : chart.expense;
     final detail = switch (s.level) {
       BudgetLevel.exceeded =>
         'Te pasaste por ${MoneyFormatter.format(-s.remaining)}',
@@ -184,31 +186,19 @@ class BudgetCard extends StatelessWidget {
           const SizedBox(height: 8),
           Semantics(
             label: '${s.percentUsed} por ciento usado',
-            child:
-                bar ??
-                LinearProgressIndicator(
-                  value: (s.percentUsed / 100).clamp(0.0, 1.0),
-                  minHeight: 8,
-                  color: color,
-                  borderRadius: BorderRadius.circular(4),
-                ),
+            child: ReportBar(value: s.percentUsed / 100, tone: tone),
           ),
           const SizedBox(height: 6),
           Text(
             '${s.percentUsed} % · $detail',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: s.level == BudgetLevel.ok ? null : color,
+              color: s.level == BudgetLevel.ok ? null : tone.text,
             ),
           ),
         ],
       ),
     );
-    return dense
-        ? InkWell(onTap: onTap, child: content)
-        : Card(
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(onTap: onTap, child: content),
-          );
+    return content;
   }
 }
 

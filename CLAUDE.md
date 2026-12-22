@@ -34,6 +34,7 @@ lo que quedó por decidir, en `docs/ESTADO.md`. Calendario (D86), Google Sheets 
 publicada, y los emojis de la tabla de Datos: en `main` e instalados el 21-dic-2026. Guía del desarrollador al día hasta D88.
 El cuarto cambio, accesos directos a "Agregar gasto" (D89): en `main` e instalado el 21-dic-2026; falta probar el
 mosaico con el teléfono bloqueado. La pantalla propia de cada cuenta (D90): en `main` e instalada el 22-dic-2026.
+Presupuestos con el aspecto de Informes (D91): en `main` e instalado el 22-dic-2026.
 
 ## Comandos
 

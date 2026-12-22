@@ -27,6 +27,7 @@ import '../../../domain/ledger/balance_calculator.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan.dart';
 import '../../../domain/reports/reports.dart';
+import '../../../shared/widgets/chart_card.dart';
 import '../../../shared/widgets/charts.dart';
 import '../../../shared/widgets/credit_card_face.dart';
 import '../../../shared/widgets/emoji_view.dart';
@@ -217,20 +218,25 @@ class HomePage extends ConsumerWidget {
               ),
             )
           else
-            Card(
-              child: Column(
-                children: withDividers([
-                  for (final s in [
-                    ...alerts,
-                    ...budgets.where((b) => b.level == BudgetLevel.ok),
-                  ].take(3))
-                    BudgetCard(
-                      status: s,
-                      today: today,
-                      dense: true,
-                      onTap: () => context.go(Routes.budgets),
-                    ),
-                ], indent: 16),
+            // Como en Informes (D91): su tarjeta y sus barras. Toda la
+            // tarjeta lleva a Presupuestos. El margen es el de las demás
+            // tarjetas de Inicio, para que queden alineadas.
+            Padding(
+              padding: const EdgeInsets.all(4),
+              child: ChartCard(
+                onTap: () => context.go(Routes.budgets),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    children: withDividers([
+                      for (final s in [
+                        ...alerts,
+                        ...budgets.where((b) => b.level == BudgetLevel.ok),
+                      ].take(3))
+                        BudgetCard(status: s, today: today, dense: true),
+                    ], indent: 16),
+                  ),
+                ),
               ),
             ),
           const SizedBox(height: 24),

@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 22-dic-2026: pantalla propia de cada cuenta (D90), en `main` e instalada.
+> Última actualización: 22-dic-2026: presupuestos con el aspecto de Informes (D91), en `main` e instalado.
 
 ## Resumen
 
@@ -88,7 +88,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D90 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D91 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -381,6 +381,12 @@ Pedido por el usuario el 21-dic-2026. Tocar una cuenta de dinero en Cuentas abre
 que entró y salió este mes (y, de eso, ingresos y gastos según Informes), Gasto/Ingreso/Transferir, sus tarjetas débito
 con su color (tocar una filtra sus movimientos) y los movimientos por mes con filtros. El editor queda en la barra. Sin
 cambios en la base ni en permisos. En `main`, en GitHub e instalada (22-dic-2026). Detalle en [DECISIONES.md](DECISIONES.md).
+
+## Presupuestos con el aspecto de Informes (D91)
+
+Pedido por el usuario el 22-dic-2026. "Presupuestos del mes" en Inicio y la pantalla Presupuestos usan la barra y la tarjeta
+de Informes (verde bien, roja desde el 80 %), con la misma tarjeta liviana: sombra como imagen y sin recorte. En `main`,
+en GitHub e instalado (22-dic-2026). Detalle en [DECISIONES.md](DECISIONES.md).
 
 ## Pendientes y limitaciones abiertas
 

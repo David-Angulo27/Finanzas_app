@@ -1213,6 +1213,22 @@ tarjetas de crédito y los préstamos siguen con la suya.
   una cuenta inexistente muestra "La cuenta no existe.".
 - Las cifras del mes no se convierten: solo cuentan las partidas en la moneda de la cuenta.
 
+## D91 — Presupuestos con el aspecto de Informes
+Pedido por el usuario el 22-dic-2026: que las barras de "Presupuestos del mes" se vean como las de Informes y que esa parte
+deslice tan liviana como Informes.
+- **La barra es `ReportBar`** en Inicio, en Presupuestos y en Informes: gruesa, redondeada y con degradado sobre su riel.
+  Verde mientras va bien, roja al acercarse al límite (80 %) o pasarlo, como ya hacía Informes. El texto del porcentaje
+  usa el mismo rojo; antes, al 80 %, era naranja.
+- **La tarjeta es la de Informes** (`ChartCard`): su fondo y su sombra suave. Hace falta para que el riel se vea: el gris
+  del riel casi no se distingue sobre el gris de las demás tarjetas de Inicio.
+- **Liviana, como Informes (D80):** la sombra va ya difuminada como imagen (`CachedShadow`) y la tarjeta no recorta su
+  contenido. Antes cada tarjeta de presupuesto se recortaba en cada cuadro. El destello al tocar sí se recorta a las
+  esquinas, pero solo mientras dura.
+- **En Inicio, toda la tarjeta es un solo botón** que lleva a Presupuestos, como antes cada fila. En Presupuestos, cada
+  tarjeta abre su editor.
+- Los colores de `ReportChartColors` siguen siendo solo de los gráficos: el verde de la marca, en el resto de la app, no
+  cambia. Sin cambios en la base, los cálculos ni los permisos.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

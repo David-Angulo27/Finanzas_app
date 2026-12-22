@@ -29,7 +29,8 @@ final class ReportTone {
 }
 
 /// Colores de los gráficos de Informes (D80), elegidos por el usuario. Solo
-/// para Informes: el verde de la marca, en el resto de la app, no cambia.
+/// para Informes y los presupuestos (D91): el verde de la marca, en el resto
+/// de la app, no cambia.
 ///
 /// Él dio los del modo claro; los del oscuro conservan los degradados, con
 /// pasteles y rieles oscuros.
