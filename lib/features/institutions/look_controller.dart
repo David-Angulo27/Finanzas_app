@@ -3,19 +3,24 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/institutions/account_look.dart';
+import '../../domain/institutions/country.dart';
 import '../../domain/institutions/institution.dart';
 import '../../domain/institutions/institution_detector.dart';
 
 /// Entidad, color y franquicia mientras se edita una cuenta o tarjeta (D63).
 /// Reconoce la entidad en [name] cuando el usuario deja de escribir.
 class LookController extends ValueNotifier<LookDraft> {
-  LookController(this.name, LookDraft initial)
+  LookController(this.name, LookDraft initial, {this.country = Countries.home})
     : _seen = name.text,
       super(initial) {
     name.addListener(_onName);
   }
 
   final TextEditingController name;
+
+  /// País cuyas entidades se proponen y se reconocen en el nombre (D96).
+  /// Cambia si se elige una entidad de otro país.
+  String country;
 
   static const _wait = Duration(milliseconds: 300);
 
@@ -38,7 +43,7 @@ class LookController extends ValueNotifier<LookDraft> {
     _timer?.cancel();
     if (name.text == _seen) return;
     _seen = name.text;
-    final found = detectInstitution(_seen);
+    final found = detectInstitution(_seen, country: country);
     _suggestion =
         found.confidence == DetectionConfidence.medium &&
             !_rejected.contains(found.institution!.id)

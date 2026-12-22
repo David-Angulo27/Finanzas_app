@@ -1307,6 +1307,24 @@ contenido; el avatar, los fondos de color, los puntos y Atrás/Siguiente siguen 
   y no haya movimientos ni tarjetas, con "Agregar una cuenta". Se va solo en cuanto hay saldo, una cuenta o un movimiento.
 - Sin cambios en la base, en los permisos ni en la política de privacidad.
 
+## D96 — Bancos según el país y llave Bre-B
+Pedido por el usuario el 22-dic-2026: sugerir los bancos más conocidos de cada país sin quitar "Otra entidad", con
+entidades pequeñas como el Fondo Nacional del Ahorro, y anotar la llave Bre-B en las cuentas.
+- **El país sale de la moneda principal** (`homeCountryProvider`, `Countries.forCurrency`: USD → Estados Unidos, EUR →
+  España; se puede cambiar en el chip del selector). Sin ajuste ni columna nuevos.
+- **35 países** (`country.dart`) y unos 290 bancos y billeteras de fuera (`institution_catalog.dart`), con su país; los
+  colombianos e internacionales siguen en `institution.dart`. Colombia suma FNA, GNB Sudameris, Itaú, Pichincha,
+  Serfinanza, Finandina, Bancoomeva, Bancamía, Banco W, Mundo Mujer, Mibanco, Coopcentral, Confiar, Ualá y Powwi.
+  Scotiabank Colpatria y DAVIbank son alias de Davivienda (integrados en 2026). Sin logos: solo texto, iniciales y color.
+- **El reconocimiento por nombre mira el país** (`detectInstitution(country:)`): "Banco Popular" es otro banco en
+  República Dominicana. El selector busca en todos los países cuando se escribe ("Otros países").
+- **Los SMS siguen igual:** `BankSignal` solo busca Colombia y las internacionales (`Institutions.forMessages`), para
+  no confundir remitentes con bancos de otros países.
+- **Llave Bre-B** (`PaymentKey`, v16): opcional, en bancos y billeteras en COP. Tipos celular, documento, correo y
+  alfanumérica (@); se valida y limpia al guardar. En el editor va plegada; en la pantalla de la cuenta se ve a medias
+  (últimos 4, o inicial y dominio del correo), con "Ver" y "Copiar". Solo sirve para recibir dinero; se guarda en el
+  teléfono y en las copias cifradas, no se lee de los SMS ni sale en `ShareSummary`. Política 1.9.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

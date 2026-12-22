@@ -38,7 +38,8 @@ Presupuestos con el aspecto de Informes (D91): en `main` e instalado el 22-dic-2
 Sugerencias (Google Forms) y versión en Ajustes (D92), con la política 1.7 publicada: en `main` e instalado el 22-dic-2026.
 Más monedas (28, con bandera) y tasas de referencia de Frankfurter (D93), base v15 y política 1.8: en `main` e instalado el
 22-dic-2026. Bandera y código de la moneda principal en Inicio (D94): en `main` e instalado el 22-dic-2026. Recorrido
-inicial de siete pantallas con configuración (D95): en `main` el 22-dic-2026.
+inicial de siete pantallas con configuración (D95): en `main` el 22-dic-2026. Bancos según el país y llave Bre-B (D96),
+base v16 y política 1.9 publicada: en `main` e instalado el 22-dic-2026.
 
 ## Comandos
 

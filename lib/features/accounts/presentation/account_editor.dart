@@ -13,6 +13,8 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/accounts/account.dart';
+import '../../../domain/accounts/payment_key.dart';
+import '../../../domain/errors.dart';
 import '../../../domain/institutions/account_look.dart';
 import '../../../shared/widgets/currency_picker.dart';
 import '../../../shared/widgets/dialogs.dart';
@@ -50,6 +52,7 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
       _account?.look ?? const AccountLook(),
       institutionName: _account?.institution,
     ),
+    country: ref.read(homeCountryProvider),
   );
   late final _opening = TextEditingController(
     text: _account == null || _account.openingBalance.isZero
@@ -57,6 +60,9 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
         : MoneyFormatter.format(_account.openingBalance, withSymbol: false),
   );
   late final _digits = TextEditingController(text: _account?.lastDigits);
+  late PaymentKeyType _keyType =
+      _account?.paymentKey?.type ?? PaymentKeyType.phone;
+  late final _key = TextEditingController(text: _account?.paymentKey?.value);
   late AccountKind _kind = _account?.kind ?? AccountKind.bank;
   late String _currencyCode =
       _account?.currencyCode ??
@@ -74,6 +80,7 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
     _name.dispose();
     _opening.dispose();
     _digits.dispose();
+    _key.dispose();
     super.dispose();
   }
 
@@ -86,6 +93,18 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
       setState(() => _error = 'El saldo inicial no es un importe válido.');
       return;
     }
+    // La llave Bre-B, solo en bancos y billeteras en pesos (D96).
+    final PaymentKey? paymentKey;
+    try {
+      paymentKey =
+          PaymentKey.allowedFor(_kind, _currencyCode) &&
+              _key.text.trim().isNotEmpty
+          ? PaymentKey.parse(_keyType, _key.text)
+          : null;
+    } on DomainException catch (e) {
+      setState(() => _error = e.message);
+      return;
+    }
     _look.flush();
     final isCash = _kind == AccountKind.cash;
     final input = AccountInput(
@@ -96,6 +115,7 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
       openingDate: _openingDate,
       institution: _look.value.institutionName(isCash: isCash),
       lastDigits: isCash ? null : _digits.text,
+      paymentKey: paymentKey,
       look: _look.value.toLook(_name.text, isCash: isCash),
     );
     await _run(() async {
@@ -242,6 +262,14 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
               onChanged: (c) => setState(() => _currencyCode = c),
             ),
             const SizedBox(height: 12),
+            if (PaymentKey.allowedFor(_kind, _currencyCode)) ...[
+              PaymentKeyFields(
+                type: _keyType,
+                controller: _key,
+                onType: (t) => setState(() => _keyType = t),
+              ),
+              const SizedBox(height: 12),
+            ],
             TextField(
               controller: _opening,
               keyboardType: const TextInputType.numberWithOptions(
@@ -318,6 +346,88 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Llave Bre-B opcional (D96): el tipo y la llave. Solo para recibir dinero.
+class PaymentKeyFields extends StatelessWidget {
+  const PaymentKeyFields({
+    required this.type,
+    required this.controller,
+    required this.onType,
+    super.key,
+  });
+
+  final PaymentKeyType type;
+  final TextEditingController controller;
+  final ValueChanged<PaymentKeyType> onType;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // Plegada: es opcional y no alarga el formulario. Abierta si ya tiene.
+    return ExpansionTile(
+      key: const Key('account-key-section'),
+      initiallyExpanded: controller.text.isNotEmpty,
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 4),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      shape: const Border(),
+      collapsedShape: const Border(),
+      leading: const Icon(Icons.call_received),
+      title: const Text('Llave Bre-B (opcional)'),
+      subtitle: const Text('Para que te envíen dinero a esta cuenta'),
+      children: [
+        Text(
+          'No es una clave: nunca escribas contraseñas ni códigos. Se queda '
+          'en tu teléfono.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<PaymentKeyType>(
+          key: const Key('account-key-type'),
+          initialValue: type,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Tipo de llave'),
+          items: [
+            for (final t in PaymentKeyType.values)
+              DropdownMenuItem(
+                value: t,
+                child: Text(t.label, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (t) {
+            if (t != null) onType(t);
+          },
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          key: const Key('account-key'),
+          controller: controller,
+          maxLength: 100,
+          autocorrect: false,
+          enableSuggestions: false,
+          keyboardType: switch (type) {
+            PaymentKeyType.phone ||
+            PaymentKeyType.document => TextInputType.number,
+            PaymentKeyType.email => TextInputType.emailAddress,
+            PaymentKeyType.alias => TextInputType.text,
+          },
+          decoration: InputDecoration(
+            labelText: 'Llave',
+            hintText: switch (type) {
+              PaymentKeyType.phone => '300 123 4567',
+              PaymentKeyType.document => 'Solo números',
+              PaymentKeyType.email => 'tu@correo.com',
+              PaymentKeyType.alias => '@tunombre',
+            },
+            counterText: '',
+          ),
+        ),
+      ],
     );
   }
 }

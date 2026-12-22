@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../core/ids.dart';
 import '../../core/money/money.dart';
 import '../../domain/accounts/account.dart';
+import '../../domain/accounts/payment_key.dart';
 import '../../domain/errors.dart';
 import '../../domain/institutions/account_look.dart';
 import '../database/app_database.dart';
@@ -67,6 +68,8 @@ final class DriftAccountRepository implements AccountRepository {
             openingDate: input.openingDate,
             institution: Value(cleanOptional(input.institution)),
             lastDigits: Value(cleanLastDigits(input.lastDigits)),
+            paymentKeyType: Value(input.paymentKey?.type.name),
+            paymentKey: Value(input.paymentKey?.value),
             sortOrder: Value(maxOrder + 1),
           ).withLook(
             input.look ??
@@ -116,6 +119,8 @@ final class DriftAccountRepository implements AccountRepository {
         openingDate: Value(input.openingDate),
         institution: Value(cleanOptional(input.institution)),
         lastDigits: Value(cleanLastDigits(input.lastDigits)),
+        paymentKeyType: Value(input.paymentKey?.type.name),
+        paymentKey: Value(input.paymentKey?.value),
         updatedAt: Value(DateTime.now()),
       );
       await (_db.update(_db.accountTable)..where((t) => t.id.equals(id))).write(
@@ -189,6 +194,13 @@ final class DriftAccountRepository implements AccountRepository {
     if (input.openingBalance.currencyCode != input.currencyCode) {
       throw const DomainException(
         'El saldo inicial debe estar en la moneda de la cuenta.',
+      );
+    }
+    if (input.paymentKey != null &&
+        !PaymentKey.allowedFor(input.kind, input.currencyCode)) {
+      throw const DomainException(
+        'La llave Bre-B solo va en cuentas de banco o billeteras en pesos '
+        'colombianos.',
       );
     }
   }

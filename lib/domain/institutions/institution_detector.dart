@@ -1,3 +1,4 @@
+import 'country.dart';
 import 'institution.dart';
 
 enum DetectionConfidence {
@@ -24,8 +25,10 @@ final class Detection {
 
 /// Reconoce la entidad y la franquicia en el nombre que escribió el usuario
 /// (D63). Sin conexión y solo en los formularios y la migración: las listas
-/// leen lo ya guardado.
-Detection detectInstitution(String text) {
+/// leen lo ya guardado. Busca entre las de [country] y las internacionales
+/// (D96): "Banco Popular" es uno en Colombia y otro en República Dominicana.
+Detection detectInstitution(String text, {String country = Countries.home}) {
+  final aliases = _aliasesOf(country);
   final full = normalizeName(text);
   if (full.isEmpty) return const Detection();
   final core = _withoutGeneric(full);
@@ -34,7 +37,7 @@ Detection detectInstitution(String text) {
       Detection(institution: i, network: network, confidence: c);
 
   // 1. El nombre es justo un alias.
-  for (final a in _aliases) {
+  for (final a in aliases) {
     if (a.text == full || a.text == core) {
       return found(a.institution, DetectionConfidence.high);
     }
@@ -42,7 +45,7 @@ Detection detectInstitution(String text) {
 
   // 2. Un alias aparece como palabra completa; gana el más largo (van
   // ordenados así): "davi plata" antes que "davi".
-  for (final a in _aliases) {
+  for (final a in aliases) {
     if (_hasWord(full, a.text)) {
       return found(
         a.institution,
@@ -54,7 +57,7 @@ Detection detectInstitution(String text) {
   // 3. Errores de escritura, solo desde 5 letras: con menos, "David"
   // parecería "davi".
   final words = core.split(' ');
-  for (final a in _aliases) {
+  for (final a in aliases) {
     if (a.common || a.text.length < 5 || a.text.contains(' ')) continue;
     final limit = a.text.length >= 7 ? 2 : 1;
     if (words.any((w) => _distance(w, a.text, limit) <= limit)) {
@@ -116,10 +119,12 @@ CardNetwork? _network(String normalized) {
 
 typedef _Alias = ({String text, Institution institution, bool common});
 
-/// Alias normalizados, del más largo al más corto. Se calculan la primera vez
-/// que se usan y quedan en memoria.
-final List<_Alias> _aliases = [
-  for (final i in Institutions.all) ...[
+/// Alias normalizados de cada país, del más largo al más corto. Se calculan
+/// la primera vez que se usan y quedan en memoria.
+final _aliasesByCountry = <String, List<_Alias>>{};
+
+List<_Alias> _aliasesOf(String country) => _aliasesByCountry[country] ??= [
+  for (final i in Institutions.forCountry(country)) ...[
     for (final a in {normalizeName(i.name), ...i.aliases})
       if (!i.commonAliases.contains(a))
         (text: a, institution: i, common: false),

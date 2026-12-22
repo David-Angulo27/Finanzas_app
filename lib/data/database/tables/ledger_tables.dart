@@ -30,6 +30,11 @@ class AccountTable extends Table with AuditColumns {
     "last_digits GLOB '[0-9][0-9][0-9][0-9]')",
   )();
 
+  /// Llave Bre-B (v16, D96): para recibir dinero. No es una clave ni permite
+  /// sacar nada. El tipo y el valor van juntos o ninguno.
+  TextColumn get paymentKeyType => text().nullable()();
+  TextColumn get paymentKey => text().withLength(max: 101).nullable()();
+
   /// Cómo se ve (v9, D63): claves del catálogo y de la paleta, nunca logos.
   TextColumn get institutionId => text().nullable()();
   TextColumn get initials => text().nullable()();

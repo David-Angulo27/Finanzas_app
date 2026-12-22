@@ -106,6 +106,9 @@ Future<void> fillEveryTable(
       'opening_date': day,
       'institution': 'Entidad de prueba',
       'last_digits': '1234',
+      // Llave Bre-B (v16, D96): un celular de ejemplo, no real.
+      'payment_key_type': 'phone',
+      'payment_key': '3000000000',
       'institution_id': 'entidad',
       'initials': 'EP',
       'color_token': 'color',

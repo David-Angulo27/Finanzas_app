@@ -51,6 +51,7 @@ class _CardEditorState extends ConsumerState<CardEditor> {
       _card?.account.look ?? const AccountLook(),
       institutionName: _card?.account.institution,
     ),
+    country: ref.read(homeCountryProvider),
   );
   late final _digits = TextEditingController(text: _card?.account.lastDigits);
   late final _limit = TextEditingController(

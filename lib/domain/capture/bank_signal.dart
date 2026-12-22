@@ -17,10 +17,11 @@ abstract final class BankSignal {
     r'datafono|corresponsal|sucursal virtual)\b',
   );
 
+  // Solo Colombia y las internacionales (D96).
   static final _institutions = [
-    for (final i in Institutions.all)
+    for (final i in Institutions.forMessages)
       // Nombres muy cortos o que también son comercios.
-      if (!const {'nu', 'dale', 'rappipay'}.contains(i.id))
+      if (!const {'nu', 'dale', 'rappipay', 'mercadopago'}.contains(i.id))
         normalizeName(i.name).replaceAll(' ', r'\s+'),
   ].join('|');
   static final _names = RegExp('\\b(?:$_institutions)\\b');

@@ -65,6 +65,7 @@ class _LoanEditorState extends ConsumerState<LoanEditor> {
       _loan?.account.look ?? const AccountLook(),
       institutionName: _loan?.account.institution,
     ),
+    country: ref.read(homeCountryProvider),
   );
   late final _principal = _money(_was?.principal);
   late final _rate = TextEditingController(text: _was?.rate?.valueText);

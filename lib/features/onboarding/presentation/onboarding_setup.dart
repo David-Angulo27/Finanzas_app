@@ -292,6 +292,7 @@ class CurrencySetup extends ConsumerWidget {
             openingDate: a.openingDate,
             institution: a.institution,
             lastDigits: a.lastDigits,
+            paymentKey: a.paymentKey,
           ),
         );
       } on DomainException {

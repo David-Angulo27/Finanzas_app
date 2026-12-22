@@ -72,6 +72,10 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
+    // Sin el cursor en un campo: si no, el formulario (ya más largo que la
+    // pantalla) vuelve a desplazarse hasta él al cambiar algo.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
     await tester.tap(finder);
@@ -183,6 +187,89 @@ void main() {
     await tap(tester, find.byKey(const Key('account-edit')));
     await type(tester, 'Bancolombia');
     expect(find.text('Entidad: Wise · Cambiar'), findsOneWidget);
+  });
+
+  testWidgets(
+    'el selector propone los bancos del país y deja cambiarlo (D96)',
+    (tester) async {
+      Finder chipSays(String country) => find.descendant(
+        of: find.byKey(const Key('institution-country')),
+        matching: find.text(country),
+      );
+      await newAccount(tester);
+      await type(tester, 'Viajes');
+      await tap(tester, find.text('Elegir entidad'));
+      // Colombia, por la moneda principal: aparecen sus entidades pequeñas.
+      expect(chipSays('Colombia'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('institution-search')),
+        'fondo nacional',
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('institution-fna')), findsOneWidget);
+
+      // Otro país: sus bancos más conocidos.
+      await tester.enterText(find.byKey(const Key('institution-search')), '');
+      await tester.pumpAndSettle();
+      await tap(tester, find.byKey(const Key('institution-country')));
+      await tap(tester, find.byKey(const Key('institution-country-MX')));
+      expect(chipSays('México'), findsOneWidget);
+      expect(find.byKey(const Key('institution-mx_bbva')), findsOneWidget);
+      expect(find.byKey(const Key('institution-nequi')), findsNothing);
+      // "Otra entidad" sigue ahí para las que no están.
+      final search = find.byKey(const Key('institution-search'));
+      await tester.enterText(search, 'Cooperativa Andes');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('institution-other')), findsOneWidget);
+      await tester.enterText(search, 'bbva');
+      await tester.pumpAndSettle();
+      await tap(tester, find.byKey(const Key('institution-mx_bbva')));
+      await tap(tester, find.text('Crear cuenta'));
+      expect((await saved(tester, 'Viajes')).look.institutionId, 'mx_bbva');
+      await settleBackgroundTasks(tester);
+    },
+  );
+
+  testWidgets('la llave Bre-B se valida, se guarda y se ve a medias (D96)', (
+    tester,
+  ) async {
+    await newAccount(tester);
+    await type(tester, 'Nequi');
+    await tap(tester, find.text('Llave Bre-B (opcional)'));
+    final key = find.byKey(const Key('account-key'));
+    await tester.ensureVisible(key);
+    await tester.enterText(key, '6011234567');
+    await tap(tester, find.text('Crear cuenta'));
+    expect(
+      find.text('El celular debe tener 10 dígitos y empezar por 3.'),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(key);
+    await tester.enterText(key, '+57 300 123 4567');
+    await tap(tester, find.text('Crear cuenta'));
+    final account = await saved(tester, 'Nequi');
+    expect(account.paymentKey?.value, '3001234567');
+    await settleBackgroundTasks(tester);
+
+    // En su pantalla, a medias hasta que se pide verla.
+    await tap(tester, find.text('Nequi'));
+    final shown = find.byKey(const Key('account-payment-key-value'));
+    await tester.ensureVisible(shown);
+    expect(tester.widget<Text>(shown).data, '•••• 4567');
+    await tap(tester, find.byKey(const Key('account-payment-key-show')));
+    expect(tester.widget<Text>(shown).data, '3001234567');
+  });
+
+  testWidgets('la llave Bre-B no se ofrece en efectivo ni en otra moneda', (
+    tester,
+  ) async {
+    await newAccount(tester);
+    final section = find.byKey(const Key('account-key-section'));
+    expect(section, findsOneWidget);
+    await tap(tester, find.byType(DropdownButtonFormField<AccountKind>));
+    await tap(tester, find.text('Efectivo').last);
+    expect(section, findsNothing);
   });
 
   testWidgets('"Otra entidad" pide su nombre y conserva el que ya había', (

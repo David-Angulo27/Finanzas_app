@@ -1,3 +1,6 @@
+import 'country.dart';
+import 'institution_catalog.dart';
+
 // Verificar que los nombres sigan vigentes antes de cada publicación. Solo texto: no agregar logos.
 
 /// Los 12 colores propios de Hoymoni para cuentas y tarjetas (D63). Se guarda
@@ -53,7 +56,7 @@ final class Institution {
     this.color, {
     this.aliases = const [],
     this.commonAliases = const [],
-    this.international = false,
+    this.country = Countries.home,
   });
 
   final String id;
@@ -71,14 +74,26 @@ final class Institution {
   /// Alias que también son palabras o nombres corrientes ("popular", "davi"):
   /// dentro de un texto más largo, la app pregunta en vez de suponer.
   final List<String> commonAliases;
-  final bool international;
+
+  /// País (D96), o `null` si funciona en muchos (PayPal, Wise…).
+  final String? country;
+
+  bool get international => country == null;
 }
 
 abstract final class Institutions {
   static const _bank = InstitutionKind.bank;
   static const _wallet = InstitutionKind.wallet;
 
-  static const all = [
+  /// Todas: Colombia, las internacionales y las de los demás países.
+  static const all = [..._local, ...foreignInstitutions];
+
+  /// Las que se buscan en los mensajes del banco (SMS): solo Colombia y las
+  /// internacionales. Un nombre de banco de otro país podría hacer pasar por
+  /// bancario un mensaje cualquiera.
+  static const forMessages = _local;
+
+  static const _local = [
     // Colombia
     Institution(
       'bancolombia',
@@ -110,7 +125,14 @@ abstract final class Institutions {
       _bank,
       'DV',
       LookColor.carmesi,
-      aliases: ['davi vienda'],
+      // Scotiabank Colpatria pasó a DAVIbank y se integró a Davivienda (2026).
+      aliases: [
+        'davi vienda',
+        'davibank',
+        'colpatria',
+        'scotiabank colpatria',
+        'scotiabank',
+      ],
       commonAliases: ['davi'],
     ),
     Institution(
@@ -220,7 +242,116 @@ abstract final class Institutions {
       LookColor.grafito,
       commonAliases: ['dale'],
     ),
+    Institution(
+      'fna',
+      'Fondo Nacional del Ahorro',
+      _bank,
+      'FN',
+      LookColor.esmeralda,
+      aliases: ['fna', 'fondo nacional de ahorro'],
+    ),
+    Institution(
+      'gnb',
+      'Banco GNB Sudameris',
+      _bank,
+      'GS',
+      LookColor.sol,
+      aliases: ['gnb sudameris', 'sudameris'],
+    ),
+    Institution(
+      'itau',
+      'Itaú Colombia',
+      _bank,
+      'IT',
+      LookColor.coral,
+      aliases: ['itau', 'banco itau'],
+    ),
+    Institution(
+      'pichincha',
+      'Banco Pichincha',
+      _bank,
+      'PI',
+      LookColor.sol,
+      aliases: ['pichincha'],
+    ),
+    Institution(
+      'pibank',
+      'Pibank',
+      _bank,
+      'PB',
+      LookColor.sol,
+      aliases: ['pi bank'],
+    ),
+    Institution(
+      'serfinanza',
+      'Banco Serfinanza',
+      _bank,
+      'SF',
+      LookColor.marino,
+      aliases: ['serfinanza'],
+    ),
+    Institution(
+      'finandina',
+      'Banco Finandina',
+      _bank,
+      'FD',
+      LookColor.cielo,
+      aliases: ['finandina'],
+    ),
+    Institution(
+      'bancoomeva',
+      'Bancoomeva',
+      _bank,
+      'BM',
+      LookColor.esmeralda,
+      aliases: ['coomeva'],
+    ),
+    Institution('bancamia', 'Bancamía', _bank, 'BI', LookColor.carmesi),
+    Institution('bancow', 'Banco W', _bank, 'BW', LookColor.coral),
+    Institution(
+      'mundomujer',
+      'Banco Mundo Mujer',
+      _bank,
+      'MM',
+      LookColor.carmesi,
+      aliases: ['mundo mujer'],
+    ),
+    Institution(
+      'mibanco',
+      'Mibanco',
+      _bank,
+      'MI',
+      // Sin "mi banco": es como muchos llaman a su cuenta.
+      LookColor.esmeralda,
+    ),
+    Institution(
+      'coopcentral',
+      'Banco Coopcentral',
+      _bank,
+      'CC',
+      LookColor.esmeralda,
+      aliases: ['coopcentral'],
+    ),
+    Institution(
+      'confiar',
+      'Confiar Cooperativa Financiera',
+      _bank,
+      'CF',
+      LookColor.sol,
+      commonAliases: ['confiar'],
+    ),
+    Institution('uala', 'Ualá', _wallet, 'UA', LookColor.cielo),
+    Institution('powwi', 'Powwi', _wallet, 'PW', LookColor.violeta),
     // Internacional
+    Institution(
+      'mercadopago',
+      'Mercado Pago',
+      _wallet,
+      'MP',
+      LookColor.cielo,
+      aliases: ['mercadopago'],
+      country: null,
+    ),
     Institution(
       'paypal',
       'PayPal',
@@ -228,7 +359,7 @@ abstract final class Institutions {
       null,
       LookColor.marino,
       aliases: ['pay pal'],
-      international: true,
+      country: null,
     ),
     Institution(
       'wise',
@@ -237,7 +368,7 @@ abstract final class Institutions {
       'WI',
       LookColor.lima,
       aliases: ['transferwise'],
-      international: true,
+      country: null,
     ),
     Institution(
       'revolut',
@@ -245,7 +376,7 @@ abstract final class Institutions {
       _bank,
       'RV',
       LookColor.noche,
-      international: true,
+      country: null,
     ),
     Institution(
       'payoneer',
@@ -253,7 +384,7 @@ abstract final class Institutions {
       _wallet,
       'PY',
       LookColor.coral,
-      international: true,
+      country: null,
     ),
     Institution(
       'global66',
@@ -262,8 +393,15 @@ abstract final class Institutions {
       'GL',
       LookColor.cielo,
       aliases: ['global 66'],
-      international: true,
+      country: null,
     ),
+  ];
+
+  /// Las de ese país y las internacionales: las que se proponen y se
+  /// reconocen al escribir el nombre de una cuenta.
+  static List<Institution> forCountry(String country) => [
+    for (final i in all)
+      if (i.country == country || i.international) i,
   ];
 
   /// La entidad con ese [id]; `null` si no hay o ya no está en el catálogo.

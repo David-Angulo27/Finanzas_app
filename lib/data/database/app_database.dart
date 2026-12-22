@@ -115,7 +115,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 15;
+  static const currentSchemaVersion = 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -336,6 +336,12 @@ class AppDatabase extends _$AppDatabase {
           schema.userProfile.autoExchangeRates,
         );
         await customStatement('PRAGMA user_version = 15');
+      }),
+      // D96: llave Bre-B opcional de cada cuenta.
+      from15To16: (m, schema) => transaction(() async {
+        await m.addColumn(schema.accounts, schema.accounts.paymentKeyType);
+        await m.addColumn(schema.accounts, schema.accounts.paymentKey);
+        await customStatement('PRAGMA user_version = 16');
       }),
     ),
     beforeOpen: (details) async {

@@ -66,6 +66,7 @@ import '../domain/cards/card.dart';
 import '../domain/categories/category.dart';
 import '../domain/debts/debt.dart';
 import '../domain/import/import_batch.dart';
+import '../domain/institutions/country.dart';
 import '../domain/ledger/balance_calculator.dart';
 import '../domain/ledger/transaction.dart';
 import '../domain/loans/loan.dart';
@@ -487,6 +488,15 @@ final windowPrivacyProvider = Provider<WindowPrivacy>(
 final profileProvider = StreamProvider<UserProfile>(
   (ref) => ref.watch(profileRepositoryProvider).watch(),
   retry: noRetry,
+);
+
+/// País cuyos bancos y billeteras se proponen (D96): el de la moneda
+/// principal. El selector deja elegir otro.
+final homeCountryProvider = Provider<String>(
+  (ref) => Countries.forCurrency(
+    ref.watch(profileProvider.select((p) => p.value?.mainCurrencyCode)) ??
+        'COP',
+  ).code,
 );
 
 /// Para providers cuyo error debe verse de inmediato.

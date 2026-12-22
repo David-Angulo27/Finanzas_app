@@ -3,6 +3,7 @@ import 'package:drift/drift.dart' show Value;
 import '../../core/money/money.dart';
 import '../../domain/accounts/account.dart';
 import '../../domain/accounts/debit_card.dart';
+import '../../domain/accounts/payment_key.dart';
 import '../../domain/cards/installment_terms.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/debts/debt.dart';
@@ -22,6 +23,7 @@ extension AccountRowMapper on AccountRow {
     openingDate: openingDate,
     institution: institution,
     lastDigits: lastDigits,
+    paymentKey: PaymentKey.stored(paymentKeyType, paymentKey),
     look: AccountLook(
       institutionId: institutionId,
       initials: initials,

@@ -38,8 +38,14 @@ class _LookSectionState extends State<LookSection> {
   }
 
   Future<void> _choose() async {
-    final choice = await showInstitutionPicker(context);
+    final choice = await showInstitutionPicker(
+      context,
+      country: _controller.country,
+    );
     if (choice == null || !mounted) return;
+    if (choice.institution?.country case final country?) {
+      _controller.country = country;
+    }
     _controller.value = _controller.value.withInstitution(choice.institution);
   }
 

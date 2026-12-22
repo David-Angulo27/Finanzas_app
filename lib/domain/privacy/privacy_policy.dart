@@ -41,18 +41,17 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.8';
+  static const version = '1.9';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'Nuevo: tasas de cambio de referencia automáticas. Una vez al día, '
-        'Hoymoni le pide a Frankfurter (frankfurter.dev) la tasa oficial de '
-        'cada banco central, como la TRM.',
-    'Solo se envían los códigos de las monedas, los mismos para todas las '
-        'personas: nunca tus montos, cuentas ni movimientos. Como cualquier '
-        'sitio web, Frankfurter ve la dirección IP de tu conexión.',
-    'Puedes apagarlas en Ajustes › Tasas guardadas. No se piden permisos '
-        'nuevos.',
+    'Nuevo: puedes anotar la llave Bre-B de una cuenta (tu celular, '
+        'documento, correo o llave alfanumérica) para tenerla a la mano y '
+        'copiarla cuando te vayan a enviar dinero. Es opcional.',
+    'La llave se guarda solo en tu teléfono y en tus copias cifradas. No '
+        'sale en lo que compartes, no se lee de los mensajes del banco y '
+        'nadie más la recibe. Sirve para recibir dinero, no para sacarlo.',
+    'No se piden permisos nuevos.',
   ];
 
   static const title = 'Política de privacidad';
@@ -99,7 +98,8 @@ abstract final class PrivacyPolicy {
           'cuentas, saldos, movimientos, tarjetas, préstamos, presupuestos y '
               'pagos recurrentes. De una tarjeta o cuenta solo se guardan los '
               'últimos 4 dígitos; nunca pedimos el número completo ni claves '
-              'bancarias.',
+              'bancarias. Si quieres, la llave Bre-B de una cuenta, que sirve '
+              'para recibir dinero.',
         ),
         _t(
           'Otras personas',

@@ -30,6 +30,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 13 | D68 | `loan_details`, `loan_payments` (préstamos del banco) |
 | 14 | D76 | `capture_preferences`: nuevas `sms_invite_pending` y `bank_apps` (reemplaza a `packages`); `sms_enabled` ahora es el permiso de SMS y queda apagado al migrar |
 | 15 | D93 | 25 monedas nuevas en `currencies` (`INSERT OR IGNORE`: las de antes no cambian); `reference_rates`; `user_profile.auto_exchange_rates` (por defecto encendida) |
+| 16 | D96 | `accounts.payment_key_type` y `accounts.payment_key` (llave Bre-B opcional; vacías al migrar) |
 
 ## Tablas de la versión 1
 
@@ -363,6 +364,15 @@ Un préstamo es una cuenta `bankLoan`; lo que se debe **no se guarda**, es su sa
 | fetched_at | DATETIME | cuándo se descargó; se reemplaza toda la tabla de una vez |
 
 Es solo una caché: no la usa ningún movimiento, y las tasas que la persona usa siguen en `exchange_rates`.
+
+## Cambios de la versión 16 (llave Bre-B, D96)
+
+| Columna de `accounts` | Tipo | Notas |
+|---|---|---|
+| payment_key_type | TEXT? | `phone`, `document`, `email` o `alias` (`PaymentKeyType`) |
+| payment_key | TEXT? (máx. 101) | ya limpia y validada por `PaymentKey.parse`; solo en bancos y billeteras en COP |
+
+Sirve para recibir dinero: no es una clave. Van las dos o ninguna; no se lee de los SMS ni sale en lo que se comparte.
 
 Ver [Reglas financieras](REGLAS_FINANCIERAS.md) para cómo las partidas (`entries`) representan cada operación.
 

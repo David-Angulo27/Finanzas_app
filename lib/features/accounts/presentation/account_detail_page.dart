@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +14,7 @@ import '../../../core/year_month.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/accounts/account_flow.dart';
 import '../../../domain/accounts/debit_card.dart';
+import '../../../domain/accounts/payment_key.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/reconciliation/reconciliation.dart';
 import '../../../shared/widgets/credit_card_face.dart';
@@ -178,6 +180,10 @@ class _AccountDetailPageState extends ConsumerState<AccountDetailPage> {
                 ),
               ],
             ),
+          if (account.paymentKey case final key?) ...[
+            const SizedBox(height: 24),
+            _PaymentKeyCard(key: const Key('account-payment-key'), value: key),
+          ],
           if (account.kind.supportsDebitCards &&
               (cards.isNotEmpty || !archived)) ...[
             const SizedBox(height: 32),
@@ -624,4 +630,66 @@ class _Header extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8),
     child: Text(text, style: Theme.of(context).textTheme.titleMedium),
   );
+}
+
+/// La llave Bre-B de la cuenta (D96): a medias hasta que se pide verla, y con
+/// un botón para copiarla y pegarla donde la pidan.
+class _PaymentKeyCard extends StatefulWidget {
+  const _PaymentKeyCard({required this.value, super.key});
+
+  final PaymentKey value;
+
+  @override
+  State<_PaymentKeyCard> createState() => _PaymentKeyCardState();
+}
+
+class _PaymentKeyCardState extends State<_PaymentKeyCard> {
+  bool _shown = false;
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.value.value));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Llave copiada')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final key = widget.value;
+    // La alfanumérica ya se ve entera: no hay nada que ocultar.
+    final hides = key.masked != key.value;
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.call_received),
+        title: Text('Llave Bre-B · ${key.type.label}'),
+        subtitle: Text(
+          _shown ? key.value : key.masked,
+          key: const Key('account-payment-key-value'),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hides)
+              IconButton(
+                key: const Key('account-payment-key-show'),
+                tooltip: _shown ? 'Ocultar la llave' : 'Ver la llave',
+                icon: Icon(
+                  _shown
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
+                onPressed: () => setState(() => _shown = !_shown),
+              ),
+            IconButton(
+              key: const Key('account-payment-key-copy'),
+              tooltip: 'Copiar la llave',
+              icon: const Icon(Icons.copy_outlined),
+              onPressed: () => unawaited(_copy()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

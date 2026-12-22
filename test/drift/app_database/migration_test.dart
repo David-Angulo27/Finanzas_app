@@ -810,4 +810,35 @@ void main() {
 
     await db.close();
   });
+
+  test(
+    'v15 → v16 agrega la llave Bre-B vacía sin tocar las cuentas (D96)',
+    () async {
+      final schema = await verifier.schemaAt(15);
+      const at = "'2026-12-10T10:00:00', '2026-12-10T10:00:00'";
+      schema.rawDatabase
+        ..execute(
+          "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+        )
+        ..execute(
+          'INSERT INTO accounts (id, name, kind, currency_code, '
+          'opening_balance, opening_date, last_digits, sort_order, created_at, '
+          'updated_at) VALUES '
+          "('banco', 'Bancolombia', 'bank', 'COP', 50000000, '2026-11-01', "
+          "'1234', 0, $at)",
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 16);
+
+      final account = await db.select(db.accountTable).getSingle();
+      expect(account.name, 'Bancolombia');
+      expect(account.openingBalance, 50000000);
+      expect(account.lastDigits, '1234');
+      expect(account.paymentKeyType, equals(null));
+      expect(account.paymentKey, equals(null));
+
+      await db.close();
+    },
+  );
 }

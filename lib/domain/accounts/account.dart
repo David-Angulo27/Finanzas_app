@@ -3,6 +3,7 @@ import '../../core/money/money.dart';
 import '../errors.dart';
 import '../institutions/account_look.dart';
 import '../institutions/institution.dart';
+import 'payment_key.dart';
 
 /// A qué grupo pertenece el saldo de una cuenta en el resumen financiero.
 enum AccountGroup {
@@ -85,6 +86,7 @@ final class Account {
     required this.openingDate,
     this.institution,
     this.lastDigits,
+    this.paymentKey,
     this.look = const AccountLook(),
     this.isArchived = false,
     this.sortOrder = 0,
@@ -105,6 +107,9 @@ final class Account {
 
   /// Últimos 4 dígitos (opcional), para reconocerla en un SMS.
   final String? lastDigits;
+
+  /// Llave Bre-B (opcional, D96), para recibir dinero en esta cuenta.
+  final PaymentKey? paymentKey;
 
   /// Entidad, iniciales y color con los que se muestra (D63).
   final AccountLook look;
@@ -139,6 +144,7 @@ final class AccountInput {
     required this.openingDate,
     this.institution,
     this.lastDigits,
+    this.paymentKey,
     this.look,
   });
 
@@ -149,6 +155,9 @@ final class AccountInput {
   final LocalDate openingDate;
   final String? institution;
   final String? lastDigits;
+
+  /// Llave Bre-B (D96); `null` = sin llave (al editar, la quita).
+  final PaymentKey? paymentKey;
 
   /// `null` = al crear, el que corresponda al nombre; al editar, el que ya
   /// tenía.
