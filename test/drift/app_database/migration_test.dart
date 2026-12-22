@@ -2,6 +2,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/data/database/converters.dart';
 import 'package:finanzas_app/domain/recurring/recurring.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -746,14 +747,24 @@ void main() {
       final db = AppDatabase(schema.newConnection());
       await verifier.migrateAndValidate(db, 14);
 
-      final prefs = await db.select(db.capturePreferencesTable).getSingle();
-      expect(prefs.isEnabled, isTrue);
-      expect(prefs.walletEnabled, isTrue);
-      expect(prefs.smsEnabled, isFalse);
-      expect(prefs.smsInvitePending, invited);
-      expect(prefs.bankApps, banks);
-      expect(prefs.tolerancePercent, 7);
-      expect(prefs.introSeenAt?.year, 2026);
+      // La tabla cambió en v17: se lee solo lo que había en v14.
+      final prefs = await db
+          .customSelect(
+            'SELECT is_enabled, wallet_enabled, sms_enabled, '
+            'sms_invite_pending, bank_apps, tolerance_percent, intro_seen_at '
+            'FROM capture_preferences',
+          )
+          .getSingle();
+      expect(prefs.read<bool>('is_enabled'), isTrue);
+      expect(prefs.read<bool>('wallet_enabled'), isTrue);
+      expect(prefs.read<bool>('sms_enabled'), isFalse);
+      expect(prefs.read<bool>('sms_invite_pending'), invited);
+      expect(
+        const IdSetConverter().fromSql(prefs.read<String>('bank_apps')),
+        banks,
+      );
+      expect(prefs.read<int>('tolerance_percent'), 7);
+      expect(prefs.read<DateTime?>('intro_seen_at')?.year, 2026);
       final kept = await db.select(db.detectedTransactionTable).getSingle();
       expect((kept.amount, kept.merchant), (4590000, 'RAPPI'));
 
@@ -837,6 +848,28 @@ void main() {
       expect(account.lastDigits, '1234');
       expect(account.paymentKeyType, equals(null));
       expect(account.paymentKey, equals(null));
+
+      await db.close();
+    },
+  );
+
+  test(
+    'v16 → v17 cuenta desde cero la presentación de la bandeja (D97)',
+    () async {
+      final schema = await verifier.schemaAt(16);
+      const at = "'2026-12-10T10:00:00', '2026-12-10T10:00:00'";
+      schema.rawDatabase.execute(
+        'INSERT INTO capture_preferences (id, is_enabled, sms_enabled, '
+        'created_at, updated_at) VALUES (1, 1, 1, $at)',
+      );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 17);
+
+      final prefs = await db.select(db.capturePreferencesTable).getSingle();
+      expect(prefs.homeIntroShows, 0);
+      expect(prefs.isEnabled, isTrue);
+      expect(prefs.smsEnabled, isTrue);
 
       await db.close();
     },

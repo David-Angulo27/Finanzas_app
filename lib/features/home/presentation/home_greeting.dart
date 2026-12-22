@@ -18,7 +18,8 @@ import '../../profile/avatar/avatar_motion.dart';
 
 /// El saludo del inicio. Con movimientos detectados por revisar, el avatar se
 /// asoma por detrás de la tarjeta de abajo, saluda y lo dice en un globo que
-/// lleva a la bandeja (D81). Nunca muestra importes.
+/// lleva a la bandeja (D81). Sin nada por revisar, las primeras veces presenta
+/// "Movimientos detectados" del mismo modo (D97). Nunca muestra importes.
 class HomeGreeting extends ConsumerStatefulWidget {
   const HomeGreeting({super.key});
 
@@ -48,6 +49,10 @@ class _HomeGreetingState extends ConsumerState<HomeGreeting>
   /// Los que anuncia el globo; se conserva mientras el avatar se esconde.
   int _count = 0;
 
+  /// El globo presenta la bandeja en vez de contar (D97). También se conserva
+  /// mientras el avatar se esconde.
+  bool _intro = false;
+
   @override
   void dispose() {
     _room.dispose();
@@ -69,11 +74,24 @@ class _HomeGreetingState extends ConsumerState<HomeGreeting>
       for (final i in ref.read(captureInboxProvider)) i.transaction.id,
     };
     final animate = _visible() && !MediaQuery.disableAnimationsOf(context);
+    final session = ref.read(homeIntroSessionProvider);
     if (pending.isEmpty) {
+      final prefs = ref.read(capturePreferencesProvider).value;
+      if (!session.over &&
+          prefs != null &&
+          !prefs.knowsInbox &&
+          (session.shown || prefs.showsHomeIntro)) {
+        _introduce(session, animate: animate);
+        return;
+      }
       if (_room.value == 0 || _room.status == AnimationStatus.reverse) return;
       unawaited(_hide(animate: animate));
       return;
     }
+    // Hay movimientos: el globo los cuenta, y eso ya presenta la bandeja. La
+    // presentación termina por esta vez.
+    session.over = true;
+    if (_intro) setState(() => _intro = false);
     final announced = ref.read(announcedCapturesProvider);
     if (announced.containsAll(pending)) {
       // Ya saludó: solo está ahí. Si se estaba escondiendo (al deshacer),
@@ -94,6 +112,35 @@ class _HomeGreetingState extends ConsumerState<HomeGreeting>
     }
     announced.addAll(pending);
     unawaited(_greet(animate: animate));
+  }
+
+  /// Presenta la bandeja (D97): solo con el inicio a la vista, y cuenta una
+  /// vez por sesión.
+  void _introduce(HomeIntroSession session, {required bool animate}) {
+    if (!_visible()) return;
+    if (!_intro) setState(() => _intro = true);
+    if (session.shown) {
+      if (!_room.isAnimating && !_rise.isAnimating && _rise.value == 0) {
+        unawaited(_greet(animate: animate));
+      }
+      return;
+    }
+    session.shown = true;
+    unawaited(ref.read(captureSettingsRepositoryProvider).countHomeIntro());
+    unawaited(_greet(animate: animate));
+  }
+
+  /// La tocó o la cerró: no vuelve a salir.
+  void _endIntro() {
+    ref.read(homeIntroSessionProvider).over = true;
+    unawaited(ref.read(captureSettingsRepositoryProvider).finishHomeIntro());
+  }
+
+  void _closeIntro() {
+    _endIntro();
+    unawaited(
+      _hide(animate: _visible() && !MediaQuery.disableAnimationsOf(context)),
+    );
   }
 
   Future<void> _greet({required bool animate}) async {
@@ -119,14 +166,24 @@ class _HomeGreetingState extends ConsumerState<HomeGreeting>
     await _room.reverse();
   }
 
-  void _open() => context.go(Routes.detected);
+  void _open() {
+    if (_intro) _endIntro();
+    context.go(Routes.detected);
+  }
 
   @override
   Widget build(BuildContext context) {
     final items = ref.watch(captureInboxProvider);
     ref
       ..watch(appLockProvider.select((s) => s.status))
-      ..watch(introShowingProvider);
+      ..watch(introShowingProvider)
+      ..watch(
+        capturePreferencesProvider.select(
+          (p) => (p.value?.showsHomeIntro, p.value?.knowsInbox),
+        ),
+      );
+    // En iPhone ninguna app lee los SMS: allí se pega el mensaje.
+    final readsSms = ref.watch(captureBridgeProvider).isSupported;
     TickerMode.valuesOf(context);
     if (items.isNotEmpty) _count = items.length;
     WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
@@ -166,12 +223,27 @@ class _HomeGreetingState extends ConsumerState<HomeGreeting>
                             opacity: _rise.value,
                             child: Padding(
                               padding: const EdgeInsets.only(top: 4),
-                              child: _Bubble(
-                                _count == 1
-                                    ? 'Tienes 1 movimiento por revisar'
-                                    : 'Tienes $_count movimientos por revisar',
-                                onTap: _open,
-                              ),
+                              child: _intro
+                                  ? _Bubble(
+                                      readsSms
+                                          ? 'En Movimientos detectados verás '
+                                                'los pagos que llegan por SMS '
+                                                'de tu banco. Tú los revisas y '
+                                                'confirmas.'
+                                          : 'Pega el mensaje de tu banco en '
+                                                'Movimientos detectados y lo '
+                                                'dejo listo para que lo '
+                                                'confirmes.',
+                                      onTap: _open,
+                                      onClose: _closeIntro,
+                                    )
+                                  : _Bubble(
+                                      _count == 1
+                                          ? 'Tienes 1 movimiento por revisar'
+                                          : 'Tienes $_count movimientos por '
+                                                'revisar',
+                                      onTap: _open,
+                                    ),
                             ),
                           ),
                         ),
@@ -240,10 +312,13 @@ class _BehindCard extends CustomClipper<Rect> {
 
 /// Globo de diálogo con la punta hacia el avatar, del color de la captura.
 class _Bubble extends StatelessWidget {
-  const _Bubble(this.text, {required this.onTap});
+  const _Bubble(this.text, {required this.onTap, this.onClose});
 
   final String text;
   final VoidCallback onTap;
+
+  /// Con él, una "×" para cerrarlo (la presentación de D97).
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -264,15 +339,30 @@ class _Bubble extends StatelessWidget {
               12 + _BubbleShape.tail,
               6,
             ),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Text(
-                text,
-                style: Theme.of(context).textTheme.labelLarge
-                    ?.copyWith(color: colors.textStrong),
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Text(
+                      text,
+                      style: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(color: colors.textStrong),
+                    ),
+                  ),
+                ),
+                if (onClose case final close?)
+                  IconButton(
+                    key: const Key('home-intro-close'),
+                    tooltip: 'Cerrar la presentación',
+                    color: colors.textStrong,
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: close,
+                  ),
+              ],
             ),
           ),
         ),

@@ -20,3 +20,10 @@ Future<void> fundCash(AppDatabase db, [int major = 100000]) => db.customUpdate(
   variables: [Variable.withInt(Money.major(major, 'COP').minor)],
   updates: {db.accountTable},
 );
+
+/// La presentación de "Movimientos detectados" en Inicio (D97) ya salió sus 3
+/// veces: para las pruebas de Inicio que no tratan de ella.
+Future<void> skipHomeIntro(AppDatabase db) => db.customUpdate(
+  'UPDATE capture_preferences SET home_intro_shows = 3',
+  updates: {db.capturePreferencesTable},
+);

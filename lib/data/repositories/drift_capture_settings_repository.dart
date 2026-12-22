@@ -39,6 +39,7 @@ final class DriftCaptureSettingsRepository
           inboxFirstSeenAt: r.inboxFirstSeenAt,
           inboxOpenedAt: r.inboxOpenedAt,
           introSeenAt: r.introSeenAt,
+          homeIntroShows: r.homeIntroShows,
         ),
       );
 
@@ -84,6 +85,21 @@ final class DriftCaptureSettingsRepository
       (_db.update(_prefs)..where((p) => p.inboxFirstSeenAt.isNull())).write(
         CapturePreferencesTableCompanion(inboxFirstSeenAt: Value(now)),
       );
+
+  @override
+  Future<void> countHomeIntro() => _db.customUpdate(
+    'UPDATE capture_preferences SET home_intro_shows = '
+    'MIN(home_intro_shows + 1, ?) WHERE id = 1',
+    variables: [Variable.withInt(CapturePreferences.homeIntroLimit)],
+    updates: {_prefs},
+  );
+
+  @override
+  Future<void> finishHomeIntro() => _write(
+    const CapturePreferencesTableCompanion(
+      homeIntroShows: Value(CapturePreferences.homeIntroLimit),
+    ),
+  );
 
   @override
   Future<void> markInboxOpened(DateTime now) =>

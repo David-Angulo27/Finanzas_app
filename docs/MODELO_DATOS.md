@@ -31,6 +31,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 14 | D76 | `capture_preferences`: nuevas `sms_invite_pending` y `bank_apps` (reemplaza a `packages`); `sms_enabled` ahora es el permiso de SMS y queda apagado al migrar |
 | 15 | D93 | 25 monedas nuevas en `currencies` (`INSERT OR IGNORE`: las de antes no cambian); `reference_rates`; `user_profile.auto_exchange_rates` (por defecto encendida) |
 | 16 | D96 | `accounts.payment_key_type` y `accounts.payment_key` (llave Bre-B opcional; vacías al migrar) |
+| 17 | D97 | `capture_preferences.home_intro_shows` (INTEGER, por defecto 0): veces que el avatar presentó la bandeja en Inicio; 3 = no sale más |
 
 ## Tablas de la versión 1
 

@@ -1325,6 +1325,21 @@ entidades pequeñas como el Fondo Nacional del Ahorro, y anotar la llave Bre-B e
   (últimos 4, o inicial y dominio del correo), con "Ver" y "Copiar". Solo sirve para recibir dinero; se guarda en el
   teléfono y en las copias cifradas, no se lee de los SMS ni sale en `ShareSummary`. Política 1.9.
 
+## D97 — El avatar presenta "Movimientos detectados" en Inicio
+Pedido por el usuario el 22-dic-2026: después del recorrido, que el avatar salude en Inicio y explique en corto que en
+"Movimientos detectados" se revisan los pagos que llegan por SMS, para que llame la atención.
+- **Mismo momento de D81** (`HomeGreeting`): se asoma, saluda y lo dice en un globo. Sin modelos ni dibujos nuevos; el
+  avatar es el elegido, o el predeterminado si no eligió.
+- **Texto:** "En Movimientos detectados verás los pagos que llegan por SMS de tu banco. Tú los revisas y confirmas." En
+  iPhone (no se leen SMS): "Pega el mensaje de tu banco en Movimientos detectados y lo dejo listo para que lo confirmes."
+- **Tocar el globo** abre la bandeja (allí está cómo activar la automática); la "×" lo cierra. Las dos lo terminan.
+- **Como máximo 3 veces** (`capture_preferences.home_intro_shows`, v17): cuenta una vez por apertura de la app y, una vez
+  que sale, se queda hasta cerrarlo. No sale si ya abrió la bandeja, ni cuando hay movimientos por revisar (entonces el
+  globo los cuenta, como en D81, y la presentación termina por esa vez).
+- Mismas reglas de D81: nunca muestra importes, con "quitar animaciones" aparece quieto, el lector de pantalla lee el
+  globo y no sale con la app bloqueada. Sin cambios en permisos ni en la política de privacidad (el contador no sale del
+  teléfono).
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

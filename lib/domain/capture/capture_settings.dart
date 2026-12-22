@@ -78,6 +78,7 @@ final class CapturePreferences {
     this.inboxFirstSeenAt,
     this.inboxOpenedAt,
     this.introSeenAt,
+    this.homeIntroShows = 0,
   });
 
   final bool isEnabled;
@@ -102,6 +103,19 @@ final class CapturePreferences {
 
   /// Cuándo se presentó la captura (en el recorrido o como novedad).
   final DateTime? introSeenAt;
+
+  /// Cuántas veces el avatar presentó "Movimientos detectados" en Inicio
+  /// (D97). Al tocarlo o cerrarlo queda en [homeIntroLimit].
+  final int homeIntroShows;
+
+  /// Cuántas veces sale como máximo, para no cansar.
+  static const homeIntroLimit = 3;
+
+  /// Ya abrió la bandeja: no hace falta presentársela.
+  bool get knowsInbox => inboxOpenedAt != null;
+
+  /// ¿Debe presentarse otra vez?
+  bool get showsHomeIntro => !knowsInbox && homeIntroShows < homeIntroLimit;
 
   /// Qué apps debe escuchar el teléfono.
   Set<String> get listenedWallet =>
@@ -148,6 +162,13 @@ abstract interface class CaptureSettingsRepository {
 
   /// La bandeja se vio en Inicio. Solo cuenta la primera vez.
   Future<void> markInboxSeen(DateTime now);
+
+  /// El avatar presentó "Movimientos detectados" en Inicio una vez más
+  /// (D97); nunca pasa de [CapturePreferences.homeIntroLimit].
+  Future<void> countHomeIntro();
+
+  /// Lo tocó o lo cerró: no vuelve a salir.
+  Future<void> finishHomeIntro();
 
   /// La bandeja se abrió. Solo cuenta la primera vez.
   Future<void> markInboxOpened(DateTime now);

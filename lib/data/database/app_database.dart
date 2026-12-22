@@ -115,7 +115,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 16;
+  static const currentSchemaVersion = 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -342,6 +342,14 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.accounts, schema.accounts.paymentKeyType);
         await m.addColumn(schema.accounts, schema.accounts.paymentKey);
         await customStatement('PRAGMA user_version = 16');
+      }),
+      // D97: cuántas veces el avatar presentó "Movimientos detectados".
+      from16To17: (m, schema) => transaction(() async {
+        await m.addColumn(
+          schema.capturePreferences,
+          schema.capturePreferences.homeIntroShows,
+        );
+        await customStatement('PRAGMA user_version = 17');
       }),
     ),
     beforeOpen: (details) async {

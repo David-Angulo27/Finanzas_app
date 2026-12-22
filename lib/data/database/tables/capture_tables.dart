@@ -192,6 +192,10 @@ class CapturePreferencesTable extends Table with AuditColumns {
   DateTimeColumn get inboxOpenedAt => dateTime().nullable()();
   DateTimeColumn get introSeenAt => dateTime().nullable()();
 
+  /// Veces que el avatar presentó "Movimientos detectados" en Inicio (v17,
+  /// D97); 3 = ya no sale.
+  IntColumn get homeIntroShows => integer().withDefault(const Constant(0))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 

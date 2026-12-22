@@ -102,6 +102,7 @@ void main() {
     final profile = DriftProfileRepository(db);
     await profile.completeOnboarding(displayName: 'Ana');
     await profile.updateThemePreference(theme);
+    await skipHomeIntro(db);
   }
 
   setUp(() => db = createTestDatabase());

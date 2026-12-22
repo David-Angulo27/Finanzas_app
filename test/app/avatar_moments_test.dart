@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Variable;
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/core/clock.dart';
@@ -93,6 +94,18 @@ void main() {
     await settleBackgroundTasks(tester);
   }
 
+  /// Veces que ya salió la presentación de la bandeja (D97).
+  Future<void> setIntroShows(int shows) => db.customUpdate(
+    'UPDATE capture_preferences SET home_intro_shows = ?',
+    variables: [Variable.withInt(shows)],
+    updates: {db.capturePreferencesTable},
+  );
+  Future<int> introShows(WidgetTester tester) async => (await tester.runAsync(
+    () => db
+        .customSelect('SELECT home_intro_shows AS n FROM capture_preferences')
+        .getSingle(),
+  ))!.read<int>('n');
+
   final peek = find.byKey(const Key('home-avatar-peek'));
   final bubble = find.byKey(const Key('home-detected-bubble'));
 
@@ -123,15 +136,91 @@ void main() {
   testWidgets('sin nada por revisar, el inicio es el de siempre', (
     tester,
   ) async {
+    // Ya presentó la bandeja sus 3 veces (D97).
+    await setIntroShows(3);
     await pumpHome(tester);
     expect(find.text('Hola'), findsOneWidget);
     expect(peek, findsNothing);
     expect(bubble, findsNothing);
   });
 
+  group('presentación de "Movimientos detectados" (D97)', () {
+    final close = find.byKey(const Key('home-intro-close'));
+
+    testWidgets('las primeras veces saluda y la presenta, y cuenta una vez', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      // El saludo ya pasó mientras abría (es el mismo de D81).
+      expect(peek, findsOneWidget);
+      expect(
+        find.descendant(
+          of: bubble,
+          matching: find.textContaining('Movimientos detectados'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: bubble, matching: find.textContaining(r'$')),
+        findsNothing,
+      );
+      expect(await introShows(tester), 1);
+
+      // Ir a otra pestaña y volver no la cuenta otra vez ni repite el saludo.
+      await tester.tap(find.text('Informes').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Inicio').last);
+      expect(await sawMove(tester, peek), isFalse);
+      expect(peek, findsOneWidget);
+      expect(await introShows(tester), 1);
+    });
+
+    testWidgets('al cerrarla se va y no vuelve a salir', (tester) async {
+      await pumpHome(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(peek, findsNothing);
+      expect(await introShows(tester), 3);
+      await settleBackgroundTasks(tester);
+    });
+
+    testWidgets('el globo abre la bandeja', (tester) async {
+      await pumpHome(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(bubble);
+      await tester.pumpAndSettle();
+      expect(find.text('Movimientos detectados'), findsWidgets);
+      expect(await introShows(tester), 3);
+      await settleBackgroundTasks(tester);
+    });
+
+    testWidgets('la tercera vez sale hasta cerrarla, y no pasa de 3', (
+      tester,
+    ) async {
+      await setIntroShows(2);
+      await pumpHome(tester);
+      await tester.pumpAndSettle();
+      expect(await introShows(tester), 3);
+      // Con eso completó las 3, pero no se va sola.
+      expect(peek, findsOneWidget);
+    });
+
+    testWidgets('si llegan movimientos, el globo los cuenta', (tester) async {
+      await pumpHome(tester);
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => detect('RAPPI', 45900));
+      await tester.pumpAndSettle();
+      expect(find.text('Tienes 1 movimiento por revisar'), findsOneWidget);
+      expect(close, findsNothing);
+      await settleBackgroundTasks(tester);
+    });
+  });
+
   testWidgets('saluda una vez por cada detección nueva, sin importes', (
     tester,
   ) async {
+    await setIntroShows(3);
     await pumpHome(tester);
     await tester.runAsync(() => detect('RAPPI', 45900));
     expect(await sawMove(tester, peek), isTrue);

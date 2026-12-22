@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 22-dic-2026: bancos según el país y llave Bre-B (D96).
+> Última actualización: 22-dic-2026: el avatar presenta "Movimientos detectados" en Inicio (D97).
 
 ## Resumen
 
@@ -9,7 +9,7 @@
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, si D89 quedó bien en el teléfono y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
-| Esquema de base de datos | v16 (llave Bre-B, D96) |
+| Esquema de base de datos | v17 (presentación de la bandeja en Inicio, D97) |
 | Pruebas | 1298, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
@@ -88,7 +88,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D96 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D97 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -419,8 +419,15 @@ base ni en permisos. En `main` y en GitHub (22-dic-2026). Detalle en [DECISIONES
 
 Pedido por el usuario el 22-dic-2026: el selector de entidad propone los bancos y billeteras más conocidos del país de
 la moneda principal (35 países, con chip para cambiarlo) y conserva "Otra entidad"; las cuentas en pesos guardan, si se
-quiere, su llave Bre-B. Base v16 y política 1.9. En `main`, en GitHub e instalado (22-dic-2026). Sigue D97: el avatar que
-presenta "Movimientos detectados" en Inicio. Detalle en [DECISIONES.md](DECISIONES.md).
+quiere, su llave Bre-B. Base v16 y política 1.9. En `main`, en GitHub e instalado (22-dic-2026). Detalle en
+[DECISIONES.md](DECISIONES.md).
+
+## El avatar presenta "Movimientos detectados" (D97)
+
+Pedido por el usuario el 22-dic-2026: en Inicio, sin nada por revisar, el avatar saluda y explica en un globo que en
+"Movimientos detectados" se revisan los pagos que llegan por SMS. Sale como máximo 3 veces, hasta tocarlo o cerrarlo, y
+no sale si ya abrió la bandeja. Base v17. En `main`, en GitHub e instalado (22-dic-2026). Detalle en
+[DECISIONES.md](DECISIONES.md).
 
 ## Pendientes y limitaciones abiertas
 

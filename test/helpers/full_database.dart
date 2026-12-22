@@ -88,6 +88,7 @@ Future<void> fillEveryTable(
     'inbox_first_seen_at': when,
     'inbox_opened_at': when,
     'intro_seen_at': when,
+    'home_intro_shows': 2,
   });
   await update('notification_preferences', {
     'wallet': 0,
