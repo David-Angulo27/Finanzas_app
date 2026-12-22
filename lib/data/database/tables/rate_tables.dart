@@ -57,3 +57,31 @@ class InterestRateTable extends Table with AuditColumns {
   @override
   List<String> get customConstraints => ['CHECK (value > 0)'];
 }
+
+/// Tasas de referencia automáticas (v15, D93): cuánto vale cada moneda frente
+/// al dólar según su banco central, pedidas a Frankfurter una vez al día. Son
+/// una caché: se reemplazan enteras al actualizar y ningún movimiento depende
+/// de ellas (cada uno guarda su propia tasa).
+@DataClassName('ReferenceRateRow')
+class ReferenceRateTable extends Table {
+  @override
+  String get tableName => 'reference_rates';
+
+  TextColumn get currencyCode => text().references(CurrencyTable, #code)();
+
+  /// Millonésimas de [currencyCode] por cada dólar.
+  IntColumn get perUsd => integer()();
+
+  /// Día de la publicación (AAAA-MM-DD).
+  TextColumn get rateDate => text().withLength(min: 10, max: 10)();
+
+  /// Banco central que la publicó; nulo si es un promedio.
+  TextColumn get provider => text().withLength(max: 20).nullable()();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {currencyCode};
+
+  @override
+  List<String> get customConstraints => ['CHECK (per_usd > 0)'];
+}

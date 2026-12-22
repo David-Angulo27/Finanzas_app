@@ -1,4 +1,5 @@
 import 'package:finanzas_app/core/local_date.dart';
+import 'package:finanzas_app/core/money/currency.dart';
 import 'package:finanzas_app/core/money/exchange_rate.dart';
 import 'package:finanzas_app/core/money/money.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
@@ -136,7 +137,9 @@ void main() {
     test('en la moneda de la cuenta no hace falta tasa', () {
       final c = Conversion(main: 'COP');
       expect(c.isNeeded, isFalse);
-      expect(c.options, ['COP', 'USD', 'EUR']);
+      // Las de siempre primero y luego todo el catálogo (D93).
+      expect(c.options.take(3), ['COP', 'USD', 'EUR']);
+      expect(c.options, hasLength(Currencies.all.length));
       expect(c.resolve(cop(25000)), (amount: cop(25000), exchange: null));
     });
 

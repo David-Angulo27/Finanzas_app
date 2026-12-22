@@ -4,14 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/reference_rates.dart';
 import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/soft_transitions.dart';
+import '../../../core/date_labels.dart';
+import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/exchange_rate.dart';
 import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/cards/installment_terms.dart';
 import '../../../domain/errors.dart';
+import '../../../domain/rates/reference_rates.dart';
 import '../../../domain/rates/saved_rates.dart';
+import '../../../shared/widgets/currency_picker.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
@@ -58,6 +63,8 @@ class SavedRatesPage extends ConsumerWidget {
       body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(0, 8, 0, 32)),
         children: [
+          const _ReferenceSection(),
+          const Divider(height: 32),
           text(
             'Cada tasa que usas queda aquí para elegirla otra vez, sin '
             'internet. Borrar una no cambia lo que ya registraste.',
@@ -100,16 +107,25 @@ class _ExchangeRateSheet extends ConsumerStatefulWidget {
 }
 
 class _ExchangeRateSheetState extends ConsumerState<_ExchangeRateSheet> {
-  /// Todas las parejas de monedas, en su orden habitual.
-  static final _pairs = [
-    for (final (i, a) in Currencies.all.indexed)
-      for (final b in Currencies.all.skip(i + 1))
-        ExchangeRate.pairOf(a.code, b.code),
-  ];
-
   final _value = TextEditingController();
-  var _pair = _pairs.first;
+  var _from = Currencies.usd.code;
+  var _to = Currencies.cop.code;
   String? _error;
+
+  /// En su orden habitual: "1 USD = … COP".
+  ({String base, String quote}) get _pair => ExchangeRate.pairOf(_from, _to);
+
+  void _choose({String? from, String? to}) => setState(() {
+    final a = from ?? _from;
+    final b = to ?? _to;
+    // Dos veces la misma no es una tasa: se intercambian.
+    final swap = a == b;
+    final newFrom = swap ? _to : a;
+    final newTo = swap ? _from : b;
+    _from = newFrom;
+    _to = newTo;
+    _value.clear();
+  });
 
   @override
   void dispose() {
@@ -141,15 +157,28 @@ class _ExchangeRateSheetState extends ConsumerState<_ExchangeRateSheet> {
     children: [
       Text('Tasa de cambio', style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 16),
-      DropdownButtonFormField<({String base, String quote})>(
-        borderRadius: BorderRadius.circular(AppRadii.field),
-        initialValue: _pair,
-        decoration: const InputDecoration(labelText: 'Monedas'),
-        items: [
-          for (final p in _pairs)
-            DropdownMenuItem(value: p, child: Text('${p.base} a ${p.quote}')),
+      Row(
+        children: [
+          Expanded(
+            child: CurrencyPickerField(
+              key: const Key('rate-from'),
+              label: 'De',
+              compact: true,
+              value: _from,
+              onChanged: (c) => _choose(from: c),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: CurrencyPickerField(
+              key: const Key('rate-to'),
+              label: 'A',
+              compact: true,
+              value: _to,
+              onChanged: (c) => _choose(to: c),
+            ),
+          ),
         ],
-        onChanged: (p) => setState(() => _pair = p ?? _pair),
       ),
       const SizedBox(height: 12),
       TextField(
@@ -266,4 +295,116 @@ class _InterestRateSheetState extends ConsumerState<_InterestRateSheet> {
       ),
     ],
   );
+}
+
+/// Tasas de referencia automáticas (D93): encenderlas o apagarlas, cuándo se
+/// publicaron y las de la moneda principal frente al dólar y al euro.
+class _ReferenceSection extends ConsumerStatefulWidget {
+  const _ReferenceSection();
+
+  @override
+  ConsumerState<_ReferenceSection> createState() => _ReferenceSectionState();
+}
+
+class _ReferenceSectionState extends ConsumerState<_ReferenceSection> {
+  bool _refreshing = false;
+
+  /// "hoy", "ayer" o "el 19 dic".
+  String _onDay(LocalDate date) {
+    final label = DateLabels.short(date, today: ref.today);
+    return switch (label) {
+      'Hoy' => 'hoy',
+      'Ayer' => 'ayer',
+      _ => 'el $label',
+    };
+  }
+
+  Future<void> _refresh() async {
+    setState(() => _refreshing = true);
+    final outcome = await ref.read(referenceRatesUpdaterProvider).refreshNow();
+    if (!mounted) return;
+    setState(() => _refreshing = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            outcome == RefreshOutcome.updated
+                ? 'Tasas de referencia actualizadas.'
+                : 'No se pudieron actualizar. Revisa tu conexión; mientras '
+                      'tanto se usan las guardadas.',
+          ),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final profile = ref.watch(profileProvider).value;
+    final enabled = profile?.autoExchangeRates ?? false;
+    final legs = ref.watch(referenceLegsProvider).value ?? const {};
+    final main = profile?.mainCurrencyCode ?? Currencies.cop.code;
+    final shown = [
+      for (final other in [Currencies.usd.code, Currencies.eur.code])
+        if (other != main) ReferenceRates.between(legs, main, other),
+    ].nonNulls.toList();
+    final latest = legs.values.isEmpty
+        ? null
+        : legs.values.map((l) => l.date).reduce((a, b) => a.isAfter(b) ? a : b);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile(
+          key: const Key('auto-rates'),
+          value: enabled,
+          title: const Text('Tasas de referencia automáticas'),
+          subtitle: const Text(
+            'Una vez al día, la tasa oficial de cada banco central (en '
+            'Colombia, la TRM), por medio de Frankfurter. Solo se piden los '
+            'códigos de las monedas, nunca tus montos ni tus cuentas.',
+          ),
+          onChanged: profile == null
+              ? null
+              : (on) async {
+                  await ref
+                      .read(profileRepositoryProvider)
+                      .setAutoExchangeRates(enabled: on);
+                  if (on) unawaited(_refresh());
+                },
+        ),
+        if (enabled) ...[
+          for (final r in shown)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.public),
+              title: Text(r.rate.label),
+              subtitle: Text(r.sourceText),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    latest == null
+                        ? 'Aún no se han descargado.'
+                        : 'Publicadas ${_onDay(latest)}. '
+                              'Son de referencia: tu banco puede aplicar '
+                              'otra, y siempre la puedes cambiar a mano.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+                TextButton(
+                  key: const Key('refresh-rates'),
+                  onPressed: _refreshing ? null : () => unawaited(_refresh()),
+                  child: Text(_refreshing ? 'Actualizando…' : 'Actualizar'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }

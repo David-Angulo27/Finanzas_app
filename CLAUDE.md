@@ -36,6 +36,8 @@ El cuarto cambio, accesos directos a "Agregar gasto" (D89): en `main` e instalad
 mosaico con el teléfono bloqueado. La pantalla propia de cada cuenta (D90): en `main` e instalada el 22-dic-2026.
 Presupuestos con el aspecto de Informes (D91): en `main` e instalado el 22-dic-2026.
 Sugerencias (Google Forms) y versión en Ajustes (D92), con la política 1.7 publicada: en `main` e instalado el 22-dic-2026.
+Más monedas (28, con bandera) y tasas de referencia de Frankfurter (D93), base v15 y política 1.8: en `main` e instalado el
+22-dic-2026. Siguen D94 (bandera en Inicio) y D95 (recorrido inicial de siete pantallas).
 
 ## Comandos
 

@@ -11,6 +11,7 @@ final class UserProfile {
     required this.themePreference,
     required this.onboardingCompleted,
     this.notificationsEnabled = true,
+    this.autoExchangeRates = true,
   });
 
   final String? displayName;
@@ -19,6 +20,9 @@ final class UserProfile {
   final ThemePreference themePreference;
   final bool onboardingCompleted;
   final bool notificationsEnabled;
+
+  /// Tasas de cambio de referencia automáticas (D93).
+  final bool autoExchangeRates;
 }
 
 /// Contrato de acceso al perfil. La implementación vive en la capa de datos.
@@ -39,4 +43,6 @@ abstract interface class ProfileRepository {
   Future<void> updateThemePreference(ThemePreference preference);
 
   Future<void> setNotificationsEnabled({required bool enabled});
+
+  Future<void> setAutoExchangeRates({required bool enabled});
 }

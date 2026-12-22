@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 22-dic-2026: sugerencias y versión en Ajustes (D92), política 1.7.
+> Última actualización: 22-dic-2026: más monedas y tasas de referencia automáticas (D93), política 1.8.
 
 ## Resumen
 
@@ -9,7 +9,7 @@
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, si D89 quedó bien en el teléfono y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
-| Esquema de base de datos | v14 (SMS por el permiso oficial, D76) |
+| Esquema de base de datos | v15 (más monedas y tasas de referencia, D93) |
 | Pruebas | 1298, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
@@ -88,7 +88,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D92 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D93 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -394,6 +394,13 @@ Pedido por el usuario el 22-dic-2026: "Envíanos tus sugerencias" abre su Google
 pasa datos), con la política 1.7; y "Versión 1.0.0" al final de Ajustes, leída de la app instalada. Hasta publicar, la
 versión es 1.0.0. Falta, ya acordado: "Califica Hoymoni" al publicar. En `main`, en GitHub e instalado (22-dic-2026); el usuario
 confirmó que el formulario abre y no recopila correos. Detalle en [DECISIONES.md](DECISIONES.md).
+
+## Más monedas y tasas de referencia (D93)
+
+Pedido por el usuario el 22-dic-2026, primera de tres entregas (D94: bandera en Inicio; D95: recorrido inicial de siete
+pantallas). 28 monedas con bandera y un selector con buscador; tasas de referencia de los bancos centrales (en Colombia,
+la TRM) por medio de Frankfurter, una vez al día, que se proponen pero nunca reemplazan la que escribe la persona.
+Base v15 y política 1.8. En `main`, en GitHub e instalado (22-dic-2026). Detalle en [DECISIONES.md](DECISIONES.md).
 
 ## Pendientes y limitaciones abiertas
 

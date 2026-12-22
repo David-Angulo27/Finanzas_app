@@ -178,9 +178,14 @@ void main() {
       final tx = await db.select(db.transactionTable).getSingle();
       expect(tx.recurringRuleId, equals(null));
       expect((await db.select(db.entryTable).getSingle()).amount, -800000);
-      final profile = await db.select(db.userProfileTable).getSingle();
-      expect(profile.displayName, 'David');
-      expect(profile.notificationsEnabled, isTrue);
+      // La tabla cambió en v15: se lee solo lo que había en v4.
+      final profile = await db
+          .customSelect(
+            'SELECT display_name, notifications_enabled FROM user_profile',
+          )
+          .getSingle();
+      expect(profile.read<String>('display_name'), 'David');
+      expect(profile.read<bool>('notifications_enabled'), isTrue);
       expect(await db.select(db.budgetTable).get(), isEmpty);
 
       await db.close();
@@ -543,10 +548,11 @@ void main() {
     final rule = await db.select(db.recurringRuleTable).getSingle();
     expect(rule.description, 'Netflix');
     expect(rule.priority, RecurringPriority.flexible);
-    expect(
-      (await db.select(db.userProfileTable).getSingle()).notificationsEnabled,
-      isFalse,
-    );
+    // La tabla cambió en v15: se lee solo lo que había en v10.
+    final profile = await db
+        .customSelect('SELECT notifications_enabled FROM user_profile')
+        .getSingle();
+    expect(profile.read<bool>('notifications_enabled'), isFalse);
 
     // Los ajustes nuevos quedan creados, y la captura apagada.
     // La tabla cambió en v14: se lee solo lo que había en v10.
@@ -753,5 +759,55 @@ void main() {
 
       await db.close();
     }
+  });
+
+  test('v14 → v15 agrega las monedas nuevas sin tocar las de antes ni lo '
+      'registrado (D93)', () async {
+    final schema = await verifier.schemaAt(14);
+    const at = "'2026-12-10T10:00:00', '2026-12-10T10:00:00'";
+    schema.rawDatabase
+      ..execute(
+        "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+      )
+      ..execute("INSERT INTO currencies VALUES ('USD','Dólar','US\$',2,2)")
+      ..execute(
+        'INSERT INTO user_profile (id, display_name, main_currency_code, '
+        "created_at, updated_at) VALUES (1, 'Ana', 'USD', $at)",
+      )
+      ..execute(
+        'INSERT INTO accounts (id, name, kind, currency_code, '
+        'opening_balance, opening_date, sort_order, created_at, updated_at) '
+        "VALUES ('banco', 'Bancolombia', 'bank', 'COP', 50000000, "
+        "'2026-11-01', 0, $at)",
+      )
+      ..execute(
+        'INSERT INTO exchange_rates (id, base_code, quote_code, value, '
+        'last_used_at, created_at, updated_at) VALUES '
+        "('r1', 'USD', 'COP', 4100250000, '2026-12-01T10:00:00', $at)",
+      );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 15);
+
+    final codes = {
+      for (final c in await db.select(db.currencyTable).get()) c.code: c,
+    };
+    expect(codes.keys, containsAll(['COP', 'USD', 'EUR', 'MXN', 'CLP']));
+    // Las que ya estaban no cambian.
+    expect(codes['USD']!.name, 'Dólar');
+    expect(codes['CLP']!.minorUnits, 0);
+    final profile = await db.select(db.userProfileTable).getSingle();
+    expect(profile.displayName, 'Ana');
+    expect(profile.mainCurrencyCode, 'USD');
+    expect(profile.autoExchangeRates, isTrue);
+    expect((await db.select(db.accountTable).getSingle()).name, 'Bancolombia');
+    final rate = await db.select(db.exchangeRateTable).getSingle();
+    expect(
+      (rate.baseCode, rate.quoteCode, rate.value),
+      ('USD', 'COP', 4100250000),
+    );
+    expect(await db.select(db.referenceRateTable).get(), isEmpty);
+
+    await db.close();
   });
 }

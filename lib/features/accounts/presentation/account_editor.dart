@@ -14,6 +14,7 @@ import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/institutions/account_look.dart';
+import '../../../shared/widgets/currency_picker.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../institutions/look_controller.dart';
@@ -235,24 +236,10 @@ class _AccountEditorState extends ConsumerState<AccountEditor> {
               LastDigitsField(_digits, key: const Key('account-digits')),
               const SizedBox(height: 8),
             ],
-            DropdownButtonFormField<String>(
-              borderRadius: BorderRadius.circular(AppRadii.field),
-              isExpanded: true,
-              initialValue: _currencyCode,
-              decoration: const InputDecoration(labelText: 'Moneda'),
-              items: [
-                for (final c in Currencies.all)
-                  DropdownMenuItem(
-                    value: c.code,
-                    child: Text(
-                      '${c.code} — ${c.name}',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-              ],
-              onChanged: (c) {
-                if (c != null) setState(() => _currencyCode = c);
-              },
+            CurrencyPickerField(
+              key: const Key('currency-field'),
+              value: _currencyCode,
+              onChanged: (c) => setState(() => _currencyCode = c),
             ),
             const SizedBox(height: 12),
             TextField(

@@ -16,6 +16,7 @@ import '../../../core/year_month.dart';
 import '../../../domain/budgets/budget.dart';
 import '../../../domain/categories/category.dart';
 import '../../../shared/widgets/chart_card.dart';
+import '../../../shared/widgets/currency_picker.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
@@ -382,19 +383,12 @@ class _BudgetEditorState extends ConsumerState<_BudgetEditor> {
             ),
             const SizedBox(width: 12),
             SizedBox(
-              width: 104,
-              child: DropdownButtonFormField<String>(
-                borderRadius: BorderRadius.circular(AppRadii.field),
-                isExpanded: true,
-                initialValue: _currencyCode,
-                decoration: const InputDecoration(labelText: 'Moneda'),
-                items: [
-                  for (final c in Currencies.all)
-                    DropdownMenuItem(value: c.code, child: Text(c.code)),
-                ],
-                onChanged: (c) {
-                  if (c != null) setState(() => _currencyCode = c);
-                },
+              width: 136,
+              child: CurrencyPickerField(
+                key: const Key('currency-field'),
+                value: _currencyCode,
+                compact: true,
+                onChanged: (c) => setState(() => _currencyCode = c),
               ),
             ),
           ],

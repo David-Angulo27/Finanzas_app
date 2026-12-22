@@ -5,10 +5,12 @@ import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/data/rates/frankfurter_source.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_card_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_profile_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/cards/card.dart';
 import 'package:finanzas_app/domain/cards/installment_terms.dart';
@@ -18,8 +20,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/emoji_finder.dart';
-
 import '../helpers/fake_notifications.dart';
+import '../helpers/fake_rates.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/home_scroll.dart';
 import '../helpers/onboarding.dart';
@@ -58,7 +60,10 @@ void main() {
   });
   tearDown(() => db.close());
 
-  Future<void> pumpHome(WidgetTester tester) async {
+  Future<void> pumpHome(
+    WidgetTester tester, {
+    ReferenceRatesSource? rates,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
@@ -66,7 +71,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          ...securityOverrides(),
+          ...securityOverrides(rates: rates),
           notificationSchedulerProvider.overrideWithValue(
             FakeNotificationScheduler(),
           ),
@@ -99,8 +104,11 @@ void main() {
       .text;
 
   /// Abre la tarjeta desde Inicio.
-  Future<void> openCard(WidgetTester tester) async {
-    await pumpHome(tester);
+  Future<void> openCard(
+    WidgetTester tester, {
+    ReferenceRatesSource? rates,
+  }) async {
+    await pumpHome(tester, rates: rates);
     await showOnHome(tester, find.text('Visa'));
     await tester.tap(find.text('Visa'));
     await tester.pumpAndSettle();
@@ -118,7 +126,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('description')), 'Portátil');
     await tester.tap(find.byKey(const Key('currency-selector')));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('USD ·').last);
+    await tester.tap(find.byKey(const Key('currency-option-USD')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('amount')), '300');
     await tester.enterText(find.byKey(const Key('exchange-rate')), '4000');
@@ -172,6 +180,63 @@ void main() {
     await tester.tap(find.text('Guardar cambios'));
     await tester.pumpAndSettle();
     expect(find.text('Tasa cero'), findsOneWidget);
+  });
+
+  testWidgets(
+    'la tasa de referencia se propone, pero manda la que escribe la persona',
+    (tester) async {
+      await openCard(tester, rates: FakeRatesSource([trm(4000)]));
+      await tester.tap(find.text('Compra'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('currency-selector')));
+      await tester.pumpAndSettle();
+      // Con buscador y por regiones.
+      expect(find.text('Las de siempre'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('currency-search')), 'dolar');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('currency-option-USD')), findsOneWidget);
+      expect(find.byKey(const Key('currency-option-COP')), findsNothing);
+      await tester.tap(find.byKey(const Key('currency-option-USD')));
+      await tester.pumpAndSettle();
+
+      // Llega sola, con su fuente, y se dice que no es la del banco.
+      expect(textOf(tester, 'exchange-rate'), '4.000');
+      expect(find.byKey(const Key('exchange-reference')), findsOneWidget);
+      expect(
+        find.textContaining('TRM del Banco de la República'),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byKey(const Key('amount')), '100');
+      await tester.pumpAndSettle();
+      expect(textOf(tester, 'exchange-total'), '400.000');
+
+      // La persona escribe la de su banco y esa es la que vale.
+      await tester.enterText(find.byKey(const Key('exchange-rate')), '4100');
+      await tester.pumpAndSettle();
+      expect(textOf(tester, 'exchange-total'), '410.000');
+      expect(find.textContaining('no la de tu banco'), findsNothing);
+      // Y puede volver a la de referencia con un toque.
+      await tester.tap(find.byKey(const Key('exchange-reference')));
+      await tester.pumpAndSettle();
+      expect(textOf(tester, 'exchange-rate'), '4.000');
+    },
+  );
+
+  testWidgets('apagadas, no se proponen ni se piden', (tester) async {
+    final source = FakeRatesSource([trm(4000)]);
+    await tester.runAsync(
+      () => DriftProfileRepository(db).setAutoExchangeRates(enabled: false),
+    );
+    await openCard(tester, rates: source);
+    await tester.tap(find.text('Compra'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('currency-selector')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('currency-option-USD')));
+    await tester.pumpAndSettle();
+    expect(textOf(tester, 'exchange-rate'), isEmpty);
+    expect(find.byKey(const Key('exchange-reference')), findsNothing);
+    expect(source.calls, 0);
   });
 
   testWidgets('al pagar la tarjeta se registran los intereses', (tester) async {

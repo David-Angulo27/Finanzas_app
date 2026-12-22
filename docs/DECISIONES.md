@@ -1246,6 +1246,34 @@ solo "Versión 1.0.0", sin nada más.
 - **Reseñas, pendiente:** "Califica Hoymoni" abre la ficha de Google Play y se agrega al publicar, cuando esa ficha
   exista. No se usa la ventana de reseña dentro de la app: Google decide cuándo sale y no permite ponerla tras un botón.
 
+## D93 — Más monedas y tasas de referencia automáticas
+Pedido por el usuario el 22-dic-2026 (primera de tres entregas: D93 monedas y tasas, D94 bandera en Inicio, D95 recorrido
+inicial de siete pantallas). Amplía D67 sin reemplazarlo.
+- **28 monedas:** COP, USD y EUR primero; luego Latinoamérica, Canadá y Europa, cada una con bandera (emoji del
+  teléfono). CLP, PYG y HUF se muestran sin decimales; CLP y PYG se guardan en unidades enteras.
+- **Orden fijo para las parejas de tasas** (`Currencies._strength`, de la más débil a la más fuerte): los movimientos
+  guardan solo la tasa y su moneda original, y la pareja se deduce con ese orden; cambiarlo invertiría tasas ya
+  guardadas. Una prueba lo fija (COP < USD < EUR).
+- **Fuente: Frankfurter v2** (`api.frankfurter.dev`): gratis, uso comercial permitido, sin clave ni cuotas, y con la
+  tasa de cada banco central (en Colombia, la TRM del Banco de la República). Se prefiere el banco central del país;
+  si no hay (GTQ, PAB, CHF), el promedio. Son de referencia: se publican una o pocas veces al día.
+- **Qué sale del teléfono:** una petición https igual para todas las personas (`base=USD` y los códigos del catálogo),
+  sin agente de usuario, sin redirecciones, con 15 s de espera y respuesta de 512 KB como máximo. Se valida todo: base
+  USD, monedas del catálogo, fechas y números (sin `double` al guardar: se leen como texto). Una respuesta dañada no
+  borra las guardadas.
+- **Cuándo:** al abrir la app, aparte de las demás tareas; una vez al día si salió bien, y sin reintentar antes de 6 horas
+  si falló. Sin internet se usan las guardadas, y si no hay, las manuales como antes. "Actualizar" a mano en Ajustes ›
+  Tasas guardadas, con el interruptor para apagarlas (encendidas por defecto). Apagadas, no se piden ni se muestran.
+- **Las manuales siguen igual:** el campo de la tasa propone la de referencia, y si no hay, la última usada; nunca
+  reemplaza lo escrito. Al guardar el movimiento se guarda la tasa usada, como en D67. La de referencia se marca con
+  su fecha y su fuente, y se dice que no es la del banco.
+- **Selector de monedas** (`showCurrencyPicker`) con bandera, buscador sin tildes y grupos por región; se usa en el
+  importe, las cuentas, las tarjetas, los presupuestos, la moneda principal y las tasas guardadas (antes, una lista de
+  todas las parejas, que con 28 monedas serían 378).
+- **Base v15:** `reference_rates` (caché), `user_profile.auto_exchange_rates` y las monedas nuevas con
+  `INSERT OR IGNORE`. Las pruebas nunca salen a internet (`OfflineRatesSource` en `securityOverrides`).
+- **Política 1.8:** Frankfurter en "Con quién se comparten" y en el permiso de Internet. Sin permisos nuevos.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

@@ -8,11 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/di.dart';
 import '../../../app/router.dart';
 import '../../../app/sheets_export.dart';
-import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../core/money/currency.dart';
 import '../../../data/io/app_shortcuts.dart';
 import '../../../domain/profile/user_profile.dart';
+import '../../../shared/widgets/currency_picker.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/list_divider.dart';
@@ -91,7 +91,9 @@ class SettingsPage extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.percent_outlined),
             title: const Text('Tasas guardadas'),
-            subtitle: const Text('De cambio y de interés'),
+            subtitle: const Text(
+              'De cambio (también las de referencia del día) y de interés',
+            ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go(Routes.rates),
           ),
@@ -219,15 +221,20 @@ class SettingsPage extends ConsumerWidget {
               'Cada movimiento conserva su propia moneda; esta es la que se '
               'propone por defecto.',
             ),
-            trailing: DropdownButton<String>(
-              borderRadius: BorderRadius.circular(AppRadii.field),
-              value: profile.mainCurrencyCode,
-              underline: const SizedBox.shrink(),
-              items: [
-                for (final c in Currencies.all)
-                  DropdownMenuItem(value: c.code, child: Text(c.code)),
-              ],
-              onChanged: (code) {
+            trailing: TextButton.icon(
+              key: const Key('settings-main-currency'),
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(Icons.arrow_drop_down),
+              label: CurrencyBadge(
+                Currencies.byCode(profile.mainCurrencyCode),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              onPressed: () async {
+                final code = await showCurrencyPicker(
+                  context,
+                  selected: profile.mainCurrencyCode,
+                  title: 'Moneda principal',
+                );
                 if (code != null) unawaited(repo.updateMainCurrency(code));
               },
             ),

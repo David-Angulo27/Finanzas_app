@@ -36,8 +36,8 @@ final class ExchangeRate {
 
   /// El par en su orden habitual: la moneda que vale más va primero.
   static ({String base, String quote}) pairOf(String a, String b) {
-    // El catálogo va de la que menos vale (COP) a la que más (EUR).
-    int rank(String code) => Currencies.all.indexOf(Currencies.byCode(code));
+    // Un orden fijo, de la que menos vale a la que más (D93).
+    int rank(String code) => Currencies.strengthOf(code);
     if (a == b) {
       throw ArgumentError.value(b, 'b', 'Las monedas deben ser distintas');
     }

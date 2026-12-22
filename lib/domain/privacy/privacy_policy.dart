@@ -41,16 +41,18 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.7';
+  static const version = '1.8';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'Nuevo: en Ajustes › Envíanos tus sugerencias puedes abrir un formulario '
-        'de Google Forms para contarnos qué mejorar. Es opcional y no pide tu '
-        'nombre ni tu correo.',
-    'Hoymoni no le pasa ningún dato tuyo al formulario: solo recibimos lo que '
-        'tú escribas en él.',
-    'No se piden permisos nuevos.',
+    'Nuevo: tasas de cambio de referencia automáticas. Una vez al día, '
+        'Hoymoni le pide a Frankfurter (frankfurter.dev) la tasa oficial de '
+        'cada banco central, como la TRM.',
+    'Solo se envían los códigos de las monedas, los mismos para todas las '
+        'personas: nunca tus montos, cuentas ni movimientos. Como cualquier '
+        'sitio web, Frankfurter ve la dirección IP de tu conexión.',
+    'Puedes apagarlas en Ajustes › Tasas guardadas. No se piden permisos '
+        'nuevos.',
   ];
 
   static const title = 'Política de privacidad';
@@ -267,6 +269,15 @@ abstract final class PrivacyPolicy {
               'de la aplicación que uses.',
         ),
         _t(
+          'Frankfurter (tasas de cambio de referencia, si están encendidas)',
+          'una vez al día, Hoymoni pide a Frankfurter (frankfurter.dev) las '
+              'tasas oficiales de los bancos centrales. Solo envía los códigos '
+              'de las monedas, los mismos para todas las personas; nunca tus '
+              'montos, cuentas, movimientos ni datos de tu cuenta. Como '
+              'cualquier sitio web, Frankfurter ve la dirección IP de tu '
+              'conexión. Se apagan en Ajustes › Tasas guardadas.',
+        ),
+        _t(
           'Google Forms (si nos envías una sugerencia)',
           'Ajustes › Envíanos tus sugerencias abre un formulario de Google '
               'Forms en tu navegador. Hoymoni no le pasa ningún dato tuyo: solo '
@@ -366,8 +377,8 @@ abstract final class PrivacyPolicy {
         _t(
           'Internet',
           'para entrar con Google, descargar los formatos de los mensajes de '
-              'los bancos, subir tus copias a Drive y actualizar tu hoja de '
-              'Google Sheets, si las activas.',
+              'los bancos y las tasas de cambio de referencia, subir tus copias '
+              'a Drive y actualizar tu hoja de Google Sheets, si las activas.',
         ),
         _t(
           'Estado de la conexión',

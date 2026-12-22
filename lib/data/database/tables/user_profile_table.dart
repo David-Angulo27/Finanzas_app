@@ -28,6 +28,10 @@ class UserProfileTable extends Table with AuditColumns {
   BoolColumn get notificationsEnabled =>
       boolean().withDefault(const Constant(true))();
 
+  /// Tasas de cambio de referencia automáticas (v15, D93).
+  BoolColumn get autoExchangeRates =>
+      boolean().withDefault(const Constant(true))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 

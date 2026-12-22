@@ -76,6 +76,7 @@ Future<void> fillEveryTable(
     'theme_preference': ThemePreference.dark.name,
     'onboarding_completed': 1,
     'notifications_enabled': 0,
+    'auto_exchange_rates': 0,
   });
   await update('capture_preferences', {
     'is_enabled': 1,
@@ -306,6 +307,13 @@ Future<void> fillEveryTable(
     'quote_code': 'COP',
     'value': 40000000,
     'last_used_at': when,
+  });
+  await insert('reference_rates', {
+    'currency_code': 'COP',
+    'per_usd': 3405700000,
+    'rate_date': day,
+    'provider': 'BANREP',
+    'fetched_at': when,
   });
   await insert('interest_rates', {
     'id': 'interes',

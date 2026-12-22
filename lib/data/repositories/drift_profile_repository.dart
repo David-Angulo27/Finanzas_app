@@ -56,6 +56,10 @@ final class DriftProfileRepository implements ProfileRepository {
   Future<void> setNotificationsEnabled({required bool enabled}) =>
       _update(UserProfileTableCompanion(notificationsEnabled: Value(enabled)));
 
+  @override
+  Future<void> setAutoExchangeRates({required bool enabled}) =>
+      _update(UserProfileTableCompanion(autoExchangeRates: Value(enabled)));
+
   Future<void> _update(UserProfileTableCompanion changes) async {
     final rows =
         await (_db.update(_db.userProfileTable)..where((t) => t.id.equals(1)))
@@ -77,5 +81,6 @@ final class DriftProfileRepository implements ProfileRepository {
     themePreference: row.themePreference,
     onboardingCompleted: row.onboardingCompleted,
     notificationsEnabled: row.notificationsEnabled,
+    autoExchangeRates: row.autoExchangeRates,
   );
 }

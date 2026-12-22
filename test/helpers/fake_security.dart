@@ -1,8 +1,10 @@
 import 'package:finanzas_app/app/account.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/app/reference_rates.dart';
 import 'package:finanzas_app/data/account/auth_service.dart';
 import 'package:finanzas_app/data/io/phone_permissions.dart';
 import 'package:finanzas_app/data/privacy/privacy_consent_repository.dart';
+import 'package:finanzas_app/data/rates/frankfurter_source.dart';
 import 'package:finanzas_app/data/security/device_security.dart';
 import 'package:finanzas_app/data/security/pin_hasher.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
@@ -14,6 +16,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'fake_auth.dart';
 import 'fake_permissions.dart';
+import 'fake_rates.dart';
 
 /// Huella simulada: responde lo que diga [result].
 final class FakeBiometricAuth implements BiometricAuth {
@@ -66,6 +69,7 @@ List<Override> securityOverrides({
   AccountMode? accountMode = AccountMode.local,
   AuthService? auth,
   bool privacyAccepted = true,
+  ReferenceRatesSource? rates,
 }) {
   final secure = store ?? MemorySecureStore();
   if (accountMode != null) {
@@ -82,5 +86,9 @@ List<Override> securityOverrides({
     windowPrivacyProvider.overrideWithValue(privacy ?? FakeWindowPrivacy()),
     phonePermissionsProvider.overrideWithValue(phone ?? FakePhonePermissions()),
     idleMotionProvider.overrideWithValue(false),
+    // Ninguna prueba pide tasas a internet (D93).
+    referenceRatesSourceProvider.overrideWithValue(
+      rates ?? const OfflineRatesSource(),
+    ),
   ];
 }

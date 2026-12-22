@@ -68,6 +68,7 @@ part 'app_database.g.dart';
     NotificationPreferencesTable,
     ExchangeRateTable,
     InterestRateTable,
+    ReferenceRateTable,
     LoanDetailsTable,
     LoanPaymentTable,
   ],
@@ -108,12 +109,13 @@ class AppDatabase extends _$AppDatabase {
   /// v12: compras a cuotas esenciales o flexibles (D68).
   /// v13: préstamos del banco (D68).
   /// v14: SMS con su propio permiso y avisos solo de bancos (D76).
+  /// v15: más monedas y tasas de referencia automáticas (D93).
   @override
   int get schemaVersion => currentSchemaVersion;
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 14;
+  static const currentSchemaVersion = 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -324,6 +326,17 @@ class AppDatabase extends _$AppDatabase {
         );
         await customStatement('PRAGMA user_version = 14');
       }),
+      // D93: monedas nuevas del catálogo (las que ya estaban no se tocan),
+      // la caché de tasas de referencia y su interruptor.
+      from14To15: (m, schema) => transaction(() async {
+        await addMissingCurrencies();
+        await m.createTable(schema.referenceRates);
+        await m.addColumn(
+          schema.userProfile,
+          schema.userProfile.autoExchangeRates,
+        );
+        await customStatement('PRAGMA user_version = 15');
+      }),
     ),
     beforeOpen: (details) async {
       // SQLite no aplica claves foráneas a menos que se active en cada conexión.
@@ -384,6 +397,20 @@ class AppDatabase extends _$AppDatabase {
       final type = row.read<String>('type').toUpperCase();
       await customStatement(
         'DROP $type IF EXISTS "${row.read<String>('name')}"',
+      );
+    }
+  }
+
+  /// Agrega las monedas del catálogo que falten. Se puede repetir: no
+  /// cambia las que ya existen. SQL y no las clases generadas: corre en la
+  /// migración a v15 aunque el esquema actual sea posterior.
+  Future<void> addMissingCurrencies() async {
+    for (final c in Currencies.all) {
+      await customStatement(
+        'INSERT OR IGNORE INTO currencies '
+        '(code, name, symbol, minor_units, display_decimals) '
+        'VALUES (?, ?, ?, ?, ?)',
+        [c.code, c.name, c.symbol, c.minorUnits, c.displayDecimals],
       );
     }
   }

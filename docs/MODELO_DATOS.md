@@ -29,6 +29,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 12 | D68 | `installment_plans.priority` (`essential` / `flexible`, por defecto `essential`) |
 | 13 | D68 | `loan_details`, `loan_payments` (préstamos del banco) |
 | 14 | D76 | `capture_preferences`: nuevas `sms_invite_pending` y `bank_apps` (reemplaza a `packages`); `sms_enabled` ahora es el permiso de SMS y queda apagado al migrar |
+| 15 | D93 | 25 monedas nuevas en `currencies` (`INSERT OR IGNORE`: las de antes no cambian); `reference_rates`; `user_profile.auto_exchange_rates` (por defecto encendida) |
 
 ## Tablas de la versión 1
 
@@ -344,6 +345,24 @@ Un préstamo es una cuenta `bankLoan`; lo que se debe **no se guarda**, es su sa
 | interest, insurance | INTEGER | lo demás es capital |
 | kind | TEXT | `installment` / `extra` (abono a capital: interés y seguro en cero) |
 | new_installment | INTEGER? | cuota desde un abono; manda la del último abono sin eliminar, y si no hay, `loan_details.installment` |
+
+## Cambios de la versión 15 (más monedas y tasas de referencia, D93)
+
+- `currencies`: 28 monedas (Latinoamérica, Norteamérica y Europa). El orden para formar parejas de tasas está fijo en
+  `Currencies._strength` y no se puede cambiar: los movimientos guardan solo la tasa y su moneda original.
+- `user_profile.auto_exchange_rates` (BOOLEAN, por defecto 1): si se piden las tasas de referencia.
+
+### `reference_rates` (caché de las tasas de referencia del día)
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| currency_code | TEXT PK FK → currencies | todas menos USD |
+| per_usd | INTEGER | millonésimas de la moneda por 1 USD, `CHECK (per_usd > 0)` |
+| rate_date | TEXT | fecha en que la publicó su banco central (AAAA-MM-DD) |
+| provider | TEXT? | banco central (p. ej. `BANREP`); nula si es el promedio |
+| fetched_at | DATETIME | cuándo se descargó; se reemplaza toda la tabla de una vez |
+
+Es solo una caché: no la usa ningún movimiento, y las tasas que la persona usa siguen en `exchange_rates`.
 
 Ver [Reglas financieras](REGLAS_FINANCIERAS.md) para cómo las partidas (`entries`) representan cada operación.
 

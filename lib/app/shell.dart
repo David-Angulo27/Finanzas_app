@@ -23,6 +23,7 @@ import 'drive_backup.dart';
 import 'floating_nav_bar.dart';
 import 'home_entrance.dart';
 import 'privacy.dart';
+import 'reference_rates.dart';
 import 'router.dart';
 import 'sheets_export.dart';
 
@@ -331,6 +332,9 @@ class _AppShellState extends ConsumerState<AppShell>
   /// actualiza las notificaciones. Es idempotente: abrir la app varias veces
   /// el mismo día no duplica nada.
   Future<void> _runDailyTasks() async {
+    // Tasas de cambio de referencia, una vez al día (D93). Aparte: no espera
+    // a las demás tareas ni las detiene si no hay internet.
+    unawaited(ref.read(referenceRatesUpdaterProvider).refreshIfDue());
     final tasks = ref.read(dailyTasksProvider);
     try {
       final (:fees, :recurring) = await tasks.generateDue();

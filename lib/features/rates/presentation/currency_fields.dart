@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/reference_rates.dart';
+import '../../../core/date_labels.dart';
+import '../../../core/local_date.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/exchange_rate.dart';
 import '../../../core/money/money.dart';
@@ -12,6 +15,7 @@ import '../../../core/money/money_input_formatter.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/rates/conversion.dart';
 import '../../../domain/rates/saved_rates.dart';
+import '../../../shared/widgets/currency_picker.dart';
 import 'saved_rates_sheet.dart';
 
 /// Lo que el usuario escribe sobre la moneda de un importe: cuál es, la tasa
@@ -98,29 +102,35 @@ class CurrencySelector extends StatelessWidget {
   final Conversion conversion;
   final ValueChanged<String> onChanged;
 
+  Future<void> _pick(BuildContext context) async {
+    final code = await showCurrencyPicker(
+      context,
+      selected: conversion.currency,
+      options: conversion.options,
+      title: 'Moneda del importe',
+    );
+    if (code != null && code != conversion.currency) onChanged(code);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return PopupMenuButton<String>(
-      key: const Key('currency-selector'),
-      tooltip: 'Elegir moneda',
-      initialValue: conversion.currency,
-      onSelected: onChanged,
-      itemBuilder: (_) => [
-        for (final code in conversion.options)
-          PopupMenuItem(
-            value: code,
-            child: Text('$code · ${Currencies.byCode(code).name}'),
+    final current = Currencies.byCode(conversion.currency);
+    return Tooltip(
+      message: 'Elegir moneda',
+      child: InkWell(
+        key: const Key('currency-selector'),
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => unawaited(_pick(context)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CurrencyBadge(current, style: theme.textTheme.titleMedium),
+              const Icon(Icons.arrow_drop_down),
+            ],
           ),
-      ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(conversion.currency, style: theme.textTheme.titleMedium),
-            const Icon(Icons.arrow_drop_down),
-          ],
         ),
       ),
     );
@@ -287,6 +297,16 @@ class _ExchangeSectionState extends ConsumerState<ExchangeSection> {
       ..totalIsExact = true;
   }
 
+  /// "de hoy", "de ayer" o "del 19 dic".
+  String _when(LocalDate date) {
+    final label = DateLabels.short(date, today: ref.today);
+    return switch (label) {
+      'Hoy' => 'de hoy',
+      'Ayer' => 'de ayer',
+      _ => 'del $label',
+    };
+  }
+
   void _use(ExchangeRate rate) {
     _form.rate.text = rate.valueText;
     _fromRate();
@@ -312,13 +332,18 @@ class _ExchangeSectionState extends ConsumerState<ExchangeSection> {
       for (final r in ratesAsync.value ?? const <SavedExchangeRate>[])
         if (r.rate.isFor(_from.code, _to.code)) r.rate,
     ];
-    // Propone la última que se usó entre estas monedas.
-    if (!_suggested && ratesAsync.hasValue) {
+    // La de referencia del día (D93), si están encendidas y ya llegaron.
+    final legsAsync = ref.watch(referenceLegsProvider);
+    final reference = ref.watch(referenceRateProvider((_from.code, _to.code)));
+    // Propone la de referencia; si no hay, la última que se usó entre estas
+    // monedas. Nunca reemplaza lo que ya se escribió.
+    if (!_suggested && ratesAsync.hasValue && !legsAsync.isLoading) {
       _suggested = true;
-      if (_form.rate.text.isEmpty && saved.isNotEmpty) {
+      final proposed = reference?.rate ?? (saved.isEmpty ? null : saved.first);
+      if (_form.rate.text.isEmpty && proposed != null) {
         _afterBuild(() {
           if (_form.rate.text.isNotEmpty) return;
-          _form.rate.text = saved.first.valueText;
+          _form.rate.text = proposed.valueText;
           _fromRate();
         });
       }
@@ -358,17 +383,30 @@ class _ExchangeSectionState extends ConsumerState<ExchangeSection> {
               widget.onChanged();
             },
           ),
-          if (saved.length > 1) ...[
+          if (reference != null || saved.length > 1) ...[
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
+              runSpacing: 4,
               children: [
-                for (final r in saved.take(3))
+                if (reference != null)
                   ChoiceChip(
-                    label: Text(r.valueText),
-                    selected: r == _rate,
-                    onSelected: (_) => _use(r),
+                    key: const Key('exchange-reference'),
+                    avatar: const Icon(Icons.public, size: 18),
+                    label: Text(
+                      'Referencia ${_when(reference.date)}: '
+                      '${reference.rate.valueText}',
+                    ),
+                    selected: reference.rate == _rate,
+                    onSelected: (_) => _use(reference.rate),
                   ),
+                for (final r in saved.take(3))
+                  if (r != reference?.rate)
+                    ChoiceChip(
+                      label: Text(r.valueText),
+                      selected: r == _rate,
+                      onSelected: (_) => _use(r),
+                    ),
               ],
             ),
           ],
@@ -391,10 +429,16 @@ class _ExchangeSectionState extends ConsumerState<ExchangeSection> {
           ),
           const SizedBox(height: 8),
           Text(
-            saved.isEmpty && _form.rate.text.isEmpty
-                ? 'Escribe la tasa, o el total si ya sabes cuánto fue. '
-                      'La app no la busca en internet.'
-                : 'Corrige la tasa o el total si tu banco aplicó otra.',
+            [
+              if (reference != null && reference.rate == _rate)
+                'Tasa de referencia ${_when(reference.date)} '
+                    '(${reference.sourceText}), no la de tu banco.',
+              if (saved.isEmpty && reference == null && _form.rate.text.isEmpty)
+                'Escribe la tasa, o el total si ya sabes cuánto fue.'
+              else
+                'Corrige la tasa o el total si tu banco aplicó otra.',
+            ].join(' '),
+            key: const Key('exchange-help'),
             style: theme.textTheme.bodySmall,
           ),
         ],

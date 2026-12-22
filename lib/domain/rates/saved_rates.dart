@@ -29,8 +29,9 @@ final class SavedInterestRate {
   final String? note;
 }
 
-/// Historial de tasas (D67). Vive solo en el teléfono: la app no consulta
-/// tasas en internet.
+/// Historial de tasas (D67). Vive solo en el teléfono. Son las que la persona
+/// usó o escribió; las de referencia que llegan de internet (D93) van aparte,
+/// en [ReferenceRatesRepository], y nunca se mezclan con estas.
 ///
 /// Cada movimiento guarda su propia copia de la tasa, así que borrar una de
 /// aquí no cambia nada de lo ya registrado.
