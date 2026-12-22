@@ -50,6 +50,7 @@ import '../../transactions/presentation/transaction_actions.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import 'home_greeting.dart';
+import 'main_currency_pill.dart';
 import 'spending_wheel.dart';
 import 'trend_arrow.dart';
 
@@ -131,6 +132,8 @@ class HomePage extends ConsumerWidget {
         titleSpacing: 16,
         title: const _Brand(),
         actions: [
+          // La moneda principal, con su bandera (D94).
+          const MainCurrencyPill(),
           const NotificationBell(),
           // El avatar se ve a 16 del borde; la zona para tocarlo es mayor.
           Padding(

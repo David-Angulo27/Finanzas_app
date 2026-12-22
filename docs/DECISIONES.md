@@ -1274,6 +1274,17 @@ inicial de siete pantallas). Amplía D67 sin reemplazarlo.
   `INSERT OR IGNORE`. Las pruebas nunca salen a internet (`OfflineRatesSource` en `securityOverrides`).
 - **Política 1.8:** Frankfurter en "Con quién se comparten" y en el permiso de Internet. Sin permisos nuevos.
 
+## D94 — Bandera y código de la moneda principal en Inicio
+Pedido por el usuario el 22-dic-2026 (segunda de tres entregas; "lo considero importante").
+- **Píldora "🇨🇴 COP"** en la barra de Inicio, entre el nombre y la campana; el logo, la campana y el perfil no se
+  mueven. Colores del tema (`surfaceContainerHigh`), 48 de alto para tocarla.
+- **Al tocarla** se abre el selector de D93 ("Moneda principal"), con la nota de qué cambia: la moneda que se propone
+  al registrar y la de los totales de Inicio. Ningún movimiento cambia, así que no pide confirmación: se deshace
+  eligiendo la anterior. Ajustes › Moneda principal usa el mismo selector y la misma nota.
+- **Lector de pantalla:** "Moneda principal: Peso colombiano"; la bandera no se lee.
+- **Letra grande:** la píldora crece como máximo un 30 % (como los íconos de la barra); con la letra al doble, el
+  logo y el nombre siguen cabiendo.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

@@ -37,6 +37,7 @@ Future<String?> showCurrencyPicker(
   String? selected,
   List<String>? options,
   String title = 'Moneda',
+  String? note,
 }) => showSoftSheet<String>(
   context: context,
   isScrollControlled: true,
@@ -49,6 +50,7 @@ Future<String?> showCurrencyPicker(
         if (options == null || options.contains(c.code)) c,
     ],
     title: title,
+    note: note,
   ),
 );
 
@@ -57,11 +59,15 @@ class _CurrencyPicker extends StatefulWidget {
     required this.selected,
     required this.options,
     required this.title,
+    this.note,
   });
 
   final String? selected;
   final List<Currency> options;
   final String title;
+
+  /// Una línea bajo el título, si hace falta explicar qué cambia.
+  final String? note;
 
   @override
   State<_CurrencyPicker> createState() => _CurrencyPickerState();
@@ -131,6 +137,11 @@ class _CurrencyPickerState extends State<_CurrencyPicker> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(widget.title, style: theme.textTheme.titleLarge),
           ),
+          if (widget.note case final note?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Text(note, style: theme.textTheme.bodyMedium),
+            ),
           if (widget.options.length > 6)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),

@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 22-dic-2026: más monedas y tasas de referencia automáticas (D93), política 1.8.
+> Última actualización: 22-dic-2026: bandera y código de la moneda principal en Inicio (D94).
 
 ## Resumen
 
@@ -88,7 +88,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D93 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D94 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -401,6 +401,12 @@ Pedido por el usuario el 22-dic-2026, primera de tres entregas (D94: bandera en 
 pantallas). 28 monedas con bandera y un selector con buscador; tasas de referencia de los bancos centrales (en Colombia,
 la TRM) por medio de Frankfurter, una vez al día, que se proponen pero nunca reemplazan la que escribe la persona.
 Base v15 y política 1.8. En `main`, en GitHub e instalado (22-dic-2026). Detalle en [DECISIONES.md](DECISIONES.md).
+
+## Bandera de la moneda principal en Inicio (D94)
+
+Pedido por el usuario el 22-dic-2026, segunda entrega: "🇨🇴 COP" en la barra de Inicio, junto al nombre; al tocarla se
+elige la moneda principal sin cambiar ningún movimiento. En `main`, en GitHub e instalado (22-dic-2026). Falta D95: el
+recorrido inicial de siete pantallas. Detalle en [DECISIONES.md](DECISIONES.md).
 
 ## Pendientes y limitaciones abiertas
 

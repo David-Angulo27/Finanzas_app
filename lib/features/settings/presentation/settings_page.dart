@@ -21,6 +21,7 @@ import '../../../shared/widgets/page_list_view.dart';
 import '../../account/presentation/account_section.dart';
 import '../../account/presentation/erase_data.dart';
 import '../../capture/presentation/auto_capture_page.dart';
+import '../../home/presentation/main_currency_pill.dart';
 import '../../privacy/presentation/contact_dialog.dart';
 import '../../profile/presentation/avatar_view.dart';
 
@@ -234,6 +235,7 @@ class SettingsPage extends ConsumerWidget {
                   context,
                   selected: profile.mainCurrencyCode,
                   title: 'Moneda principal',
+                  note: MainCurrencyPill.note,
                 );
                 if (code != null) unawaited(repo.updateMainCurrency(code));
               },
