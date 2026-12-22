@@ -51,6 +51,7 @@ import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import 'home_greeting.dart';
 import 'main_currency_pill.dart';
+import 'setup_pending_card.dart';
 import 'spending_wheel.dart';
 import 'trend_arrow.dart';
 
@@ -163,6 +164,8 @@ class HomePage extends ConsumerWidget {
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)),
         children: [
           const HomeGreeting(),
+          // Si se omitieron las cuentas en el recorrido (D95).
+          const SetupPendingCard(),
           if (drive.needsAttention) ...[
             _DriveProblemCard(drive.lastProblem ?? DriveProblem.failed),
             const SizedBox(height: 16),
@@ -769,29 +772,44 @@ class _HeroPill extends StatelessWidget {
   }
 }
 
-/// Logo y nombre de la app en el encabezado.
+/// Logo y nombre de la app en el encabezado. En un teléfono angosto con la
+/// letra grande, donde no caben junto a la moneda, la campana y el perfil,
+/// queda solo el logo (D94).
 class _Brand extends StatelessWidget {
   const _Brand();
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Image.asset(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final logo = Image.asset(
         'assets/brand/logo.png',
         width: 32,
         height: 32,
         excludeFromSemantics: true,
-      ),
-      const SizedBox(width: 10),
-      Flexible(
-        child: Text(
-          'Hoymoni',
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-      ),
-    ],
+      );
+      // Logo, espacio y al menos unas letras del nombre.
+      if (constraints.maxWidth < 90) {
+        return Semantics(
+          label: 'Hoymoni',
+          header: true,
+          child: constraints.maxWidth < 32 ? const SizedBox.shrink() : logo,
+        );
+      }
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          logo,
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              'Hoymoni',
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+        ],
+      );
+    },
   );
 }
 

@@ -42,17 +42,15 @@ final class HeroSpot {
   final bool turn;
 
   /// Los pasos del recorrido.
+  /// Los siete pasos del recorrido (D95). En los de configuración el
+  /// escenario es más bajo: abajo van tarjetas y secciones.
   static const all = [
-    HeroSpot(stage: 0.45, x: 0.37, move: AvatarMove.wave),
+    HeroSpot(stage: 0.36, x: 0.37, move: AvatarMove.wave),
     HeroSpot(stage: 0.33, x: 0.36, look: 1, move: AvatarMove.nod),
     HeroSpot(stage: 0.32),
-    HeroSpot(x: 0.2, look: 1, turn: true),
-    HeroSpot(x: 0.8, look: -1, move: AvatarMove.wave),
-    HeroSpot(x: 0.2, look: 1, move: AvatarMove.nod),
-    HeroSpot(x: 0.8, look: -1),
-    HeroSpot(x: 0.2, look: 1, move: AvatarMove.wave),
-    HeroSpot(x: 0.8, look: -1, move: AvatarMove.nod, turn: true),
-    HeroSpot(x: 0.22, look: 1),
+    HeroSpot(stage: 0.27, x: 0.2, look: 1, turn: true),
+    HeroSpot(stage: 0.25, x: 0.8, look: -1, move: AvatarMove.wave),
+    HeroSpot(stage: 0.25, x: 0.2, look: 1, move: AvatarMove.nod),
     HeroSpot(x: 0.3, look: 1, move: AvatarMove.cheer),
   ];
 

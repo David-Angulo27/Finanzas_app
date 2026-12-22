@@ -1285,6 +1285,28 @@ Pedido por el usuario el 22-dic-2026 (segunda de tres entregas; "lo considero im
 - **Letra grande:** la píldora crece como máximo un 30 % (como los íconos de la barra); con la letra al doble, el
   logo y el nombre siguen cabiendo.
 
+## D95 — Recorrido inicial de siete pantallas con configuración
+Pedido por el usuario el 22-dic-2026 (tercera de tres entregas). Reemplaza el orden de D57/D65 (11 pasos) sin quitar
+contenido; el avatar, los fondos de color, los puntos y Atrás/Siguiente siguen igual.
+- **Siete pasos, el máximo pedido:** 1) Bienvenida, 2) Cuenta de Google, 3) Perfil (avatar y "¿Cómo te llamamos?",
+  opcional: vacío, el primer nombre de Google), 4) Monedas, 5) Cuentas y saldos, 6) Preferencias, 7) PIN.
+- **Nada se perdió:** los seis pasos que solo mostraban la app pasan a secciones desplegables de la bienvenida
+  (incluidos los formatos de Excel, que salen de `TableFile.formats`); la captura de SMS (D66) pasa a Preferencias,
+  con el mismo "Activar" y las mismas explicaciones del permiso.
+- **Monedas:** tarjetas COP, USD y EUR (y la principal si es otra), "Ver las 28 monedas" con el selector de D93 y el
+  interruptor de tasas automáticas. Elegir cambia la moneda principal y la del "Efectivo" que trae la app solo si sigue
+  sin usarse (en cero); si tiene movimientos, el repositorio lo impide y conserva su moneda.
+- **Cuentas:** aviso fijo "Hoymoni no se conecta con tu banco ni ve tus datos bancarios…"; se crean y editan con los
+  mismos editores de cuentas y tarjetas (solo nombre, entidad y, si quiere, los últimos 4 dígitos).
+- **Preferencias:** captura de SMS, recordatorios (con el permiso de notificaciones de siempre), copias (solo
+  explica: se activan en Ajustes) y apariencia, cada una en su sección desplegable.
+- **Omitir:** antes de la configuración lleva a Monedas (si falta la cuenta, la deja "sin cuenta", como antes); dentro de
+  ella pasa al paso siguiente. Lo elegido se guarda al momento, así que omitir no deja nada a medias. Cada paso dice
+  dónde completarlo después.
+- **"Termina de configurar" en Inicio** (`SetupProgress.needsAccounts`): sale mientras solo exista el Efectivo en cero
+  y no haya movimientos ni tarjetas, con "Agregar una cuenta". Se va solo en cuanto hay saldo, una cuenta o un movimiento.
+- Sin cambios en la base, en los permisos ni en la política de privacidad.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

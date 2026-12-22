@@ -85,20 +85,23 @@ void main() {
     await settleBackgroundTasks(tester);
   }
 
-  group('En el recorrido', () {
+  group('En el recorrido (paso de preferencias, D95)', () {
+    final setupOn = find.byKey(const Key('setup-capture-on'));
+
     Future<void> openStep(WidgetTester tester) async {
       await pumpApp(tester);
       for (var i = 0; i < CaptureIntroStep.step; i++) {
         await tester.tap(find.byKey(const Key('onboarding-next')));
         await tester.pumpAndSettle();
       }
-      expect(find.text(title), findsOneWidget);
+      expect(find.text('Tus preferencias'), findsOneWidget);
+      expect(find.text('Gastos automáticos por SMS'), findsOneWidget);
     }
 
-    testWidgets('"Más tarde" sigue sin encender nada', (tester) async {
+    testWidgets('sin activarla, sigue sin encender nada', (tester) async {
       await openStep(tester);
-      await tap(tester, later);
-      expect(find.text('Importa tus datos desde Excel'), findsOneWidget);
+      await tap(tester, find.byKey(const Key('onboarding-next')));
+      expect(find.text('Mantén tu información siempre segura'), findsOneWidget);
       expect((await saved(tester)).enabled, isFalse);
       expect(bridge.opened, 0);
 
@@ -110,11 +113,12 @@ void main() {
       expect((await saved(tester)).seen, isTrue);
     });
 
-    testWidgets('"Activar ahora" explica el permiso y luego sigue', (
+    testWidgets('"Activar" explica el permiso y la deja encendida', (
       tester,
     ) async {
       await openStep(tester);
-      await tap(tester, activate);
+      await tester.ensureVisible(setupOn);
+      await tap(tester, setupOn);
       expect(find.text('Qué descarta'), findsOneWidget);
       expect(bridge.smsAsked, 0);
       await tap(tester, accept);
@@ -122,14 +126,12 @@ void main() {
       expect(bridge.opened, 0);
       await tap(tester, accept);
       expect(bridge.opened, 1);
-      expect(find.text('Importa tus datos desde Excel'), findsOneWidget);
       expect((await saved(tester)).enabled, isTrue);
       expect(bridge.wallet, isNotEmpty);
-
-      // Al volver, ya no hay nada que activar.
-      await tap(tester, find.byKey(const Key('onboarding-back')));
-      expect(activate, findsNothing);
-      expect(find.byKey(const Key('onboarding-next')), findsOneWidget);
+      // Ya no hay nada que activar, y sigue en el mismo paso.
+      expect(setupOn, findsNothing);
+      expect(find.text('Activada'), findsOneWidget);
+      expect(find.text('Tus preferencias'), findsOneWidget);
     });
 
     testWidgets('en iOS no promete leer los mensajes', (tester) async {
@@ -139,9 +141,8 @@ void main() {
         await tester.tap(find.byKey(const Key('onboarding-next')));
         await tester.pumpAndSettle();
       }
-      expect(find.text(title), findsNothing);
-      expect(find.textContaining('Pega el mensaje'), findsOneWidget);
-      expect(activate, findsNothing);
+      expect(find.text('Solo en Android'), findsOneWidget);
+      expect(setupOn, findsNothing);
     });
   });
 

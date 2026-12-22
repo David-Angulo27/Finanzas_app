@@ -9,11 +9,9 @@ import '../../../app/di.dart';
 import '../../../app/home_entrance.dart';
 import '../../../app/privacy.dart';
 import '../../../app/theme/onboarding_palette.dart';
-import '../../../data/io/table_file.dart';
 import '../../../domain/account/account.dart';
 import '../../../domain/profile/avatar_config.dart';
 import '../../account/presentation/welcome_page.dart';
-import '../../capture/presentation/auto_capture_page.dart';
 import '../../capture/presentation/capture_intro.dart';
 import '../../privacy/presentation/privacy_tick.dart';
 import '../../profile/avatar/avatar_models.dart';
@@ -22,16 +20,19 @@ import '../../profile/presentation/avatar_view.dart';
 import '../../security/presentation/security_page.dart';
 import 'onboarding_art.dart';
 import 'onboarding_hero.dart';
+import 'onboarding_setup.dart';
 import 'onboarding_widgets.dart';
 
-/// Recorrido inicial (D57, D65), después de la presentación de marca:
-/// bienvenida, cuenta de Google, avatar, siete pasos que muestran la app (uno
-/// ofrece activar la captura automática, D66) y el PIN. Un mismo avatar acompaña todo el recorrido.
+/// Recorrido inicial (D57, D65), después de la presentación de marca. Siete
+/// pasos (D95): bienvenida (lo que hace la app, en secciones desplegables),
+/// cuenta de Google, perfil (avatar y nombre), monedas, cuentas y saldos,
+/// preferencias (con la captura de SMS, D66) y el PIN. Un mismo avatar
+/// acompaña todo el recorrido.
 ///
 /// Se avanza deslizando o con los botones, pero del paso de la cuenta no se
-/// pasa sin elegir. "Omitir" lleva al siguiente paso que pide una decisión:
-/// la cuenta, si falta, y si no, el PIN. El nombre y la moneda se cambian en
-/// Ajustes; con Google se toma su primer nombre.
+/// pasa sin elegir. "Omitir" lleva a la configuración (monedas) y, en ella,
+/// al paso siguiente: lo elegido se guarda al momento, así que omitir nunca
+/// deja nada a medias, y todo se completa después desde su apartado.
 class OnboardingPage extends ConsumerStatefulWidget {
   const OnboardingPage({super.key});
 
@@ -40,9 +41,10 @@ class OnboardingPage extends ConsumerStatefulWidget {
 }
 
 class _OnboardingPageState extends ConsumerState<OnboardingPage> {
-  static const _count = 11;
+  static const _count = 7;
   static const _accountStep = 1;
   static const _avatarStep = 2;
+  static const _firstSetupStep = 3;
   static const _lastStep = _count - 1;
 
   final _pages = PageController();
@@ -56,6 +58,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
   int _step = 0;
   String? _avatarKey;
+
+  /// Cómo quiere que lo llamen; si lo deja vacío, el primer nombre de Google.
+  final _name = TextEditingController();
   bool _saving = false;
 
   /// Cuántas veces se ha pedido ir a un paso con los botones: mientras va en
@@ -82,6 +87,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   void dispose() {
     _pages.dispose();
     _page.dispose();
+    _name.dispose();
     _spin.dispose();
     super.dispose();
   }
@@ -135,6 +141,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
 
   Future<void> _skip() async {
+    // En la configuración, "Omitir" pasa al siguiente: lo elegido ya quedó
+    // guardado y lo demás se hace después.
+    if (_step >= _firstSetupStep) return _goTo(_step + 1);
     if (_step < _accountStep && _accountPending) return _goTo(_accountStep);
     if (_step == _accountStep && _accountPending) {
       if (!ref.read(privacyProvider).accepted &&
@@ -151,15 +160,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         return;
       }
     }
-    if (mounted) await _goTo(_lastStep);
-  }
-
-  Future<void> _activateCapture() async {
-    setState(() => _saving = true);
-    await enableCapture(context, ref);
-    if (!mounted) return;
-    setState(() => _saving = false);
-    await _goTo(CaptureIntroStep.step + 1);
+    if (mounted) await _goTo(_firstSetupStep);
   }
 
   Future<void> _createPin() async {
@@ -183,10 +184,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     setState(() => _saving = true);
     try {
       final user = ref.read(accountProvider).user;
+      final typed = _name.text.trim();
       await ref
           .read(profileRepositoryProvider)
           .completeOnboarding(
-            displayName: user?.firstName,
+            displayName: typed.isEmpty ? user?.firstName : typed,
             avatarKey: _avatarKey,
           );
       // La navegación ocurre sola: el router observa el perfil.
@@ -209,8 +211,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         StepTitle('¡Bienvenido a Hoymoni!'),
         StepText(
           'Tu aliado para organizar, controlar y hacer crecer tu dinero de '
-          'forma simple y segura.',
+          'forma simple y segura. Toca cada tema para ver qué puedes hacer.',
         ),
+        SizedBox(height: 8),
+        WelcomeFeatures(),
       ],
     ),
     _accountStep => GoogleAccountStep(onDone: () => _goTo(_avatarStep)),
@@ -240,77 +244,42 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             ),
           ),
         ),
+        const SizedBox(height: 16),
+        _NameField(_name),
       ],
     ),
     3 => const OnboardingStep(
       step: 3,
-      art: AccountsArt(),
+      art: CurrencyArt(),
       children: [
-        StepTitle('Controla tu dinero'),
-        StepText(
-          'Agrega tus cuentas, billeteras y tarjetas y conoce todo tu dinero '
-          'en un solo lugar.',
-        ),
+        StepTitle('Tus monedas'),
+        StepText('Elige tu moneda principal.'),
+        SizedBox(height: 8),
+        CurrencySetup(),
+        SetupLater('Ajustes › Moneda'),
       ],
     ),
     4 => const OnboardingStep(
       step: 4,
-      art: MovementsArt(),
+      art: AccountsArt(),
       children: [
-        StepTitle('Registra tus movimientos'),
+        StepTitle('Tus cuentas y saldos'),
         StepText(
-          'Registra tus ingresos, gastos y transferencias de forma rápida y '
-          'sencilla.',
+          'Agrega las cuentas y tarjetas que usas y cuánto tienes hoy en '
+          'cada una.',
         ),
+        SizedBox(height: 8),
+        AccountsSetup(),
       ],
     ),
     5 => const OnboardingStep(
       step: 5,
-      art: PaymentsArt(),
+      art: CaptureArt(),
       children: [
-        StepTitle('No olvides tus pagos'),
-        StepText(
-          'Programa tus pagos recurrentes y recibe recordatorios para evitar '
-          'retrasos.',
-        ),
-      ],
-    ),
-    6 => const OnboardingStep(
-      step: 6,
-      art: SpendingArt(),
-      children: [
-        StepTitle('Organiza y analiza tus gastos'),
-        StepText(
-          'Usa categorías, presupuestos y estadísticas para entender en qué '
-          'gastas y mejorar tus hábitos financieros.',
-        ),
-      ],
-    ),
-    CaptureIntroStep.step => const CaptureIntroStep(),
-    8 => const OnboardingStep(
-      step: 8,
-      art: ImportArt(formats: TableFile.formats),
-      children: [
-        StepTitle('Importa tus datos desde Excel'),
-        StepText(
-          '¿Ya tienes tus movimientos en Excel? Impórtalos fácilmente a '
-          'Hoymoni y sigue gestionando tu dinero.',
-        ),
-      ],
-    ),
-    9 => const OnboardingStep(
-      step: 9,
-      art: BackupArt(),
-      children: [
-        StepTitle('Copia de seguridad y funciona sin Internet'),
-        _Check(
-          'Crea copias de seguridad cifradas de tus datos y guárdalas en '
-          'Google Drive o en otro lugar seguro.',
-        ),
-        _Check(
-          'Puedes usar Hoymoni sin Internet. Tus datos se guardan en tu '
-          'dispositivo.',
-        ),
+        StepTitle('Tus preferencias'),
+        StepText('Actívalas ahora o cuando quieras.'),
+        SizedBox(height: 8),
+        PreferencesSetup(),
       ],
     ),
     _ => const OnboardingStep(
@@ -326,17 +295,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     ),
   };
 
-  /// Mientras se activa, siguen los mismos botones.
-  bool get _offersCapture =>
-      _saving ||
-      (ref.read(captureBridgeProvider).isSupported &&
-          !ref.read(captureReadyProvider));
-
   String get _actionsKind => switch (_step) {
     0 => 'start',
     _lastStep => 'pin',
     _accountStep when _accountPending => 'none',
-    CaptureIntroStep.step when _offersCapture => 'capture',
     _ => 'nav',
   };
 
@@ -349,12 +311,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       // Sin elegir todavía: los botones están en el paso mismo.
       if (_accountPending) return const SizedBox(height: 50);
       return StepNav(nextLabel: 'Siguiente', onNext: _next, onBack: _back);
-    }
-    if (_step == CaptureIntroStep.step && _offersCapture) {
-      return CaptureIntroActions(
-        onActivate: _saving ? null : _activateCapture,
-        onLater: _saving ? null : _next,
-      );
     }
     if (_step == _lastStep) {
       return Column(
@@ -391,7 +347,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final pending =
         ref.watch(accountProvider.select((a) => a.mode)) ==
         AccountMode.undecided;
-    ref.watch(captureReadyProvider);
     return PopScope(
       // El gesto de volver retrocede un paso en vez de cerrar la app.
       canPop: _step == 0,
@@ -436,33 +391,24 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
 }
 
-/// Punto con visto bueno y su texto (paso de copias).
-class _Check extends StatelessWidget {
-  const _Check(this.text);
+/// "¿Cómo te llamamos?": opcional; vacío, se usa el primer nombre de Google.
+class _NameField extends StatelessWidget {
+  const _NameField(this.controller);
 
-  final String text;
+  final TextEditingController controller;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.check_rounded, color: OnboardingPalette.on),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: OnboardingPalette.on,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => TextField(
+    key: const Key('onboarding-name'),
+    controller: controller,
+    maxLength: 40,
+    textCapitalization: TextCapitalization.words,
+    textInputAction: TextInputAction.done,
+    decoration: const InputDecoration(
+      labelText: '¿Cómo te llamamos? (opcional)',
+      filled: true,
+      fillColor: OnboardingPalette.chosen,
+      counterText: '',
+    ),
+  );
 }

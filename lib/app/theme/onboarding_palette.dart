@@ -12,18 +12,21 @@ abstract final class OnboardingPalette {
     (Color(0xFF4CD964), Color(0xFF0E6B34)), // verde
     (Color(0xFF3FB2FF), Color(0xFF0B4FB3)), // azul
     (Color(0xFFB57BFF), Color(0xFF5A21B6)), // violeta
-    (Color(0xFFFF7AC3), Color(0xFFA3195B)), // fucsia
-    (Color(0xFFFF8573), Color(0xFFB3243F)), // coral
-    (Color(0xFFFFB238), Color(0xFFAD4508)), // naranja
-    (Color(0xFF22D8C7), Color(0xFF066570)), // turquesa
+    (Color(0xFF22D8C7), Color(0xFF066570)), // turquesa: monedas
+    (Color(0xFFFFB238), Color(0xFFAD4508)), // naranja: cuentas
     (Color(0xFFAF9FFF), Color(0xFF443A9E)), // violeta de la captura (D66)
-    (Color(0xFF4FC3F7), Color(0xFF075985)), // celeste
-    (Color(0xFF8C9BFF), Color(0xFF3730A3)), // índigo
     (Color(0xFF8BE34A), Color(0xFF14602A)), // verde de la marca
   ];
 
   /// Textos, íconos y contornos sobre el fondo.
   static const on = AppPalette.white;
+
+  /// Tarjetas translúcidas de los pasos de configuración (D95): fondo y
+  /// borde sobre el degradado, y lo elegido, en blanco con texto oscuro.
+  static const glass = Color(0x29FFFFFF);
+  static const glassLine = Color(0x47FFFFFF);
+  static const chosen = AppPalette.white;
+  static const onChosen = AppPalette.ink;
 
   /// Resplandor y sombra del avatar.
   static const glow = Color(0x66FFFFFF);

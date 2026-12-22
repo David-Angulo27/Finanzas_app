@@ -33,7 +33,6 @@ void main() {
 
   final next = find.byKey(const Key('onboarding-next'));
   final back = find.byKey(const Key('onboarding-back'));
-  final later = find.byKey(const Key('capture-intro-later'));
 
   Future<void> pumpApp(
     WidgetTester tester, {
@@ -65,37 +64,34 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Al paso siguiente: el de la captura no tiene "Siguiente".
-  Finder forward() => later.evaluate().isEmpty ? next : later;
+  Finder forward() => next;
   Future<void> advance(WidgetTester tester) => tap(tester, forward());
 
+  /// Los siete pasos (D95): como máximo siete pantallas.
   const titles = [
     '¡Bienvenido a Hoymoni!',
     'Inicia con tu cuenta de Google',
     'Elige y modifica tu avatar',
-    'Controla tu dinero',
-    'Registra tus movimientos',
-    'No olvides tus pagos',
-    'Organiza y analiza tus gastos',
-    'Tus gastos se registran solos, tú decides',
-    'Importa tus datos desde Excel',
-    'Copia de seguridad y funciona sin Internet',
+    'Tus monedas',
+    'Tus cuentas y saldos',
+    'Tus preferencias',
     'Mantén tu información siempre segura',
   ];
 
-  testWidgets('los 11 pasos en orden, con Atrás y el gesto de volver', (
+  testWidgets('los 7 pasos en orden, con Atrás y el gesto de volver', (
     tester,
   ) async {
     await pumpApp(tester);
     expect(find.text(titles.first), findsOneWidget);
     expect(find.text('Comenzar'), findsOneWidget);
     expect(back, findsNothing);
-    expect(find.bySemanticsLabel('Paso 1 de 11'), findsOneWidget);
+    expect(find.bySemanticsLabel('Paso 1 de 7'), findsOneWidget);
+    expect(titles.length, lessThanOrEqualTo(7));
 
     for (var i = 1; i < titles.length; i++) {
       await advance(tester);
       expect(find.text(titles[i]), findsOneWidget, reason: titles[i]);
-      expect(find.bySemanticsLabel('Paso ${i + 1} de 11'), findsOneWidget);
+      expect(find.bySemanticsLabel('Paso ${i + 1} de 7'), findsOneWidget);
     }
     // Último paso: decidir el PIN, sin "Siguiente" ni "Omitir".
     expect(next, findsNothing);
@@ -106,17 +102,20 @@ void main() {
     // El gesto de volver retrocede un paso (no cierra la app).
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text(titles[9]), findsOneWidget);
+    expect(find.text(titles[5]), findsOneWidget);
     await tap(tester, back);
-    expect(find.text(titles[8]), findsOneWidget);
+    expect(find.text(titles[4]), findsOneWidget);
   });
 
-  testWidgets('"Omitir" lleva al PIN; "Continuar sin PIN" entra a la app', (
-    tester,
-  ) async {
+  testWidgets('"Omitir" lleva a la configuración y la omite paso a paso; '
+      '"Continuar sin PIN" entra a la app', (tester) async {
     await pumpApp(tester);
     await tap(tester, onboardingSkip);
-    expect(find.text(titles.last), findsOneWidget);
+    for (var i = 3; i < titles.length; i++) {
+      expect(find.text(titles[i]), findsOneWidget, reason: titles[i]);
+      if (i < titles.length - 1) await tap(tester, onboardingSkip);
+    }
+    expect(onboardingSkip, findsNothing);
     await tap(tester, find.byKey(const Key('onboarding-no-pin')));
 
     expect(find.text('Hola'), findsOneWidget);
@@ -128,7 +127,9 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tap(tester, onboardingSkip);
+    while (find.byKey(const Key('onboarding-create-pin')).evaluate().isEmpty) {
+      await tap(tester, onboardingSkip);
+    }
     await tap(tester, find.byKey(const Key('onboarding-create-pin')));
     Future<void> typePin(String pin) async {
       for (final digit in pin.split('')) {
@@ -156,19 +157,27 @@ void main() {
     expect(store.values['pin_hash'], isNot(contains('2580')));
   });
 
-  testWidgets('el paso de Excel muestra solo los formatos que se importan', (
-    tester,
-  ) async {
+  testWidgets('la bienvenida reúne lo que hace la app en secciones que se '
+      'abren; Excel muestra solo los formatos que se importan', (tester) async {
     await pumpApp(tester);
-    for (var i = 0; i < 8; i++) {
-      await advance(tester);
+    for (final section in [
+      'Controla tu dinero',
+      'Registra tus movimientos',
+      'No olvides tus pagos',
+      'Organiza y analiza tus gastos',
+      'Importa tus datos desde Excel',
+      'Copias y sin internet',
+    ]) {
+      expect(find.text(section), findsOneWidget, reason: section);
     }
-    expect(find.text(titles[8]), findsOneWidget);
-    for (final format in TableFile.formats) {
-      expect(find.text(format), findsOneWidget);
-    }
+    final excel = find.text('Importa tus datos desde Excel');
+    await tester.ensureVisible(excel);
+    await tap(tester, excel);
     // .xls no se puede leer: no se promete.
-    expect(find.text('XLS'), findsNothing);
+    expect(
+      find.text('Formatos: ${TableFile.formats.join(', ')}.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('en un teléfono pequeño ningún paso se desborda', (tester) async {
@@ -192,11 +201,11 @@ void main() {
     for (var i = 1; i < titles.length; i++) {
       await swipe(-250);
       expect(find.text(titles[i]), findsOneWidget, reason: titles[i]);
-      expect(find.bySemanticsLabel('Paso ${i + 1} de 11'), findsOneWidget);
+      expect(find.bySemanticsLabel('Paso ${i + 1} de 7'), findsOneWidget);
     }
     expect(find.text('Crear un PIN'), findsOneWidget);
     await swipe(250);
-    expect(find.text(titles[9]), findsOneWidget);
+    expect(find.text(titles[5]), findsOneWidget);
   });
 
   testWidgets('deslizando no se salta el paso de la cuenta sin elegir', (
