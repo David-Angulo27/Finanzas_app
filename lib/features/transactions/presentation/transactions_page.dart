@@ -9,6 +9,7 @@ import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/ledger/transaction_filter.dart';
+import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/list_divider.dart';
@@ -82,7 +83,15 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           ),
         ),
         AsyncData(:final value) => _buildHistory(context, value, today),
-        AsyncError(:final error) => Center(child: Text('Error: $error')),
+        AsyncError(:final error) => SafeArea(
+          bottom: false,
+          child: EmptyState(
+            key: const Key('transactions-error'),
+            icon: Icons.error_outline,
+            title: 'No se pudieron mostrar tus movimientos',
+            message: errorMessage(error),
+          ),
+        ),
         _ => const Center(child: CircularProgressIndicator()),
       },
     );

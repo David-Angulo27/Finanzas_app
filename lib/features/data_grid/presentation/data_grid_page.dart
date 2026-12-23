@@ -123,7 +123,15 @@ class _DataGridPageState extends ConsumerState<DataGridPage> {
         label: const Text('Nueva fila'),
       ),
       body: switch (txs) {
-        AsyncError(:final error) => Center(child: Text('Error: $error')),
+        AsyncError(:final error) => SafeArea(
+          bottom: false,
+          child: EmptyState(
+            key: const Key('grid-error'),
+            icon: Icons.error_outline,
+            title: 'No se pudieron mostrar tus movimientos',
+            message: errorMessage(error),
+          ),
+        ),
         AsyncData() => _body(all, results),
         _ => const Center(child: CircularProgressIndicator()),
       },

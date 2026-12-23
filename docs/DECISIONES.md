@@ -1463,6 +1463,11 @@ Pedido por el usuario el 23-dic-2026, después de D102.
   "sacaste", "enviaste"…) mandan sobre las que solo nombran algo ("pago", "transferencia", "compra", "débito", "cargo",
   "abono"), aunque vayan después. Antes "Transferencia recibida por $…" quedaba como gasto. La IA del teléfono también
   arranca ML Kit por `MlKitStarter` (antes podía fallar si el escáner lo había arrancado primero).
+- **Revisión del resto de la app (23-dic-2026, pedido del usuario):** Movimientos y la tabla de Datos mostraban "Error:" con
+  el detalle técnico si la lista no cargaba; ahora el aviso de la app con el resumen corto. Lo demás ya estaba bien: los
+  avisos pasan por `errorMessage`; la pantalla de error al abrir la base deja el detalle plegado; Firebase, Google
+  Sign-In y las notificaciones se arrancan una vez; los canales propios solo lanzan `PlatformException`, ya atrapada; la
+  huella atrapa cualquier error.
 - Base sin cambios (v20). Política 1.14. Solo Android por ahora.
 
 ## Pendientes de decidir (en su fase)
