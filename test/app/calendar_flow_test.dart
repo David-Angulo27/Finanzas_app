@@ -4,19 +4,18 @@ import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
-import 'package:finanzas_app/data/io/calendar_bridge.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_recurring_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
-import 'package:finanzas_app/domain/recurring/calendar_event.dart';
 import 'package:finanzas_app/domain/recurring/recurring.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/fake_calendar.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/onboarding.dart';
@@ -24,24 +23,6 @@ import '../helpers/settle.dart';
 import '../helpers/test_database.dart';
 
 Money cop(int major) => Money.major(major, 'COP');
-
-final class FakeCalendarBridge implements CalendarBridge {
-  FakeCalendarBridge({this.available = true, this.hasApp = true});
-
-  final bool available;
-  final bool hasApp;
-  final events = <CalendarEventDraft>[];
-
-  @override
-  Future<bool> isAvailable() async => available;
-
-  @override
-  Future<bool> addEvent(CalendarEventDraft event) async {
-    if (!hasApp) return false;
-    events.add(event);
-    return true;
-  }
-}
 
 /// "Agregar al calendario" en los pagos recurrentes (D86).
 void main() {
@@ -135,11 +116,49 @@ void main() {
   }
 
   Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+    // Sin el cursor en un campo: si no, el editor vuelve a desplazarse a él.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
     await tester.tap(finder);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('uno nuevo se guarda y va al calendario de una vez (D98)', (
+    tester,
+  ) async {
+    final calendar = FakeCalendarBridge();
+    await openRecurring(tester, calendar);
+    await tester.tap(find.text('Nuevo recurrente'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('recurring-amount')), '80000');
+    await tester.enterText(
+      find.byKey(const Key('recurring-description')),
+      'Gym',
+    );
+    final account = find.byType(DropdownButtonFormField<String>).first;
+    await tapVisible(tester, account);
+    await tester.tap(find.text('Bancolombia').last);
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byType(ChoiceChip).first);
+    // Antes de guardar, el de siempre no está: el pago aún no existe.
+    expect(find.byKey(const Key('add-to-calendar')), findsNothing);
+    await tapVisible(tester, find.byKey(const Key('save-to-calendar')));
+
+    await tester.tap(find.byKey(const Key('open-calendar')));
+    await tester.pumpAndSettle();
+    expect(calendar.events.single.title, 'Pago: Gym');
+    await settleBackgroundTasks(tester);
+    // Quedó guardado.
+    final rules = await tester.runAsync(
+      () => DriftRecurringRepository(
+        db,
+        DriftLedgerRepository(db),
+      ).watchRules().first,
+    );
+    expect(rules!.map((r) => r.title), contains('Gym'));
+  });
 
   testWidgets('abre el calendario con el pago, sin monto salvo que se pida', (
     tester,

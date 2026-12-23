@@ -858,15 +858,28 @@ Future<void> showRecurringEditor(
   BuildContext context, {
   RecurringRule? existing,
 }) async {
-  final saved = await showSoftSheet<bool>(
+  // `true` al guardar; el id de la regla nueva si pidió agregarla al
+  // calendario (D98).
+  final saved = await showSoftSheet<Object>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
     builder: (_) => _RecurringEditor(existing: existing),
   );
+  if (saved is String && context.mounted) {
+    // Ya guardada, con su próxima fecha calculada por el repositorio.
+    final rules = await ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(recurringRepositoryProvider).watchRules().first;
+    final rule = rules.where((r) => r.id == saved).firstOrNull;
+    if (rule != null && CalendarEvents.canAdd(rule) && context.mounted) {
+      await showCalendarEventSheet(context, rule);
+    }
+  }
   // Para recordarle cuándo confirmarlo (D72).
-  if (saved == true && existing == null && context.mounted) {
+  if (saved != null && existing == null && context.mounted) {
     await offerNotifications(context);
   }
 }
@@ -953,6 +966,9 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
     chosen: _exchange.currency,
   );
 
+  /// La regla recién creada, si hay que llevarla al calendario (D98).
+  String? _forCalendar;
+
   Future<void> _run(Future<void> Function() action) async {
     setState(() {
       _saving = true;
@@ -960,7 +976,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
     });
     try {
       await action();
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) Navigator.of(context).pop(_forCalendar ?? true);
     } on Object catch (e) {
       if (mounted) {
         setState(() {
@@ -971,7 +987,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool toCalendar = false}) async {
     final typed = MoneyFormatter.tryParse(
       _amount.text,
       Currencies.byCode(_conversion.currency),
@@ -1012,7 +1028,8 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
       if (_rule case final rule?) {
         await repo.update(rule.id, input, today: today);
       } else {
-        await repo.create(input, today: today);
+        final id = await repo.create(input, today: today);
+        if (toCalendar) _forCalendar = id;
       }
       if (_automatic) await _registerDue();
     });
@@ -1350,6 +1367,20 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           value: _automatic,
           onChanged: (v) => setState(() => _automatic = v),
         ),
+        // Uno nuevo se guarda primero: el evento sale del pago guardado (D98).
+        if (_rule == null &&
+            _type == TransactionType.expense &&
+            (ref.watch(calendarAvailableProvider).value ?? false)) ...[
+          const SizedBox(height: 4),
+          OutlinedButton.icon(
+            key: const Key('save-to-calendar'),
+            onPressed: _saving
+                ? null
+                : () => unawaited(_save(toCalendar: true)),
+            icon: const Icon(Icons.event_available_outlined),
+            label: const Text('Guardar y agregar al calendario'),
+          ),
+        ],
         // Con lo guardado: el evento es el del pago tal como está (D86).
         if (_rule case final rule?
             when CalendarEvents.canAdd(rule) &&

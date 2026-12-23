@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/fake_calendar.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/home_scroll.dart';
@@ -62,7 +63,11 @@ void main() {
         ),
       );
 
-  Future<void> pumpHome(WidgetTester tester, {DateTime? now}) async {
+  Future<void> pumpHome(
+    WidgetTester tester, {
+    DateTime? now,
+    FakeCalendarBridge? calendar,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
@@ -76,6 +81,9 @@ void main() {
           ),
           clockProvider.overrideWithValue(
             FixedClock(now ?? DateTime(2026, 12, 10, 10)),
+          ),
+          calendarBridgeProvider.overrideWithValue(
+            calendar ?? FakeCalendarBridge(available: false),
           ),
         ],
         child: const FinanzasApp(),
@@ -159,6 +167,26 @@ void main() {
     await tester.drag(find.bySubtype<ListView>(), const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(find.text('Ver las 12 cuotas'), findsOneWidget);
+  });
+
+  testWidgets('la cuota se agrega al calendario, sin monto salvo que se '
+      'pida (D98)', (tester) async {
+    await createLoan();
+    final calendar = FakeCalendarBridge();
+    await pumpHome(tester, calendar: calendar);
+    await openLoan(tester);
+    final button = find.byKey(const Key('loan-calendar'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Cada mes, hasta el 10 mar'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('open-calendar')));
+    await tester.pumpAndSettle();
+    final event = calendar.events.single;
+    expect(event.title, 'Cuota: Libre inversión');
+    expect(event.description, isNot(contains('Monto')));
+    expect(event.recurrence?.toRRule(), contains('UNTIL=20270310'));
   });
 
   testWidgets('pagar una cuota desde Inicio y corregirla', (tester) async {

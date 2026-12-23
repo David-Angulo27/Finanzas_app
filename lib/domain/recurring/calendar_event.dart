@@ -1,6 +1,8 @@
 import '../../core/local_date.dart';
 import '../../core/money/money_formatter.dart';
+import '../cards/card.dart';
 import '../ledger/transaction.dart';
+import '../loans/loan.dart';
 import 'recurring.dart';
 
 /// Cómo se repite un evento del calendario (RFC 5545, como lo entienden
@@ -120,10 +122,7 @@ abstract final class CalendarEvents {
       ].join('\n'),
       date: rule.nextDate,
       recurrence: repeats ? recurrenceOf(rule) : null,
-      repeatNote: repeats
-          ? null
-          : 'Como este pago cae a fin de mes, el evento no se repite. Puedes '
-                'hacer que se repita desde tu calendario.',
+      repeatNote: repeats ? null : _monthEndNote,
     );
   }
 
@@ -167,6 +166,88 @@ abstract final class CalendarEvents {
     }
     return false;
   }
+
+  /// La cuota de [loan] (D98): cada mes el día de su primera cuota, hasta la
+  /// última. El monto, la cuota de ahora, solo si [includeAmount]. `null` si
+  /// ya se pagó todo.
+  static CalendarEventDraft? forLoan(
+    Loan loan, {
+    required bool includeAmount,
+    bool monthEndRepeats = CalendarEvents.monthEndRepeats,
+  }) {
+    final next = loan.next;
+    if (next == null || !loan.isActive) return null;
+    final day = loan.terms.firstDue.day;
+    final last = loan.lastDue;
+    // La última es la de ahora: un solo evento.
+    final single = last == null || !last.isAfter(next.dueDate);
+    return _monthly(
+      title: 'Cuota: ${loan.name}',
+      amount: includeAmount
+          ? MoneyFormatter.format(loan.terms.installment)
+          : null,
+      date: next.dueDate,
+      day: day,
+      until: last,
+      single: single,
+      monthEndRepeats: monthEndRepeats,
+    );
+  }
+
+  /// El pago de [card] (D98): cada mes su día de pago, sin fecha final. Sin
+  /// monto: cambia cada mes según lo que se compre.
+  static CalendarEventDraft forCard(
+    CardSummary card,
+    LocalDate today, {
+    bool monthEndRepeats = CalendarEvents.monthEndRepeats,
+  }) => _monthly(
+    title: 'Pago: ${card.account.name}',
+    amount: null,
+    date: card.nextDue(today),
+    day: card.details.dueDay,
+    until: null,
+    single: false,
+    monthEndRepeats: monthEndRepeats,
+  );
+
+  /// Si el día [day] no existe en algún mes (29, 30 o 31).
+  static bool dayNeedsMonthEnd(int day) => day >= 29;
+
+  static CalendarEventDraft _monthly({
+    required String title,
+    required String? amount,
+    required LocalDate date,
+    required int day,
+    required LocalDate? until,
+    required bool single,
+    required bool monthEndRepeats,
+  }) {
+    final monthEnd = dayNeedsMonthEnd(day);
+    final repeats = !single && (monthEndRepeats || !monthEnd);
+    return CalendarEventDraft(
+      title: title,
+      description: [
+        'Recordatorio de Hoymoni.',
+        if (amount != null) 'Monto: $amount',
+      ].join('\n'),
+      date: date,
+      recurrence: repeats
+          ? CalendarRecurrence(
+              frequency: 'MONTHLY',
+              byMonthDays: monthEnd
+                  ? [for (var d = 28; d <= day; d++) d]
+                  : [day],
+              bySetPosition: monthEnd ? -1 : null,
+              until: until,
+            )
+          : null,
+      repeatNote: single || repeats ? null : _monthEndNote,
+    );
+  }
+
+  static const _monthEndNote =
+      'Como este pago cae a fin de mes, el evento no se repite. Puedes '
+      'hacer que se repita desde tu calendario.';
 
   static const _weekdays = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 

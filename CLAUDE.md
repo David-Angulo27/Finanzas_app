@@ -40,7 +40,8 @@ Más monedas (28, con bandera) y tasas de referencia de Frankfurter (D93), base 
 22-dic-2026. Bandera y código de la moneda principal en Inicio (D94): en `main` e instalado el 22-dic-2026. Recorrido
 inicial de siete pantallas con configuración (D95): en `main` el 22-dic-2026. Bancos según el país y llave Bre-B (D96),
 base v16 y política 1.9 publicada: en `main` e instalado el 22-dic-2026. El avatar que presenta "Movimientos
-detectados" en Inicio (D97), base v17: en `main` e instalado el 22-dic-2026.
+detectados" en Inicio (D97), base v17: en `main` e instalado el 22-dic-2026. "Agregar al calendario" en todos los pagos que se repiten (D98),
+política 1.10 publicada: en `main` e instalado el 22-dic-2026.
 
 ## Comandos
 

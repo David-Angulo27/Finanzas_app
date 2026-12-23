@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/di.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
+import '../../../core/local_date.dart';
+import '../../../domain/cards/card.dart';
+import '../../../domain/loans/loan.dart';
 import '../../../domain/recurring/calendar_event.dart';
 import '../../../domain/recurring/recurring.dart';
 import '../../../shared/widgets/sheet_form.dart';
@@ -13,18 +16,80 @@ import '../../../shared/widgets/sheet_form.dart';
 /// "Agregar al calendario" de un pago recurrente (D86): muestra el evento y
 /// abre la app de calendario del teléfono con él ya lleno.
 Future<void> showCalendarEventSheet(BuildContext context, RecurringRule rule) =>
-    showSoftSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => _CalendarEventSheet(rule: rule),
+    _show(
+      context,
+      event: (withAmount) =>
+          CalendarEvents.forRule(rule, includeAmount: withAmount),
+      repeats: (event, today) => event.recurrence == null
+          ? 'Una sola vez'
+          : [
+              rule.frequency.label,
+              if (rule.endDate case final end?)
+                'hasta el ${DateLabels.short(end, today: today)}',
+              if (CalendarEvents.needsMonthEnd(rule))
+                'el último día en los meses más cortos',
+            ].join(', '),
     );
 
-class _CalendarEventSheet extends ConsumerStatefulWidget {
-  const _CalendarEventSheet({required this.rule});
+/// La cuota de un préstamo (D98). No hace nada si ya se pagó todo.
+Future<void> showLoanCalendarSheet(BuildContext context, Loan loan) async {
+  if (CalendarEvents.forLoan(loan, includeAmount: false) == null) return;
+  await _show(
+    context,
+    event: (withAmount) =>
+        CalendarEvents.forLoan(loan, includeAmount: withAmount)!,
+    repeats: (event, today) => switch ((event.recurrence, loan.lastDue)) {
+      (null, _) when event.repeatNote == null => 'Es la última cuota',
+      (null, _) => 'Una sola vez',
+      (_, final last?) =>
+        'Cada mes, hasta el ${DateLabels.short(last, today: today)}',
+      (_, null) => 'Cada mes',
+    },
+  );
+}
 
-  final RecurringRule rule;
+/// El día de pago de una tarjeta de crédito (D98). Sin monto: cambia cada
+/// mes.
+Future<void> showCardCalendarSheet(
+  BuildContext context,
+  CardSummary card,
+  LocalDate today,
+) => _show(
+  context,
+  event: (_) => CalendarEvents.forCard(card, today),
+  repeats: (event, _) => event.recurrence == null ? 'Una sola vez' : 'Cada mes',
+  offersAmount: false,
+);
+
+Future<void> _show(
+  BuildContext context, {
+  required CalendarEventDraft Function(bool withAmount) event,
+  required String Function(CalendarEventDraft event, LocalDate today) repeats,
+  bool offersAmount = true,
+}) => showSoftSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  builder: (_) => _CalendarEventSheet(
+    event: event,
+    repeats: repeats,
+    offersAmount: offersAmount,
+  ),
+);
+
+class _CalendarEventSheet extends ConsumerStatefulWidget {
+  const _CalendarEventSheet({
+    required this.event,
+    required this.repeats,
+    required this.offersAmount,
+  });
+
+  final CalendarEventDraft Function(bool withAmount) event;
+  final String Function(CalendarEventDraft event, LocalDate today) repeats;
+
+  /// Con el interruptor del monto (no en las tarjetas: cambia cada mes).
+  final bool offersAmount;
 
   @override
   ConsumerState<_CalendarEventSheet> createState() =>
@@ -37,8 +102,7 @@ class _CalendarEventSheetState extends ConsumerState<_CalendarEventSheet> {
   bool _opening = false;
   String? _error;
 
-  CalendarEventDraft get _event =>
-      CalendarEvents.forRule(widget.rule, includeAmount: _withAmount);
+  CalendarEventDraft get _event => widget.event(_withAmount);
 
   Future<void> _open() async {
     setState(() {
@@ -64,19 +128,6 @@ class _CalendarEventSheetState extends ConsumerState<_CalendarEventSheet> {
       platform == TargetPlatform.iOS
       ? 'Se abre el calendario del iPhone'
       : 'Se abre Google Calendar (o tu app de calendario, si no lo tienes)';
-
-  String _repeats(CalendarEventDraft event) {
-    final rule = widget.rule;
-    final today = ref.today;
-    if (event.recurrence == null) return 'Una sola vez';
-    return [
-      rule.frequency.label,
-      if (rule.endDate case final end?)
-        'hasta el ${DateLabels.short(end, today: today)}',
-      if (CalendarEvents.needsMonthEnd(rule))
-        'el último día en los meses más cortos',
-    ].join(', ');
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +158,7 @@ class _CalendarEventSheetState extends ConsumerState<_CalendarEventSheet> {
                   icon: Icons.event_outlined,
                   text: DateLabels.header(event.date, today: today),
                 ),
-                _Line(icon: Icons.repeat, text: _repeats(event)),
+                _Line(icon: Icons.repeat, text: widget.repeats(event, today)),
                 if (_withAmount)
                   _Line(
                     icon: Icons.payments_outlined,
@@ -122,14 +173,15 @@ class _CalendarEventSheetState extends ConsumerState<_CalendarEventSheet> {
           Text(note, style: theme.textTheme.bodySmall),
         ],
         const SizedBox(height: 8),
-        SwitchListTile(
-          key: const Key('calendar-amount'),
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Incluir monto en el evento'),
-          subtitle: const Text('Lo verá quien vea tu calendario.'),
-          value: _withAmount,
-          onChanged: (v) => setState(() => _withAmount = v),
-        ),
+        if (widget.offersAmount)
+          SwitchListTile(
+            key: const Key('calendar-amount'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Incluir monto en el evento'),
+            subtitle: const Text('Lo verá quien vea tu calendario.'),
+            value: _withAmount,
+            onChanged: (v) => setState(() => _withAmount = v),
+          ),
         const SizedBox(height: 4),
         Text(
           '${_opensIn(theme.platform)} con estos datos y tú decides si lo '

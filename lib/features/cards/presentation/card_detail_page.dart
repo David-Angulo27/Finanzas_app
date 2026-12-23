@@ -22,6 +22,7 @@ import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
+import '../../recurring/presentation/calendar_event_sheet.dart';
 import '../../sharing/presentation/share_preview_page.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
@@ -121,6 +122,18 @@ class CardDetailPage extends ConsumerWidget {
                 ),
               ),
             ),
+          // El día de pago de cada mes en el calendario del teléfono (D98).
+          if (!archived &&
+              (ref.watch(calendarAvailableProvider).value ?? false)) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('card-calendar'),
+              onPressed: () =>
+                  unawaited(showCardCalendarSheet(context, card, today)),
+              icon: const Icon(Icons.event_available_outlined),
+              label: const Text('Agregar el día de pago al calendario'),
+            ),
+          ],
           const SizedBox(height: 24),
           Row(
             children: [

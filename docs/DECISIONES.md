@@ -1340,6 +1340,18 @@ Pedido por el usuario el 22-dic-2026: después del recorrido, que el avatar salu
   globo y no sale con la app bloqueada. Sin cambios en permisos ni en la política de privacidad (el contador no sale del
   teléfono).
 
+## D98 — "Agregar al calendario" en todos los pagos que se repiten
+Pedido por el usuario el 22-dic-2026: el botón de D86 no salía al crear un recurrente, y lo quiso en todo pago que se repite.
+- **Recurrente nuevo:** "Guardar y agregar al calendario" guarda el gasto (con las mismas validaciones de "Crear") y abre la
+  hoja con el pago ya guardado, para que la fecha sea la que calculó el repositorio. Ingresos y transferencias no lo tienen.
+- **Préstamo** (`CalendarEvents.forLoan`): "Cuota: <nombre>", cada mes el día de la primera cuota, hasta la última. El monto,
+  la cuota de ahora, solo con el interruptor. La última cuota va como un solo evento.
+- **Tarjeta de crédito** (`CalendarEvents.forCard`): "Pago: <nombre>", cada mes su día de pago, sin fecha final y sin monto
+  (cambia cada mes). Cubre las compras a cuotas y la cuota de manejo, que se pagan con la tarjeta.
+- Mismas reglas de D86: sin permisos, la persona decide si lo guarda, nunca números de cuenta ni de tarjeta, y los días 29,
+  30 y 31 van como un solo evento con aviso (`monthEndRepeats`). Las deudas con personas no se repiten: no lo tienen.
+- La hoja es una sola para los tres (`calendar_event_sheet.dart`). Política 1.10.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

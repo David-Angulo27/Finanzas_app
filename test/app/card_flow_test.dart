@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/emoji_finder.dart';
 
+import '../helpers/fake_calendar.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/home_scroll.dart';
@@ -54,7 +55,10 @@ void main() {
   });
   tearDown(() => db.close());
 
-  Future<void> pumpHome(WidgetTester tester) async {
+  Future<void> pumpHome(
+    WidgetTester tester, {
+    FakeCalendarBridge? calendar,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
@@ -69,6 +73,9 @@ void main() {
           clockProvider.overrideWithValue(
             FixedClock(DateTime(2026, 11, 26, 10)),
           ),
+          calendarBridgeProvider.overrideWithValue(
+            calendar ?? FakeCalendarBridge(available: false),
+          ),
         ],
         child: const FinanzasApp(),
       ),
@@ -76,6 +83,29 @@ void main() {
     await tester.pumpAndSettle();
     await skipOnboarding(tester);
   }
+
+  testWidgets('el día de pago se agrega al calendario, sin monto (D98)', (
+    tester,
+  ) async {
+    final calendar = FakeCalendarBridge();
+    await pumpHome(tester, calendar: calendar);
+    await showOnHome(tester, find.text('Visa'));
+    await tester.tap(find.text('Visa'));
+    await tester.pumpAndSettle();
+    final button = find.byKey(const Key('card-calendar'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    // La deuda cambia cada mes: no se ofrece el monto.
+    expect(find.byKey(const Key('calendar-amount')), findsNothing);
+    await tester.tap(find.byKey(const Key('open-calendar')));
+    await tester.pumpAndSettle();
+    final event = calendar.events.single;
+    expect(event.title, 'Pago: Visa');
+    expect(event.date, LocalDate(2026, 12, 15));
+    expect(event.recurrence?.toRRule(), 'FREQ=MONTHLY;BYMONTHDAY=15');
+  });
 
   testWidgets('comprar a 12 cuotas y pagar la primera desde la tarjeta', (
     tester,

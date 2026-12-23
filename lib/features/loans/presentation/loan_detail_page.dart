@@ -21,6 +21,7 @@ import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
+import '../../recurring/presentation/calendar_event_sheet.dart';
 import '../../sharing/presentation/share_preview_page.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
@@ -144,6 +145,17 @@ class _LoanDetailPageState extends ConsumerState<LoanDetailPage> {
               icon: const Icon(Icons.trending_down),
               label: const Text('Abonar a capital'),
             ),
+            // La cuota de cada mes en el calendario del teléfono (D98).
+            if (ref.watch(calendarAvailableProvider).value ?? false) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('loan-calendar'),
+                onPressed: () =>
+                    unawaited(showLoanCalendarSheet(context, loan)),
+                icon: const Icon(Icons.event_available_outlined),
+                label: const Text('Agregar al calendario'),
+              ),
+            ],
           ],
           if (schedule.isNotEmpty) ...[
             const SizedBox(height: 24),

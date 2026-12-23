@@ -41,16 +41,17 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.9';
+  static const version = '1.10';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'Nuevo: puedes anotar la llave Bre-B de una cuenta (tu celular, '
-        'documento, correo o llave alfanumérica) para tenerla a la mano y '
-        'copiarla cuando te vayan a enviar dinero. Es opcional.',
-    'La llave se guarda solo en tu teléfono y en tus copias cifradas. No '
-        'sale en lo que compartes, no se lee de los mensajes del banco y '
-        'nadie más la recibe. Sirve para recibir dinero, no para sacarlo.',
+    '"Agregar al calendario" ahora también está en los pagos recurrentes '
+        'nuevos, en la cuota de cada préstamo y en el día de pago de cada '
+        'tarjeta de crédito.',
+    'Funciona igual que antes: Hoymoni abre tu app de calendario con el '
+        'nombre que le diste al pago, la fecha y, solo si lo activas, el '
+        'monto. Tú decides si lo guardas. Nunca van números de cuenta ni de '
+        'tarjeta.',
     'No se piden permisos nuevos.',
   ];
 
@@ -420,8 +421,10 @@ abstract final class PrivacyPolicy {
           'Recordatorios en el calendario',
           'Hoymoni no lee ni modifica tu calendario y no pide permiso para '
               'acceder a él. Al tocar "Agregar al calendario" en un pago '
-              'recurrente, la app abre tu aplicación de calendario con los '
-              'datos del pago: el nombre, la fecha y, si lo activas, el monto. '
+              'recurrente, en un préstamo o en una tarjeta de crédito, la app '
+              'abre tu aplicación de calendario con los datos del pago: el '
+              'nombre que le diste, la fecha y, si lo activas, el monto (en '
+              'las tarjetas nunca, porque cambia cada mes). '
               'Tú decides si lo guardas. Lo que guardes queda en tu calendario '
               'y se rige por la política de tu proveedor, como Google Calendar '
               'o iCloud.',
