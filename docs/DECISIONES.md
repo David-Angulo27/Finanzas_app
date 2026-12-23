@@ -1352,6 +1352,16 @@ Pedido por el usuario el 22-dic-2026: el botón de D86 no salía al crear un rec
   30 y 31 van como un solo evento con aviso (`monthEndRepeats`). Las deudas con personas no se repiten: no lo tienen.
 - La hoja es una sola para los tres (`calendar_event_sheet.dart`). Política 1.10.
 
+## D99 — Préstamos siempre a la vista en Inicio
+Pedido por el usuario el 22-dic-2026: tener en Inicio la función de préstamos de Cuentas, solo para verla mejor y sin duplicar
+dinero. La sección ya existía, pero solo con algún préstamo activo.
+- **Siempre visible, como "Personas".** Sin préstamos, "Agregar préstamo" abre el mismo editor y flujo de Cuentas
+  (`addLoan`, compartido).
+- **Solo muestra** los préstamos de `loansProvider`, los mismos de Cuentas: no se crea otra cuenta ni otro saldo.
+- **Total arriba:** "Debes $X en N préstamos", un total por moneda (`LoanRules.pendingByCurrency`): monedas distintas
+  nunca se suman. Con los saldos ocultos dice solo "Tienes N préstamos".
+- **"Cuota vencida"** con ícono en la fila del préstamo, no solo el color. Lo pagado en intereses ya se veía en su pantalla.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

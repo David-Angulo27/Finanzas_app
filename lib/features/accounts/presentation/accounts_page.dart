@@ -115,12 +115,7 @@ class AccountsPage extends ConsumerWidget {
             leading: const Icon(Icons.request_quote_outlined),
             title: const Text('Agregar préstamo'),
             subtitle: const Text('De libre inversión, con cuota fija'),
-            onTap: () => unawaited(() async {
-              final result = await showLoanEditor(context);
-              if (result == null || !context.mounted) return;
-              await offerNotifications(context);
-              if (context.mounted) context.go(Routes.loan(result.id));
-            }()),
+            onTap: () => unawaited(addLoan(context)),
           ),
           if (archived.isNotEmpty) ...[
             Padding(

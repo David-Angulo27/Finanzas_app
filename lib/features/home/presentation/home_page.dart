@@ -43,6 +43,7 @@ import '../../budgets/presentation/budgets_page.dart';
 import '../../capture/presentation/inbox_card.dart';
 import '../../debts/presentation/people_page.dart';
 import '../../loans/presentation/loan_detail_page.dart';
+import '../../loans/presentation/loan_editor.dart';
 import '../../notifications/presentation/notification_bell.dart';
 import '../../profile/presentation/avatar_view.dart';
 import '../../recurring/presentation/recurring_page.dart';
@@ -315,18 +316,31 @@ class HomePage extends ConsumerWidget {
               ),
             ],
           ],
-          if (loans.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            const _SectionHeader(title: 'Préstamos'),
-            Card(
-              child: Column(
-                children: withDividers([
+          // Siempre a la vista, como "Personas" (D99). Solo muestra los
+          // préstamos de Cuentas: no crea otra cuenta ni otro saldo.
+          const SizedBox(height: 24),
+          const _SectionHeader(title: 'Préstamos'),
+          Card(
+            key: const Key('home-loans'),
+            child: Column(
+              children: [
+                if (loans.isNotEmpty) _LoansTotal(loans: loans, hidden: hidden),
+                ...withDividers([
                   for (final l in loans)
                     _LoanTile(loan: l, today: today, hidden: hidden),
                 ], indent: RowDivider.avatarIndent),
-              ),
+                if (loans.isEmpty)
+                  ListTile(
+                    key: const Key('home-add-loan'),
+                    leading: const Icon(Icons.request_quote_outlined),
+                    title: const Text('Agregar préstamo'),
+                    subtitle: const Text('De libre inversión, con cuota fija'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => unawaited(addLoan(context)),
+                  ),
+              ],
             ),
-          ],
+          ),
           const SizedBox(height: 24),
           _SectionHeader(
             title: 'Personas',
@@ -1115,6 +1129,40 @@ class _Figure extends StatelessWidget {
   }
 }
 
+/// Lo que falta de todos los préstamos, un total por moneda (D99).
+class _LoansTotal extends StatelessWidget {
+  const _LoansTotal({required this.loans, required this.hidden});
+
+  final List<Loan> loans;
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final count = loans.length == 1
+        ? '1 préstamo'
+        : '${loans.length} préstamos';
+    final totals = LoanRules.pendingByCurrency(loans);
+    return Padding(
+      key: const Key('home-loans-total'),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              hidden
+                  ? 'Tienes $count'
+                  : 'Debes ${totals.map(MoneyFormatter.format).join(' y ')} '
+                        'en $count',
+              style: theme.textTheme.titleSmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Préstamo en Inicio: lo que falta, cuánto va pagado y la próxima cuota.
 class _LoanTile extends StatelessWidget {
   const _LoanTile({
@@ -1136,6 +1184,31 @@ class _LoanTile extends StatelessWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Que se note, no solo por el color (D99).
+          if (loan.isOverdue(today))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Row(
+                key: Key('home-loan-overdue-${loan.id}'),
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 16,
+                    color: colors.warning,
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      'Cuota vencida',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colors.warning,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Text(
             loanNextLabel(loan, today, withAmount: !hidden),
             style: loan.isOverdue(today)

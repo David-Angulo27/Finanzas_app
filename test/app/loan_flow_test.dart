@@ -309,6 +309,42 @@ void main() {
     expect(text(tester, 'loan-extra-installment'), '206.013');
   });
 
+  group('préstamos en Inicio (D99)', () {
+    testWidgets('sin préstamos, se agrega desde Inicio', (tester) async {
+      await pumpHome(tester);
+      final add = find.byKey(const Key('home-add-loan'));
+      await showOnHome(tester, add);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      // El mismo editor de Cuentas.
+      expect(find.text('Nuevo préstamo'), findsOneWidget);
+    });
+
+    testWidgets('con préstamos: el total y la cuota vencida, sin duplicar '
+        'la deuda', (tester) async {
+      await createLoan();
+      await pumpHome(tester, now: DateTime(2027, 1, 12, 10));
+      final total = find.byKey(const Key('home-loans-total'));
+      await showOnHome(tester, total);
+      expect(
+        find.descendant(
+          of: total,
+          matching: find.text(r'Debes $1.000.000 en 1 préstamo'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('home-add-loan')), findsNothing);
+      final loanId = (await tester.runAsync(
+        () => DriftLoanRepository(
+          db,
+          DriftLedgerRepository(db),
+        ).watchLoans().first,
+      ))!.single.id;
+      expect(find.byKey(Key('home-loan-overdue-$loanId')), findsOneWidget);
+      expect(find.text('Cuota vencida'), findsOneWidget);
+    });
+  });
+
   testWidgets('por confirmar: la cuota vencida se paga desde Inicio', (
     tester,
   ) async {

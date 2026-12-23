@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di.dart';
+import '../../../app/router.dart';
 import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../core/local_date.dart';
@@ -23,6 +25,7 @@ import '../../../shared/widgets/sheet_form.dart';
 import '../../attachments/presentation/attachments_section.dart';
 import '../../institutions/look_controller.dart';
 import '../../institutions/presentation/look_section.dart';
+import '../../permissions/permission_flow.dart';
 import '../../rates/presentation/saved_rates_sheet.dart';
 import 'loan_fields.dart';
 
@@ -641,4 +644,13 @@ class _LoanEditorState extends ConsumerState<LoanEditor> {
       ],
     );
   }
+}
+
+/// "Agregar préstamo", en Cuentas y en Inicio (D99): el editor y, al
+/// guardarlo, el aviso de recordatorios y su pantalla.
+Future<void> addLoan(BuildContext context) async {
+  final result = await showLoanEditor(context);
+  if (result == null || !context.mounted) return;
+  await offerNotifications(context);
+  if (context.mounted) context.go(Routes.loan(result.id));
 }

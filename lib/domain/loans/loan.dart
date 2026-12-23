@@ -217,6 +217,20 @@ abstract final class LoanRules {
   /// 40 años.
   static const maxTerm = 480;
 
+  /// Lo que falta por pagar de [loans], un total por moneda (en el orden en
+  /// que aparece cada una): monedas distintas nunca se suman (D99).
+  static List<Money> pendingByCurrency(Iterable<Loan> loans) {
+    final totals = <String, Money>{};
+    for (final l in loans) {
+      totals.update(
+        l.currencyCode,
+        (sum) => sum + l.pending,
+        ifAbsent: () => l.pending,
+      );
+    }
+    return totals.values.toList();
+  }
+
   /// Cuota fija que paga [principal] en [count] meses, con el seguro
   /// incluido: la misma fórmula del banco. En enteros; la última cuota
   /// recoge lo que sobre o falte por el redondeo.
