@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, si D89 quedó bien en el teléfono y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v20 (facturas electrónicas, D102) |
-| Pruebas | 1567, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1576, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (21-dic-2026)
@@ -466,7 +466,10 @@ de cámara se pide por función, también en "Tomar foto" de Comprobantes. Base 
 Pedido por el usuario el 23-dic-2026: tiquetes sin QR, pantallazos de Nequi o Daviplata y PDF, leídos con ML Kit en el
 teléfono. En el mismo escáner: "Foto del recibo", "Galería" y "Archivo o PDF"; sin QR se lee el texto (total, fecha, NIT,
 comercio; "Recibiste" abre un ingreso). Nada se guarda solo. El lector de texto lo trae Google Play (APK de 37,6 MB en
-vez de 49,5). Base v20 sin cambios, política 1.14. En `main` e instalado (23-dic-2026).
+vez de 49,5). Base v20 sin cambios, política 1.14. En `main` e instalado (23-dic-2026). Arreglos tras probarlo con un
+comprobante real (23-dic-2026): ML Kit arranca una sola vez (`MlKitStarter`), un error inesperado muestra un resumen
+corto en toda la app, los retiros en cajero son transferencias a efectivo, y en la detección automática las palabras
+que dicen qué pasó mandan sobre "pago" o "transferencia". En `main` e instalados.
 
 ## Pendientes y limitaciones abiertas
 

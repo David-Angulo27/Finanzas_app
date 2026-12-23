@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import com.google.android.gms.common.moduleinstall.ModuleInstall
 import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
-import com.google.mlkit.common.MlKit
 import com.google.mlkit.common.MlKitException
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -46,7 +45,7 @@ class TextChannel(private val context: Context) {
             return result.error("unreadable", "No se encontró la imagen.", null)
         }
         // Su arranque automático está quitado del manifiesto (D66).
-        MlKit.initialize(context.applicationContext)
+        MlKitStarter.ensure(context)
         val image = try {
             InputImage.fromFilePath(context, Uri.fromFile(file))
         } catch (e: Exception) {

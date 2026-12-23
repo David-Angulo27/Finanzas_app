@@ -15,7 +15,6 @@ import android.provider.Settings
 import android.view.WindowManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.FileProvider
-import com.google.mlkit.common.MlKit
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -171,7 +170,7 @@ class MainActivity : FlutterFragmentActivity() {
                     )
                     "askCamera" -> ask(Manifest.permission.CAMERA, result)
                     "prepareScanner" -> {
-                        MlKit.initialize(applicationContext)
+                        MlKitStarter.ensure(this)
                         result.success(null)
                     }
                     else -> result.notImplemented()

@@ -127,6 +127,77 @@ void main() {
       expect(r.date, LocalDate(2026, 12, 22));
     });
 
+    test('Nequi: el nombre va después de "Para" o "¿A quién?"', () {
+      final sent = read([
+        '¡Envío exitoso!',
+        'Para',
+        'PEDRO PEREZ',
+        '¿Cuánto?',
+        r'$ 20.000,00',
+        'Referencia',
+        'M1234567',
+      ])!;
+      expect(sent.amount, cop(20000));
+      expect(sent.merchant, 'Pedro Perez');
+
+      final paid = read([
+        'Pago exitoso',
+        '¿A quién?',
+        'TIENDA LA ESQUINA',
+        '¿Cuánto?',
+        r'$ 35.500,00',
+      ])!;
+      expect(paid.amount, cop(35500));
+      expect(paid.merchant, 'Tienda La Esquina');
+    });
+
+    test('sin el signo de pesos también se lee el valor', () {
+      final r = read([
+        'Envío realizado',
+        'Para',
+        'Ana',
+        '¿Cuánto?',
+        '20.000,00',
+      ])!;
+      expect(r.kind, ReceiptKind.transfer);
+      expect(r.amount, cop(20000));
+    });
+
+    test('un retiro en cajero no es un gasto: pasa a efectivo', () {
+      final r = read([
+        'Nequi',
+        'Retiro exitoso',
+        'Sacaste plata en cajero',
+        '¿Cuánto?',
+        r'$ 50.000,00',
+        'Retiro en cajero',
+      ])!;
+      expect(r.kind, ReceiptKind.transfer);
+      expect(r.isWithdrawal, isTrue);
+      expect(r.isIncome, isFalse);
+      expect(r.amount, cop(50000));
+      expect(r.merchant, 'Retiro en cajero');
+      expect(r.wallet, 'Nequi');
+    });
+
+    test(
+      '"Retiro en cajero" manda aunque antes diga "pago" o "movimiento"',
+      () {
+        final r = read([
+          'Detalle del movimiento',
+          'Pago de servicios no',
+          'Nequi',
+          r'$ 50.000,00',
+          'Retiro en cajero',
+          '23 de diciembre de 2026',
+        ])!;
+        expect(r.isWithdrawal, isTrue);
+        expect(r.isIncome, isFalse);
+        expect(r.amount, cop(50000));
+        expect(r.merchant, 'Retiro en cajero');
+      },
+    );
+
     test('Daviplata: lo recibido es un ingreso', () {
       final r = read(['DaviPlata', r'Recibiste $120.000', 'de Ana Gómez'])!;
       expect(r.kind, ReceiptKind.transfer);

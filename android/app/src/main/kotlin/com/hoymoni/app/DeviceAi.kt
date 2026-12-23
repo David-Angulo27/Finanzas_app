@@ -5,7 +5,6 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import com.google.common.util.concurrent.ListenableFuture
-import com.google.mlkit.common.MlKit
 import com.google.mlkit.genai.common.DownloadCallback
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
@@ -63,7 +62,7 @@ private class LocalModel(context: Context) {
     init {
         // A mano: el arranque automático de la librería está quitado del
         // manifiesto para no demorar la apertura de la app.
-        MlKit.initialize(context.applicationContext)
+        MlKitStarter.ensure(context)
         model = GenerativeModelFutures.from(Generation.getClient())
     }
 

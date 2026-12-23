@@ -417,9 +417,16 @@ void main() {
     await settleBackgroundTasks(tester);
     expect(await words(), isEmpty);
 
-    await Scrollable.ensureVisible(
-      tester.element(find.byKey(const Key('add-keyword'))),
-      alignment: 0.5,
+    // La lista es larga: se baja hasta el botón de agregar.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('add-keyword')),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(CaptureWordsPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('add-keyword')));
@@ -432,9 +439,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(InputChip, 'cobro'), findsOneWidget);
 
-    await Scrollable.ensureVisible(
-      tester.element(find.byKey(const Key('add-keyword'))),
-      alignment: 0.5,
+    // La lista es larga: se baja hasta el botón de agregar.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('add-keyword')),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(CaptureWordsPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('add-keyword')));

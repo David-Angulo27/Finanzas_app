@@ -55,6 +55,7 @@ final class FakeQrReader implements QrReader {
   List<String> next = const [];
   final read = <String>[];
   int prepared = 0;
+  Object? error;
 
   @override
   Future<void> prepare() async => prepared++;
@@ -62,6 +63,7 @@ final class FakeQrReader implements QrReader {
   @override
   Future<List<String>> readImage(String path) async {
     read.add(path);
+    if (error case final error?) throw error;
     return next;
   }
 }
@@ -459,6 +461,68 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('receipt-banner')), findsNothing);
       expect(find.byKey(const Key('scan-invoice')), findsOneWidget);
+    });
+
+    testWidgets('un retiro en cajero de Nequi se guarda como transferencia a '
+        'efectivo', (tester) async {
+      late String nequi;
+      await tester.runAsync(() async {
+        nequi = await DriftAccountRepository(db).create(
+          AccountInput(
+            name: 'Nequi',
+            kind: AccountKind.savings,
+            currencyCode: 'COP',
+            openingBalance: cop(200000),
+            openingDate: LocalDate(2026, 1, 1),
+          ),
+        );
+      });
+      await openEditor(tester);
+      await openScannerWithoutCamera(tester);
+      picker.next = PickedAttachments([photo()]);
+      ocr.next = const [
+        'Nequi',
+        'Retiro exitoso',
+        '¿Cuánto?',
+        r'$ 50.000,00',
+        'Retiro en cajero',
+      ];
+      await tester.tap(find.byKey(const Key('scan-pick-photo')));
+      await see(tester, find.byKey(const Key('receipt-banner')));
+      expect(find.text('Retiro leído del comprobante'), findsOneWidget);
+      final type = tester.widget<SegmentedButton<TransactionType>>(
+        find.byType(SegmentedButton<TransactionType>),
+      );
+      expect(type.selected, {TransactionType.transfer});
+      await save(tester);
+
+      final move = (await tester.runAsync(
+        () => DriftLedgerRepository(db).watchTransactions().first,
+      ))!.single;
+      expect(move.type, TransactionType.transfer);
+      expect(move.amount, cop(50000));
+      expect(move.source?.accountId, nequi);
+      final balances = (await tester.runAsync(
+        () => DriftAccountRepository(db).watchBalances().first,
+      ))!;
+      final cash = balances.firstWhere(
+        (b) => b.account.kind == AccountKind.cash,
+      );
+      expect(move.destination?.accountId, cash.account.id);
+      expect(move.description, 'Retiro en cajero');
+    });
+
+    testWidgets('si el lector de QR no puede con un pantallazo, se lee su '
+        'texto igual', (tester) async {
+      await openEditor(tester);
+      await openScannerWithoutCamera(tester);
+      picker.next = PickedAttachments([photo()]);
+      qr.error = const DomainException('No se pudo leer esa imagen.');
+      ocr.next = const ['Envío exitoso', 'Para', 'PEDRO PEREZ', r'$ 20.000,00'];
+      await tester.tap(find.byKey(const Key('scan-pick-photo')));
+      await see(tester, find.byKey(const Key('receipt-banner')));
+      expect(find.text('Pedro Perez'), findsOneWidget);
+      expect(find.text('20.000'), findsOneWidget);
     });
 
     testWidgets('si Google Play aún prepara el lector, lo dice y no deja '

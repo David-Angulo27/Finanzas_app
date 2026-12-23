@@ -346,6 +346,45 @@ void main() {
       );
     });
 
+    test(
+      'la palabra que dice qué pasó manda sobre la que solo nombra algo',
+      () {
+        for (final (text, type) in [
+          (
+            r'Banco: Transferencia recibida por $80.000 de JUAN en tu cuenta *1234',
+            DetectedType.income,
+          ),
+          (
+            r'Banco: Pago recibido de ANA por $45.000 en tu cuenta *1234',
+            DetectedType.income,
+          ),
+          (
+            r'Banco: Transferencia por $30.000, te enviaron desde otra cuenta *1234',
+            DetectedType.income,
+          ),
+          (
+            r'Banco: Pago en cajero. Retiro por $50.000 de tu cuenta *1234',
+            DetectedType.withdrawal,
+          ),
+          (r'Nequi: Sacaste $100.000 en cajero', DetectedType.withdrawal),
+          (
+            r'Banco: Compra por $12.000 en TIENDA con tu tarjeta *1234',
+            DetectedType.expense,
+          ),
+          (
+            r'Banco: Transferencia por $20.000 a JUAN desde tu cuenta *1234',
+            DetectedType.expense,
+          ),
+        ]) {
+          expect(
+            extract(text, source: CaptureSource.manual, sender: null).type,
+            type,
+            reason: text,
+          );
+        }
+      },
+    );
+
     test('las palabras clave se pueden agregar y apagar', () {
       const text = r'Banco: giro de $70.000 en tu cuenta *1234';
       expect(dropped(text), DropReason.notATransaction);

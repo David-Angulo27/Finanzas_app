@@ -11,7 +11,9 @@ import 'package:path/path.dart' as p;
 import '../../../app/di.dart';
 import '../../../core/money/currency.dart';
 import '../../../data/io/attachment_picker.dart';
+import '../../../data/io/qr_reader.dart';
 import '../../../domain/attachments/attachment.dart';
+import '../../../domain/errors.dart';
 import '../../../domain/invoices/dian_invoice.dart';
 import '../../../domain/invoices/receipt_reader.dart';
 import '../../../shared/widgets/dialogs.dart';
@@ -178,7 +180,7 @@ class _InvoiceScannerState extends ConsumerState<InvoiceScannerPage> {
       String? first;
       if (file.kind == AttachmentKind.image) {
         first = file.path;
-        if (_invoiceIn(await qr.readImage(file.path)) case final invoice?) {
+        if (await _invoiceIn(qr, file.path) case final invoice?) {
           return InvoiceScan(invoice, file: file);
         }
       } else if (file.mimeType == AttachmentRules.pdf) {
@@ -194,7 +196,7 @@ class _InvoiceScannerState extends ConsumerState<InvoiceScannerPage> {
             flush: true,
           );
           first ??= page.path;
-          if (_invoiceIn(await qr.readImage(page.path)) case final invoice?) {
+          if (await _invoiceIn(qr, page.path) case final invoice?) {
             return InvoiceScan(invoice, file: file);
           }
         }
@@ -217,7 +219,15 @@ class _InvoiceScannerState extends ConsumerState<InvoiceScannerPage> {
     }
   }
 
-  static DianInvoice? _invoiceIn(List<String> codes) {
+  /// La factura del QR de la imagen. Si el lector de QR no puede con ella
+  /// (pasa con algunos pantallazos), se sigue con el texto.
+  static Future<DianInvoice?> _invoiceIn(QrReader qr, String path) async {
+    final List<String> codes;
+    try {
+      codes = await qr.readImage(path);
+    } on DomainException {
+      return null;
+    }
     for (final code in codes) {
       if (DianQr.parse(code) case final invoice?) return invoice;
     }

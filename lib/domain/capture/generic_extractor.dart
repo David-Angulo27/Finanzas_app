@@ -25,6 +25,7 @@ final class CaptureKeyword {
     CaptureKeyword('cargo', DetectedType.expense),
     CaptureKeyword('retiro', DetectedType.withdrawal),
     CaptureKeyword('retiraste', DetectedType.withdrawal),
+    CaptureKeyword('sacaste', DetectedType.withdrawal),
     CaptureKeyword('avance', DetectedType.withdrawal),
     CaptureKeyword('recibiste', DetectedType.income),
     CaptureKeyword('abono', DetectedType.income),
@@ -33,7 +34,25 @@ final class CaptureKeyword {
     CaptureKeyword('te transfirieron', DetectedType.income),
     CaptureKeyword('te transfirio', DetectedType.income),
     CaptureKeyword('te envio', DetectedType.income),
+    CaptureKeyword('te enviaron', DetectedType.income),
+    CaptureKeyword('te consignaron', DetectedType.income),
+    CaptureKeyword('transferencia recibida', DetectedType.income),
+    CaptureKeyword('pago recibido', DetectedType.income),
+    CaptureKeyword('abonaron', DetectedType.income),
   ];
+
+  /// Palabras que solo nombran algo y no dicen qué pasó: "Transferencia
+  /// recibida", "Pago recibido de…" o un retiro con "pago" antes en la
+  /// pantalla. Las demás (un verbo o una frase completa) mandan sobre ellas
+  /// aunque vayan después.
+  static const generic = {
+    'compra',
+    'pago',
+    'transferencia',
+    'debito',
+    'cargo',
+    'abono',
+  };
 
   static final _letters = RegExp(r'^[a-z][a-z ]*[a-z]$');
 
@@ -110,15 +129,27 @@ abstract final class GenericExtractor {
   }
 
   /// La primera palabra clave que aparece; a igual sitio, la más larga.
+  /// El tipo que dice el mensaje: la primera palabra que dice qué pasó; si
+  /// solo hay palabras que nombran algo ([CaptureKeyword.generic]), la primera
+  /// de ellas. A la misma altura, la más larga ("transferencia recibida" y no
+  /// "transferencia").
   static DetectedType? _keyword(String folded, List<CaptureKeyword> keywords) {
     DetectedType? best;
+    var bestGeneric = true;
     var at = folded.length;
     var length = 0;
     for (final k in keywords) {
       final m = RegExp('\\b${RegExp.escape(k.word)}\\b').firstMatch(folded);
       if (m == null) continue;
-      if (m.start < at || (m.start == at && k.word.length > length)) {
+      final generic = CaptureKeyword.generic.contains(k.word);
+      final better = best == null
+          ? true
+          : generic != bestGeneric
+          ? !generic
+          : m.start < at || (m.start == at && k.word.length > length);
+      if (better) {
         best = k.type;
+        bestGeneric = generic;
         at = m.start;
         length = k.word.length;
       }

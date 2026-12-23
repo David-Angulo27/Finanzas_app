@@ -15,6 +15,7 @@ import '../../../data/io/attachment_picker.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/accounts/debit_card.dart';
 import '../../../domain/attachments/attachment.dart';
+import '../../../domain/capture/capture_text.dart';
 import '../../../domain/capture/merchant_catalog.dart';
 import '../../../domain/cards/card_cycle.dart';
 import '../../../domain/cards/installment_schedule.dart';
@@ -379,7 +380,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   }
 
   /// Llena el movimiento con un recibo o un pantallazo (D103). "Recibiste…"
-  /// lo vuelve un ingreso.
+  /// lo vuelve un ingreso, y un retiro en cajero, una transferencia a efectivo.
   Future<void> _applyReceipt(ReceiptRead receipt, InvoiceScan scan) async {
     try {
       final rule = await _nitRule(receipt.nit);
@@ -390,24 +391,61 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         _invoice = null;
         _receipt = receipt;
         _error = null;
-        if (receipt.isIncome && _type != TransactionType.income) {
-          _type = TransactionType.income;
+        final type = receipt.isWithdrawal
+            ? TransactionType.transfer
+            : receipt.isIncome
+            ? TransactionType.income
+            : TransactionType.expense;
+        if (_type != type) {
+          _type = type;
+          _invoice = null;
           _applyDefaults();
         }
+        final source =
+            _walletAccount(receipt.wallet, forDestination: receipt.isIncome) ??
+            rule?.accountId ??
+            _accountId;
         _applySeed(
           TransactionSeed(
             amount: receipt.amount,
             date: receipt.date,
             description: rule?.name ?? receipt.merchant,
-            accountId: rule?.accountId ?? _accountId,
+            accountId: source,
+            toAccountId: receipt.isWithdrawal ? _cashFor(source) : null,
             debitCardId: _debitCardId,
-            categoryId: receipt.isIncome ? null : rule?.categoryId,
+            categoryId: type == TransactionType.expense
+                ? rule?.categoryId
+                : null,
           ),
         );
       });
     } on Object catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
     }
+  }
+
+  /// La cuenta que se llama como la billetera del comprobante ("Nequi").
+  String? _walletAccount(String? wallet, {required bool forDestination}) {
+    if (wallet == null) return null;
+    final name = CaptureText.fold(wallet);
+    return _accountOptions(forDestination: forDestination)
+        .where((a) => CaptureText.fold(a.name).contains(name))
+        .firstOrNull
+        ?.id;
+  }
+
+  /// La cuenta de efectivo a la que pasa un retiro, si hay una sola posible.
+  String? _cashFor(String? source) {
+    final currency = _accountById(source)?.currencyCode;
+    final cash = _accountOptions(forDestination: true)
+        .where(
+          (a) =>
+              a.kind == AccountKind.cash &&
+              a.id != source &&
+              (currency == null || a.currencyCode == currency),
+        )
+        .toList();
+    return cash.length == 1 ? cash.single.id : null;
   }
 
   /// Lo que se recuerda del comercio de ese NIT, si se conoce.
@@ -884,7 +922,6 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                         _type = s.first;
                         _error = null;
                         if (_type != TransactionType.expense) _invoice = null;
-                        if (_type == TransactionType.transfer) _receipt = null;
                         _applyDefaults();
                       }),
                     ),
@@ -907,13 +944,14 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       onRemove: () => setState(() => _invoice = null),
                     ),
                   ],
-                  if (_receipt case final receipt?
-                      when _type != TransactionType.transfer) ...[
+                  if (_receipt case final receipt?) ...[
                     const SizedBox(height: 12),
                     _ScanBanner(
                       key: const Key('receipt-banner'),
                       title: receipt.kind == ReceiptKind.receipt
                           ? 'Leído del recibo'
+                          : receipt.isWithdrawal
+                          ? 'Retiro leído del comprobante'
                           : 'Leído del comprobante',
                       detail: [
                         if (receipt.nit case final nit?) 'NIT $nit',

@@ -1447,6 +1447,22 @@ Pedido por el usuario el 23-dic-2026, después de D102.
   encontramos el total: escríbelo" si falta). El texto leído no se guarda; la imagen queda como comprobante y se puede
   quitar. Un recibo no tiene CUFE: no va a la tabla `invoices`, pero si trae NIT se recuerda el comercio como en D102.
 - **Cámara:** "Foto del recibo" usa el mismo permiso de D102, pedido por función y solo si falta.
+- **Arreglo tras probarlo (23-dic-2026):** con algunos pantallazos el lector de QR fallaba con un error de otra familia
+  (`MobileScannerBarcodeException`) que cortaba la lectura del texto y mostraba el error técnico completo. Ahora un
+  fallo del QR solo significa "sin QR" y se sigue con el texto. En toda la app, un error inesperado muestra "Algo salió
+  mal. Inténtalo de nuevo." y nunca el detalle (al registro del teléfono solo va su tipo). En Nequi y Daviplata el
+  nombre se toma de la fila después de "Para", "De" o "¿A quién?".
+  La causa de fondo en el teléfono: con la librería de Google Play, `MlKit.initialize` falla si ML Kit ya estaba
+  arrancado ("MlKitContext is already initialized"), y eso cortaba la lectura. Ahora todos lo arrancan por
+  `MlKitStarter.ensure`, una vez y sin fallar si ya estaba (corrige lo dicho en D102).
+- **Retiros en cajero:** un comprobante de retiro ("retiro", "retiraste") no es un gasto: abre una transferencia de la
+  cuenta que nombra ("Nequi", "Daviplata", si hay una con ese nombre) a efectivo, si hay una sola cuenta de efectivo
+  posible, como los retiros detectados por SMS (D66). Descripción "Retiro en cajero".
+- **También en la detección automática (SMS, avisos, "Pegar mensaje"):** el tipo ya no lo decide solo la primera palabra
+  clave. Las que dicen qué pasó ("recibiste", "transferencia recibida", "pago recibido", "te enviaron", "retiro",
+  "sacaste", "enviaste"…) mandan sobre las que solo nombran algo ("pago", "transferencia", "compra", "débito", "cargo",
+  "abono"), aunque vayan después. Antes "Transferencia recibida por $…" quedaba como gasto. La IA del teléfono también
+  arranca ML Kit por `MlKitStarter` (antes podía fallar si el escáner lo había arrancado primero).
 - Base sin cambios (v20). Política 1.14. Solo Android por ahora.
 
 ## Pendientes de decidir (en su fase)

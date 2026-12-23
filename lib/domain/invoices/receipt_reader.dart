@@ -41,6 +41,8 @@ final class ReceiptRead {
   const ReceiptRead({
     required this.kind,
     this.isIncome = false,
+    this.isWithdrawal = false,
+    this.wallet,
     this.amount,
     this.date,
     this.nit,
@@ -51,6 +53,13 @@ final class ReceiptRead {
 
   /// "Recibiste…": entra dinero.
   final bool isIncome;
+
+  /// Un retiro en cajero: el dinero pasa a efectivo, no se gasta.
+  final bool isWithdrawal;
+
+  /// La billetera que nombra el comprobante ("Nequi", "Daviplata"), para
+  /// sugerir la cuenta.
+  final String? wallet;
   final Money? amount;
   final LocalDate? date;
 
@@ -98,6 +107,12 @@ abstract final class ReceiptReader {
     r'\b(?:nequi|daviplata|enviaste|recibiste|transferiste|te enviaron|'
     r'envio exitoso|transferencia exitosa|transferencia realizada|'
     r'pago exitoso|comprobante de (?:pago|transferencia)|bre-?b|llave)\b',
+  );
+
+  /// Un retiro: en un comprobante manda sobre cualquier otra palabra de la
+  /// pantalla ("pago", "movimiento"…), que no dice qué pasó.
+  static final _withdrawal = RegExp(
+    r'\b(?:retiro|retiraste|sacaste|retiro en cajero|retiro sin tarjeta)\b',
   );
 
   /// Lo que solo tiene un tiquete o una factura de papel.
@@ -162,15 +177,16 @@ abstract final class ReceiptReader {
     final date = _dateOf(text, now);
 
     final isReceipt = _receipt.hasMatch(folded);
-    if (!isReceipt && _wallet.hasMatch(folded)) {
-      return _transfer(text, main, now, date);
+    final withdrawal = _withdrawal.hasMatch(folded) && _nitOf(folded) == null;
+    if (withdrawal || (!isReceipt && _wallet.hasMatch(folded))) {
+      return _transfer(clean, text, main, now, date, withdrawal: withdrawal);
     }
     final amount = _totalOf(clean, main);
     final nit = _nitOf(folded);
     final merchant = _merchantOf(clean);
     if (amount == null && nit == null) {
       // Sin total ni NIT: quizá un pantallazo de un banco.
-      return _transfer(text, main, now, date) ??
+      return _transfer(clean, text, main, now, date) ??
           (merchant == null
               ? null
               : ReceiptRead(
@@ -189,11 +205,13 @@ abstract final class ReceiptReader {
   }
 
   static ReceiptRead? _transfer(
+    List<String> rows,
     String text,
     Currency main,
     DateTime now,
-    LocalDate? date,
-  ) {
+    LocalDate? date, {
+    bool withdrawal = false,
+  }) {
     final m = GenericExtractor.read(
       RawCapture(source: CaptureSource.manual, text: text, receivedAt: now),
       text,
@@ -201,13 +219,51 @@ abstract final class ReceiptReader {
       CaptureKeyword.merge(const []),
     );
     if (m == null || m.amount == null) return null;
+    final folded = CaptureText.fold(text);
+    final isWithdrawal = withdrawal || m.type == DetectedType.withdrawal;
     return ReceiptRead(
       kind: ReceiptKind.transfer,
-      isIncome: m.type == DetectedType.income,
+      isIncome: !isWithdrawal && m.type == DetectedType.income,
+      isWithdrawal: isWithdrawal,
+      wallet: _walletOf(folded),
       amount: m.amount,
       date: date,
-      merchant: _tidy(m.merchant),
+      merchant: isWithdrawal
+          ? (folded.contains('cajero') ? 'Retiro en cajero' : 'Retiro')
+          : _tidy(_nameAfterLabel(rows) ?? m.merchant),
     );
+  }
+
+  static String? _walletOf(String folded) => folded.contains('daviplata')
+      ? 'Daviplata'
+      : folded.contains('nequi')
+      ? 'Nequi'
+      : null;
+
+  /// En los comprobantes de Nequi, Daviplata y bancos el nombre va en la fila
+  /// después de su etiqueta ("Para", "De", "¿A quién?").
+  static final _nameLabel = RegExp(
+    r'^(?:para|de|a quien|destinatario|beneficiario|enviado a|enviaste a|'
+    r'recibiste de|te envio|pagaste a|comercio|nombre|quien recibe|'
+    r'quien envia)$',
+  );
+
+  static String? _nameAfterLabel(List<String> rows) {
+    for (var i = 0; i + 1 < rows.length; i++) {
+      final label = CaptureText.fold(rows[i])
+          .replaceAll(RegExp(r'[¿?¡!:.]'), '')
+          .replaceAll(RegExp(r's+'), ' ')
+          .trim();
+      if (!_nameLabel.hasMatch(label)) continue;
+      final next = rows[i + 1];
+      final f = CaptureText.fold(next);
+      final letters = RegExp('[a-z]').allMatches(f).length;
+      final digits = RegExp(r'd').allMatches(f).length;
+      if (letters >= 3 && digits <= letters / 3 && !f.contains(r'$')) {
+        return next;
+      }
+    }
+    return null;
   }
 
   /// El total: la fila más segura que diga "total" (no subtotal, IVA,

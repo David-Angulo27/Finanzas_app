@@ -26,6 +26,8 @@ final class MlKitQrReader implements QrReader {
       await _channel.invokeMethod<void>('prepareScanner');
     } on MissingPluginException {
       // Sin el lado nativo (pruebas, escritorio) no hay nada que arrancar.
+    } on PlatformException {
+      // Si no arrancó, la lectura lo dirá; esto no debe impedir intentarla.
     }
   }
 
@@ -42,9 +44,11 @@ final class MlKitQrReader implements QrReader {
         for (final b in capture?.barcodes ?? const <Barcode>[])
           if (b.rawValue case final raw? when raw.isNotEmpty) raw,
       ];
-    } on MobileScannerException {
-      throw const DomainException('No se pudo leer esa imagen.');
-    } on PlatformException {
+    } on Object catch (e) {
+      // MobileScannerException, MobileScannerBarcodeException (no es de la
+      // misma familia), PlatformException o UnsupportedError: todos se ven
+      // igual para la persona.
+      if (e is Error && e is! UnsupportedError) rethrow;
       throw const DomainException('No se pudo leer esa imagen.');
     } finally {
       await controller.dispose();

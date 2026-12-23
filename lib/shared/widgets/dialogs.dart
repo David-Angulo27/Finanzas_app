@@ -59,11 +59,17 @@ Future<void> showInfoDialog(
 );
 
 /// Mensaje legible para un error: los de dominio ya están redactados para el
-/// usuario; el resto se muestra de forma genérica.
-String errorMessage(Object error) => switch (error) {
-  DomainException(:final message) => message,
-  _ => 'Ocurrió un error inesperado: $error',
-};
+/// usuario; el resto, con un resumen corto. El detalle técnico nunca se
+/// muestra (puede ser largo y decir cosas internas); al registro del teléfono
+/// solo va su tipo.
+String errorMessage(Object error) {
+  if (error case DomainException(:final message)) return message;
+  debugPrint('Error inesperado: ${error.runtimeType}');
+  return unexpectedErrorMessage;
+}
+
+/// Lo que se ve cuando algo falla sin un mensaje propio.
+const unexpectedErrorMessage = 'Algo salió mal. Inténtalo de nuevo.';
 
 void showErrorSnack(BuildContext context, Object error) {
   ScaffoldMessenger.of(context)
