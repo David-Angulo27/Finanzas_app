@@ -49,7 +49,12 @@ enum TransactionType {
 
   /// Cuota de un préstamo del banco (D68): el capital baja la deuda y solo
   /// los intereses y el seguro son gasto.
-  bankLoanPayment('Cuota de préstamo');
+  bankLoanPayment('Cuota de préstamo'),
+
+  /// Avance de una tarjeta de crédito (D100): el dinero llega a una cuenta y
+  /// la deuda de la tarjeta sube. No es un ingreso: lo prestó el banco. Su
+  /// comisión, si la hay, es otro movimiento ligado a él.
+  cashAdvance('Avance');
 
   const TransactionType(this.label);
 
@@ -65,12 +70,18 @@ enum TransactionType {
     debtPayment ||
     sharedExpense ||
     bankLoan ||
-    bankLoanPayment => false,
+    bankLoanPayment ||
+    cashAdvance => false,
   };
 
   /// Mueve dinero entre cuentas propias o deudas: no es ingreso ni gasto.
   bool get isMove => switch (this) {
-    transfer || cardPayment || loan || debtPayment || bankLoan => true,
+    transfer ||
+    cardPayment ||
+    loan ||
+    debtPayment ||
+    bankLoan ||
+    cashAdvance => true,
     _ => false,
   };
 
@@ -484,6 +495,33 @@ final class CardFeeDraft extends TransactionDraft {
   TransactionType get type => TransactionType.cardFee;
 }
 
+/// Avance de una tarjeta de crédito (D100): [amount], en la moneda de la
+/// tarjeta, sube la deuda de [cardId] y llega a [toAccountId] (con
+/// [exchange] si esa cuenta está en otra moneda). Siempre crea su plan de
+/// cuotas, también a una sola cuota, para seguir lo que falta.
+final class CashAdvanceDraft extends TransactionDraft {
+  const CashAdvanceDraft({
+    required super.date,
+    required super.amount,
+    required this.cardId,
+    required this.toAccountId,
+    super.description,
+    super.exchange,
+    this.installments = 1,
+    this.terms,
+  });
+
+  final String cardId;
+  final String toAccountId;
+  final int installments;
+
+  /// Intereses y nota; `null` = tasa cero.
+  final InstallmentTerms? terms;
+
+  @override
+  TransactionType get type => TransactionType.cashAdvance;
+}
+
 /// Operación registrada, lista para mostrarse (incluye nombres resueltos).
 final class TransactionView {
   const TransactionView({
@@ -504,6 +542,7 @@ final class TransactionView {
     this.debitCardLabel,
     this.recurringRuleId,
     this.refundOfId,
+    this.feeOfId,
     this.refunded,
     this.sharedParts,
     this.loanSplit,
@@ -548,6 +587,9 @@ final class TransactionView {
 
   /// En una devolución: el gasto original.
   final String? refundOfId;
+
+  /// En la comisión de un avance (D100): el avance.
+  final String? feeOfId;
 
   /// En un gasto: lo devuelto hasta ahora (devoluciones no eliminadas).
   final Money? refunded;
@@ -613,7 +655,8 @@ final class TransactionView {
     TransactionType.loan ||
     TransactionType.debtPayment ||
     TransactionType.bankLoan ||
-    TransactionType.bankLoanPayment =>
+    TransactionType.bankLoanPayment ||
+    TransactionType.cashAdvance =>
       '${debitCardLabel ?? source?.accountName ?? '?'} → '
           '${destination?.accountName ?? '?'}',
     _ => 'Pagado con ${debitCardLabel ?? mainLine.accountName}',
@@ -635,7 +678,8 @@ final class TransactionView {
     TransactionType.loan ||
     TransactionType.debtPayment ||
     TransactionType.bankLoan ||
-    TransactionType.bankLoanPayment => mainLine.amount.abs(),
+    TransactionType.bankLoanPayment ||
+    TransactionType.cashAdvance => mainLine.amount.abs(),
     _ => effect.abs(),
   };
 
@@ -748,6 +792,16 @@ final class TransactionView {
       categoryId: categoryId!,
       description: description,
       debitCardId: debitCardId,
+    ),
+    TransactionType.cashAdvance => CashAdvanceDraft(
+      date: date,
+      amount: amount,
+      exchange: exchange,
+      cardId: source!.accountId,
+      toAccountId: destination!.accountId,
+      description: description,
+      installments: installmentCount ?? 1,
+      terms: terms,
     ),
     TransactionType.sharedExpense => () {
       final parts = sharedParts ?? const <SharedPart>[];
@@ -909,6 +963,22 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         debtId: debtId,
         description: text,
       ),
+      CashAdvanceDraft(
+        :final cardId,
+        :final toAccountId,
+        :final installments,
+        :final terms,
+      ) =>
+        CashAdvanceDraft(
+          date: d,
+          amount: a,
+          exchange: x,
+          cardId: cardId,
+          toAccountId: toAccountId,
+          description: text,
+          installments: installments,
+          terms: terms,
+        ),
       BankLoanDraft(:final accountId, :final loanId) => BankLoanDraft(
         date: d,
         amount: a == this.amount
@@ -1036,6 +1106,12 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       debtId: debtId,
       description: description,
     ),
+    // La tarjeta de un avance no se cambia: se edita desde la tarjeta.
+    CashAdvanceDraft(:final cardId) when cardId != accountId =>
+      throw const DomainException(
+        'La tarjeta de un avance se cambia desde el avance.',
+      ),
+    CashAdvanceDraft() => this,
     BankLoanDraft(:final loanId) => BankLoanDraft(
       date: date,
       amount: amount,

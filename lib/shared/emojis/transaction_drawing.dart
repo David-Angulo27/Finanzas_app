@@ -12,7 +12,8 @@ HoymoniEmoji? transactionDrawing(TransactionType type) => switch (type) {
   TransactionType.transfer => HoymoniEmoji.transferencia,
   TransactionType.cardPayment => HoymoniEmoji.cuotaManejo,
   TransactionType.bankLoan ||
-  TransactionType.bankLoanPayment => HoymoniEmoji.banco,
+  TransactionType.bankLoanPayment ||
+  TransactionType.cashAdvance => HoymoniEmoji.banco,
   TransactionType.loan || TransactionType.debtPayment => HoymoniEmoji.prestamo,
   TransactionType.income ||
   TransactionType.expense ||

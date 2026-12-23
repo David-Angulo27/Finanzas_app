@@ -1362,6 +1362,24 @@ dinero. La sección ya existía, pero solo con algún préstamo activo.
   nunca se suman. Con los saldos ocultos dice solo "Tienes N préstamos".
 - **"Cuota vencida"** con ícono en la fila del préstamo, no solo el color. Lo pagado en intereses ya se veía en su pantalla.
 
+## D100 — Avances de tarjeta de crédito
+Pedido por el usuario el 22-dic-2026, con la indicación de elegir lo que mejor encaje en la arquitectura sin romper nada.
+- **Tipo propio `cashAdvance`** ("Avance"), no transferencia ni ingreso: el dinero lo prestó el banco. Suma cero entre la
+  tarjeta y cualquier cuenta de dinero disponible; otra moneda solo con la tasa escrita (`CurrencyExchange`).
+- **Reutiliza las compras a cuotas**: el avance crea su `installment_plan` (siempre, también a 1 cuota, para seguir lo
+  que falta). Así ya sale en Recurrentes (esencial/flexible), en el pago de la tarjeta (cuotas elegidas, intereses del
+  extracto) y en las cuotas pendientes, sin registros duplicados. Amortización de capital fijo, como cobran las tarjetas
+  en Colombia; frecuencia mensual (el día de pago); seguros u otros cargos, como cargo de la tarjeta.
+- **Comisión** en su propio movimiento ligado (`transactions.fee_of_id`, base v18): cobrada por la tarjeta (`cardFee`)
+  o descontada del dinero (gasto desde la cuenta de destino). Se elimina y se restaura con el avance.
+- **Simulación** antes de guardar (`CashAdvanceSimulation`): cada cuota con capital, interés y fecha, la comisión y el
+  total; usa el mismo cálculo que se registrará.
+- **Dónde**: sección "Avances" en la pantalla de la tarjeta (registrar, editar, eliminar, cada cuota, comisión) y, en
+  Recurrentes, marcado "Avance"; "Agregar al calendario" (D98) desde la tarjeta y desde Recurrentes. Informes: tarjeta
+  "Avances" (recibido, lo que falta, comisiones, cuotas, por tarjeta), fuera de los ingresos.
+- Copias y Sheets lo incluyen solos; la exportación lo marca "Avance" con su cuenta de destino. La importación de
+  extractos (gasto/ingreso/transferencia) no lo crea, así que no duplica. No se comparte (D88 sigue igual). Política 1.11.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

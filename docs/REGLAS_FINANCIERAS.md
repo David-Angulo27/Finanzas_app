@@ -319,6 +319,21 @@ Las tarjetas de crédito y las deudas no entran en ningún grupo del disponible.
 - Saldada = pendiente cero; vencida = pendiente y pasó su vencimiento. Totales por persona y moneda (neto).
 - Las cuentas internas de deudas no aparecen en listas de cuentas, filtros ni importación.
 
+### Avances de tarjeta (`CashAdvanceDraft`, D100)
+- **Recibir el avance** (`cashAdvance`): la deuda de la tarjeta sube y la cuenta de destino (cualquier cuenta de dinero
+  disponible) recibe lo mismo. Suma cero: **no es ingreso ni gasto** y el patrimonio no cambia. Avance de $500.000 a
+  Bancolombia → tarjeta −500.000 (cupo −500.000), Bancolombia +500.000.
+- **Otra moneda**: el importe va en la moneda de la tarjeta y lo que llega, con su tasa explícita; sin tasa no se registra.
+- **Comisión**: siempre gasto en "Intereses y comisiones", en su propio movimiento ligado (`fee_of_id`), una sola vez:
+  - *la cobra la tarjeta*: cargo de la tarjeta (`cardFee`); la deuda queda en avance + comisión ($515.000);
+  - *la descuentan del dinero*: gasto desde la cuenta de destino; la cuenta recibe avance − comisión ($485.000) y la deuda
+    es el avance. No se permite con otra moneda ni por todo el avance.
+- **Cuotas**: siempre crea su plan, también a 1 cuota, con el mismo reparto (capital fijo, el residuo en la última) e
+  interés (sobre lo que falta, desde la cuota elegida) de las compras a cuotas. Vencen el día de pago de la tarjeta.
+- Un pago de la tarjeta marca solo las cuotas elegidas; los intereses se registran al pagar, con lo que diga el extracto.
+- Con cuotas pagadas no cambian el importe, la fecha ni las cuotas; sí la tasa, la nota y la descripción.
+- Eliminar el avance elimina su plan y su comisión; deshacer los devuelve (no una comisión eliminada antes por su cuenta).
+
 ### Préstamos del banco (`LoanRules`, D68)
 - Un préstamo es una cuenta de deuda (`bankLoan`). Lo que se debe es **solo capital** y se deriva, como en una tarjeta.
 - **Recibir el dinero** (`bankLoan`): entra a una cuenta y sube la deuda por lo mismo. No es ingreso. Si ya se venía

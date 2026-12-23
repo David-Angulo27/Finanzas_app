@@ -26,6 +26,7 @@ import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/form_fields.dart';
 import '../../attachments/presentation/attachments_section.dart';
+import '../../cards/presentation/cash_advance_sheet.dart';
 import '../../categories/presentation/categories_page.dart';
 import '../../debts/presentation/debt_sheets.dart';
 import '../../debts/presentation/shared_expense_sheet.dart';
@@ -116,6 +117,7 @@ Future<void> showSpecialTransactionEditor(
     context,
     existing: tx,
   ),
+  TransactionType.cashAdvance => showCashAdvanceSheet(context, existing: tx),
   _ => Future<void>.value(),
 };
 
@@ -213,6 +215,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
           DebtPaymentDraft() ||
           BankLoanDraft() ||
           LoanPaymentDraft() ||
+          CashAdvanceDraft() ||
           SharedExpenseDraft():
         break;
     }

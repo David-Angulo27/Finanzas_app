@@ -213,7 +213,8 @@ Future<void> showQuickEdit(
     // El valor de una cuota hay que repartirlo: se cambia en su panel.
     case _QuickAction.amount
         when tx.type == TransactionType.bankLoan ||
-            tx.type == TransactionType.bankLoanPayment:
+            tx.type == TransactionType.bankLoanPayment ||
+            tx.type == TransactionType.cashAdvance:
       await showTransactionEditor(context, existing: tx);
     case _QuickAction.amount:
       final amount = await askAmount(context, tx.amount);

@@ -48,6 +48,25 @@ Future<void> showLoanCalendarSheet(BuildContext context, Loan loan) async {
   );
 }
 
+/// Las cuotas de un avance (D100), hasta la última.
+Future<void> showPlanCalendarSheet(
+  BuildContext context,
+  InstallmentPlanView plan,
+) async {
+  if (CalendarEvents.forPlan(plan, includeAmount: false) == null) return;
+  final last = plan.installments.last.dueDate;
+  await _show(
+    context,
+    event: (withAmount) =>
+        CalendarEvents.forPlan(plan, includeAmount: withAmount)!,
+    repeats: (event, today) => switch (event.recurrence) {
+      null when event.repeatNote == null => 'Es la última cuota',
+      null => 'Una sola vez',
+      _ => 'Cada mes, hasta el ${DateLabels.short(last, today: today)}',
+    },
+  );
+}
+
 /// El día de pago de una tarjeta de crédito (D98). Sin monto: cambia cada
 /// mes.
 Future<void> showCardCalendarSheet(

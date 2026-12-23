@@ -84,6 +84,65 @@ void main() {
     await skipOnboarding(tester);
   }
 
+  testWidgets('registrar un avance: simulación, sección Avances y '
+      'Recurrentes (D100)', (tester) async {
+    final calendar = FakeCalendarBridge();
+    await pumpHome(tester, calendar: calendar);
+    await showOnHome(tester, find.text('Visa'));
+    await tester.tap(find.text('Visa'));
+    await tester.pumpAndSettle();
+    final add = find.byKey(const Key('add-advance'));
+    await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('advance-amount')), '600000');
+    await tester.enterText(find.byKey(const Key('advance-installments')), '6');
+    await tester.enterText(find.byKey(const Key('advance-fee')), '15000');
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final simulation = find.byKey(const Key('advance-simulation'));
+    await tester.ensureVisible(simulation);
+    await tester.pumpAndSettle();
+    // 6 cuotas de $100.000 sin intereses, más la comisión.
+    expect(
+      find.descendant(of: simulation, matching: find.text(r'$615.000')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('advance-save')));
+    await tester.pumpAndSettle();
+
+    final section = find.byKey(const Key('card-advances'));
+    await tester.ensureVisible(section);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: section, matching: find.text('Avance')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: section, matching: find.textContaining('0/6 cuotas')),
+      findsOneWidget,
+    );
+    // La deuda incluye la comisión cobrada por la tarjeta.
+    expect(find.text(r'$615.000'), findsWidgets);
+
+    // Las cuotas, en el calendario desde la tarjeta.
+    await tester.tap(
+      find.descendant(of: section, matching: find.text('Avance')),
+    );
+    await tester.pumpAndSettle();
+    final toCalendar = find.textContaining('Agregar al calendario').last;
+    await tester.ensureVisible(toCalendar);
+    await tester.pumpAndSettle();
+    await tester.tap(toCalendar);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-calendar')));
+    await tester.pumpAndSettle();
+    expect(calendar.events.single.title, 'Cuota: Avance');
+  });
+
   testWidgets('el día de pago se agrega al calendario, sin monto (D98)', (
     tester,
   ) async {

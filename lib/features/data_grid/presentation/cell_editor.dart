@@ -56,7 +56,8 @@ Future<void> editCell(
     // El valor de una cuota hay que repartirlo: se cambia en su panel.
     case TableColumn.amount
         when tx.type == TransactionType.bankLoan ||
-            tx.type == TransactionType.bankLoanPayment:
+            tx.type == TransactionType.bankLoanPayment ||
+            tx.type == TransactionType.cashAdvance:
       await fullEditor();
 
     case TableColumn.amount:

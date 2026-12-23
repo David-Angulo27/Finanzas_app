@@ -268,6 +268,7 @@ abstract final class RecurrenceRules {
       TransactionType.sharedExpense ||
       TransactionType.bankLoan ||
       TransactionType.bankLoanPayment ||
+      TransactionType.cashAdvance ||
       TransactionType.debtPayment => throw DomainException(
         '${type.label} no se puede programar como recurrente.',
       ),

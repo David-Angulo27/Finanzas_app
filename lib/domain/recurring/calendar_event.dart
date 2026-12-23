@@ -210,6 +210,32 @@ abstract final class CalendarEvents {
     monthEndRepeats: monthEndRepeats,
   );
 
+  /// Las cuotas de un avance (D100): cada mes el día de pago de la tarjeta,
+  /// hasta la última. El monto, la próxima cuota con su interés estimado,
+  /// solo si se pide. `null` si ya está pagado.
+  static CalendarEventDraft? forPlan(
+    InstallmentPlanView plan, {
+    required bool includeAmount,
+    bool monthEndRepeats = CalendarEvents.monthEndRepeats,
+  }) {
+    final next = plan.nextPending;
+    if (next == null) return null;
+    final last = plan.installments.last.dueDate;
+    // En un mes corto la fecha se corre: el día pedido es el mayor.
+    final day = plan.installments
+        .map((i) => i.dueDate.day)
+        .reduce((a, b) => a > b ? a : b);
+    return _monthly(
+      title: 'Cuota: ${plan.title}',
+      amount: includeAmount ? MoneyFormatter.format(plan.nextAmount) : null,
+      date: next.dueDate,
+      day: day,
+      until: last,
+      single: !last.isAfter(next.dueDate),
+      monthEndRepeats: monthEndRepeats,
+    );
+  }
+
   /// Si el día [day] no existe en algún mes (29, 30 o 31).
   static bool dayNeedsMonthEnd(int day) => day >= 29;
 

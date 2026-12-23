@@ -157,6 +157,37 @@ abstract final class LedgerRules {
           Entry(accountId: card.id, amount: _amountIn(draft, from, card)),
         ];
 
+      case CashAdvanceDraft(
+        :final cardId,
+        :final toAccountId,
+        :final installments,
+        :final terms,
+      ):
+        final card = _account(accounts, cardId, previous, 'tarjeta');
+        final to = _account(accounts, toAccountId, previous, 'de destino');
+        _requireCard(card);
+        if (to.group != AccountGroup.available) {
+          throw DomainException(
+            'El dinero de un avance llega a una cuenta de dinero disponible '
+            '("${to.name}" es ${to.kind.label.toLowerCase()}).',
+          );
+        }
+        if (installments < 1 ||
+            installments > InstallmentSchedule.maxInstallments) {
+          throw const DomainException(
+            'El número de cuotas debe estar entre 1 y '
+            '${InstallmentSchedule.maxInstallments}.',
+          );
+        }
+        terms?.validate(installments);
+        _sameCurrency(draft, card);
+        // Suma cero: la deuda de la tarjeta sube y la cuenta recibe lo mismo
+        // (o su equivalente, con la tasa del movimiento). No es un ingreso.
+        return [
+          Entry(accountId: card.id, amount: -draft.amount),
+          Entry(accountId: to.id, amount: _amountIn(draft, card, to)),
+        ];
+
       case CardFeeDraft(:final cardId, :final categoryId):
         final card = _account(accounts, cardId, previous, 'tarjeta');
         _requireCard(card);
@@ -602,6 +633,7 @@ abstract final class LedgerRules {
       SharedExpenseDraft() ||
       IncomeDraft() ||
       BankLoanDraft() ||
+      CashAdvanceDraft() ||
       CardFeeDraft() ||
       RefundDraft() ||
       AdjustmentDraft() => throw DomainException(
@@ -748,6 +780,10 @@ abstract final class LedgerRules {
       cardId,
     ],
     CardFeeDraft(:final cardId) => [cardId],
+    CashAdvanceDraft(:final cardId, :final toAccountId) => [
+      cardId,
+      toAccountId,
+    ],
     RefundDraft(:final accountId) => [accountId],
     AdjustmentDraft(:final accountId) => [accountId],
     LoanDraft(:final accountId, :final debtId) => [accountId, debtId],
@@ -779,6 +815,7 @@ abstract final class LedgerRules {
     AdjustmentDraft() ||
     LoanDraft() ||
     BankLoanDraft() ||
+    CashAdvanceDraft() ||
     DebtPaymentDraft() => null,
   };
 }

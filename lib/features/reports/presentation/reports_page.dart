@@ -129,6 +129,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             _BudgetsCard(month: period.to, currency: currency),
             _InstallmentsCard(cards: cards, currency: currency),
             _LoansCard(txs: txs, period: period, currency: currency),
+            _AdvancesCard(txs: txs, period: period, currency: currency),
           ],
         ],
       ),
@@ -796,6 +797,78 @@ class _BudgetsCard extends ConsumerWidget {
 
 /// Préstamos: lo que se debe, lo que se ha pagado en el período y cuándo se
 /// terminan. No aparece si no hay.
+/// Avances de tarjeta (D100): financiación, aparte de los ingresos.
+class _AdvancesCard extends ConsumerWidget {
+  const _AdvancesCard({
+    required this.txs,
+    required this.period,
+    required this.currency,
+  });
+
+  final List<TransactionView> txs;
+  final ReportPeriod period;
+  final String currency;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final totals = ReportRules.advances(
+      txs,
+      ref.watch(allInstallmentPlansProvider).value ??
+          const <InstallmentPlanView>[],
+      period: period,
+      currencyCode: currency,
+    );
+    if (totals.isEmpty) return const SizedBox.shrink();
+    return _Section(
+      sectionKey: const Key('report-advances'),
+      title: 'Avances',
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _Figure('Recibiste', totals.received)),
+            const SizedBox(width: 8),
+            Expanded(child: _Figure('Debes', totals.pending)),
+            const SizedBox(width: 8),
+            Expanded(child: _Figure('Comisiones', totals.fees)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          [
+            '${totals.paidInstallments} cuotas pagadas',
+            '${totals.pendingInstallments} pendientes',
+            if (totals.interestLeft.isPositive)
+              'faltan unos ${MoneyFormatter.format(totals.interestLeft)} de '
+                  'intereses',
+          ].join(' · '),
+          style: theme.textTheme.bodySmall,
+        ),
+        for (final MapEntry(key: card, value: pending)
+            in totals.pendingByCard.entries) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(card, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              const SizedBox(width: 8),
+              Text(MoneyFormatter.format(pending)),
+            ],
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          'Un avance es dinero prestado: no cuenta como ingreso. Las '
+          'comisiones y los intereses sí son gasto.',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
 class _LoansCard extends ConsumerWidget {
   const _LoansCard({
     required this.txs,

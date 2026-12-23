@@ -267,6 +267,7 @@ class _PlanTile extends StatelessWidget {
       amount: MoneyText(plan.nextAmount),
       subtitle: Text(
         [
+          if (plan.isAdvance) 'Avance',
           plan.cardName,
           'cuota ${next.number} de ${plan.count}',
           next.dueDate.isBefore(today) ? 'venció: $date' : 'vence: $date',
@@ -278,7 +279,8 @@ class _PlanTile extends StatelessWidget {
       ),
     );
     return ListTile(
-      leading: EmojiAvatar(plan.categoryEmoji ?? '🛍️'),
+      key: Key('recurring-plan-${plan.id}'),
+      leading: EmojiAvatar(plan.isAdvance ? '🏦' : plan.categoryEmoji ?? '🛍️'),
       title: Text(plan.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: slots.subtitle,
       trailing: slots.trailing,
@@ -299,6 +301,10 @@ class _PlanTile extends StatelessWidget {
           action: 'Ver en la tarjeta',
           actionIcon: Icons.credit_card,
           route: Routes.card(plan.cardId),
+          // Las cuotas de un avance, en el calendario (D98, D100).
+          onCalendar: plan.isAdvance
+              ? (context) => showPlanCalendarSheet(context, plan)
+              : null,
         ),
       ),
     );
@@ -373,6 +379,7 @@ Future<void> _showCommitment(
   required String action,
   required IconData actionIcon,
   required String route,
+  Future<void> Function(BuildContext context)? onCalendar,
 }) => showSoftSheet<void>(
   context: page,
   isScrollControlled: true,
@@ -383,6 +390,7 @@ Future<void> _showCommitment(
     detail: detail,
     priority: priority,
     onPriority: onPriority,
+    onCalendar: onCalendar,
     action: OutlinedButton.icon(
       onPressed: () {
         Navigator.of(sheet).pop();
@@ -401,6 +409,7 @@ class _CommitmentSheet extends ConsumerStatefulWidget {
     required this.priority,
     required this.onPriority,
     required this.action,
+    this.onCalendar,
   });
 
   final String title;
@@ -409,6 +418,7 @@ class _CommitmentSheet extends ConsumerStatefulWidget {
   final Future<void> Function(WidgetRef ref, RecurringPriority priority)
   onPriority;
   final Widget action;
+  final Future<void> Function(BuildContext context)? onCalendar;
 
   @override
   ConsumerState<_CommitmentSheet> createState() => _CommitmentSheetState();
@@ -450,6 +460,16 @@ class _CommitmentSheetState extends ConsumerState<_CommitmentSheet> {
           value: _priority,
           onChanged: (p) => unawaited(_setPriority(p)),
         ),
+        if (widget.onCalendar case final onCalendar?
+            when ref.watch(calendarAvailableProvider).value ?? false) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const Key('commitment-calendar'),
+            onPressed: () => unawaited(onCalendar(context)),
+            icon: const Icon(Icons.event_available_outlined),
+            label: const Text('Agregar al calendario'),
+          ),
+        ],
       ],
     );
   }

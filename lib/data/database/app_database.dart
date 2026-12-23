@@ -115,7 +115,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 17;
+  static const currentSchemaVersion = 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -350,6 +350,11 @@ class AppDatabase extends _$AppDatabase {
           schema.capturePreferences.homeIntroShows,
         );
         await customStatement('PRAGMA user_version = 17');
+      }),
+      // D100: la comisión de un avance, ligada a él.
+      from17To18: (m, schema) => transaction(() async {
+        await m.addColumn(schema.transactions, schema.transactions.feeOfId);
+        await customStatement('PRAGMA user_version = 18');
       }),
     ),
     beforeOpen: (details) async {

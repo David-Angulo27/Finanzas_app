@@ -41,16 +41,17 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.10';
+  static const version = '1.11';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    '"Agregar al calendario" ahora también está en los pagos recurrentes '
-        'nuevos, en la cuota de cada préstamo y en el día de pago de cada '
-        'tarjeta de crédito.',
-    'Funciona igual que antes: Hoymoni abre tu app de calendario con el '
-        'nombre que le diste al pago, la fecha y, solo si lo activas, el '
-        'monto. Tú decides si lo guardas. Nunca van números de cuenta ni de '
+    'Puedes registrar los avances de tus tarjetas de crédito: el valor, la '
+        'cuenta a la que llegó el dinero, las cuotas, la tasa y la comisión. '
+        'Se guardan solo en tu teléfono, como el resto de tus movimientos, y '
+        'en tus copias cifradas.',
+    '"Agregar al calendario" ahora también está en las cuotas de cada '
+        'avance. Funciona igual que antes: tú decides si guardas el evento, '
+        'el monto solo va si lo activas y nunca van números de cuenta ni de '
         'tarjeta.',
     'No se piden permisos nuevos.',
   ];
@@ -421,7 +422,8 @@ abstract final class PrivacyPolicy {
           'Recordatorios en el calendario',
           'Hoymoni no lee ni modifica tu calendario y no pide permiso para '
               'acceder a él. Al tocar "Agregar al calendario" en un pago '
-              'recurrente, en un préstamo o en una tarjeta de crédito, la app '
+              'recurrente, en un préstamo, en una tarjeta de crédito o en un '
+              'avance, la app '
               'abre tu aplicación de calendario con los datos del pago: el '
               'nombre que le diste, la fecha y, si lo activas, el monto (en '
               'las tarjetas nunca, porque cambia cada mes). '

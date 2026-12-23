@@ -42,7 +42,8 @@ inicial de siete pantallas con configuración (D95): en `main` el 22-dic-2026. B
 base v16 y política 1.9 publicada: en `main` e instalado el 22-dic-2026. El avatar que presenta "Movimientos
 detectados" en Inicio (D97), base v17: en `main` e instalado el 22-dic-2026. "Agregar al calendario" en todos los pagos que se repiten (D98),
 política 1.10 publicada: en `main` e instalado el 22-dic-2026. Préstamos siempre a la vista en Inicio (D99): en
-`main` e instalado el 22-dic-2026.
+`main` e instalado el 22-dic-2026. Avances de tarjeta (D100), base v18 y política 1.11: en
+`main` e instalado el 23-dic-2026. Sigue el aporte fijo a ahorros (D101).
 
 ## Comandos
 

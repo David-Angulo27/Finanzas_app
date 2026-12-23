@@ -5,6 +5,7 @@ import '../institutions/account_look.dart';
 import '../ledger/transaction.dart';
 import '../recurring/recurring.dart';
 import 'card_cycle.dart';
+import 'cash_advance.dart';
 import 'installment_terms.dart';
 
 enum FeeFrequency {
@@ -219,9 +220,21 @@ final class InstallmentPlanView {
     this.description,
     this.categoryName,
     this.categoryEmoji,
+    this.isAdvance = false,
+    this.advanceFee,
+    this.toAccountName,
   });
 
   final String id;
+
+  /// Plan de un avance (D100), no de una compra.
+  final bool isAdvance;
+
+  /// Comisión del avance, si la hubo (vigente).
+  final Money? advanceFee;
+
+  /// Cuenta a la que llegó el dinero de un avance.
+  final String? toAccountName;
 
   /// Tarjeta con la que se compró.
   final String cardId;
@@ -287,7 +300,8 @@ final class InstallmentPlanView {
         : next.principal + (next.pendingInterest ?? zero);
   }
 
-  String get title => description ?? categoryName ?? 'Compra';
+  String get title =>
+      description ?? (isAdvance ? 'Avance' : categoryName ?? 'Compra');
 }
 
 abstract interface class CardRepository {
@@ -333,6 +347,10 @@ abstract interface class CardRepository {
     String installmentId, {
     required LocalDate? paidOn,
   });
+
+  /// Registra un avance (D100), su plan de cuotas y su comisión, en una sola
+  /// operación. Devuelve el id del avance.
+  Future<String> recordCashAdvance(CashAdvanceInput input);
 
   /// Genera los cargos de cuota de manejo vencidos hasta [today]. Devuelve
   /// cuántos generó. Es idempotente: ejecutarlo dos veces no duplica cargos.

@@ -32,6 +32,15 @@ const installmentPaidSql =
 /// 2. pasa por `LedgerRules`, que valida y genera las partidas;
 /// 3. no deja en negativo una cuenta de dinero disponible (`guardFunds`).
 /// Cuentas y categorías para validar con `LedgerRules`.
+/// Lo que define un plan de cuotas.
+typedef _PlanSpec = ({
+  String cardId,
+  Money amount,
+  LocalDate date,
+  int installments,
+  InstallmentTerms? terms,
+});
+
 typedef _RulesContext = ({
   Map<String, Account> accounts,
   Map<String, Category> categories,
@@ -46,7 +55,7 @@ final class DriftLedgerRepository implements LedgerRepository {
   Stream<List<TransactionView>> watchTransactions() => _db
       .customSelect(
         'SELECT t.id, t.type, t.date, t.description, t.category_id, '
-        '  t.recurring_rule_id, t.debit_card_id, t.refund_of_id, '
+        '  t.recurring_rule_id, t.debit_card_id, t.refund_of_id, t.fee_of_id, '
         '  t.original_amount, t.original_currency, t.exchange_rate, '
         '  ip.interest_rate, ip.interest_basis, ip.interest_from, '
         '  ip.note AS plan_note, '
@@ -167,6 +176,7 @@ final class DriftLedgerRepository implements LedgerRepository {
             attachmentCount: r.read<int>('attachment_count'),
             recurringRuleId: r.readNullable<String>('recurring_rule_id'),
             refundOfId: r.readNullable<String>('refund_of_id'),
+            feeOfId: r.readNullable<String>('fee_of_id'),
             sharedParts: sharedParts[id],
             loanSplit: switch (r.readNullable<String>('loan_id')) {
               null => null,
@@ -274,9 +284,7 @@ final class DriftLedgerRepository implements LedgerRepository {
         );
     await _insertEntries(id, entries);
     await _rememberRates(draft);
-    if (draft case ExpenseDraft(installments: > 1)) {
-      await _createPlan(id, draft);
-    }
+    if (_planOf(draft) case final plan?) await _createPlan(id, plan);
     if (draft is SharedExpenseDraft) await _writeParts(id, draft);
     if (draft is LoanPaymentDraft) await _writeLoanSplit(id, draft);
     await _checkDebtBalances(entries.map((e) => e.accountId));
@@ -573,27 +581,50 @@ final class DriftLedgerRepository implements LedgerRepository {
     }
   }
 
-  /// Mantiene el plan de cuotas coherente con la compra editada.
+  /// El plan de cuotas que pide [draft]: una compra con tarjeta a más de
+  /// una cuota, o un avance (siempre, también a una cuota, D100).
+  static _PlanSpec? _planOf(TransactionDraft draft) => switch (draft) {
+    ExpenseDraft(installments: > 1) => (
+      cardId: draft.accountId,
+      amount: draft.amount,
+      date: draft.date,
+      installments: draft.installments,
+      terms: draft.terms,
+    ),
+    CashAdvanceDraft() => (
+      cardId: draft.cardId,
+      amount: draft.amount,
+      date: draft.date,
+      installments: draft.installments,
+      terms: draft.terms,
+    ),
+    _ => null,
+  };
+
+  /// Mantiene el plan de cuotas coherente con la compra o el avance editado.
   Future<void> _syncPlan(
     String id,
     TransactionDraft previous,
     TransactionDraft draft,
   ) async {
+    final before = _planOf(previous);
+    final after = _planOf(draft);
     final scheduleUnchanged =
-        previous is ExpenseDraft &&
-        draft is ExpenseDraft &&
-        previous.accountId == draft.accountId &&
-        previous.amount == draft.amount &&
-        previous.date == draft.date &&
-        previous.installments == draft.installments;
+        before != null &&
+        after != null &&
+        previous.type == draft.type &&
+        before.cardId == after.cardId &&
+        before.amount == after.amount &&
+        before.date == after.date &&
+        before.installments == after.installments;
     if (scheduleUnchanged) {
       // Los intereses y la nota no cambian el calendario: se pueden corregir
       // aunque ya haya cuotas pagadas.
-      if (previous.terms != draft.terms) {
+      if (before.terms != after.terms) {
         await (_db.update(
           _db.installmentPlanTable,
         )..where((p) => p.transactionId.equals(id))).write(
-          const InstallmentPlanTableCompanion().withTerms(draft.terms),
+          const InstallmentPlanTableCompanion().withTerms(after.terms),
         );
       }
       return;
@@ -611,19 +642,23 @@ final class DriftLedgerRepository implements LedgerRepository {
           )
           .getSingle();
       if (paid.read<bool>('paid')) {
-        throw const DomainException(
-          'Esta compra ya tiene cuotas pagadas: no se puede cambiar el '
-          'importe, la tarjeta, la fecha ni el número de cuotas. Sí puedes '
-          'cambiar la descripción y la categoría.',
+        throw DomainException(
+          previous is CashAdvanceDraft
+              ? 'Este avance ya tiene cuotas pagadas: no se puede cambiar el '
+                    'importe, la fecha ni el número de cuotas. Sí puedes '
+                    'cambiar la descripción y los intereses.'
+              : 'Esta compra ya tiene cuotas pagadas: no se puede cambiar el '
+                    'importe, la tarjeta, la fecha ni el número de cuotas. Sí '
+                    'puedes cambiar la descripción y la categoría.',
         );
       }
       await (_db.delete(
         _db.installmentPlanTable,
       )..where((p) => p.id.equals(plan.id))).go();
     }
-    if (draft case ExpenseDraft(installments: > 1)) {
+    if (after != null) {
       // El calendario se rehace, pero sigue siendo la misma compra.
-      await _createPlan(id, draft, priority: plan?.priority);
+      await _createPlan(id, after, priority: plan?.priority);
     }
   }
 
@@ -645,12 +680,12 @@ final class DriftLedgerRepository implements LedgerRepository {
 
   Future<void> _createPlan(
     String transactionId,
-    ExpenseDraft draft, {
+    _PlanSpec draft, {
     RecurringPriority? priority,
   }) async {
     final details = await (_db.select(
       _db.cardDetailsTable,
-    )..where((d) => d.accountId.equals(draft.accountId))).getSingleOrNull();
+    )..where((d) => d.accountId.equals(draft.cardId))).getSingleOrNull();
     if (details == null) {
       throw const DomainException(
         'Configura los días de corte y de pago de la tarjeta para poder '
@@ -674,7 +709,7 @@ final class DriftLedgerRepository implements LedgerRepository {
           InstallmentPlanTableCompanion.insert(
             id: planId,
             transactionId: Value(transactionId),
-            cardId: draft.accountId,
+            cardId: draft.cardId,
             priority: Value.absentIfNull(priority),
           ).withTerms(draft.terms),
         );
@@ -719,16 +754,50 @@ final class DriftLedgerRepository implements LedgerRepository {
         'error, elimina el préstamo desde su pantalla.',
       );
     }
-    await _setDeleted(id, DateTime.now());
-    await _checkDebtBalances(await _accountsOfTransaction(id));
+    final now = DateTime.now();
+    await _setDeleted(id, now);
+    // La comisión de un avance se va con él (D100).
+    final fees = await _feesOf(id);
+    for (final fee in fees) {
+      await _setDeleted(fee, now);
+    }
+    await _checkDebtBalances({
+      ...await _accountsOfTransaction(id),
+      for (final fee in fees) ...await _accountsOfTransaction(fee),
+    });
   });
+
+  /// Comisiones ligadas a un avance: las vigentes, o las que se eliminaron
+  /// en el momento [deletedAt] (junto con el avance).
+  Future<List<String>> _feesOf(String id, {DateTime? deletedAt}) async => [
+    for (final r
+        in await (_db.select(_db.transactionTable)..where(
+              (t) =>
+                  t.feeOfId.equals(id) &
+                  (deletedAt == null
+                      ? t.deletedAt.isNull()
+                      : t.deletedAt.equals(deletedAt)),
+            ))
+            .get())
+      r.id,
+  ];
 
   /// Restaura un movimiento eliminado. Se vuelve a validar como si se
   /// registrara de nuevo: p. ej., una devolución no puede superar lo que
   /// queda por devolver ni volver sin su gasto.
   @override
   Future<void> undoDelete(String id) => guardFunds(_db, () async {
+    final row = await (_db.select(
+      _db.transactionTable,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     await _setDeleted(id, null);
+    // Solo las comisiones que se fueron con el avance, no las que se
+    // eliminaron antes por su cuenta.
+    if (row?.deletedAt case final at?) {
+      for (final fee in await _feesOf(id, deletedAt: at)) {
+        await _setDeleted(fee, null);
+      }
+    }
     final draft = await _currentDraft(id);
     if (draft is RefundDraft || draft is DebtPaymentDraft) {
       await _validate(draft, previous: draft, editingId: id);

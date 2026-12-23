@@ -32,6 +32,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 15 | D93 | 25 monedas nuevas en `currencies` (`INSERT OR IGNORE`: las de antes no cambian); `reference_rates`; `user_profile.auto_exchange_rates` (por defecto encendida) |
 | 16 | D96 | `accounts.payment_key_type` y `accounts.payment_key` (llave Bre-B opcional; vacías al migrar) |
 | 17 | D97 | `capture_preferences.home_intro_shows` (INTEGER, por defecto 0): veces que el avatar presentó la bandeja en Inicio; 3 = no sale más |
+| 18 | D100 | `transactions.fee_of_id` (FK a `transactions`, RESTRICT): la comisión de un avance apunta al avance; se elimina y se restaura con él. Tipo de movimiento nuevo `cashAdvance` (texto, sin cambio de columna) |
 
 ## Tablas de la versión 1
 

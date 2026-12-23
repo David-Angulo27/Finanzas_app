@@ -59,6 +59,7 @@ abstract final class TransactionExport {
         switch (t.type) {
           TransactionType.transfer ||
           TransactionType.cardPayment ||
+          TransactionType.cashAdvance ||
           TransactionType.bankLoanPayment => t.destination?.accountName ?? '',
           _ => '',
         },

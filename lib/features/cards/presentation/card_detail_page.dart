@@ -28,6 +28,7 @@ import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import 'card_editor.dart';
 import 'card_payment_sheet.dart';
+import 'cash_advance_sheet.dart';
 import 'legacy_plan_sheet.dart';
 import 'plan_terms_sheet.dart';
 
@@ -54,9 +55,14 @@ class CardDetailPage extends ConsumerWidget {
     }
 
     final today = ref.today;
-    final plans = ref.watch(installmentPlansProvider(cardId)).value ?? const [];
+    final all = ref.watch(installmentPlansProvider(cardId)).value ?? const [];
+    // Los avances van en su propia sección (D100).
+    final plans = all.where((p) => !p.isAdvance).toList();
+    final advances = all.where((p) => p.isAdvance).toList();
     final active = plans.where((p) => !p.isCompleted).toList();
     final completed = plans.where((p) => p.isCompleted).toList();
+    final activeAdvances = advances.where((p) => !p.isCompleted).toList();
+    final paidAdvances = advances.where((p) => p.isCompleted).toList();
     final movements = (ref.watch(transactionsProvider).value ?? const [])
         .where((t) => t.lines.any((l) => l.accountId == cardId))
         .take(20)
@@ -172,6 +178,51 @@ class CardDetailPage extends ConsumerWidget {
                 shape: const Border(),
                 children: [
                   for (final p in completed) _PlanTile(plan: p, today: today),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              const Expanded(child: _Header('Avances')),
+              if (!archived)
+                TextButton.icon(
+                  key: const Key('add-advance'),
+                  onPressed: () =>
+                      unawaited(showCashAdvanceSheet(context, card: card)),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Registrar avance'),
+                ),
+            ],
+          ),
+          if (activeAdvances.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              child: Text(
+                'Sin avances pendientes. Un avance es dinero que te presta el '
+                'banco con la tarjeta: llega a tu cuenta y se paga a cuotas.',
+              ),
+            )
+          else
+            Card(
+              key: const Key('card-advances'),
+              child: Column(
+                children: withDividers([
+                  for (final p in activeAdvances)
+                    _PlanTile(plan: p, today: today),
+                ], indent: 16),
+              ),
+            ),
+          if (paidAdvances.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Card(
+              child: ExpansionTile(
+                title: Text('Avances ya pagados (${paidAdvances.length})'),
+                shape: const Border(),
+                children: [
+                  for (final p in paidAdvances)
+                    _PlanTile(plan: p, today: today),
                 ],
               ),
             ),
@@ -377,9 +428,14 @@ class _PlanTile extends ConsumerWidget {
         ],
       ),
     );
+    final calendar =
+        plan.isAdvance &&
+        !plan.isCompleted &&
+        (ref.watch(calendarAvailableProvider).value ?? false);
     return ExpansionTile(
+      key: Key('plan-${plan.id}'),
       shape: const Border(),
-      leading: EmojiAvatar(plan.categoryEmoji ?? '🛍️'),
+      leading: EmojiAvatar(plan.isAdvance ? '🏦' : plan.categoryEmoji ?? '🛍️'),
       title: Text(plan.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: slots.subtitle,
       trailing: slots.trailing,
@@ -399,6 +455,14 @@ class _PlanTile extends ConsumerWidget {
                 ? 'Compra anterior a la app: su deuda ya está en la deuda '
                       'inicial de la tarjeta. ${plan.priorPaidCount} cuotas '
                       'pagadas antes de empezar.'
+                : plan.isAdvance
+                ? [
+                    'Avance del ${DateLabels.numeric(plan.purchaseDate)}'
+                        '${plan.toAccountName == null ? '' : ' a ${plan.toAccountName}'}.',
+                    if (plan.advanceFee case final fee?)
+                      'Comisión: ${MoneyFormatter.format(fee)}.',
+                    'Los intereses se registran aparte, al pagar la tarjeta.',
+                  ].join(' ')
                 : 'Compra del ${DateLabels.numeric(plan.purchaseDate)}. Los '
                       'intereses se registran aparte, al pagar la tarjeta.',
             style: theme.textTheme.bodySmall,
@@ -413,19 +477,43 @@ class _PlanTile extends ConsumerWidget {
           trailing: const Icon(Icons.edit_outlined, size: 20),
           onTap: () => unawaited(showPlanTermsSheet(context, plan)),
         ),
-        ListTile(
-          key: Key('plan-share-${plan.id}'),
-          dense: true,
-          leading: const Icon(Icons.share_outlined),
-          title: const Text('Compartir'),
-          onTap: () => unawaited(
-            showSharePreview(
-              context,
-              ShareRules.ofPlan(plan),
-              transactionId: plan.transactionId,
+        if (plan.isAdvance && plan.transactionId != null)
+          ListTile(
+            key: Key('plan-edit-${plan.id}'),
+            dense: true,
+            leading: const Icon(Icons.edit_note_outlined),
+            title: const Text('Editar o eliminar el avance'),
+            onTap: () => unawaited(() async {
+              final tx = (ref.read(transactionsProvider).value ?? const [])
+                  .where((t) => t.id == plan.transactionId)
+                  .firstOrNull;
+              if (tx != null) await showCashAdvanceSheet(context, existing: tx);
+            }()),
+          ),
+        // Las cuotas del avance en el calendario del teléfono (D98, D100).
+        if (calendar)
+          ListTile(
+            key: Key('plan-calendar-${plan.id}'),
+            dense: true,
+            leading: const Icon(Icons.event_available_outlined),
+            title: const Text('Agregar al calendario'),
+            onTap: () => unawaited(showPlanCalendarSheet(context, plan)),
+          ),
+        // Compartir es solo para compras a cuotas (D88).
+        if (!plan.isAdvance)
+          ListTile(
+            key: Key('plan-share-${plan.id}'),
+            dense: true,
+            leading: const Icon(Icons.share_outlined),
+            title: const Text('Compartir'),
+            onTap: () => unawaited(
+              showSharePreview(
+                context,
+                ShareRules.ofPlan(plan),
+                transactionId: plan.transactionId,
+              ),
             ),
           ),
-        ),
         if (plan.isLegacy)
           Align(
             alignment: Alignment.centerLeft,

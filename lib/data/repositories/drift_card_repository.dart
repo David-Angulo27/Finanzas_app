@@ -7,6 +7,7 @@ import '../../domain/accounts/account.dart';
 import '../../domain/cards/card.dart';
 import '../../domain/cards/card_cycle.dart';
 import '../../domain/cards/card_rules.dart';
+import '../../domain/cards/cash_advance.dart';
 import '../../domain/cards/installment_terms.dart';
 import '../../domain/categories/category.dart';
 import '../../domain/errors.dart';
@@ -164,6 +165,14 @@ final class DriftCardRepository implements CardRepository {
         '  p.priority, '
         '  COALESCE(t.description, p.description) AS description, '
         '  c.name AS category_name, c.emoji AS category_emoji, '
+        "  t.type = 'cashAdvance' AS is_advance, "
+        '  (SELECT -SUM(fe.amount) FROM transactions f '
+        '   JOIN entries fe ON fe.transaction_id = f.id '
+        '   WHERE f.fee_of_id = t.id AND f.deleted_at IS NULL) AS advance_fee, '
+        '  (SELECT da.name FROM entries de '
+        '   JOIN accounts da ON da.id = de.account_id '
+        '   WHERE de.transaction_id = t.id AND de.amount > 0 '
+        "   AND t.type = 'cashAdvance') AS to_account_name, "
         '  a.id AS card_id, a.name AS card_name, a.currency_code, '
         '  i.id, i.number, i.due_date, i.principal, '
         '  i.paid_by_transaction_id, i.paid_manually_on, '
@@ -210,6 +219,12 @@ final class DriftCardRepository implements CardRepository {
           description: head.readNullable<String>('description'),
           categoryName: head.readNullable<String>('category_name'),
           categoryEmoji: head.readNullable<String>('category_emoji'),
+          isAdvance: head.readNullable<bool>('is_advance') ?? false,
+          advanceFee: switch (head.readNullable<int>('advance_fee')) {
+            final fee? when fee > 0 => Money(fee, currency),
+            _ => null,
+          },
+          toAccountName: head.readNullable<String>('to_account_name'),
           installments: installments,
         ),
       );
@@ -412,6 +427,38 @@ final class DriftCardRepository implements CardRepository {
     );
     return paymentId;
   });
+
+  @override
+  Future<String> recordCashAdvance(CashAdvanceInput input) => _db.transaction(
+    () async {
+      input.validate();
+      final advance = input.advance;
+      final id = await _ledger.record(advance);
+      final fee = input.fee;
+      if (fee == null) return id;
+      final category = await chargeCategoryId(_db, DefaultCategories.interest);
+      const what = 'Comisión del avance';
+      final feeId = await _ledger.record(switch (input.feeMode) {
+        AdvanceFeeMode.financed => CardFeeDraft(
+          date: advance.date,
+          amount: fee,
+          cardId: advance.cardId,
+          categoryId: category,
+          description: what,
+        ),
+        AdvanceFeeMode.deducted => ExpenseDraft(
+          date: advance.date,
+          amount: fee,
+          accountId: advance.toAccountId,
+          categoryId: category,
+          description: what,
+        ),
+      });
+      await (_db.update(_db.transactionTable)..where((t) => t.id.equals(feeId)))
+          .write(TransactionTableCompanion(feeOfId: Value(id)));
+      return id;
+    },
+  );
 
   @override
   Future<String> createLegacyPlan(LegacyPlanInput input) =>

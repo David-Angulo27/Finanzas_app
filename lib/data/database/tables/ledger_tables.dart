@@ -166,6 +166,15 @@ class TransactionTable extends Table with AuditColumns, SoftDeleteColumn {
     onDelete: KeyAction.restrict,
   )();
 
+  /// En la comisión de un avance (v18, D100): el avance. Se elimina y se
+  /// restaura con él. RESTRICT: un avance con comisión no se borra
+  /// físicamente.
+  TextColumn get feeOfId => text().nullable().references(
+    TransactionTable,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
+
   /// Si intervino otra moneda (v11, D67): el importe en ella y la tasa, en
   /// millonésimas (ver `ExchangeRate`). Las tres van juntas o son nulas.
   IntColumn get originalAmount => integer().nullable()();

@@ -231,6 +231,7 @@ final class TransactionSummary {
             TransactionType.adjustment ||
             TransactionType.loan ||
             TransactionType.bankLoan ||
+            TransactionType.cashAdvance ||
             TransactionType.debtPayment:
           break;
       }

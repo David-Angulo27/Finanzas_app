@@ -186,6 +186,7 @@ Future<void> fillEveryTable(
     'import_batch_id': 'lote',
     'recurring_rule_id': 'recurrente',
     'refund_of_id': 'mov-expense',
+    'fee_of_id': 'mov-cashAdvance',
     'original_amount': 1250,
     'original_currency': 'USD',
     'exchange_rate': 40000000,

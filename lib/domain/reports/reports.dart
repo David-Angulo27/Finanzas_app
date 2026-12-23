@@ -463,6 +463,52 @@ abstract final class ReportRules {
     return (capital: capital, cost: cost);
   }
 
+  /// Los avances de tarjeta (D100), como financiación y no como ingreso: lo
+  /// recibido y las comisiones del período, y lo que falta hoy de los
+  /// avances en [currencyCode] (capital, intereses estimados y cuotas).
+  static AdvanceTotals advances(
+    Iterable<TransactionView> txs,
+    Iterable<InstallmentPlanView> plans, {
+    required ReportPeriod period,
+    required String currencyCode,
+  }) {
+    final zero = Money.zero(currencyCode);
+    var received = zero;
+    var fees = zero;
+    for (final t in _in(txs, period, currencyCode)) {
+      if (t.type == TransactionType.cashAdvance) received = received + t.amount;
+      if (t.feeOfId != null) fees = fees + t.amount;
+    }
+    var pending = zero;
+    var interestLeft = zero;
+    var paid = 0;
+    var left = 0;
+    final byCard = <String, Money>{};
+    for (final p in plans) {
+      if (!p.isAdvance || p.total.currencyCode != currencyCode) continue;
+      pending = pending + p.pendingPrincipal;
+      interestLeft = interestLeft + p.pendingInterest;
+      paid += p.paidCount;
+      left += p.count - p.paidCount;
+      if (p.pendingPrincipal.isPositive) {
+        byCard.update(
+          p.cardName,
+          (s) => s + p.pendingPrincipal,
+          ifAbsent: () => p.pendingPrincipal,
+        );
+      }
+    }
+    return AdvanceTotals(
+      received: received,
+      fees: fees,
+      pending: pending,
+      interestLeft: interestLeft,
+      paidInstallments: paid,
+      pendingInstallments: left,
+      pendingByCard: byCard,
+    );
+  }
+
   /// Cuotas pendientes de las tarjetas por mes de vencimiento, desde el mes
   /// de [today] (las vencidas cuentan en ese mes) y hasta [months] meses.
   static List<MonthPoint> pendingInstallments(
@@ -487,4 +533,41 @@ abstract final class ReportRules {
     }
     return [for (final m in period.months) MonthPoint(m, sums[m]!)];
   }
+}
+
+/// Resumen de los avances de tarjeta (D100).
+final class AdvanceTotals {
+  const AdvanceTotals({
+    required this.received,
+    required this.fees,
+    required this.pending,
+    required this.interestLeft,
+    required this.paidInstallments,
+    required this.pendingInstallments,
+    required this.pendingByCard,
+  });
+
+  /// Dinero recibido en avances en el período (no es ingreso).
+  final Money received;
+
+  /// Comisiones de avances en el período (sí son gasto).
+  final Money fees;
+
+  /// Capital que falta pagar, hoy.
+  final Money pending;
+
+  /// Intereses estimados que faltan.
+  final Money interestLeft;
+  final int paidInstallments;
+  final int pendingInstallments;
+
+  /// Lo que falta por tarjeta.
+  final Map<String, Money> pendingByCard;
+
+  bool get isEmpty =>
+      received.isZero &&
+      fees.isZero &&
+      pending.isZero &&
+      paidInstallments == 0 &&
+      pendingInstallments == 0;
 }

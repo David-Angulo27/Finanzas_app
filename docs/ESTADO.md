@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 22-dic-2026: préstamos siempre a la vista en Inicio (D99).
+> Última actualización: 22-dic-2026: avances de tarjeta de crédito (D100).
 
 ## Resumen
 
@@ -88,7 +88,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D99 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D100 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -440,6 +440,13 @@ cada préstamo y en el día de pago de cada tarjeta. Política 1.10. En `main`, 
 Pedido por el usuario el 22-dic-2026: la sección "Préstamos" de Inicio sale siempre, con "Agregar préstamo" si no hay,
 el total por moneda y "Cuota vencida" en la fila. Solo muestra los préstamos de Cuentas. En `main`,
 en GitHub e instalado (22-dic-2026). Detalle en [DECISIONES.md](DECISIONES.md).
+
+
+## Avances de tarjeta de crédito (D100)
+
+Pedido por el usuario el 22-dic-2026: sección "Avances" en cada tarjeta, con simulación, comisión (cobrada por la
+tarjeta o descontada), plan de cuotas que se ve también en Recurrentes, calendario e informe. Base v18, política 1.11.
+En `main` e instalado (23-dic-2026). Sigue: aporte fijo a ahorros (D101). Detalle en [DECISIONES.md](DECISIONES.md).
 
 ## Pendientes y limitaciones abiertas
 
