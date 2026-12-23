@@ -110,6 +110,15 @@ QRCode: https://catalogo-vpfe.dian.gov.co/document/searchqr?documentkey=$_cufe
   group('lo que se recuerda de un NIT', () {
     const invoice = DianInvoice(number: 'FE1234', nit: '900123456');
 
+    test('de un recibo sin QR (D103): lo escrito, sin vacíos y corto', () {
+      expect(
+        InvoiceRules.receiptNameToRemember('  Tienda Don Pepe '),
+        'Tienda Don Pepe',
+      );
+      expect(InvoiceRules.receiptNameToRemember('   '), isNull);
+      expect(InvoiceRules.receiptNameToRemember('a' * 80), 'a' * 60);
+    });
+
     test('la clave de la regla y su NIT', () {
       expect(InvoiceRules.ruleKey('900123456'), 'nit:900123456');
       expect(InvoiceRules.isNitKey('nit:900123456'), isTrue);

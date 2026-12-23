@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 23-dic-2026: escanear el QR de la factura electrónica (D102).
+> Última actualización: 23-dic-2026: leer recibos y pantallazos sin QR (D103).
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, si D89 quedó bien en el teléfono y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v20 (facturas electrónicas, D102) |
-| Pruebas | 1550, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1567, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (21-dic-2026)
@@ -88,7 +88,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D102 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D103 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -460,6 +460,13 @@ Pedido por el usuario el 23-dic-2026: "Escanear factura electrónica" en el regi
 ML Kit en el teléfono), gasto lleno para revisar, aviso si la factura ya está, y el comercio recordado por NIT. El permiso
 de cámara se pide por función, también en "Tomar foto" de Comprobantes. Base v20, política 1.13. En `main` e instalado
 (23-dic-2026): lee desde una pantalla; en papel, el QR debe verse nítido (la pantalla lo dice). Sigue D103 (recibos con OCR).
+
+## Leer recibos y pantallazos sin QR (D103)
+
+Pedido por el usuario el 23-dic-2026: tiquetes sin QR, pantallazos de Nequi o Daviplata y PDF, leídos con ML Kit en el
+teléfono. En el mismo escáner: "Foto del recibo", "Galería" y "Archivo o PDF"; sin QR se lee el texto (total, fecha, NIT,
+comercio; "Recibiste" abre un ingreso). Nada se guarda solo. El lector de texto lo trae Google Play (APK de 37,6 MB en
+vez de 49,5). Base v20 sin cambios, política 1.14. En `main` e instalado (23-dic-2026).
 
 ## Pendientes y limitaciones abiertas
 

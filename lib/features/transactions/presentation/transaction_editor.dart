@@ -23,6 +23,7 @@ import '../../../domain/categories/category.dart';
 import '../../../domain/errors.dart';
 import '../../../domain/invoices/dian_invoice.dart';
 import '../../../domain/invoices/invoice_repository.dart';
+import '../../../domain/invoices/receipt_reader.dart';
 import '../../../domain/ledger/ledger_rules.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/rates/conversion.dart';
@@ -170,6 +171,9 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
 
   /// La factura electrónica leída con el escáner (D102).
   DianInvoice? _invoice;
+
+  /// Lo leído de un recibo o un pantallazo sin QR (D103).
+  ReceiptRead? _receipt;
 
   TransactionDraft? get _original => widget.existing?.toDraft();
   bool get _isEditing => widget.existing != null;
@@ -319,12 +323,14 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     }
   }
 
-  /// Llena el gasto con el QR de una factura electrónica (D102). Nada se
-  /// guarda hasta que la persona revise y toque Guardar.
+  /// Llena el gasto con el QR de una factura electrónica (D102) o con lo
+  /// leído de un recibo o un pantallazo (D103). Nada se guarda hasta que la
+  /// persona revise y toque Guardar.
   Future<void> _scanInvoice() async {
     final scan = await scanInvoice(context);
     if (scan == null || !mounted) return;
-    final invoice = scan.invoice;
+    if (scan.receipt case final receipt?) return _applyReceipt(receipt, scan);
+    final invoice = scan.invoice!;
     try {
       if (invoice.cufe case final cufe?) {
         final match = await ref
@@ -345,29 +351,13 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
           return;
         }
       }
-      MerchantRule? rule;
-      if (invoice.nit case final nit?) {
-        final key = InvoiceRules.ruleKey(nit);
-        rule =
-            (await ref
-                    .read(captureSettingsRepositoryProvider)
-                    .watchMerchantRules()
-                    .first)
-                .where((r) => r.merchantKey == key)
-                .firstOrNull;
-      }
+      final rule = await _nitRule(invoice.nit);
       if (!mounted) return;
-      if (scan.file case final file?) {
-        // El archivo de la factura queda como comprobante; se puede quitar.
-        try {
-          await _files.add(file);
-        } on DomainException {
-          // Ya estaba, o no caben más: la factura se lee igual.
-        }
-      }
+      await _keepFile(scan.file);
       if (!mounted) return;
       setState(() {
         _invoice = invoice;
+        _receipt = null;
         _error = null;
         _applySeed(
           TransactionSeed(
@@ -388,10 +378,62 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     }
   }
 
-  /// Recuerda el nombre y la categoría del comercio por su NIT (D102).
-  Future<void> _rememberNit(DianInvoice invoice) async {
-    final nit = invoice.nit;
-    final name = InvoiceRules.nameToRemember(invoice, _description.text);
+  /// Llena el movimiento con un recibo o un pantallazo (D103). "Recibiste…"
+  /// lo vuelve un ingreso.
+  Future<void> _applyReceipt(ReceiptRead receipt, InvoiceScan scan) async {
+    try {
+      final rule = await _nitRule(receipt.nit);
+      if (!mounted) return;
+      await _keepFile(scan.file);
+      if (!mounted) return;
+      setState(() {
+        _invoice = null;
+        _receipt = receipt;
+        _error = null;
+        if (receipt.isIncome && _type != TransactionType.income) {
+          _type = TransactionType.income;
+          _applyDefaults();
+        }
+        _applySeed(
+          TransactionSeed(
+            amount: receipt.amount,
+            date: receipt.date,
+            description: rule?.name ?? receipt.merchant,
+            accountId: rule?.accountId ?? _accountId,
+            debitCardId: _debitCardId,
+            categoryId: receipt.isIncome ? null : rule?.categoryId,
+          ),
+        );
+      });
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
+    }
+  }
+
+  /// Lo que se recuerda del comercio de ese NIT, si se conoce.
+  Future<MerchantRule?> _nitRule(String? nit) async {
+    if (nit == null) return null;
+    final key = InvoiceRules.ruleKey(nit);
+    return (await ref
+            .read(captureSettingsRepositoryProvider)
+            .watchMerchantRules()
+            .first)
+        .where((r) => r.merchantKey == key)
+        .firstOrNull;
+  }
+
+  /// La foto o el archivo leído queda como comprobante; se puede quitar.
+  Future<void> _keepFile(AttachmentFile? file) async {
+    if (file == null) return;
+    try {
+      await _files.add(file);
+    } on DomainException {
+      // Ya estaba, o no caben más: se lee igual.
+    }
+  }
+
+  /// Recuerda el nombre y la categoría del comercio por su NIT (D102, D103).
+  Future<void> _rememberNit(String? nit, String? name) async {
     if (nit == null || name == null) return;
     final settings = ref.read(captureSettingsRepositoryProvider);
     final key = InvoiceRules.ruleKey(nit);
@@ -644,7 +686,17 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                     .read(invoiceRepositoryProvider)
                     .recordWith(invoice, save),
         );
-        if (invoice != null) await _rememberNit(invoice);
+        if (invoice != null) {
+          await _rememberNit(
+            invoice.nit,
+            InvoiceRules.nameToRemember(invoice, _description.text),
+          );
+        } else if (InvoiceRules.accepts(draft)) {
+          await _rememberNit(
+            _receipt?.nit,
+            InvoiceRules.receiptNameToRemember(_description.text),
+          );
+        }
       }
       if (!mounted) return;
       Navigator.of(context).pop(
@@ -832,15 +884,48 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                         _type = s.first;
                         _error = null;
                         if (_type != TransactionType.expense) _invoice = null;
+                        if (_type == TransactionType.transfer) _receipt = null;
                         _applyDefaults();
                       }),
                     ),
                   if (_invoice case final invoice?
                       when _type == TransactionType.expense) ...[
                     const SizedBox(height: 12),
-                    _InvoiceBanner(
-                      invoice: invoice,
+                    _ScanBanner(
+                      key: const Key('invoice-banner'),
+                      title: 'Factura electrónica',
+                      detail: [
+                        if (invoice.number case final n?) 'N.° $n',
+                        if (invoice.nit case final nit?) 'NIT $nit',
+                      ].join(' · '),
+                      warning: invoice.hasAmount
+                          ? null
+                          : 'El código no trae el valor: escríbelo.',
+                      warningKey: const Key('invoice-no-amount'),
+                      removeKey: const Key('invoice-remove'),
+                      removeTooltip: 'Quitar factura',
                       onRemove: () => setState(() => _invoice = null),
+                    ),
+                  ],
+                  if (_receipt case final receipt?
+                      when _type != TransactionType.transfer) ...[
+                    const SizedBox(height: 12),
+                    _ScanBanner(
+                      key: const Key('receipt-banner'),
+                      title: receipt.kind == ReceiptKind.receipt
+                          ? 'Leído del recibo'
+                          : 'Leído del comprobante',
+                      detail: [
+                        if (receipt.nit case final nit?) 'NIT $nit',
+                        'Revisa los datos antes de guardar.',
+                      ].join(' · '),
+                      warning: receipt.amount == null
+                          ? 'No encontramos el total: escríbelo.'
+                          : null,
+                      warningKey: const Key('receipt-no-amount'),
+                      removeKey: const Key('receipt-remove'),
+                      removeTooltip: 'Quitar aviso',
+                      onRemove: () => setState(() => _receipt = null),
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -864,11 +949,12 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       // Al lado del importe, sin ocupar altura (D102).
                       if (!_isEditing &&
                           _type == TransactionType.expense &&
-                          _invoice == null) ...[
+                          _invoice == null &&
+                          _receipt == null) ...[
                         const SizedBox(width: 8),
                         IconButton.filledTonal(
                           key: const Key('scan-invoice'),
-                          tooltip: 'Escanear factura electrónica',
+                          tooltip: 'Escanear factura o recibo',
                           onPressed: _saving
                               ? null
                               : () => unawaited(_scanInvoice()),
@@ -1115,22 +1201,32 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
 }
 
 /// La factura que se guardará con el gasto (D102).
-class _InvoiceBanner extends StatelessWidget {
-  const _InvoiceBanner({required this.invoice, required this.onRemove});
+/// Aviso de lo que se leyó de una factura (D102) o un recibo (D103).
+class _ScanBanner extends StatelessWidget {
+  const _ScanBanner({
+    super.key,
+    required this.title,
+    required this.detail,
+    required this.warning,
+    required this.warningKey,
+    required this.removeKey,
+    required this.removeTooltip,
+    required this.onRemove,
+  });
 
-  final DianInvoice invoice;
+  final String title;
+  final String detail;
+  final String? warning;
+  final Key warningKey;
+  final Key removeKey;
+  final String removeTooltip;
   final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final detail = [
-      if (invoice.number case final n?) 'N.° $n',
-      if (invoice.nit case final nit?) 'NIT $nit',
-    ].join(' · ');
     return DecoratedBox(
-      key: const Key('invoice-banner'),
       decoration: BoxDecoration(
         color: scheme.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
@@ -1145,10 +1241,7 @@ class _InvoiceBanner extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Factura electrónica',
-                    style: theme.textTheme.titleSmall,
-                  ),
+                  Text(title, style: theme.textTheme.titleSmall),
                   if (detail.isNotEmpty)
                     Text(
                       detail,
@@ -1156,10 +1249,10 @@ class _InvoiceBanner extends StatelessWidget {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
-                  if (!invoice.hasAmount)
+                  if (warning case final warning?)
                     Text(
-                      'El código no trae el valor: escríbelo.',
-                      key: const Key('invoice-no-amount'),
+                      warning,
+                      key: warningKey,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.primary,
                       ),
@@ -1168,8 +1261,8 @@ class _InvoiceBanner extends StatelessWidget {
               ),
             ),
             IconButton(
-              key: const Key('invoice-remove'),
-              tooltip: 'Quitar factura',
+              key: removeKey,
+              tooltip: removeTooltip,
               icon: const Icon(Icons.close),
               onPressed: onRemove,
             ),

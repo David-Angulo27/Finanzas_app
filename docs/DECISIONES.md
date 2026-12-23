@@ -1426,6 +1426,29 @@ Pedido por el usuario el 23-dic-2026, junto con D103 (recibos con OCR), que va d
   escribió y la categoría. Se ven y se olvidan en "Comercios que recuerda"; no se mezclan con los comercios de los SMS.
 - Copias cifradas: incluidas. Política 1.13. Solo Android por ahora (iOS: el texto de la cámara ya está en Info.plist).
 
+## D103 — Leer recibos y pantallazos sin QR (OCR)
+Pedido por el usuario el 23-dic-2026, después de D102.
+- **Dónde:** en el mismo escáner del gasto (el botón ahora dice "Escanear factura o recibo"), con "Foto del recibo"
+  (cámara del sistema), "Galería" y "Archivo o PDF". La cámara en vivo sigue siendo para el QR. Con una imagen o un PDF
+  se busca primero el QR de la DIAN y, si no hay, se lee el texto: un solo lugar, no un registro aparte.
+- **Lector de texto:** ML Kit con el modelo latino **de Google Play** (`play-services-mlkit-text-recognition`), por un
+  canal propio (`TextChannel.kt`, "finanzas/text") y sin otra librería de Flutter. Elegido por el usuario: el modelo
+  dentro de la app sumaba 12 MB al APK. Google Play lo descarga una vez (al instalar desde la tienda, por
+  `com.google.mlkit.vision.DEPENDENCIES`; con un APK a mano, al primer uso, y la app lo pide y avisa que lo intente en un
+  momento); la lectura es en el teléfono, sin internet, y la imagen no se envía. Devuelve cada línea con su caja; el dominio
+  las une por altura (`ReceiptText.rows`), porque en un tiquete "TOTAL" y su valor quedan en columnas distintas. ML Kit
+  se arranca a mano (D66, como en D102). De un PDF, el texto se lee solo de la primera página.
+- **Qué se lee** (`ReceiptReader`, dominio puro): en un tiquete, el **TOTAL** (no subtotal, IVA, efectivo, cambio ni
+  descuentos; "total a pagar" manda sobre otro "total"; el valor puede estar en la fila siguiente), la fecha, el NIT y
+  el comercio (primeras filas que no son dirección, teléfono ni NIT). Sin "total" no adivina el valor. Los pantallazos
+  de Nequi, Daviplata y bancos se leen con el lector de "Pegar mensaje" (`GenericExtractor`): "Recibiste…" abre un
+  **ingreso**.
+- **Nada se guarda solo:** el movimiento llega lleno, con el aviso "Leído del recibo" o "Leído del comprobante" (y "No
+  encontramos el total: escríbelo" si falta). El texto leído no se guarda; la imagen queda como comprobante y se puede
+  quitar. Un recibo no tiene CUFE: no va a la tabla `invoices`, pero si trae NIT se recuerda el comercio como en D102.
+- **Cámara:** "Foto del recibo" usa el mismo permiso de D102, pedido por función y solo si falta.
+- Base sin cambios (v20). Política 1.14. Solo Android por ahora.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

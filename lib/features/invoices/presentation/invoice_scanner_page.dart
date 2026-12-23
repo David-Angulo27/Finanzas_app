@@ -9,20 +9,30 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../app/di.dart';
+import '../../../core/money/currency.dart';
 import '../../../data/io/attachment_picker.dart';
 import '../../../domain/attachments/attachment.dart';
 import '../../../domain/invoices/dian_invoice.dart';
+import '../../../domain/invoices/receipt_reader.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../permissions/permission_flow.dart';
 import '../../permissions/permission_texts.dart';
 
-/// Lo que se leyó: la factura y, si vino de un archivo, ese archivo, que se
-/// sugiere como comprobante.
-final class InvoiceScan {
-  const InvoiceScan(this.invoice, {this.file});
+/// De dónde sale la imagen que se lee.
+enum _Source { camera, gallery, files }
 
-  final DianInvoice invoice;
+/// Lo leído: una factura electrónica (D102) o un recibo sin QR (D103), con el
+/// archivo que la persona eligió, que se sugiere como comprobante.
+final class InvoiceScan {
+  const InvoiceScan(DianInvoice this.invoice, {this.file}) : receipt = null;
+
+  /// Un recibo o un pantallazo sin QR, leído con su texto (D103).
+  const InvoiceScan.receipt(ReceiptRead this.receipt, {this.file})
+    : invoice = null;
+
+  final DianInvoice? invoice;
+  final ReceiptRead? receipt;
   final AttachmentFile? file;
 }
 
@@ -103,9 +113,16 @@ class _InvoiceScannerState extends ConsumerState<InvoiceScannerPage> {
     Navigator.of(context).pop(scan);
   }
 
-  /// Elige una foto o un pantallazo (selector de fotos del teléfono, sin
-  /// permisos) o un archivo, y busca el QR.
-  Future<void> _pick({required bool photos}) async {
+  /// Busca la factura o el recibo en una foto del recibo (cámara del
+  /// teléfono), una foto o un pantallazo de la galería (selector de fotos, sin
+  /// permisos) o un archivo.
+  Future<void> _pick(_Source source) async {
+    // La foto del recibo usa la cámara: se pide aquí si falta.
+    if (source == _Source.camera &&
+        !await requestCameraAccess(context, PermissionTexts.cameraForPhoto)) {
+      return;
+    }
+    if (!mounted) return;
     setState(() {
       _busy = true;
       _hint = null;
@@ -115,9 +132,11 @@ class _InvoiceScannerState extends ConsumerState<InvoiceScannerPage> {
     String? hint;
     try {
       final picker = ref.read(attachmentPickerProvider);
-      final picked = photos
-          ? await picker.pickPhotos()
-          : await picker.pickFiles();
+      final picked = switch (source) {
+        _Source.camera => await picker.takePhoto(),
+        _Source.gallery => await picker.pickPhotos(),
+        _Source.files => await picker.pickFiles(),
+      };
       final file = picked.files.firstOrNull;
       for (final extra in picked.files.skip(1)) {
         discardFile(extra);
@@ -125,16 +144,16 @@ class _InvoiceScannerState extends ConsumerState<InvoiceScannerPage> {
       if (file == null) {
         hint = picked.problem;
       } else {
-        final texts = await _readQr(file);
-        for (final text in texts) {
-          if (DianQr.parse(text) case final invoice?) {
-            return _finish(InvoiceScan(invoice, file: file));
-          }
+        final InvoiceScan? scan;
+        try {
+          scan = await _read(file);
+        } on Object {
+          discardFile(file);
+          rethrow;
         }
+        if (scan != null) return _finish(scan);
         discardFile(file);
-        hint = texts.isEmpty
-            ? 'No encontramos un código QR en ese archivo.'
-            : 'Ese código QR no es de una factura electrónica.';
+        hint = 'No encontramos los datos de una factura o un recibo ahí.';
       }
     } on Object catch (e) {
       hint = errorMessage(e);
@@ -149,30 +168,60 @@ class _InvoiceScannerState extends ConsumerState<InvoiceScannerPage> {
     }
   }
 
-  /// El texto de los QR de una imagen, o de las primeras páginas de un PDF.
-  Future<List<String>> _readQr(AttachmentFile file) async {
-    final reader = ref.read(qrReaderProvider);
-    if (file.kind == AttachmentKind.image) return reader.readImage(file.path);
-    if (file.mimeType != AttachmentRules.pdf) return const [];
-    final tools = ref.read(attachmentToolsProvider);
-    final pages = math.min(await tools.pdfPageCount(file.path), _pdfPages);
-    final dir = await ref.read(cacheDirectoryProvider)();
-    final found = <String>[];
-    for (var i = 0; i < pages; i++) {
-      final page = File(p.join(dir.path, 'factura-qr', 'pagina-$i.jpg'));
-      try {
-        await page.parent.create(recursive: true);
-        await page.writeAsBytes(
-          await tools.pdfPage(file.path, i, 1600),
-          flush: true,
-        );
-        found.addAll(await reader.readImage(page.path));
-      } finally {
+  /// Primero el QR de la DIAN; si no está, el texto (D103). De un PDF se miran
+  /// sus primeras páginas (el texto, solo de la primera), que se borran al
+  /// terminar.
+  Future<InvoiceScan?> _read(AttachmentFile file) async {
+    final pages = <File>[];
+    try {
+      final qr = ref.read(qrReaderProvider);
+      String? first;
+      if (file.kind == AttachmentKind.image) {
+        first = file.path;
+        if (_invoiceIn(await qr.readImage(file.path)) case final invoice?) {
+          return InvoiceScan(invoice, file: file);
+        }
+      } else if (file.mimeType == AttachmentRules.pdf) {
+        final tools = ref.read(attachmentToolsProvider);
+        final count = math.min(await tools.pdfPageCount(file.path), _pdfPages);
+        final dir = await ref.read(cacheDirectoryProvider)();
+        for (var i = 0; i < count; i++) {
+          final page = File(p.join(dir.path, 'factura-qr', 'pagina-$i.jpg'));
+          pages.add(page);
+          await page.parent.create(recursive: true);
+          await page.writeAsBytes(
+            await tools.pdfPage(file.path, i, 1600),
+            flush: true,
+          );
+          first ??= page.path;
+          if (_invoiceIn(await qr.readImage(page.path)) case final invoice?) {
+            return InvoiceScan(invoice, file: file);
+          }
+        }
+      }
+      if (first == null) return null;
+      final lines = await ref.read(textReaderProvider).readImage(first);
+      final main =
+          ref.read(profileProvider).value?.mainCurrencyCode ??
+          Currencies.cop.code;
+      final receipt = ReceiptReader.read(
+        ReceiptText.rows(lines),
+        main: Currencies.byCode(main),
+        now: ref.read(clockProvider).now(),
+      );
+      return receipt == null ? null : InvoiceScan.receipt(receipt, file: file);
+    } finally {
+      for (final page in pages) {
         if (page.existsSync()) await page.delete();
       }
-      if (found.isNotEmpty) break;
     }
-    return found;
+  }
+
+  static DianInvoice? _invoiceIn(List<String> codes) {
+    for (final code in codes) {
+      if (DianQr.parse(code) case final invoice?) return invoice;
+    }
+    return null;
   }
 
   @override
@@ -183,7 +232,7 @@ class _InvoiceScannerState extends ConsumerState<InvoiceScannerPage> {
       extendBodyBehindAppBar: true,
       backgroundColor: controller == null ? scheme.surface : scheme.scrim,
       appBar: GlassAppBar(
-        title: const Text('Escanear factura'),
+        title: const Text('Factura o recibo'),
         actions: [
           if (controller != null)
             ValueListenableBuilder(
@@ -229,8 +278,9 @@ class _InvoiceScannerState extends ConsumerState<InvoiceScannerPage> {
               camera: controller != null,
               hint: _hint,
               busy: _busy,
-              onPhotos: () => unawaited(_pick(photos: true)),
-              onFiles: () => unawaited(_pick(photos: false)),
+              onCamera: () => unawaited(_pick(_Source.camera)),
+              onPhotos: () => unawaited(_pick(_Source.gallery)),
+              onFiles: () => unawaited(_pick(_Source.files)),
             ),
           ),
         ],
@@ -348,6 +398,7 @@ class _BottomPanel extends StatelessWidget {
     required this.camera,
     required this.hint,
     required this.busy,
+    required this.onCamera,
     required this.onPhotos,
     required this.onFiles,
   });
@@ -355,6 +406,7 @@ class _BottomPanel extends StatelessWidget {
   final bool camera;
   final String? hint;
   final bool busy;
+  final VoidCallback onCamera;
   final VoidCallback onPhotos;
   final VoidCallback onFiles;
 
@@ -378,12 +430,13 @@ class _BottomPanel extends StatelessWidget {
               Text(
                 camera
                     ? 'Apunta al código QR de la factura'
-                    : 'Elige la factura',
+                    : 'Elige la factura o el recibo',
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 4),
               Text(
-                'Se lee en tu teléfono, sin internet. Después revisas el gasto '
+                'Sin QR, toma una foto del recibo o elige un pantallazo o un '
+                'PDF. Se lee en tu teléfono, sin internet, y revisas el gasto '
                 'antes de guardarlo.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
@@ -432,7 +485,14 @@ class _BottomPanel extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                 )
-              else
+              else ...[
+                FilledButton.tonalIcon(
+                  key: const Key('scan-take-photo'),
+                  onPressed: onCamera,
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const Text('Foto del recibo'),
+                ),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
@@ -454,6 +514,7 @@ class _BottomPanel extends StatelessWidget {
                     ),
                   ],
                 ),
+              ],
             ],
           ),
         ),

@@ -51,6 +51,13 @@ abstract final class InvoiceRules {
     return name.length > 60 ? name.substring(0, 60).trim() : name;
   }
 
+  /// De un recibo sin QR (D103): el nombre que la persona dejó escrito.
+  static String? receiptNameToRemember(String description) {
+    final name = description.trim();
+    if (name.isEmpty) return null;
+    return name.length > 60 ? name.substring(0, 60).trim() : name;
+  }
+
   /// Solo los gastos guardan factura.
   static bool accepts(TransactionDraft draft) => draft is ExpenseDraft;
 }

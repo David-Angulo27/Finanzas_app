@@ -10,6 +10,7 @@ import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/io/attachment_picker.dart';
 import 'package:finanzas_app/data/io/capture_bridge.dart';
 import 'package:finanzas_app/data/io/qr_reader.dart';
+import 'package:finanzas_app/data/io/text_reader.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_capture_settings_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
@@ -18,8 +19,10 @@ import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/attachments/attachment.dart';
 import 'package:finanzas_app/domain/capture/merchant_catalog.dart';
+import 'package:finanzas_app/domain/errors.dart';
 import 'package:finanzas_app/domain/invoices/dian_invoice.dart';
 import 'package:finanzas_app/domain/invoices/invoice_repository.dart';
+import 'package:finanzas_app/domain/invoices/receipt_reader.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/features/permissions/permission_texts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,8 +66,25 @@ final class FakeQrReader implements QrReader {
   }
 }
 
-/// Escanear el QR de una factura electrónica (D102) y pedir la cámara por
-/// función, solo si falta.
+/// Lector de texto simulado: cada fila es una línea, una debajo de otra.
+final class FakeTextReader implements TextReader {
+  List<String> next = const [];
+  final read = <String>[];
+  Object? error;
+
+  @override
+  Future<List<TextLine>> readImage(String path) async {
+    read.add(path);
+    if (error case final error?) throw error;
+    return [
+      for (final (i, t) in next.indexed)
+        TextLine(t, left: 0, top: i * 40, right: 300, bottom: i * 40 + 30),
+    ];
+  }
+}
+
+/// Escanear el QR de una factura electrónica (D102), leer recibos y
+/// pantallazos sin QR (D103) y pedir la cámara por función, solo si falta.
 void main() {
   late AppDatabase db;
   late Directory root;
@@ -72,6 +92,7 @@ void main() {
   late Directory picked;
   late FakeAttachmentPicker picker;
   late FakeQrReader qr;
+  late FakeTextReader ocr;
   late FakePhonePermissions phone;
   late String bank;
   late String food;
@@ -86,6 +107,7 @@ void main() {
     picked = Directory(p.join(root.path, 'cache', 'comprobantes-nuevos'));
     picker = FakeAttachmentPicker();
     qr = FakeQrReader();
+    ocr = FakeTextReader();
     phone = FakePhonePermissions();
     bank = await DriftAccountRepository(db).create(
       AccountInput(
@@ -152,6 +174,7 @@ void main() {
           attachmentPickerProvider.overrideWithValue(picker),
           attachmentToolsProvider.overrideWithValue(FakeAttachmentTools()),
           qrReaderProvider.overrideWithValue(qr),
+          textReaderProvider.overrideWithValue(ocr),
         ],
         child: const FinanzasApp(),
       ),
@@ -314,7 +337,9 @@ void main() {
     );
   });
 
-  testWidgets('un archivo sin QR de factura lo explica y no lo guarda', (
+  const nothing = 'No encontramos los datos de una factura o un recibo ahí.';
+
+  testWidgets('un archivo sin factura ni recibo lo explica y no lo guarda', (
     tester,
   ) async {
     await openEditor(tester);
@@ -323,21 +348,157 @@ void main() {
     qr.next = const [];
     await tester.tap(find.byKey(const Key('scan-pick-file')));
     await see(tester, find.byKey(const Key('scan-hint')));
-    expect(
-      find.text('No encontramos un código QR en ese archivo.'),
-      findsOneWidget,
-    );
+    expect(find.text(nothing), findsOneWidget);
     expect(picked.listSync(), isEmpty);
+    // Sin QR, se leyó el texto.
+    expect(ocr.read, hasLength(1));
 
-    // Desde la galería (selector de fotos, sin permisos).
+    // Desde la galería (selector de fotos, sin permisos): un QR que no es de
+    // una factura tampoco sirve.
     picker.next = PickedAttachments([photo()]);
     qr.next = const ['WIFI:S:Casa;T:WPA;P:clave;;'];
     await tester.tap(find.byKey(const Key('scan-pick-photo')));
-    await see(
-      tester,
-      find.text('Ese código QR no es de una factura electrónica.'),
-    );
+    await tester.pumpAndSettle();
+    expect(find.text(nothing), findsOneWidget);
     expect(picker.asked, [('archivo', null), ('galería', null)]);
+  });
+
+  group('recibos y pantallazos sin QR (D103)', () {
+    final ticket = [
+      'SUPERMERCADO EL BARRIO',
+      'NIT 900.123.456-7',
+      'FECHA 24/11/2026',
+      r'SUBTOTAL  $38.571',
+      r'IVA  $7.329',
+      r'TOTAL  $45.900',
+      r'EFECTIVO  $50.000',
+      r'CAMBIO  $4.100',
+    ];
+
+    testWidgets('una foto del tiquete llena el gasto y recuerda el NIT', (
+      tester,
+    ) async {
+      await openEditor(tester);
+      await openScannerWithoutCamera(tester);
+      picker.next = PickedAttachments([photo()]);
+      ocr.next = ticket;
+      // "Foto del recibo" vuelve a pedir la cámara, que sigue sin permiso:
+      // aquí la persona la acepta.
+      phone.cameraAnswer = PhoneAnswer.granted;
+      await tester.tap(find.byKey(const Key('scan-take-photo')));
+      await tester.pumpAndSettle();
+      expect(find.text(PermissionTexts.cameraForPhoto.title), findsOneWidget);
+      await tester.tap(find.byKey(const Key('permission-continue')));
+      await see(tester, find.byKey(const Key('receipt-banner')));
+      expect(picker.asked, [('foto', null)]);
+      expect(find.text('Leído del recibo'), findsOneWidget);
+      expect(find.byKey(const Key('receipt-no-amount')), findsNothing);
+      expect(find.text('Supermercado El Barrio'), findsOneWidget);
+      expect(find.text('Comprobantes (1)'), findsOneWidget);
+
+      final food = findEmojiText('🍽️ Alimentación');
+      await tester.ensureVisible(food);
+      await tester.pumpAndSettle();
+      await tester.tap(food);
+      await tester.pump();
+      final account = find.text('Efectivo').last;
+      await tester.ensureVisible(account);
+      await tester.pumpAndSettle();
+      await tester.tap(account);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bancolombia').last);
+      await tester.pumpAndSettle();
+      await save(tester);
+
+      final move = (await tester.runAsync(
+        () => DriftLedgerRepository(db).watchTransactions().first,
+      ))!.single;
+      expect(move.amount, cop(45900));
+      expect(move.date, LocalDate(2026, 11, 24));
+      expect(move.description, 'Supermercado El Barrio');
+      // Sin CUFE no hay factura que guardar, pero el NIT se recuerda.
+      expect(
+        await tester.runAsync(() => db.select(db.invoiceTable).get()),
+        isEmpty,
+      );
+      final rule = (await tester.runAsync(
+        () => DriftCaptureSettingsRepository(db).watchMerchantRules().first,
+      ))!.single;
+      expect(rule.merchantKey, InvoiceRules.ruleKey('900123456'));
+      expect(rule.name, 'Supermercado El Barrio');
+      expect(rule.categoryId, move.categoryId);
+    });
+
+    testWidgets('un pantallazo de "Recibiste" abre un ingreso', (tester) async {
+      await openEditor(tester);
+      await openScannerWithoutCamera(tester);
+      picker.next = PickedAttachments([photo()]);
+      ocr.next = const ['DaviPlata', r'Recibiste $120.000', 'de Ana Gómez'];
+      await tester.tap(find.byKey(const Key('scan-pick-photo')));
+      await see(tester, find.byKey(const Key('receipt-banner')));
+      expect(find.text('Leído del comprobante'), findsOneWidget);
+      final type = tester.widget<SegmentedButton<TransactionType>>(
+        find.byType(SegmentedButton<TransactionType>),
+      );
+      expect(type.selected, {TransactionType.income});
+      expect(find.text('120.000'), findsOneWidget);
+    });
+
+    testWidgets('sin total: lo dice, y el aviso se puede quitar', (
+      tester,
+    ) async {
+      await openEditor(tester);
+      await openScannerWithoutCamera(tester);
+      picker.next = PickedAttachments([photo()]);
+      ocr.next = const ['TIENDA DON PEPE', 'NIT 1020304050', r'ARROZ $3.200'];
+      await tester.tap(find.byKey(const Key('scan-pick-file')));
+      await see(tester, find.byKey(const Key('receipt-banner')));
+      expect(find.byKey(const Key('receipt-no-amount')), findsOneWidget);
+      expect(find.text('Tienda Don Pepe'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('receipt-remove')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('receipt-banner')), findsNothing);
+      expect(find.byKey(const Key('scan-invoice')), findsOneWidget);
+    });
+
+    testWidgets('si Google Play aún prepara el lector, lo dice y no deja '
+        'el archivo', (tester) async {
+      await openEditor(tester);
+      await openScannerWithoutCamera(tester);
+      picker.next = PickedAttachments([photo()]);
+      ocr.error = const DomainException(
+        'Google Play está preparando el lector.',
+      );
+      await tester.tap(find.byKey(const Key('scan-pick-photo')));
+      await see(tester, find.text('Google Play está preparando el lector.'));
+      expect(picked.listSync(), isEmpty);
+      expect(find.byKey(const Key('scan-pick-photo')), findsOneWidget);
+    });
+
+    testWidgets('de un PDF sin QR se lee el texto de la primera página', (
+      tester,
+    ) async {
+      await openEditor(tester);
+      await openScannerWithoutCamera(tester);
+      picker.next = PickedAttachments([
+        pickedFile(
+          picked,
+          name: 'recibo.pdf',
+          mimeType: AttachmentRules.pdf,
+          size: 500,
+        ),
+      ]);
+      ocr.next = ticket;
+      await tester.tap(find.byKey(const Key('scan-pick-file')));
+      await see(tester, find.byKey(const Key('receipt-banner')));
+      // Buscó el QR en las tres páginas y el texto solo en la primera; todas
+      // se borraron.
+      expect(qr.read, hasLength(3));
+      expect(ocr.read, [qr.read.first]);
+      for (final page in qr.read) {
+        expect(File(page).existsSync(), isFalse);
+      }
+    });
   });
 
   testWidgets('el QR solo con el enlace: pide escribir el valor', (

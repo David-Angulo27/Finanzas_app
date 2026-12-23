@@ -41,18 +41,17 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.13';
+  static const version = '1.14';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'Puedes escanear el código QR de una factura electrónica para llenar un '
-        'gasto. La app pide el permiso de cámara al usarlo, o al tomar la foto '
-        'de un comprobante, solo si falta. Lo que ve la cámara se lee en tu '
-        'teléfono, en el momento, y no se graba ni se guarda.',
-    'De la factura se guardan el CUFE, el NIT del comercio y el número, con '
-        'el gasto, para avisarte si ya la registraste. La app recuerda el '
-        'nombre y la categoría que le pones a cada NIT.',
-    'Nada de esto sale de tu teléfono, salvo en tus copias cifradas.',
+    'Si un recibo no tiene QR, puedes tomarle una foto o elegir un pantallazo '
+        '(por ejemplo, de Nequi o Daviplata) o un PDF para llenar el '
+        'movimiento. La app lee el texto de esa imagen en tu teléfono, sin '
+        'internet, y no guarda ese texto: solo los datos que revises y guardes.',
+    'La foto o el archivo queda como comprobante del movimiento, y lo puedes '
+        'quitar. Si el recibo trae un NIT, la app recuerda el nombre y la '
+        'categoría que le pones, como con las facturas electrónicas.',
   ];
 
   static const title = 'Política de privacidad';
@@ -119,6 +118,14 @@ abstract final class PrivacyPolicy {
           'si escaneas el código QR de una factura: el CUFE (su código único), '
               'el NIT del comercio y el número de la factura, junto al gasto. '
               'El QR se lee en tu teléfono, sin internet.',
+        ),
+        _t(
+          'Recibos y pantallazos',
+          'si eliges leer uno: el texto de la imagen se lee en tu teléfono, '
+              'sin internet, para llenar el valor, la fecha, el comercio y el '
+              'NIT. El lector lo instala Google Play una sola vez; la imagen no '
+              'se le envía. Ese texto no se guarda; solo lo que revises y '
+              'guardes, y la imagen como comprobante si la dejas.',
         ),
         _t(
           'Pagos detectados',
@@ -370,11 +377,11 @@ abstract final class PrivacyPolicy {
         ),
         _t(
           'Cámara',
-          'para leer el código QR de una factura y tomar la foto de un '
-              'comprobante. Se pide al usar una de las dos, solo si falta. Lo '
-              'que ve la cámara al escanear se analiza en tu teléfono y no se '
-              'guarda; la foto de un comprobante, solo si la adjuntas. Si no '
-              'lo das, eliges una imagen o un archivo.',
+          'para leer el código QR de una factura y tomar la foto de un recibo '
+              'o de un comprobante. Se pide al usar una de ellas, solo si '
+              'falta. Lo que ve la cámara al escanear se analiza en tu teléfono '
+              'y no se guarda; una foto, solo si la dejas como comprobante. Si '
+              'no lo das, eliges una imagen o un archivo.',
         ),
         _t(
           'Huella o rostro',

@@ -53,6 +53,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var copyToCache = false
     private val attachments = AttachmentChannel(this)
     private val calendar = CalendarChannel(this)
+    private val textReader = TextChannel(this)
     private var saveSource: File? = null
     private var capture: MethodChannel? = null
     private var pendingScreen: MethodChannel.Result? = null
@@ -110,6 +111,7 @@ class MainActivity : FlutterFragmentActivity() {
         SheetsExportWorker.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         attachments.attach(flutterEngine.dartExecutor.binaryMessenger)
         calendar.attach(flutterEngine.dartExecutor.binaryMessenger)
+        textReader.attach(flutterEngine.dartExecutor.binaryMessenger)
         AppShortcuts.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         ai = DeviceAi(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finanzas/files")
@@ -367,6 +369,7 @@ class MainActivity : FlutterFragmentActivity() {
         if (CaptureHub.app === capture) CaptureHub.app = null
         attachments.detach()
         calendar.detach()
+        textReader.detach()
         AppShortcuts.detach()
         ai?.close()
         ai = null

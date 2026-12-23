@@ -157,6 +157,11 @@
             android:name="com.google.mlkit.common.internal.MlKitInitProvider"
             android:authorities="${applicationId}.mlkitinitprovider"
             tools:node="remove"/>
+        <!-- Lector de texto de recibos (D103): que Google Play lo descargue al
+             instalar la app, y no al primer uso. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr" />
         <!-- Firebase no arranca con la app: lo hace auth_service.dart, solo si
              el usuario entra con Google (D76). -->
         <provider

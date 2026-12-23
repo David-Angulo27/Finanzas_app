@@ -76,6 +76,10 @@ dependencies {
     implementation("com.google.mlkit:genai-prompt:1.0.0")
     implementation("com.google.mlkit:genai-common:1.0.0")
     implementation("com.google.mlkit:common:18.11.1")
+    // Leer el texto de recibos y pantallazos (D103): el modelo latino lo trae
+    // Google Play (una vez, compartido) y lee en el teléfono, sin internet. Así
+    // el APK no crece 12 MB. Lo usa TextChannel.kt.
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2")
     // Leer un SMS con la app cerrada y las copias automáticas (D76, D77).
     implementation("androidx.work:work-runtime:2.11.2")
 }

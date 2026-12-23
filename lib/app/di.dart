@@ -29,6 +29,7 @@ import '../data/io/phone_permissions.dart';
 import '../data/io/qr_reader.dart';
 import '../data/io/shared_text.dart';
 import '../data/io/template_download.dart';
+import '../data/io/text_reader.dart';
 import '../data/io/thumbnail_store.dart';
 import '../data/io/widget_bridge.dart';
 import '../data/notifications/drift_notification_log.dart';
@@ -174,6 +175,11 @@ final invoiceRepositoryProvider = Provider<InvoiceRepository>(
 /// Lee el QR de una imagen o de una página de un PDF. Las pruebas lo
 /// sustituyen.
 final qrReaderProvider = Provider<QrReader>((ref) => const MlKitQrReader());
+
+/// Lee el texto de un recibo o un pantallazo (D103). Las pruebas lo sustituyen.
+final textReaderProvider = Provider<TextReader>(
+  (ref) => const MlKitTextReader(),
+);
 
 final importRepositoryProvider = Provider<ImportRepository>(
   (ref) => DriftImportRepository(
