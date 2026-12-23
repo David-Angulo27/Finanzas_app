@@ -41,18 +41,15 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.11';
+  static const version = '1.12';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'Puedes registrar los avances de tus tarjetas de crédito: el valor, la '
-        'cuenta a la que llegó el dinero, las cuotas, la tasa y la comisión. '
-        'Se guardan solo en tu teléfono, como el resto de tus movimientos, y '
-        'en tus copias cifradas.',
-    '"Agregar al calendario" ahora también está en las cuotas de cada '
-        'avance. Funciona igual que antes: tú decides si guardas el evento, '
-        'el monto solo va si lo activas y nunca van números de cuenta ni de '
-        'tarjeta.',
+    'Puedes programar aportes fijos a ahorros. Se guardan el nombre, la '
+        'cantidad, cada cuánto, las cuentas de origen y destino, y qué '
+        'hiciste con cada fecha (confirmado u omitido). Todo queda solo en tu '
+        'teléfono y en tus copias cifradas.',
+    'Ningún aporte mueve dinero solo: cada uno espera tu confirmación.',
     'No se piden permisos nuevos.',
   ];
 
@@ -98,7 +95,8 @@ abstract final class PrivacyPolicy {
         _t(
           'Tus finanzas',
           'cuentas, saldos, movimientos, tarjetas, préstamos, presupuestos y '
-              'pagos recurrentes. De una tarjeta o cuenta solo se guardan los '
+              'pagos recurrentes y aportes a ahorros (con lo que confirmaste u '
+              'omitiste de cada uno). De una tarjeta o cuenta solo se guardan los '
               'últimos 4 dígitos; nunca pedimos el número completo ni claves '
               'bancarias. Si quieres, la llave Bre-B de una cuenta, que sirve '
               'para recibir dinero.',

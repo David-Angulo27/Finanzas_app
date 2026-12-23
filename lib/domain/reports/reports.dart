@@ -509,6 +509,27 @@ abstract final class ReportRules {
     );
   }
 
+  /// Lo destinado al ahorro en el período (D101): solo los aportes
+  /// confirmados, en la moneda de la cuenta de origen. Es una transferencia
+  /// entre cuentas propias: no cuenta como gasto.
+  static SavingsTotals savings(
+    Iterable<TransactionView> txs, {
+    required ReportPeriod period,
+    required String currencyCode,
+  }) {
+    var total = Money.zero(currencyCode);
+    var count = 0;
+    final byAccount = <String, Money>{};
+    for (final t in _in(txs, period, currencyCode)) {
+      if (!t.isSavings || t.type != TransactionType.transfer) continue;
+      total = total + t.amount;
+      count++;
+      final to = t.destination?.accountName ?? '';
+      byAccount.update(to, (s) => s + t.amount, ifAbsent: () => t.amount);
+    }
+    return SavingsTotals(total: total, count: count, byAccount: byAccount);
+  }
+
   /// Cuotas pendientes de las tarjetas por mes de vencimiento, desde el mes
   /// de [today] (las vencidas cuentan en ese mes) y hasta [months] meses.
   static List<MonthPoint> pendingInstallments(
@@ -536,6 +557,25 @@ abstract final class ReportRules {
 }
 
 /// Resumen de los avances de tarjeta (D100).
+/// Lo destinado al ahorro en un período (D101).
+final class SavingsTotals {
+  const SavingsTotals({
+    required this.total,
+    required this.count,
+    required this.byAccount,
+  });
+
+  final Money total;
+
+  /// Aportes confirmados.
+  final int count;
+
+  /// Lo aportado a cada cuenta de destino.
+  final Map<String, Money> byAccount;
+
+  bool get isEmpty => count == 0;
+}
+
 final class AdvanceTotals {
   const AdvanceTotals({
     required this.received,

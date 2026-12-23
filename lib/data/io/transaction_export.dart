@@ -46,13 +46,16 @@ abstract final class TransactionExport {
     'Tasa de cambio',
   ];
 
+  /// El tipo de un aporte a ahorros confirmado (D101).
+  static const savingsLabel = 'Aporte a ahorros';
+
   /// Una fila por movimiento: textos, fechas e importes como [Money].
   static List<List<Object?>> rows(List<TransactionView> txs) => [
     header,
     for (final t in txs)
       [
         t.date,
-        t.type.label,
+        if (t.isSavings) savingsLabel else t.type.label,
         t.categoryName ?? '',
         t.description ?? '',
         t.mainLine.accountName,

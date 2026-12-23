@@ -81,6 +81,7 @@ final class DriftRecurringRepository implements RecurringRepository {
     isAutomatic: r.isAutomatic,
     isPaused: r.pausedAt != null,
     priority: r.priority,
+    isSavings: r.isSavings,
     accountName: accountName,
     toAccountName: toAccountName,
     categoryName: categoryName,
@@ -116,6 +117,7 @@ final class DriftRecurringRepository implements RecurringRepository {
                 ),
                 isAutomatic: Value(input.isAutomatic),
                 priority: Value(input.priority),
+                isSavings: Value(input.isSavings),
                 originalAmount: Value(input.exchange?.original.minor),
                 originalCurrency: Value(input.exchange?.original.currencyCode),
                 exchangeRate: Value(input.exchange?.rate.micros),
@@ -158,6 +160,7 @@ final class DriftRecurringRepository implements RecurringRepository {
         nextDate: Value(next),
         isAutomatic: Value(input.isAutomatic),
         priority: Value(input.priority),
+        isSavings: Value(input.isSavings),
         originalAmount: Value(input.exchange?.original.minor),
         originalCurrency: Value(input.exchange?.original.currencyCode),
         exchangeRate: Value(input.exchange?.rate.micros),
@@ -239,12 +242,102 @@ final class DriftRecurringRepository implements RecurringRepository {
       });
 
   @override
-  Future<void> delete(String id) async {
+  Future<void> delete(String id) => _db.transaction(() async {
+    final rule = await _get(id);
+    if (rule.isSavings && await _hasHistory(id)) {
+      throw const DomainException(
+        'Este aporte ya tiene historial: termínalo para conservarlo.',
+      );
+    }
     final n = await (_db.delete(
       _db.recurringRuleTable,
     )..where((r) => r.id.equals(id))).go();
     if (n != 1) throw const DomainException('La regla no existe.');
+  });
+
+  @override
+  Future<void> finish(String id) => _db.transaction(() async {
+    final rule = await _get(id);
+    if (!await _hasHistory(id)) {
+      await (_db.delete(
+        _db.recurringRuleTable,
+      )..where((r) => r.id.equals(id))).go();
+      return;
+    }
+    // Termina el día antes de la próxima fecha: lo que faltaba confirmar se
+    // descarta y lo ya decidido queda en el historial.
+    final end = rule.nextDate.addDays(-1);
+    await (_db.update(
+      _db.recurringRuleTable,
+    )..where((r) => r.id.equals(id))).write(
+      RecurringRuleTableCompanion(
+        startDate: end.isBefore(rule.startDate)
+            ? Value(end)
+            : const Value.absent(),
+        endDate: Value(end),
+        pausedAt: const Value(null),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  });
+
+  /// Si la regla ya registró u omitió alguna fecha.
+  Future<bool> _hasHistory(String id) async {
+    final row = await _db
+        .customSelect(
+          'SELECT EXISTS (SELECT 1 FROM recurring_occurrences '
+          '  WHERE rule_id = ?1) '
+          '  OR EXISTS (SELECT 1 FROM transactions '
+          '  WHERE recurring_rule_id = ?1) AS h',
+          variables: [Variable.withString(id)],
+        )
+        .getSingle();
+    return row.read<bool>('h');
   }
+
+  @override
+  Stream<List<RecurringOccurrence>> watchHistory(String ruleId) => _db
+      .customSelect(
+        'SELECT o.rule_id, o.date, o.status, t.id AS transaction_id, '
+        '  (SELECT e.amount FROM entries e WHERE e.transaction_id = t.id '
+        '   ORDER BY e.amount < 0 DESC, ABS(e.amount) DESC LIMIT 1) AS amount, '
+        '  (SELECT e.currency_code FROM entries e '
+        '   WHERE e.transaction_id = t.id '
+        '   ORDER BY e.amount < 0 DESC, ABS(e.amount) DESC LIMIT 1) '
+        '   AS currency_code '
+        'FROM recurring_occurrences o '
+        'LEFT JOIN transactions t '
+        '  ON t.id = o.transaction_id AND t.deleted_at IS NULL '
+        'WHERE o.rule_id = ? '
+        'ORDER BY o.date DESC',
+        variables: [Variable.withString(ruleId)],
+        readsFrom: {
+          _db.recurringOccurrenceTable,
+          _db.transactionTable,
+          _db.entryTable,
+        },
+      )
+      .watch()
+      .map(
+        (rows) => [
+          for (final row in rows)
+            RecurringOccurrence(
+              ruleId: row.read<String>('rule_id'),
+              date: LocalDate.parse(row.read<String>('date')),
+              status: OccurrenceStatus.values.byName(
+                row.read<String>('status'),
+              ),
+              transactionId: row.readNullable<String>('transaction_id'),
+              amount: switch ((
+                row.readNullable<int>('amount'),
+                row.readNullable<String>('currency_code'),
+              )) {
+                (final minor?, final code?) => Money(minor.abs(), code),
+                _ => null,
+              },
+            ),
+        ],
+      );
 
   @override
   Future<String> confirm(
@@ -266,6 +359,7 @@ final class DriftRecurringRepository implements RecurringRepository {
       accountId: accountId,
       debitCardId: debitCardId,
     );
+    await _log(rule, occurrence, OccurrenceStatus.confirmed, id);
     await _advance(rule, occurrence);
     return id;
   });
@@ -274,6 +368,7 @@ final class DriftRecurringRepository implements RecurringRepository {
   Future<void> skip(String ruleId, LocalDate occurrence) =>
       _db.transaction(() async {
         final rule = await _pendingRule(ruleId, occurrence);
+        await _log(rule, occurrence, OccurrenceStatus.skipped, null);
         await _advance(rule, occurrence);
       });
 
@@ -303,11 +398,13 @@ final class DriftRecurringRepository implements RecurringRepository {
       // reintentan la próxima vez que se abra la app (D70).
       LocalDate? last;
       for (final d in dates) {
+        final String id;
         try {
-          await _record(rule, d);
+          id = await _record(rule, d);
         } on DomainException {
           break;
         }
+        await _log(rule, d, OccurrenceStatus.confirmed, id);
         last = d;
         generated++;
       }
@@ -338,6 +435,27 @@ final class DriftRecurringRepository implements RecurringRepository {
         .write(TransactionTableCompanion(recurringRuleId: Value(rule.id)));
     return id;
   }
+
+  /// Guarda qué se hizo con la fecha (D101). Si una regla editada vuelve a
+  /// ofrecer una fecha ya decidida, queda la última decisión: lo que impide
+  /// registrar dos veces es la próxima fecha, que avanza en la misma
+  /// transacción.
+  Future<void> _log(
+    RecurringRule rule,
+    LocalDate occurrence,
+    OccurrenceStatus status,
+    String? transactionId,
+  ) => _db
+      .into(_db.recurringOccurrenceTable)
+      .insertOnConflictUpdate(
+        RecurringOccurrenceTableCompanion.insert(
+          ruleId: rule.id,
+          date: occurrence,
+          status: status,
+          transactionId: Value(transactionId),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
 
   Future<void> _advance(RecurringRule rule, LocalDate occurrence) =>
       (_db.update(

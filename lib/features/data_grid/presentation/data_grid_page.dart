@@ -492,7 +492,7 @@ class _Row extends StatelessWidget {
       TableColumn.type => text(tx.type.label),
       TableColumn.category => switch ((
         tx.categoryName,
-        transactionDrawing(tx.type),
+        transactionDrawing(tx.type, isSavings: tx.isSavings),
       )) {
         // Una transferencia o un pago no tiene categoría: se ve con el mismo
         // dibujo que en Movimientos y el nombre de su tipo.

@@ -543,6 +543,7 @@ final class TransactionView {
     this.recurringRuleId,
     this.refundOfId,
     this.feeOfId,
+    this.isSavings = false,
     this.refunded,
     this.sharedParts,
     this.loanSplit,
@@ -590,6 +591,10 @@ final class TransactionView {
 
   /// En la comisión de un avance (D100): el avance.
   final String? feeOfId;
+
+  /// Un aporte a ahorros confirmado (D101): lo registró un recurrente de
+  /// ahorro. Es una transferencia entre cuentas propias, no un gasto.
+  final bool isSavings;
 
   /// En un gasto: lo devuelto hasta ahora (devoluciones no eliminadas).
   final Money? refunded;

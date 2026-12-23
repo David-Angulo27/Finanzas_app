@@ -7,8 +7,12 @@ import 'hoymoni_emoji.dart';
 /// propio ícono).
 ///
 /// Lo usan la lista de movimientos y la tabla de Datos, para que los dos
-/// muestren siempre el mismo dibujo.
-HoymoniEmoji? transactionDrawing(TransactionType type) => switch (type) {
+/// muestren siempre el mismo dibujo. Un aporte a ahorros (D101), la alcancía.
+HoymoniEmoji? transactionDrawing(
+  TransactionType type, {
+  bool isSavings = false,
+}) => switch (type) {
+  TransactionType.transfer when isSavings => HoymoniEmoji.ahorro,
   TransactionType.transfer => HoymoniEmoji.transferencia,
   TransactionType.cardPayment => HoymoniEmoji.cuotaManejo,
   TransactionType.bankLoan ||

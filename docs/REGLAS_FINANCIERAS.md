@@ -171,6 +171,10 @@ dice cuánto hay y en cuánto quedaría (con tarjeta débito, se nombra la tarje
 ## Recurrentes (Fase 4)
 
 - Regla de gasto, ingreso o transferencia que se repite (semanal a anual).
+- **Quincenal** (D101): el 15 y el último día de cada mes (28 o 29 en febrero). Si se elige otro día de inicio, la
+  primera fecha es el siguiente 15 o fin de mes. Cuenta 24 veces al año; "Cada 2 semanas" sigue siendo cada 14 días.
+- **Cada fecha decidida queda en `recurring_occurrences`** (D101): registrada (con su movimiento) u omitida. Lo que
+  impide registrar dos veces sigue siendo `next_date`; el registro es el historial.
 - **Por defecto cada ocurrencia queda pendiente** hasta que el usuario la confirma con el importe y la fecha
   reales, o la omite. Omitir avanza la regla sin registrar dinero.
 - **Automáticas**: se registran solas al abrir la app, como la cuota de manejo (D22), y al guardarlas si vencen hoy. Quedan
@@ -202,6 +206,15 @@ dice cuánto hay y en cuánto quedaría (con tarjeta débito, se nombra la tarje
     unidades mínimas y se divide entre 12 **una vez por grupo** (redondeo al centavo más cercano), así el
     total es exactamente la suma de las dos cifras que se muestran;
   - una línea de totales **por moneda**; nunca se suman monedas distintas.
+- **Aporte fijo a ahorros** (D101): una transferencia entre cuentas propias con nombre, cantidad, frecuencia (semanal,
+  quincenal o mensual), primera fecha, cuenta de origen y de destino. Sin meta ni monto final.
+  - **Nunca automático**: cada fecha espera en "Por confirmar"; mientras tanto ningún saldo cambia. Se confirma (con
+    otra cantidad o fecha si hace falta) o se omite, una sola vez.
+  - Confirmado: el origen baja, el destino sube y el patrimonio no cambia. No es gasto ni ingreso, así que no entra en
+    presupuestos ni en los totales de Recurrentes. En Informes suma en "Destinado al ahorro" (solo lo confirmado).
+  - Se pausa y se reanuda como cualquier regla. **Terminar** (en lugar de eliminar) deja de generar fechas, descarta
+    lo que faltaba confirmar y conserva lo ahorrado y el historial; uno sin nada decidido se elimina. Un aporte con
+    historial no se elimina.
 - **Compras a cuotas en Recurrentes** (D68): salen solas, la que vence primero arriba, hasta terminar de pagarse.
   - Cada una se marca **esencial o flexible** (esencial por defecto) y suma en ese total **su próxima cuota**: capital
     más el interés estimado que falte por registrar.

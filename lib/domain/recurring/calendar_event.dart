@@ -132,6 +132,13 @@ abstract final class CalendarEvents {
   static CalendarRecurrence recurrenceOf(RecurringRule rule) {
     final f = rule.frequency;
     final until = rule.endDate;
+    if (f == RecurrenceFrequency.semimonthly) {
+      return CalendarRecurrence(
+        frequency: 'MONTHLY',
+        byMonthDays: const [15, -1],
+        until: until,
+      );
+    }
     if (f.months == 0) {
       return CalendarRecurrence(
         frequency: 'WEEKLY',
@@ -155,7 +162,9 @@ abstract final class CalendarEvents {
 
   /// Algún mes en que cae el pago tiene menos días que el de la fecha de
   /// inicio (p. ej. el 31 en abril, o el 29 de febrero).
+  /// Las quincenales siempre: caen el último día de cada mes (D101).
   static bool needsMonthEnd(RecurringRule rule) {
+    if (rule.frequency == RecurrenceFrequency.semimonthly) return true;
     final months = rule.frequency.months;
     final start = rule.startDate;
     if (months == 0 || start.day < 29) return false;

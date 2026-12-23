@@ -33,6 +33,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 16 | D96 | `accounts.payment_key_type` y `accounts.payment_key` (llave Bre-B opcional; vacías al migrar) |
 | 17 | D97 | `capture_preferences.home_intro_shows` (INTEGER, por defecto 0): veces que el avatar presentó la bandeja en Inicio; 3 = no sale más |
 | 18 | D100 | `transactions.fee_of_id` (FK a `transactions`, RESTRICT): la comisión de un avance apunta al avance; se elimina y se restaura con él. Tipo de movimiento nuevo `cashAdvance` (texto, sin cambio de columna) |
+| 19 | D101 | `recurring_rules.is_savings` (BOOLEAN, por defecto 0); `recurring_occurrences` (PK `rule_id` + `date`; `status` `confirmed`/`skipped`; `transaction_id` opcional, SET NULL; CASCADE con la regla): qué se hizo con cada fecha. Frecuencia nueva `semimonthly` (texto, sin cambio de columna) |
 
 ## Tablas de la versión 1
 

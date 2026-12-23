@@ -43,7 +43,8 @@ base v16 y política 1.9 publicada: en `main` e instalado el 22-dic-2026. El ava
 detectados" en Inicio (D97), base v17: en `main` e instalado el 22-dic-2026. "Agregar al calendario" en todos los pagos que se repiten (D98),
 política 1.10 publicada: en `main` e instalado el 22-dic-2026. Préstamos siempre a la vista en Inicio (D99): en
 `main` e instalado el 22-dic-2026. Avances de tarjeta (D100), base v18 y política 1.11: en
-`main` e instalado el 23-dic-2026. Sigue el aporte fijo a ahorros (D101).
+`main` e instalado el 23-dic-2026. Aporte fijo a ahorros (D101), base v19 y política 1.12: en
+`main` e instalado el 23-dic-2026.
 
 ## Comandos
 

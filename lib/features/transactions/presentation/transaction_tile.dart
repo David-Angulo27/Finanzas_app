@@ -61,7 +61,10 @@ class TransactionTile extends StatelessWidget {
       if (tx.refunded != null)
         'Devuelto ${MoneyFormatter.format(tx.refunded!)}',
     ].join(' · ');
-    final avatar = switch (transactionDrawing(tx.type)) {
+    final avatar = switch (transactionDrawing(
+      tx.type,
+      isSavings: tx.isSavings,
+    )) {
       final drawing? => EmojiAvatar.drawing(drawing),
       null when tx.type == TransactionType.adjustment => CircleAvatar(
         backgroundColor: scheme.secondaryContainer,

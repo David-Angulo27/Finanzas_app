@@ -130,6 +130,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             _InstallmentsCard(cards: cards, currency: currency),
             _LoansCard(txs: txs, period: period, currency: currency),
             _AdvancesCard(txs: txs, period: period, currency: currency),
+            _SavingsCard(txs: txs, period: period, currency: currency),
           ],
         ],
       ),
@@ -862,6 +863,67 @@ class _AdvancesCard extends ConsumerWidget {
         Text(
           'Un avance es dinero prestado: no cuenta como ingreso. Las '
           'comisiones y los intereses sí son gasto.',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+/// Lo destinado al ahorro con los aportes fijos (D101).
+class _SavingsCard extends StatelessWidget {
+  const _SavingsCard({
+    required this.txs,
+    required this.period,
+    required this.currency,
+  });
+
+  final List<TransactionView> txs;
+  final ReportPeriod period;
+  final String currency;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final totals = ReportRules.savings(
+      txs,
+      period: period,
+      currencyCode: currency,
+    );
+    if (totals.isEmpty) return const SizedBox.shrink();
+    return _Section(
+      sectionKey: const Key('report-savings'),
+      title: 'Destinado al ahorro',
+      children: [
+        _Figure('Apartaste', totals.total, tone: MoneyTone.signed),
+        const SizedBox(height: 4),
+        Text(
+          totals.count == 1
+              ? '1 aporte confirmado'
+              : '${totals.count} aportes confirmados',
+          style: theme.textTheme.bodySmall,
+        ),
+        for (final MapEntry(key: account, value: amount)
+            in totals.byAccount.entries) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  account,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(MoneyFormatter.format(amount)),
+            ],
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          'Sigue siendo tu dinero: pasa de una cuenta a otra, así que no '
+          'cuenta como gasto. Solo suma lo que confirmaste.',
           style: theme.textTheme.bodySmall,
         ),
       ],

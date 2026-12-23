@@ -1380,6 +1380,21 @@ Pedido por el usuario el 22-dic-2026, con la indicación de elegir lo que mejor 
 - Copias y Sheets lo incluyen solos; la exportación lo marca "Avance" con su cuenta de destino. La importación de
   extractos (gasto/ingreso/transferencia) no lo crea, así que no duplica. No se comparte (D88 sigue igual). Política 1.11.
 
+## D101 — Aporte fijo a ahorros
+Pedido por el usuario el 22-dic-2026, con la indicación de elegir lo que mejor encaje sin romper nada.
+- **Reutiliza el recurrente de transferencia** (marcado `is_savings`, base v19) y "Por confirmar": no hay módulo nuevo
+  ni metas. Recurrentes programa las fechas y "Por confirmar" las autoriza; es el mismo registro.
+- **Nunca automático** (lo valida `RecurrenceRules.validate`): nada se descuenta sin confirmación.
+- **Historial por fecha** (`recurring_occurrences`) para todos los recurrentes: confirmado (con su movimiento) u
+  omitido. Lo pendiente se deriva de `next_date`, que sigue siendo lo que impide registrar dos veces.
+- **"Quincenal" de verdad** (el 15 y el último día del mes), además de "Cada 2 semanas". En el calendario del teléfono
+  va como un solo evento con aviso, porque el de Xiaomi no entiende "último día del mes" (D86).
+- **Terminar en lugar de eliminar** un aporte con historial, para conservar lo ahorrado y lo omitido.
+- **Dónde se ve**: sección "Aportes a ahorros" en Recurrentes (con la explicación de lo que hará, con los datos del
+  formulario, y el historial), "Por confirmar" con "Confirmar aporte" / "Omitir este aporte", la alcancía en los
+  movimientos, "Destinado al ahorro" en Informes y "Aporte a ahorros" en la exportación y Sheets.
+- Copias cifradas: incluidas (tabla y columna nuevas en la base). Política 1.12.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

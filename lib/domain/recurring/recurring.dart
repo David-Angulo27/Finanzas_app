@@ -7,6 +7,11 @@ import '../ledger/transaction.dart';
 enum RecurrenceFrequency {
   weekly('Semanal', days: 7),
   biweekly('Cada 2 semanas', days: 14),
+
+  /// El 15 y el último día de cada mes, como se paga la quincena (D101). Sus
+  /// [days] solo cuentan para [perYear] y [halfPeriodDays]: las fechas salen
+  /// de [RecurrenceRules.next].
+  semimonthly('Quincenal (15 y fin de mes)', days: 15),
   monthly('Mensual', months: 1),
   bimonthly('Bimestral', months: 2),
   quarterly('Trimestral', months: 3),
@@ -19,7 +24,8 @@ enum RecurrenceFrequency {
   final int days;
   final int months;
 
-  /// Veces que ocurre en un año (52 semanas, 26 quincenas o 12 / meses).
+  /// Veces que ocurre en un año (52 semanas, 26 cada 2 semanas, 24
+  /// quincenas o 12 / meses).
   /// Sirve para expresar un compromiso como su equivalente mensual.
   int get perYear => months == 0 ? 364 ~/ days : 12 ~/ months;
 
@@ -62,6 +68,7 @@ final class RecurringRule {
     this.isAutomatic = false,
     this.isPaused = false,
     this.priority = RecurringPriority.essential,
+    this.isSavings = false,
     this.exchange,
     this.accountName,
     this.toAccountName,
@@ -94,6 +101,10 @@ final class RecurringRule {
 
   /// Solo cuenta en los gastos: los ingresos y transferencias la ignoran.
   final RecurringPriority priority;
+
+  /// Aporte fijo a ahorros (D101): una transferencia entre cuentas propias
+  /// que nunca se registra sola; cada fecha espera confirmación.
+  final bool isSavings;
 
   // Nombres para mostrar (resueltos por el repositorio).
   final String? accountName;
@@ -175,8 +186,30 @@ final class RecurringInput {
     this.endDate,
     this.isAutomatic = false,
     this.priority = RecurringPriority.essential,
+    this.isSavings = false,
     this.exchange,
   });
+
+  /// Un aporte fijo a ahorros (D101).
+  const RecurringInput.savings({
+    required Money amount,
+    required String fromAccountId,
+    required String toAccountId,
+    required String name,
+    required RecurrenceFrequency frequency,
+    required LocalDate firstDate,
+    CurrencyExchange? exchange,
+  }) : this(
+         type: TransactionType.transfer,
+         amount: amount,
+         exchange: exchange,
+         accountId: fromAccountId,
+         toAccountId: toAccountId,
+         description: name,
+         frequency: frequency,
+         startDate: firstDate,
+         isSavings: true,
+       );
 
   final TransactionType type;
   final Money amount;
@@ -190,6 +223,7 @@ final class RecurringInput {
   final LocalDate? endDate;
   final bool isAutomatic;
   final RecurringPriority priority;
+  final bool isSavings;
 
   TransactionDraft get templateDraft => RecurrenceRules.draft(
     type: type,
@@ -201,6 +235,38 @@ final class RecurringInput {
     categoryId: categoryId,
     description: description,
   );
+}
+
+/// Qué se hizo con una fecha de un recurrente (D101).
+enum OccurrenceStatus {
+  confirmed('Confirmado'),
+  skipped('Omitido');
+
+  const OccurrenceStatus(this.label);
+
+  final String label;
+}
+
+/// Una fecha ya decidida de un recurrente: se registró (con su movimiento)
+/// o se omitió. Cada fecha se decide una sola vez.
+final class RecurringOccurrence {
+  const RecurringOccurrence({
+    required this.ruleId,
+    required this.date,
+    required this.status,
+    this.transactionId,
+    this.amount,
+  });
+
+  final String ruleId;
+  final LocalDate date;
+  final OccurrenceStatus status;
+
+  /// El movimiento registrado, si sigue existiendo.
+  final String? transactionId;
+
+  /// Lo que se registró, si el movimiento sigue existiendo.
+  final Money? amount;
 }
 
 /// Ocurrencia vencida que espera confirmación.
@@ -215,6 +281,13 @@ abstract final class RecurrenceRules {
   /// Límite de ocurrencias que se calculan de una vez (evita bucles largos si
   /// una fecha quedó muy atrás).
   static const maxOccurrences = 400;
+
+  /// Frecuencias de un aporte a ahorros (D101).
+  static const savingsFrequencies = [
+    RecurrenceFrequency.weekly,
+    RecurrenceFrequency.semimonthly,
+    RecurrenceFrequency.monthly,
+  ];
 
   static const allowedTypes = {
     TransactionType.income,
@@ -286,6 +359,27 @@ abstract final class RecurrenceRules {
     if (!input.amount.isPositive) {
       throw const DomainException('El importe debe ser mayor que cero.');
     }
+    if (input.isSavings) {
+      if (input.type != TransactionType.transfer) {
+        throw const DomainException(
+          'Un aporte a ahorros es una transferencia entre tus cuentas.',
+        );
+      }
+      if (input.isAutomatic) {
+        throw const DomainException(
+          'Un aporte a ahorros nunca se registra solo: cada uno espera tu '
+          'confirmación.',
+        );
+      }
+      if ((input.description ?? '').trim().isEmpty) {
+        throw const DomainException('Escribe un nombre para el aporte.');
+      }
+      if (!savingsFrequencies.contains(input.frequency)) {
+        throw const DomainException(
+          'Un aporte a ahorros es semanal, quincenal o mensual.',
+        );
+      }
+    }
     final end = input.endDate;
     if (end != null && end.isBefore(input.startDate)) {
       throw const DomainException(
@@ -297,17 +391,37 @@ abstract final class RecurrenceRules {
   /// Ocurrencia siguiente a [date]. Las mensuales conservan el día de
   /// [anchor] (la fecha de inicio): el 31 cae el 30 en abril y vuelve al 31
   /// en mayo, sin "arrastrar" el ajuste.
+  /// Las quincenales van del 15 al último día del mes y de ahí al 15 del
+  /// siguiente.
   static LocalDate next(
     LocalDate date,
     RecurrenceFrequency frequency,
     LocalDate anchor,
-  ) => frequency.months == 0
-      ? date.addDays(frequency.days)
-      : CardCycle.clampDay(
-          date.year,
-          date.month + frequency.months,
-          anchor.day,
-        );
+  ) {
+    if (frequency == RecurrenceFrequency.semimonthly) {
+      final monthEnd = CardCycle.clampDay(date.year, date.month, 31);
+      if (date.day < 15) return CardCycle.clampDay(date.year, date.month, 15);
+      if (date.day < monthEnd.day) return monthEnd;
+      return CardCycle.clampDay(date.year, date.month + 1, 15);
+    }
+    return frequency.months == 0
+        ? date.addDays(frequency.days)
+        : CardCycle.clampDay(
+            date.year,
+            date.month + frequency.months,
+            anchor.day,
+          );
+  }
+
+  /// Primera fecha del calendario de [frequency] desde [start] (incluido).
+  /// Solo las quincenales pueden empezar después: el 15 o el último día.
+  static LocalDate aligned(LocalDate start, RecurrenceFrequency frequency) {
+    if (frequency != RecurrenceFrequency.semimonthly) return start;
+    final monthEnd = CardCycle.clampDay(start.year, start.month, 31);
+    return start.day == 15 || start == monthEnd
+        ? start
+        : next(start, frequency, start);
+  }
 
   /// Ocurrencias desde la próxima pendiente hasta [until] (incluido),
   /// respetando la fecha final.
@@ -335,7 +449,7 @@ abstract final class RecurrenceRules {
     RecurrenceFrequency frequency,
     LocalDate from,
   ) {
-    var date = start;
+    var date = aligned(start, frequency);
     var guard = 0;
     while (date.isBefore(from)) {
       date = next(date, frequency, start);
@@ -389,7 +503,7 @@ abstract final class RecurrenceRules {
     if (current == null) {
       return isAutomatic
           ? firstOnOrAfter(startDate, frequency, today)
-          : startDate;
+          : aligned(startDate, frequency);
     }
     final next = repairedNext(current, today, lastRecorded: lastRecorded);
     if (startDate == current.startDate && frequency == current.frequency) {
@@ -462,6 +576,14 @@ abstract interface class RecurringRepository {
 
   /// Omite la ocurrencia (no se pagó este mes, por ejemplo).
   Future<void> skip(String ruleId, LocalDate occurrence);
+
+  /// Lo que se hizo con cada fecha de la regla (D101), de la más reciente a
+  /// la más antigua. Las anteriores a v19 no tienen registro.
+  Stream<List<RecurringOccurrence>> watchHistory(String ruleId);
+
+  /// Termina un aporte a ahorros (D101): no genera más fechas y conserva su
+  /// historial. Sin nada registrado ni omitido, se elimina.
+  Future<void> finish(String id);
 
   /// Registra las ocurrencias vencidas de las reglas automáticas. Idempotente.
   Future<int> generateAutomatic(LocalDate today);

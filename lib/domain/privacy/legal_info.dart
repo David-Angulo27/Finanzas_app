@@ -24,7 +24,7 @@ abstract final class LegalInfo {
       '1FAIpQLSfGg7_IrpTiH70qaRTGjT0UEP4jBwTyEqZpWHOioB6KWrcTdg/viewform';
 
   /// Desde cuándo rige la versión actual de la política.
-  static const effectiveDate = '22 de diciembre de 2026';
+  static const effectiveDate = '23 de diciembre de 2026';
 
   /// Lo que falta por llenar en [text].
   static Set<String> pendingIn(String text) => {

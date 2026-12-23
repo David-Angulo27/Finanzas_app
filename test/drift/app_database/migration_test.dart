@@ -403,18 +403,25 @@ void main() {
     final db = AppDatabase(schema.newConnection());
     await verifier.migrateAndValidate(db, 8);
 
-    final rules = await (db.select(
-      db.recurringRuleTable,
-    )..orderBy([(r) => OrderingTerm(expression: r.id)])).get();
-    expect(rules.map((r) => r.description), ['Arriendo', 'Streaming']);
+    // La tabla cambió en v19: se lee solo lo que había en v8.
+    final rules = await db
+        .customSelect(
+          'SELECT description, priority, paused_at, is_automatic, amount '
+          'FROM recurring_rules ORDER BY id',
+        )
+        .get();
+    expect(rules.map((r) => r.read<String>('description')), [
+      'Arriendo',
+      'Streaming',
+    ]);
     expect(
-      rules.map((r) => r.priority),
-      everyElement(RecurringPriority.essential),
+      rules.map((r) => r.read<String>('priority')),
+      everyElement(RecurringPriority.essential.name),
     );
-    expect(rules[0].pausedAt, equals(null));
-    expect(rules[1].pausedAt, isA<DateTime>());
-    expect(rules[1].isAutomatic, isTrue);
-    expect(rules[0].amount, 150000000);
+    expect(rules[0].readNullable<String>('paused_at'), equals(null));
+    expect(rules[1].data['paused_at'], isA<Object>());
+    expect(rules[1].read<bool>('is_automatic'), isTrue);
+    expect(rules[0].read<int>('amount'), 150000000);
 
     await db.close();
   });
@@ -546,9 +553,12 @@ void main() {
     expect(account.colorToken, 'sol');
     expect(account.lastDigits, equals(null));
     expect((await db.select(db.entryTable).getSingle()).amount, -2500000);
-    final rule = await db.select(db.recurringRuleTable).getSingle();
-    expect(rule.description, 'Netflix');
-    expect(rule.priority, RecurringPriority.flexible);
+    // La tabla cambió en v19: se lee solo lo que había en v10.
+    final rule = await db
+        .customSelect('SELECT description, priority FROM recurring_rules')
+        .getSingle();
+    expect(rule.read<String>('description'), 'Netflix');
+    expect(rule.read<String>('priority'), RecurringPriority.flexible.name);
     // La tabla cambió en v15: se lee solo lo que había en v10.
     final profile = await db
         .customSelect('SELECT notifications_enabled FROM user_profile')
@@ -626,9 +636,12 @@ void main() {
     expect(installment.principal, 90000000);
     expect(installment.paidManuallyOn.toString(), contains('2026'));
     expect(installment.interestTransactionId, equals(null));
-    final rule = await db.select(db.recurringRuleTable).getSingle();
-    expect(rule.amount, 4500000);
-    expect(rule.originalCurrency, equals(null));
+    // La tabla cambió en v19: se lee solo lo que había en v11.
+    final rule = await db
+        .customSelect('SELECT amount, original_currency FROM recurring_rules')
+        .getSingle();
+    expect(rule.read<int>('amount'), 4500000);
+    expect(rule.readNullable<String>('original_currency'), equals(null));
     expect(await db.select(db.exchangeRateTable).get(), isEmpty);
     expect(await db.select(db.interestRateTable).get(), isEmpty);
 
@@ -870,6 +883,43 @@ void main() {
       expect(prefs.homeIntroShows, 0);
       expect(prefs.isEnabled, isTrue);
       expect(prefs.smsEnabled, isTrue);
+
+      await db.close();
+    },
+  );
+
+  test(
+    'v18 → v19 deja los recurrentes como antes y el historial vacío (D101)',
+    () async {
+      final schema = await verifier.schemaAt(18);
+      const at = "'2026-12-10T10:00:00', '2026-12-10T10:00:00'";
+      schema.rawDatabase
+        ..execute(
+          "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+        )
+        ..execute(
+          'INSERT INTO accounts (id, name, kind, currency_code, '
+          'opening_balance, opening_date, sort_order, created_at, updated_at) '
+          "VALUES ('banco', 'Banco', 'bank', 'COP', 50000000, '2026-11-01', 0, "
+          '$at), '
+          "('bolsillo', 'Ahorros', 'savings', 'COP', 0, '2026-11-01', 1, $at)",
+        )
+        ..execute(
+          'INSERT INTO recurring_rules (id, type, amount, currency_code, '
+          'account_id, to_account_id, description, frequency, start_date, '
+          'next_date, created_at, updated_at) VALUES '
+          "('r1', 'transfer', 10000000, 'COP', 'banco', 'bolsillo', 'Ahorro', "
+          "'monthly', '2026-11-05', '2026-12-05', $at)",
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 19);
+
+      final rule = await db.select(db.recurringRuleTable).getSingle();
+      expect(rule.description, 'Ahorro');
+      expect(rule.amount, 10000000);
+      expect(rule.isSavings, isFalse);
+      expect(await db.select(db.recurringOccurrenceTable).get(), isEmpty);
 
       await db.close();
     },

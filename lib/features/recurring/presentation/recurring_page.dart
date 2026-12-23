@@ -65,6 +65,14 @@ class RecurringPage extends ConsumerWidget {
     final dueLoans = ref.watch(dueLoansProvider);
     final pending = ref.watch(pendingOccurrencesProvider);
     final today = ref.today;
+    final savings = [
+      for (final r in rules)
+        if (r.isSavings) r,
+    ];
+    final others = [
+      for (final r in rules)
+        if (!r.isSavings) r,
+    ];
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -89,24 +97,42 @@ class RecurringPage extends ConsumerWidget {
           ],
           Text('Reglas', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
-          if (rules.isEmpty)
+          if (others.isEmpty)
             const Padding(
               padding: EdgeInsets.all(8),
               child: Text(
-                'Programa lo que se repite: arriendo, salario, suscripciones '
-                'o lo que apartas para ahorrar. Te recordará confirmarlo con '
-                'el importe real, o lo registrará solo si lo marcas como '
-                'automático.',
+                'Programa lo que se repite: arriendo, salario o '
+                'suscripciones. Te recordará confirmarlo con el importe real, '
+                'o lo registrará solo si lo marcas como automático.',
               ),
             )
           else
             Card(
               child: Column(
                 children: withDividers([
-                  for (final r in rules) _RuleTile(rule: r, today: today),
+                  for (final r in others) _RuleTile(rule: r, today: today),
                 ], indent: RowDivider.avatarIndent),
               ),
             ),
+          const SizedBox(height: 24),
+          Text('Aportes a ahorros', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          _ExplainedCard(
+            explanation:
+                'Aparta una cantidad fija cada semana, quincena o mes, sin '
+                'metas ni montos finales. Nada se descuenta solo: cada aporte '
+                'te espera en "Por confirmar".',
+            children: [
+              for (final r in savings) _SavingsTile(rule: r, today: today),
+              ListTile(
+                key: const Key('new-savings'),
+                leading: EmojiAvatar.drawing(HoymoniEmoji.ahorro),
+                title: const Text('Nuevo aporte a ahorros'),
+                trailing: const Icon(Icons.add),
+                onTap: () => unawaited(showSavingsEditor(context)),
+              ),
+            ],
+          ),
           if (loans.isNotEmpty) ...[
             const SizedBox(height: 24),
             Text('Préstamos', style: theme.textTheme.titleMedium),
@@ -549,6 +575,46 @@ class _CardFeeTile extends StatelessWidget {
   }
 }
 
+/// Un aporte fijo a ahorros (D101): de dónde sale, a dónde llega y cuándo.
+class _SavingsTile extends StatelessWidget {
+  const _SavingsTile({required this.rule, required this.today});
+
+  final RecurringRule rule;
+  final LocalDate today;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = rule;
+    final status = r.isPaused
+        ? 'En pausa'
+        : r.isFinished
+        ? 'Terminado'
+        : 'Próximo ${DateLabels.short(r.nextDate, today: today)}';
+    final slots = amountSlots(
+      context,
+      amount: MoneyText(r.amount, tone: MoneyTone.neutral),
+      subtitle: Text(
+        [
+          r.frequency.label,
+          status,
+          '${r.accountName} → ${r.toAccountName}',
+        ].join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+    final tile = ListTile(
+      key: Key('savings-${r.id}'),
+      leading: EmojiAvatar.drawing(HoymoniEmoji.ahorro),
+      title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: slots.subtitle,
+      trailing: slots.trailing,
+      onTap: () => unawaited(showRecurringEditor(context, existing: r)),
+    );
+    return r.isActive ? tile : Opacity(opacity: 0.6, child: tile);
+  }
+}
+
 class _RuleTile extends StatelessWidget {
   const _RuleTile({required this.rule, required this.today});
 
@@ -652,7 +718,9 @@ class PendingOccurrencesCard extends ConsumerWidget {
           p.date,
           tile(
             date: p.date,
-            leading: p.rule.type == TransactionType.transfer
+            leading: p.rule.isSavings
+                ? EmojiAvatar.drawing(HoymoniEmoji.ahorro)
+                : p.rule.type == TransactionType.transfer
                 ? EmojiAvatar.drawing(HoymoniEmoji.transferencia)
                 : EmojiAvatar(p.rule.categoryEmoji ?? '•'),
             title: p.rule.title,
@@ -792,7 +860,10 @@ class _ConfirmOccurrenceSheetState
             exchange: exchange,
             date: _date,
           );
-      return '${_rule.title} registrado: ${MoneyFormatter.format(typed)}';
+      return _rule.isSavings
+          ? 'Aporte confirmado: ${MoneyFormatter.format(typed)} a '
+                '${_rule.toAccountName}'
+          : '${_rule.title} registrado: ${MoneyFormatter.format(typed)}';
     });
   }
 
@@ -813,17 +884,23 @@ class _ConfirmOccurrenceSheetState
                         await ref
                             .read(recurringRepositoryProvider)
                             .skip(_rule.id, widget.occurrence.date);
-                        return '${_rule.title}: omitido esta vez';
+                        return _rule.isSavings
+                            ? '${_rule.title}: omitido esta vez, sin mover '
+                                  'dinero'
+                            : '${_rule.title}: omitido esta vez';
                       }),
                     ),
-              child: const Text('Omitir esta vez'),
+              child: Text(
+                _rule.isSavings ? 'Omitir este aporte' : 'Omitir esta vez',
+              ),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: FilledButton(
+              key: const Key('occurrence-confirm'),
               onPressed: _saving ? null : () => unawaited(_confirm()),
-              child: const Text('Registrar'),
+              child: Text(_rule.isSavings ? 'Confirmar aporte' : 'Registrar'),
             ),
           ),
         ],
@@ -831,10 +908,20 @@ class _ConfirmOccurrenceSheetState
       children: [
         Text(_rule.title, style: theme.textTheme.titleLarge),
         Text(
-          '${_rule.type.label} ${_rule.frequency.label.toLowerCase()} · '
+          '${_rule.isSavings ? 'Aporte a ahorros' : _rule.type.label} '
+          '${_rule.frequency.label.toLowerCase()} · '
           'previsto para el ${DateLabels.numeric(widget.occurrence.date)}',
           style: theme.textTheme.bodySmall,
         ),
+        if (_rule.isSavings) ...[
+          const SizedBox(height: 8),
+          Text(
+            'De ${_rule.accountName} a ${_rule.toAccountName}. Hasta que lo '
+            'confirmes, ningún saldo cambia.',
+            key: const Key('occurrence-savings-note'),
+            style: theme.textTheme.bodyMedium,
+          ),
+        ],
         const SizedBox(height: 16),
         CurrencyAmountField(
           key: const Key('occurrence-amount'),
@@ -874,9 +961,14 @@ class _ConfirmOccurrenceSheetState
   }
 }
 
+/// Un aporte fijo a ahorros nuevo (D101).
+Future<void> showSavingsEditor(BuildContext context) =>
+    showRecurringEditor(context, savings: true);
+
 Future<void> showRecurringEditor(
   BuildContext context, {
   RecurringRule? existing,
+  bool savings = false,
 }) async {
   // `true` al guardar; el id de la regla nueva si pidió agregarla al
   // calendario (D98).
@@ -885,7 +977,10 @@ Future<void> showRecurringEditor(
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => _RecurringEditor(existing: existing),
+    builder: (_) => _RecurringEditor(
+      existing: existing,
+      savings: savings || (existing?.isSavings ?? false),
+    ),
   );
   if (saved is String && context.mounted) {
     // Ya guardada, con su próxima fecha calculada por el repositorio.
@@ -905,9 +1000,12 @@ Future<void> showRecurringEditor(
 }
 
 class _RecurringEditor extends ConsumerStatefulWidget {
-  const _RecurringEditor({this.existing});
+  const _RecurringEditor({this.existing, this.savings = false});
 
   final RecurringRule? existing;
+
+  /// Aporte fijo a ahorros (D101): transferencia, nunca automática.
+  final bool savings;
 
   @override
   ConsumerState<_RecurringEditor> createState() => _RecurringEditorState();
@@ -915,7 +1013,10 @@ class _RecurringEditor extends ConsumerStatefulWidget {
 
 class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
   late final RecurringRule? _rule = widget.existing;
-  late TransactionType _type = _rule?.type ?? TransactionType.expense;
+  late final bool _savings = widget.savings;
+  late TransactionType _type =
+      _rule?.type ??
+      (_savings ? TransactionType.transfer : TransactionType.expense);
   final _amount = TextEditingController();
   final _exchange = ExchangeForm();
   late final _description = TextEditingController(text: _rule?.description);
@@ -934,9 +1035,20 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
 
   bool get _isEditing => _rule != null;
 
+  /// Lo que se hizo con cada fecha del aporte (D101).
+  late final Stream<List<RecurringOccurrence>>? _history = switch (_rule) {
+    final rule? when _savings =>
+      ref.read(recurringRepositoryProvider).watchHistory(rule.id),
+    _ => null,
+  };
+
+  /// La explicación del aporte cambia con la cantidad escrita.
+  void _refresh() => setState(() {});
+
   @override
   void initState() {
     super.initState();
+    if (_savings) _amount.addListener(_refresh);
     if (_rule case final rule?) {
       _exchange.show(
         _amount,
@@ -969,6 +1081,13 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           b.account,
     ];
   }
+
+  String? _nameOf(String? accountId) =>
+      (ref.read(accountBalancesProvider).value ?? const <AccountBalance>[])
+          .where((b) => b.account.id == accountId)
+          .firstOrNull
+          ?.account
+          .name;
 
   String? _currencyOf(String? accountId) =>
       (ref.read(accountBalancesProvider).value ?? const <AccountBalance>[])
@@ -1028,6 +1147,14 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
       setState(() => _error = e.message);
       return;
     }
+    if (_savings && _description.text.trim().isEmpty) {
+      setState(() => _error = 'Escribe un nombre para el aporte.');
+      return;
+    }
+    if (_savings && _toAccountId == null) {
+      setState(() => _error = 'Elige dónde se guarda el ahorro.');
+      return;
+    }
     final input = RecurringInput(
       type: _type,
       amount: amount,
@@ -1037,9 +1164,11 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
       description: _description.text,
       frequency: _frequency,
       startDate: _start,
-      endDate: _end,
-      isAutomatic: _automatic,
+      // Un aporte terminado sigue terminado (D101).
+      endDate: _savings ? _rule?.endDate : _end,
+      isAutomatic: !_savings && _automatic,
       priority: _priority,
+      isSavings: _savings,
       exchange: exchange,
     );
     final repo = ref.read(recurringRepositoryProvider);
@@ -1130,6 +1259,23 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
     }
   }
 
+  /// Terminar un aporte conserva su historial (D101).
+  Future<void> _finish() async {
+    final ok = await confirmAction(
+      context,
+      title: '¿Terminar "${_rule!.title}"?',
+      message:
+          'No se programarán más aportes. Los que ya confirmaste se quedan '
+          'en tus movimientos y en el historial; lo que faltaba confirmar se '
+          'descarta.',
+      confirmLabel: 'Terminar',
+      destructive: true,
+    );
+    if (ok) {
+      await _run(() => ref.read(recurringRepositoryProvider).finish(_rule!.id));
+    }
+  }
+
   Future<LocalDate?> _pick(LocalDate initial) async {
     final picked = await showSoftDatePicker(
       context: context,
@@ -1180,12 +1326,23 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
               ),
             ),
             const SizedBox(width: 8),
-            IconButton.outlined(
-              tooltip: 'Eliminar regla',
-              onPressed: _saving ? null : () => unawaited(_delete()),
-              icon: const Icon(Icons.delete_outline),
-              color: theme.colorScheme.error,
-            ),
+            if (_savings)
+              IconButton.outlined(
+                key: const Key('finish-savings'),
+                tooltip: 'Terminar aporte',
+                onPressed: _saving || _rule!.isFinished
+                    ? null
+                    : () => unawaited(_finish()),
+                icon: const Icon(Icons.stop_circle_outlined),
+                color: theme.colorScheme.error,
+              )
+            else
+              IconButton.outlined(
+                tooltip: 'Eliminar regla',
+                onPressed: _saving ? null : () => unawaited(_delete()),
+                icon: const Icon(Icons.delete_outline),
+                color: theme.colorScheme.error,
+              ),
             const SizedBox(width: 12),
           ],
           Expanded(
@@ -1197,10 +1354,12 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
         ],
       ),
       children: [
-        Text(
-          _isEditing ? 'Editar recurrente' : 'Nuevo movimiento recurrente',
-          style: theme.textTheme.titleLarge,
-        ),
+        Text(switch ((_savings, _isEditing)) {
+          (true, true) => 'Editar aporte a ahorros',
+          (true, false) => 'Nuevo aporte a ahorros',
+          (false, true) => 'Editar recurrente',
+          (false, false) => 'Nuevo movimiento recurrente',
+        }, style: theme.textTheme.titleLarge),
         if (_rule?.isPaused ?? false) ...[
           const SizedBox(height: 12),
           Card(
@@ -1220,34 +1379,39 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
             ),
           ),
         ],
-        const SizedBox(height: 16),
-        SegmentedButton<TransactionType>(
-          segments: const [
-            ButtonSegment(value: TransactionType.expense, label: Text('Gasto')),
-            ButtonSegment(
-              value: TransactionType.income,
-              label: Text('Ingreso'),
-            ),
-            ButtonSegment(
-              value: TransactionType.transfer,
-              label: Text('Transferir'),
-            ),
-          ],
-          selected: {_type},
-          showSelectedIcon: false,
-          onSelectionChanged: (s) => setState(() {
-            _type = s.first;
-            _categoryId = null;
-            _error = null;
-          }),
-        ),
+        if (!_savings) ...[
+          const SizedBox(height: 16),
+          SegmentedButton<TransactionType>(
+            segments: const [
+              ButtonSegment(
+                value: TransactionType.expense,
+                label: Text('Gasto'),
+              ),
+              ButtonSegment(
+                value: TransactionType.income,
+                label: Text('Ingreso'),
+              ),
+              ButtonSegment(
+                value: TransactionType.transfer,
+                label: Text('Transferir'),
+              ),
+            ],
+            selected: {_type},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setState(() {
+              _type = s.first;
+              _categoryId = null;
+              _error = null;
+            }),
+          ),
+        ],
         const SizedBox(height: 16),
         CurrencyAmountField(
           key: const Key('recurring-amount'),
           controller: _amount,
           conversion: _conversion,
           onCurrency: (code) => setState(() => _exchange.currency = code),
-          label: 'Importe habitual',
+          label: _savings ? 'Cantidad por aporte' : 'Importe habitual',
         ),
         ExchangeSection(
           form: _exchange,
@@ -1261,9 +1425,11 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           controller: _description,
           maxLength: 200,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Descripción',
-            hintText: 'Arriendo, Netflix, Salario…',
+          decoration: InputDecoration(
+            labelText: _savings ? 'Nombre del aporte' : 'Descripción',
+            hintText: _savings
+                ? 'Fondo de emergencia, Viaje, Colchón…'
+                : 'Arriendo, Netflix, Salario…',
             counterText: '',
           ),
         ),
@@ -1302,6 +1468,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
         const SizedBox(height: 12),
         _AccountField(
           label: switch (_type) {
+            _ when _savings => 'Sale de',
             TransactionType.income => 'Recibido en',
             TransactionType.transfer => 'Desde',
             _ => 'Pagado con',
@@ -1313,7 +1480,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
         if (_type == TransactionType.transfer) ...[
           const SizedBox(height: 12),
           _AccountField(
-            label: 'Hacia',
+            label: _savings ? 'Se guarda en' : 'Hacia',
             value: _toAccountId,
             options: destinations.where((a) => a.id != _accountId).toList(),
             onChanged: (id) => setState(() => _toAccountId = id),
@@ -1326,7 +1493,10 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           initialValue: _frequency,
           decoration: const InputDecoration(labelText: 'Se repite'),
           items: [
-            for (final f in RecurrenceFrequency.values)
+            for (final f
+                in _savings
+                    ? RecurrenceRules.savingsFrequencies
+                    : RecurrenceFrequency.values)
               DropdownMenuItem(value: f, child: Text(f.label)),
           ],
           onChanged: (f) {
@@ -1340,27 +1510,32 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           children: [
             ActionChip(
               avatar: const Icon(Icons.event_outlined, size: 18),
-              label: Text('Desde ${DateLabels.short(_start, today: today)}'),
+              label: Text(
+                _savings && !_isEditing
+                    ? 'Primer aporte: ${DateLabels.short(_start, today: today)}'
+                    : 'Desde ${DateLabels.short(_start, today: today)}',
+              ),
               onPressed: () => unawaited(() async {
                 final d = await _pick(_start);
                 if (d != null) setState(() => _start = d);
               }()),
             ),
-            InputChip(
-              avatar: const Icon(Icons.event_busy_outlined, size: 18),
-              label: Text(
-                _end == null
-                    ? 'Sin fecha final'
-                    : 'Hasta ${DateLabels.short(_end!, today: today)}',
+            if (!_savings)
+              InputChip(
+                avatar: const Icon(Icons.event_busy_outlined, size: 18),
+                label: Text(
+                  _end == null
+                      ? 'Sin fecha final'
+                      : 'Hasta ${DateLabels.short(_end!, today: today)}',
+                ),
+                onPressed: () => unawaited(() async {
+                  final d = await _pick(_end ?? _start);
+                  if (d != null) setState(() => _end = d);
+                }()),
+                onDeleted: _end == null
+                    ? null
+                    : () => setState(() => _end = null),
               ),
-              onPressed: () => unawaited(() async {
-                final d = await _pick(_end ?? _start);
-                if (d != null) setState(() => _end = d);
-              }()),
-              onDeleted: _end == null
-                  ? null
-                  : () => setState(() => _end = null),
-            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -1376,17 +1551,33 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           key: const Key('recurring-next'),
           style: theme.textTheme.bodySmall,
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Registrar automáticamente'),
-          subtitle: Text(
-            _automatic
-                ? 'Se registra solo con el importe habitual al abrir la app.'
-                : 'Te lo recordará para que lo confirmes con el importe real.',
+        if (_savings) ...[
+          const SizedBox(height: 12),
+          _SavingsExplanation(
+            amount: _amount.text,
+            currency: _conversion.currency,
+            frequency: _frequency,
+            from: _nameOf(_accountId),
+            to: _nameOf(_toAccountId),
+            next: isOver ? null : next,
+            today: today,
           ),
-          value: _automatic,
-          onChanged: (v) => setState(() => _automatic = v),
-        ),
+          if (_history case final history?) ...[
+            const SizedBox(height: 12),
+            _SavingsHistory(history: history, rule: _rule!, today: today),
+          ],
+        ] else
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Registrar automáticamente'),
+            subtitle: Text(
+              _automatic
+                  ? 'Se registra solo con el importe habitual al abrir la app.'
+                  : 'Te lo recordará para que lo confirmes con el importe real.',
+            ),
+            value: _automatic,
+            onChanged: (v) => setState(() => _automatic = v),
+          ),
         // Uno nuevo se guarda primero: el evento sale del pago guardado (D98).
         if (_rule == null &&
             _type == TransactionType.expense &&
@@ -1418,6 +1609,166 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           RecurringAliasesField(ruleId: rule.id),
         ],
       ],
+    );
+  }
+}
+
+/// Lo que hará el aporte, con los datos del formulario (D101).
+class _SavingsExplanation extends StatelessWidget {
+  const _SavingsExplanation({
+    required this.amount,
+    required this.currency,
+    required this.frequency,
+    required this.from,
+    required this.to,
+    required this.next,
+    required this.today,
+  });
+
+  final String amount;
+  final String currency;
+  final RecurrenceFrequency frequency;
+  final String? from;
+  final String? to;
+  final LocalDate? next;
+  final LocalDate today;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final money = MoneyFormatter.tryParse(amount, Currencies.byCode(currency));
+    final how = switch (frequency) {
+      RecurrenceFrequency.weekly => 'Cada semana',
+      RecurrenceFrequency.semimonthly =>
+        'Cada quincena (el 15 y el último día)',
+      _ => 'Cada mes',
+    };
+    final what = money != null && money.isPositive
+        ? MoneyFormatter.format(money)
+        : 'la cantidad que elijas';
+    Widget line(IconData icon, String text) => Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: theme.colorScheme.primary),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
+        ],
+      ),
+    );
+    return Card(
+      key: const Key('savings-explanation'),
+      margin: EdgeInsets.zero,
+      color: theme.colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Así funciona', style: theme.textTheme.titleSmall),
+            Text(
+              'Un aporte fijo te ayuda a crear el hábito de ahorrar, sin '
+              'metas ni montos finales.',
+              style: theme.textTheme.bodySmall,
+            ),
+            line(Icons.savings_outlined, '$how apartarás $what.'),
+            line(
+              Icons.swap_horiz,
+              'Sale de ${from ?? 'la cuenta que elijas'} y se guarda en '
+              '${to ?? 'la cuenta de ahorro que elijas'}.',
+            ),
+            line(
+              Icons.notifications_none,
+              next == null
+                  ? 'Nada se descuenta solo: cada aporte te espera en "Por '
+                        'confirmar".'
+                  : 'Nada se descuenta solo: el '
+                        '${DateLabels.short(next!, today: today)} el aporte te '
+                        'espera en "Por confirmar".',
+            ),
+            line(
+              Icons.check_circle_outline,
+              'Tú lo confirmas, cambias la cantidad o lo omites. Mientras '
+              'espera, tus saldos no cambian.',
+            ),
+            line(
+              Icons.account_balance_wallet_outlined,
+              'Es dinero que pasa entre tus cuentas: no es un gasto y tu '
+              'patrimonio sigue igual.',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Los aportes confirmados y omitidos, y los que esperan (D101).
+class _SavingsHistory extends StatelessWidget {
+  const _SavingsHistory({
+    required this.history,
+    required this.rule,
+    required this.today,
+  });
+
+  final Stream<List<RecurringOccurrence>> history;
+  final RecurringRule rule;
+  final LocalDate today;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final waiting = rule.isActive
+        ? RecurrenceRules.occurrencesUntil(rule, today).length
+        : 0;
+    return StreamBuilder<List<RecurringOccurrence>>(
+      stream: history,
+      builder: (context, snapshot) {
+        final items = snapshot.data ?? const <RecurringOccurrence>[];
+        final confirmed = [
+          for (final o in items)
+            if (o.status == OccurrenceStatus.confirmed) o,
+        ];
+        return Column(
+          key: const Key('savings-history'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Historial', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(
+              [
+                if (confirmed.length == 1)
+                  '1 confirmado'
+                else
+                  '${confirmed.length} confirmados',
+                '${items.length - confirmed.length} omitidos',
+                if (waiting > 0) '$waiting por confirmar',
+              ].join(' · '),
+              style: theme.textTheme.bodySmall,
+            ),
+            for (final o in items.take(6))
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  o.status == OccurrenceStatus.confirmed
+                      ? Icons.check_circle_outline
+                      : Icons.remove_circle_outline,
+                  color: o.status == OccurrenceStatus.confirmed
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outline,
+                ),
+                title: Text(DateLabels.short(o.date, today: today)),
+                subtitle: Text(o.status.label),
+                trailing: switch (o.amount) {
+                  final m? => Text(MoneyFormatter.format(m)),
+                  null => null,
+                },
+              ),
+          ],
+        );
+      },
     );
   }
 }

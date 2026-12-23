@@ -374,6 +374,12 @@ void main() {
       findsOneWidget,
     );
     final tile = find.text('Libre inversión');
+    // Debajo de las reglas y los aportes a ahorros (D101).
+    await tester.scrollUntilVisible(
+      tile,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await Scrollable.ensureVisible(tester.element(tile), alignment: 0.5);
     await tester.pumpAndSettle();
     expect(find.textContaining('Cuota 1 de 3'), findsOneWidget);

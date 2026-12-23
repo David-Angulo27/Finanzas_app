@@ -56,6 +56,7 @@ final class DriftLedgerRepository implements LedgerRepository {
       .customSelect(
         'SELECT t.id, t.type, t.date, t.description, t.category_id, '
         '  t.recurring_rule_id, t.debit_card_id, t.refund_of_id, t.fee_of_id, '
+        '  rr.is_savings, '
         '  t.original_amount, t.original_currency, t.exchange_rate, '
         '  ip.interest_rate, ip.interest_basis, ip.interest_from, '
         '  ip.note AS plan_note, '
@@ -81,6 +82,7 @@ final class DriftLedgerRepository implements LedgerRepository {
         'LEFT JOIN debit_cards d ON d.id = t.debit_card_id '
         'LEFT JOIN installment_plans ip ON ip.transaction_id = t.id '
         'LEFT JOIN loan_payments lp ON lp.transaction_id = t.id '
+        'LEFT JOIN recurring_rules rr ON rr.id = t.recurring_rule_id '
         'WHERE t.deleted_at IS NULL '
         'ORDER BY t.date DESC, t.created_at DESC, t.id DESC, e.amount ASC',
         readsFrom: {
@@ -95,6 +97,7 @@ final class DriftLedgerRepository implements LedgerRepository {
           _db.sharedExpensePartTable,
           _db.personTable,
           _db.attachmentTable,
+          _db.recurringRuleTable,
         },
       )
       .watch()
@@ -177,6 +180,7 @@ final class DriftLedgerRepository implements LedgerRepository {
             recurringRuleId: r.readNullable<String>('recurring_rule_id'),
             refundOfId: r.readNullable<String>('refund_of_id'),
             feeOfId: r.readNullable<String>('fee_of_id'),
+            isSavings: r.readNullable<bool>('is_savings') ?? false,
             sharedParts: sharedParts[id],
             loanSplit: switch (r.readNullable<String>('loan_id')) {
               null => null,
@@ -983,8 +987,15 @@ final class DriftLedgerRepository implements LedgerRepository {
       _db.loanPaymentTable,
     )..where((p) => p.transactionId.equals(id))).getSingleOrNull();
     final currency = entries.first.readTable(_db.entryTable).currencyCode;
+    final rule = switch (tx.recurringRuleId) {
+      null => null,
+      final ruleId => await (_db.select(
+        _db.recurringRuleTable,
+      )..where((r) => r.id.equals(ruleId))).getSingleOrNull(),
+    };
     return TransactionView(
       id: tx.id,
+      isSavings: rule?.isSavings ?? false,
       type: tx.type,
       date: tx.date,
       description: tx.description,

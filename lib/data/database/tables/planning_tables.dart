@@ -82,11 +82,47 @@ class RecurringRuleTable extends Table with AuditColumns {
   TextColumn get originalCurrency => text().nullable()();
   IntColumn get exchangeRate => integer().nullable()();
 
+  /// Aporte fijo a ahorros (v19, D101): transferencia que nunca es
+  /// automática.
+  BoolColumn get isSavings => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 
   @override
   List<String> get customConstraints => ['CHECK (amount > 0)'];
+}
+
+/// Lo que se hizo con cada fecha de un recurrente (v19, D101): registrada u
+/// omitida. La clave impide decidir dos veces la misma fecha y guarda el
+/// historial. Lo pendiente no se guarda: se deriva de `next_date`.
+@DataClassName('RecurringOccurrenceRow')
+class RecurringOccurrenceTable extends Table with AuditColumns {
+  @override
+  String get tableName => 'recurring_occurrences';
+
+  /// CASCADE: el historial es de la regla. Un aporte con historial no se
+  /// elimina: se termina.
+  TextColumn get ruleId =>
+      text().references(RecurringRuleTable, #id, onDelete: KeyAction.cascade)();
+  TextColumn get date => text().map(const LocalDateConverter())();
+  TextColumn get status => textEnum<OccurrenceStatus>()();
+
+  /// El movimiento registrado. SET NULL por si alguna vez se borra del todo.
+  TextColumn get transactionId => text().nullable().references(
+    TransactionTable,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+
+  @override
+  Set<Column<Object>> get primaryKey => {ruleId, date};
+
+  @override
+  List<String> get customConstraints => [
+    // Una fecha omitida no tiene movimiento.
+    "CHECK (status = 'confirmed' OR transaction_id IS NULL)",
+  ];
 }
 
 /// Avisos únicos ya enviados (p. ej. "llevas el 80 % del presupuesto de

@@ -51,6 +51,7 @@ part 'app_database.g.dart';
     InstallmentTable,
     BudgetTable,
     RecurringRuleTable,
+    RecurringOccurrenceTable,
     NotificationLogTable,
     DebitCardTable,
     ImportBatchTable,
@@ -115,7 +116,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 18;
+  static const currentSchemaVersion = 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -355,6 +356,14 @@ class AppDatabase extends _$AppDatabase {
       from17To18: (m, schema) => transaction(() async {
         await m.addColumn(schema.transactions, schema.transactions.feeOfId);
         await customStatement('PRAGMA user_version = 18');
+      }),
+      from18To19: (m, schema) => transaction(() async {
+        await m.addColumn(
+          schema.recurringRules,
+          schema.recurringRules.isSavings,
+        );
+        await m.createTable(schema.recurringOccurrences);
+        await customStatement('PRAGMA user_version = 19');
       }),
     ),
     beforeOpen: (details) async {

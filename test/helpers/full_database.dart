@@ -165,6 +165,7 @@ Future<void> fillEveryTable(
     'original_amount': 1250,
     'original_currency': 'USD',
     'exchange_rate': 40000000,
+    'is_savings': 1,
   });
 
   // Una operación de cada tipo, y una devolución eliminada con todo lleno.
@@ -306,6 +307,12 @@ Future<void> fillEveryTable(
     'alert_percent': 65,
   });
   await insert('notification_log', {'key': 'aviso-de-prueba'});
+  await insert('recurring_occurrences', {
+    'rule_id': 'recurrente',
+    'date': day,
+    'status': OccurrenceStatus.confirmed.name,
+    'transaction_id': 'mov-transfer',
+  });
   await insert('exchange_rates', {
     'id': 'cambio',
     'base_code': 'USD',
