@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.view.WindowManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.FileProvider
+import com.google.mlkit.common.MlKit
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -39,6 +40,12 @@ import kotlin.concurrent.thread
 ///   notificaciones (D72).
 /// - openNotificationSettings, openAppSettings: los ajustes del teléfono.
 /// - openMail: un correo nuevo.
+/// - cameraGranted, askCamera: el permiso de cámara (D102), que piden el
+///   escáner de facturas y la foto de un comprobante al usarlos. askCamera
+///   responde "granted", "denied" o "blocked".
+/// - prepareScanner: arranca ML Kit para leer QR (D102). Su arranque automático
+///   está quitado del manifiesto para no demorar la apertura (D66); arrancarlo
+///   otra vez no hace nada.
 ///
 /// Es una FlutterFragmentActivity porque la huella (local_auth) la necesita.
 class MainActivity : FlutterFragmentActivity() {
@@ -157,6 +164,14 @@ class MainActivity : FlutterFragmentActivity() {
                     "openSheet" -> result.success(openSheet(call.argument<String>("uri")))
                     "openAppSettings" -> openSystemScreen(listOf(appSettings()), result)
                     "appVersion" -> result.success(appVersion())
+                    "cameraGranted" -> result.success(
+                        CaptureSettings.isGranted(this, Manifest.permission.CAMERA),
+                    )
+                    "askCamera" -> ask(Manifest.permission.CAMERA, result)
+                    "prepareScanner" -> {
+                        MlKit.initialize(applicationContext)
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }

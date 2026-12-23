@@ -34,6 +34,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 17 | D97 | `capture_preferences.home_intro_shows` (INTEGER, por defecto 0): veces que el avatar presentó la bandeja en Inicio; 3 = no sale más |
 | 18 | D100 | `transactions.fee_of_id` (FK a `transactions`, RESTRICT): la comisión de un avance apunta al avance; se elimina y se restaura con él. Tipo de movimiento nuevo `cashAdvance` (texto, sin cambio de columna) |
 | 19 | D101 | `recurring_rules.is_savings` (BOOLEAN, por defecto 0); `recurring_occurrences` (PK `rule_id` + `date`; `status` `confirmed`/`skipped`; `transaction_id` opcional, SET NULL; CASCADE con la regla): qué se hizo con cada fecha. Frecuencia nueva `semimonthly` (texto, sin cambio de columna) |
+| 20 | D102 | `invoices` (PK y FK `transaction_id`, CASCADE; `cufe`, `nit`, `number` opcionales; índice por `cufe`): la factura electrónica de un gasto |
 
 ## Tablas de la versión 1
 
@@ -264,6 +265,15 @@ Cada deuda es una **cuenta interna** (`accounts.kind` = `personReceivable` "me d
 
 El archivo **no** está en la base de datos; la copia de seguridad lo incluye aparte, o dice que va por fuera (D45, D84). La miniatura
 tampoco: se rehace (`cache/miniaturas`). D84 no cambió esta tabla.
+
+### `invoices` (facturas electrónicas, v20, D102)
+| Columna | Tipo | Notas |
+|---|---|---|
+| transaction_id | TEXT PK, FK CASCADE | el gasto; si se elimina (borrado lógico) la factura queda y vuelve con él |
+| cufe | TEXT | CUFE o CUDE en minúsculas, hasta 96 (índice; no es único: se puede registrar dos veces tras el aviso) |
+| nit | TEXT | NIT del comercio, solo dígitos |
+| number | TEXT | número de la factura, hasta 40 |
+| created_at, updated_at | DATETIME | |
 
 ### `installment_plans` (cambios)
 `transaction_id` pasa a ser opcional: un plan sin compra es una compra a cuotas **anterior a la app** (D24,

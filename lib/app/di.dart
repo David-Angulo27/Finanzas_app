@@ -26,6 +26,7 @@ import '../data/io/file_picker.dart';
 import '../data/io/file_sharer.dart';
 import '../data/io/guarded_io.dart';
 import '../data/io/phone_permissions.dart';
+import '../data/io/qr_reader.dart';
 import '../data/io/shared_text.dart';
 import '../data/io/template_download.dart';
 import '../data/io/thumbnail_store.dart';
@@ -45,6 +46,7 @@ import '../data/repositories/drift_debit_card_repository.dart';
 import '../data/repositories/drift_debt_repository.dart';
 import '../data/repositories/drift_detected_repository.dart';
 import '../data/repositories/drift_import_repository.dart';
+import '../data/repositories/drift_invoice_repository.dart';
 import '../data/repositories/drift_ledger_repository.dart';
 import '../data/repositories/drift_loan_repository.dart';
 import '../data/repositories/drift_profile_repository.dart';
@@ -67,6 +69,7 @@ import '../domain/categories/category.dart';
 import '../domain/debts/debt.dart';
 import '../domain/import/import_batch.dart';
 import '../domain/institutions/country.dart';
+import '../domain/invoices/invoice_repository.dart';
 import '../domain/ledger/balance_calculator.dart';
 import '../domain/ledger/transaction.dart';
 import '../domain/loans/loan.dart';
@@ -162,6 +165,15 @@ final categoryRepositoryProvider = Provider<CategoryRepository>(
 final ledgerRepositoryProvider = Provider<LedgerRepository>(
   (ref) => DriftLedgerRepository(ref.watch(databaseProvider)),
 );
+
+/// Facturas electrónicas de los movimientos (D102).
+final invoiceRepositoryProvider = Provider<InvoiceRepository>(
+  (ref) => DriftInvoiceRepository(ref.watch(databaseProvider)),
+);
+
+/// Lee el QR de una imagen o de una página de un PDF. Las pruebas lo
+/// sustituyen.
+final qrReaderProvider = Provider<QrReader>((ref) => const MlKitQrReader());
 
 final importRepositoryProvider = Provider<ImportRepository>(
   (ref) => DriftImportRepository(

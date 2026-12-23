@@ -454,6 +454,9 @@ void main() {
     };
     expect(sms, {'RECEIVE_SMS', 'READ_SMS'});
     declared.removeAll(sms);
+    // La cámara se pide al usarla, con su explicación (D102).
+    expect(declared.remove('CAMERA'), isTrue);
+    expect(PermissionTexts.cameraNote.title, 'Cámara');
     expect(declared, isNotEmpty);
     expect(PermissionTexts.automatic.keys, containsAll(declared));
     expect(manifest, isNot(contains('EXACT_ALARM"')));

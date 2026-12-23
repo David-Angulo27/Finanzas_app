@@ -60,6 +60,7 @@ part 'app_database.g.dart';
     DebtDetailsTable,
     SharedExpensePartTable,
     AttachmentTable,
+    InvoiceTable,
     DetectedTransactionTable,
     ParserTemplateTable,
     KeywordRuleTable,
@@ -116,7 +117,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 19;
+  static const currentSchemaVersion = 20;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -364,6 +365,11 @@ class AppDatabase extends _$AppDatabase {
         );
         await m.createTable(schema.recurringOccurrences);
         await customStatement('PRAGMA user_version = 19');
+      }),
+      from19To20: (m, schema) => transaction(() async {
+        await m.createTable(schema.invoices);
+        await m.createIndex(schema.idxInvoicesCufe);
+        await customStatement('PRAGMA user_version = 20');
       }),
     ),
     beforeOpen: (details) async {

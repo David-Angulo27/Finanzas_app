@@ -109,6 +109,22 @@ class _PermissionsPageState extends ConsumerState<PermissionsPage> {
               ),
             ),
           ],
+          if (defaultTargetPlatform == TargetPlatform.android)
+            _Choice(
+              key: const Key('permission-camera'),
+              note: PermissionTexts.cameraNote,
+              on: ref.watch(cameraPermissionProvider).value,
+              onTap: () => unawaited(
+                ref.read(cameraPermissionProvider).value ?? false
+                    ? _open(ref.read(phonePermissionsProvider).openAppSettings)
+                    : _run(
+                        () => requestCameraAccess(
+                          context,
+                          PermissionTexts.cameraForScan,
+                        ),
+                      ),
+              ),
+            ),
           if (autoStart case final autoStart?)
             _Choice(
               key: const Key('permission-auto-start'),

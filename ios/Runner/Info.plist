@@ -29,7 +29,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Para tomar la foto de un comprobante y adjuntarla a un movimiento. No la enviamos a ningún servidor.</string>
+	<string>Para leer el QR de tus facturas y tomar la foto de un comprobante. Las imágenes se leen en tu iPhone y no las enviamos a ningún servidor.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Para abrir Hoymoni con tu rostro, sin escribir el PIN. Hoymoni nunca ve ni guarda tu rostro.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

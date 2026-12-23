@@ -41,16 +41,18 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.12';
+  static const version = '1.13';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'Puedes programar aportes fijos a ahorros. Se guardan el nombre, la '
-        'cantidad, cada cuánto, las cuentas de origen y destino, y qué '
-        'hiciste con cada fecha (confirmado u omitido). Todo queda solo en tu '
-        'teléfono y en tus copias cifradas.',
-    'Ningún aporte mueve dinero solo: cada uno espera tu confirmación.',
-    'No se piden permisos nuevos.',
+    'Puedes escanear el código QR de una factura electrónica para llenar un '
+        'gasto. La app pide el permiso de cámara al usarlo, o al tomar la foto '
+        'de un comprobante, solo si falta. Lo que ve la cámara se lee en tu '
+        'teléfono, en el momento, y no se graba ni se guarda.',
+    'De la factura se guardan el CUFE, el NIT del comercio y el número, con '
+        'el gasto, para avisarte si ya la registraste. La app recuerda el '
+        'nombre y la categoría que le pones a cada NIT.',
+    'Nada de esto sale de tu teléfono, salvo en tus copias cifradas.',
   ];
 
   static const title = 'Política de privacidad';
@@ -113,6 +115,12 @@ abstract final class PrivacyPolicy {
               'guardan tal como están.',
         ),
         _t(
+          'Facturas electrónicas',
+          'si escaneas el código QR de una factura: el CUFE (su código único), '
+              'el NIT del comercio y el número de la factura, junto al gasto. '
+              'El QR se lee en tu teléfono, sin internet.',
+        ),
+        _t(
           'Pagos detectados',
           'el tipo, el valor, la moneda, el comercio, la fecha y los últimos 4 '
               'dígitos. Pueden venir de los SMS de tu banco, si das el permiso '
@@ -123,9 +131,9 @@ abstract final class PrivacyPolicy {
         ),
         _t(
           'Lo que la app recuerda',
-          'el nombre, la categoría y la cuenta que le pones a un comercio, y '
-              'los formatos de mensajes que le enseñas, para leer mejor el '
-              'siguiente pago.',
+          'el nombre, la categoría y la cuenta que le pones a un comercio (o '
+              'al NIT de una factura), y los formatos de mensajes que le '
+              'enseñas, para leer mejor el siguiente pago.',
         ),
         _t(
           'Copias antes de restaurar',
@@ -361,6 +369,14 @@ abstract final class PrivacyPolicy {
               'recibes avisos.',
         ),
         _t(
+          'Cámara',
+          'para leer el código QR de una factura y tomar la foto de un '
+              'comprobante. Se pide al usar una de las dos, solo si falta. Lo '
+              'que ve la cámara al escanear se analiza en tu teléfono y no se '
+              'guarda; la foto de un comprobante, solo si la adjuntas. Si no '
+              'lo das, eliges una imagen o un archivo.',
+        ),
+        _t(
           'Huella o rostro',
           'para abrir la app más rápido. Si no lo usas, entras con tu PIN.',
         ),
@@ -406,9 +422,9 @@ abstract final class PrivacyPolicy {
         ),
       ]),
       const PolicyText(
-        'La app no pide ubicación, contactos, calendario, micrófono, cámara ni '
-        'acceso a tus archivos, y no puede enviar SMS: para un comprobante se '
-        'abre la cámara o el selector del teléfono y solo recibe lo que elijas. '
+        'La app no pide ubicación, contactos, calendario, micrófono ni acceso a '
+        'tus archivos, y no puede enviar SMS: para un comprobante o una '
+        'factura se abre el selector del teléfono y solo recibe lo que elijas. '
         'Tampoco cambia por su cuenta el ahorro de batería: te muestra los '
         'pasos y tú decides. En iPhone, el sistema sí te pide permiso para '
         'usar la cámara y para guardar un comprobante en tus fotos. '

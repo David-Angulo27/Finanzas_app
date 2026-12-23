@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 23-dic-2026: aporte fijo a ahorros (D101).
+> Última actualización: 23-dic-2026: escanear el QR de la factura electrónica (D102).
 
 ## Resumen
 
@@ -9,8 +9,8 @@
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, si D89 quedó bien en el teléfono y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
-| Esquema de base de datos | v17 (presentación de la bandeja en Inicio, D97) |
-| Pruebas | 1298, todas pasan; `flutter analyze` sin avisos |
+| Esquema de base de datos | v20 (facturas electrónicas, D102) |
+| Pruebas | 1550, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (21-dic-2026)
@@ -88,7 +88,7 @@ Resumen; el detalle y quién hace cada cosa, en [LANZAMIENTO.md](LANZAMIENTO.md)
 | 10 — Pulido | Paleta (verdes + azul marino, luego reemplazada por D50) en claro y oscuro, accesibilidad probada (zonas táctiles, lector de pantalla, contraste, letra grande), animaciones discretas, rendimiento con 9.000 movimientos, iOS preparado (sin probar) | ✅ | `32b7dad` |
 
 Detalle de cada fase: reglas en [REGLAS_FINANCIERAS.md](REGLAS_FINANCIERAS.md), tablas en
-[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D101 en [DECISIONES.md](DECISIONES.md).
+[MODELO_DATOS.md](MODELO_DATOS.md), decisiones D1–D102 en [DECISIONES.md](DECISIONES.md).
 
 ## Después de la Fase 10: identidad Hoymoni (D50)
 
@@ -453,6 +453,13 @@ En `main` e instalado (23-dic-2026). Detalle en [DECISIONES.md](DECISIONES.md).
 Pedido por el usuario el 22-dic-2026: aportes semanales, quincenales (15 y fin de mes) o mensuales entre cuentas propias,
 sin metas, que esperan confirmación en "Por confirmar"; historial por fecha, "Terminar" que conserva lo ahorrado y
 "Destinado al ahorro" en Informes. Base v19, política 1.12. En `main` e instalado (23-dic-2026).
+
+## Escanear el QR de la factura electrónica (D102)
+
+Pedido por el usuario el 23-dic-2026: "Escanear factura electrónica" en el registro de un gasto (cámara o imagen/PDF,
+ML Kit en el teléfono), gasto lleno para revisar, aviso si la factura ya está, y el comercio recordado por NIT. El permiso
+de cámara se pide por función, también en "Tomar foto" de Comprobantes. Base v20, política 1.13. En `main` e instalado
+(23-dic-2026): lee desde una pantalla; en papel, el QR debe verse nítido (la pantalla lo dice). Sigue D103 (recibos con OCR).
 
 ## Pendientes y limitaciones abiertas
 

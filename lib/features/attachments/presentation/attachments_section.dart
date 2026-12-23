@@ -14,6 +14,8 @@ import '../../../domain/attachments/attachment.dart';
 import '../../../domain/errors.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../shared/widgets/dialogs.dart';
+import '../../permissions/permission_flow.dart';
+import '../../permissions/permission_texts.dart';
 import 'attachment_thumb.dart';
 import 'attachment_viewer.dart';
 
@@ -268,7 +270,15 @@ class _AttachmentsState extends ConsumerState<AttachmentsSection> {
                 icon: Icons.photo_camera_outlined,
                 label: 'Tomar foto',
                 onPressed: enabled
-                    ? () => unawaited(_pick(picker.takePhoto))
+                    ? () => unawaited(() async {
+                        // La cámara se pide aquí si falta (D102).
+                        if (await requestCameraAccess(
+                          context,
+                          PermissionTexts.cameraForPhoto,
+                        )) {
+                          await _pick(picker.takePhoto);
+                        }
+                      }())
                     : null,
               ),
               const SizedBox(width: 8),

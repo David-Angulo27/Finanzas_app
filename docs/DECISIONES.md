@@ -1395,6 +1395,37 @@ Pedido por el usuario el 22-dic-2026, con la indicación de elegir lo que mejor 
   movimientos, "Destinado al ahorro" en Informes y "Aporte a ahorros" en la exportación y Sheets.
 - Copias cifradas: incluidas (tabla y columna nuevas en la base). Política 1.12.
 
+## D102 — Escanear el QR de la factura electrónica (DIAN)
+Pedido por el usuario el 23-dic-2026, junto con D103 (recibos con OCR), que va después.
+- **Dónde:** un botón con el ícono de QR al lado del importe, en el registro de un gasto nuevo ("Escanear factura
+  electrónica"), así sirve desde el botón +, los accesos directos (D89) y donde se abra el registro. Al lado y no encima,
+  para no bajar las categorías del registro rápido. No hay un registro aparte.
+- **Lector:** `mobile_scanner` (CameraX + ML Kit con el modelo **dentro de la app**, no el de Google Play), así lee sin
+  internet. También "Elegir imagen o PDF" (selector del teléfono; de un PDF se miran hasta 3 páginas, que se borran al
+  terminar). La pantalla de la cámara ocupa todo y por eso no usa `PageListView` (excepción a D80).
+- **Tiquetes de papel:** el QR de la DIAN es muy denso; en papel térmico borroso o pequeño puede no leerse (desde una
+  pantalla sí lee). La cámara usa zoom automático y tocar para enfocar, y la pantalla lo dice (pedido del usuario): "En
+  facturas de papel, el QR debe verse nítido…", con la linterna y la galería como alternativa.
+- **ML Kit arranca al abrir el escáner** (`prepareScanner`), no con la app: su arranque automático sigue quitado del
+  manifiesto (D66). Arrancarlo dos veces no hace nada, así la IA del teléfono y el escáner no chocan.
+- **Galería y "Archivo o PDF"** en el escáner: el selector de fotos del sistema no pide permiso (Google Play no permite
+  pedir acceso a todas las fotos para esto).
+- **Permiso de cámara por función** (regla del usuario): el escáner y "Tomar foto" de Comprobantes la piden al usarlos,
+  con su explicación, solo si falta; si ya se concedió en una, la otra no pregunta. Si el teléfono ya no pregunta, se
+  ofrece abrir los ajustes. Sin permiso, el escáner abre en modo archivo. Declarar CAMERA obliga también a "Tomar foto":
+  Android no deja abrir la cámara del sistema a una app que la declara sin tenerla.
+- **Qué se lee** (`DianQr.parse`, dominio puro): número, fecha, hora, NIT, valor, IVA, otros impuestos, total y CUFE/CUDE,
+  con los nombres de campo que usan los facturadores y tolerando el orden y el formato de los números. Si solo trae el
+  enlace de la DIAN, se sabe el CUFE pero no el valor: la persona lo escribe (consultarlo pediría internet). Un QR que
+  no es de factura se explica y no llena nada.
+- **Nada se guarda solo:** el gasto llega lleno al registro y la persona revisa y toca Guardar. El archivo elegido queda
+  como comprobante (se puede quitar). Lo que ve la cámara no se graba.
+- **Factura con el gasto** (tabla `invoices`, base v20): CUFE, NIT y número, todo o nada con el gasto. Si el CUFE ya
+  está en un gasto vigente, se avisa antes de llenar ("Registrar otra vez" o cancelar).
+- **Recuerda el comercio por NIT** con las reglas de comercios existentes (clave `nit:<NIT>`): el nombre que la persona
+  escribió y la categoría. Se ven y se olvidan en "Comercios que recuerda"; no se mezclan con los comercios de los SMS.
+- Copias cifradas: incluidas. Política 1.13. Solo Android por ahora (iOS: el texto de la cámara ya está en Info.plist).
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
   movimiento; evaluar si vale la pena en la regla misma.

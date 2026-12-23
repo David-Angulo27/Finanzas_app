@@ -239,6 +239,31 @@ class EntryTable extends Table {
   List<String> get customConstraints => ['CHECK (amount <> 0)'];
 }
 
+/// La factura electrónica de un movimiento (v20, D102): lo que dijo su QR.
+/// Se borra con el movimiento; si el movimiento se elimina (borrado lógico),
+/// queda, y se restaura con él.
+@DataClassName('InvoiceRow')
+@TableIndex(name: 'idx_invoices_cufe', columns: {#cufe})
+class InvoiceTable extends Table with AuditColumns {
+  @override
+  String get tableName => 'invoices';
+
+  TextColumn get transactionId =>
+      text().references(TransactionTable, #id, onDelete: KeyAction.cascade)();
+
+  /// CUFE o CUDE, en minúsculas.
+  TextColumn get cufe => text().withLength(max: 96).nullable()();
+
+  /// NIT del comercio, solo dígitos.
+  TextColumn get nit => text().withLength(max: 12).nullable()();
+
+  /// Número de la factura.
+  TextColumn get number => text().withLength(max: 40).nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {transactionId};
+}
+
 /// Comprobante adjunto a una operación (v7): foto, factura o recibo. El
 /// archivo (comprimido) vive en la carpeta privada de la app; aquí solo su
 /// nombre. Si la operación se elimina definitivamente, se borra con ella.

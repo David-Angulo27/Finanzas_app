@@ -213,6 +213,12 @@ Future<void> fillEveryTable(
       'size_bytes': 3000,
     });
   }
+  await insert('invoices', {
+    'transaction_id': 'mov-expense',
+    'cufe': 'ab' * 48,
+    'nit': '900123456',
+    'number': 'FE-PRUEBA-1',
+  });
   await insert('reconciliations', {
     'id': 'conciliacion',
     'account_id': bank,

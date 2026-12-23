@@ -12,6 +12,11 @@
     <uses-permission android:name="android.permission.READ_SMS"/>
     <!-- Sin esto, Google Play solo la ofrecería a teléfonos con línea. -->
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
+    <!-- Escanear el QR de una factura y tomar la foto de un comprobante (D102).
+         Se pide al usar cada una, con su explicación; si ya se concedió, no se
+         vuelve a pedir. Las imágenes se leen en el teléfono. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- Lo agrega WorkManager para algo que la app no usa. -->
     <uses-permission
         android:name="android.permission.FOREGROUND_SERVICE"

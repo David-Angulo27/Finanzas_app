@@ -1,3 +1,4 @@
+import '../invoices/invoice_repository.dart';
 import 'merchant_names.dart';
 
 /// Categoría habitual de los comercios más comunes en Colombia. Solo se usa
@@ -132,6 +133,11 @@ final class MerchantRule {
     MerchantRule? best;
     var score = MerchantNames.same - 1;
     for (final r in rules) {
+      // Las reglas de un NIT (facturas, D102) no se mezclan con los nombres.
+      if (InvoiceRules.isNitKey(r.merchantKey) !=
+          InvoiceRules.isNitKey(merchantKey)) {
+        continue;
+      }
       final s = r.merchantKey == merchantKey
           ? 101
           : MerchantNames.similarity(r.merchantKey, merchantKey);

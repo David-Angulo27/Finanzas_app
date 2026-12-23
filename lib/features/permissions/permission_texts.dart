@@ -305,6 +305,47 @@ abstract final class PermissionTexts {
     action: 'Abrir ajustes',
   );
 
+  /// La cámara para el escáner de facturas (D102).
+  static const cameraForScan = PermissionText(
+    icon: Icons.qr_code_scanner,
+    title: 'Usar la cámara para leer tus facturas',
+    purpose:
+        'Para leer el código QR de una factura electrónica y llenar el gasto '
+        'por ti: el valor, la fecha y el comercio.',
+    limits:
+        'La imagen se analiza en tu teléfono, en el momento. Hoymoni no graba '
+        'ni guarda lo que ve la cámara al escanear, y nada sale del teléfono.',
+    refusal:
+        'Puedes elegir una imagen o el PDF de la factura, o escribir el gasto '
+        'a mano.',
+  );
+
+  /// La cámara para la foto de un comprobante (D102).
+  static const cameraForPhoto = PermissionText(
+    icon: Icons.photo_camera_outlined,
+    title: 'Usar la cámara para tus comprobantes',
+    purpose:
+        'Para tomar la foto de un recibo o una factura y guardarla con el '
+        'movimiento.',
+    limits:
+        'La foto se guarda solo en tu teléfono y en tus copias cifradas, si '
+        'las activas. Hoymoni no usa la cámara para nada más.',
+    refusal: 'Puedes elegir fotos de la galería o un archivo.',
+  );
+
+  static const cameraBlocked = PermissionText(
+    icon: Icons.no_photography_outlined,
+    title: 'El teléfono ya no pregunta por la cámara',
+    purpose:
+        'Para activarla, abre los ajustes de Hoymoni, toca Permisos, luego '
+        'Cámara, y elige Permitir.',
+    refusal: 'Puedes elegir una imagen o un archivo en su lugar.',
+    action: 'Abrir ajustes',
+  );
+
+  static const cameraDenied =
+      'Sin permiso de cámara. Puedes elegir una imagen o un archivo.';
+
   static const biometrics = PermissionText(
     icon: Icons.fingerprint,
     title: '¿Usar también huella o rostro?',
@@ -359,6 +400,14 @@ abstract final class PermissionTexts {
     icon: Icons.rocket_launch_outlined,
     title: 'Autoinicio',
     use: 'Que el teléfono no detenga la detección de pagos al cerrar la app.',
+  );
+
+  static const PermissionNote cameraNote = (
+    icon: Icons.photo_camera_outlined,
+    title: 'Cámara',
+    use:
+        'Leer el QR de tus facturas y tomar la foto de un comprobante. Las '
+        'imágenes se leen en el teléfono.',
   );
 
   static const PermissionNote biometricsNote = (
@@ -417,8 +466,9 @@ abstract final class PermissionTexts {
   /// no deja poner un texto.
   static const ios = {
     'NSCameraUsageDescription':
-        'Para tomar la foto de un comprobante y adjuntarla a un movimiento. '
-        'No la enviamos a ningún servidor.',
+        'Para leer el QR de tus facturas y tomar la foto de un comprobante. '
+        'Las imágenes se leen en tu iPhone y no las enviamos a ningún '
+        'servidor.',
     'NSFaceIDUsageDescription':
         'Para abrir Hoymoni con tu rostro, sin escribir el PIN. Hoymoni nunca '
         've ni guarda tu rostro.',
@@ -432,7 +482,9 @@ abstract final class PermissionTexts {
     (
       icon: Icons.photo_camera_outlined,
       title: 'Cámara',
-      use: 'Tomar la foto de un comprobante. El iPhone te pregunta al usarla.',
+      use:
+          'Leer el QR de tus facturas y tomar la foto de un comprobante. El '
+          'iPhone te pregunta al usarla.',
     ),
     (
       icon: Icons.add_photo_alternate_outlined,

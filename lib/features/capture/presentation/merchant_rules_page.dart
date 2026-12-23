@@ -9,6 +9,7 @@ import '../../../app/theme/soft_transitions.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/capture/merchant_catalog.dart';
 import '../../../domain/categories/category.dart';
+import '../../../domain/invoices/invoice_repository.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
@@ -100,10 +101,16 @@ class MerchantRulesPage extends ConsumerWidget {
           ),
           for (final r in rules)
             ListTile(
-              leading: const Icon(Icons.storefront_outlined),
+              leading: Icon(
+                InvoiceRules.isNitKey(r.merchantKey)
+                    ? Icons.receipt_long_outlined
+                    : Icons.storefront_outlined,
+              ),
               title: Text(r.name),
               subtitle: EmojiText(
                 [
+                  if (InvoiceRules.nitOf(r.merchantKey) case final nit?)
+                    'NIT $nit',
                   categories[r.categoryId] ?? 'Sin categoría',
                   ?accounts[r.accountId],
                 ].join(' · '),

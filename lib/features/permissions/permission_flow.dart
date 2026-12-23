@@ -99,6 +99,57 @@ Future<void> offerNotifications(BuildContext context) async {
   }
 }
 
+/// Si la app tiene la cámara (D102). Se vuelve a leer después de preguntar.
+final cameraPermissionProvider = FutureProvider<bool>(
+  (ref) => ref.watch(phonePermissionsProvider).cameraGranted(),
+);
+
+/// La cámara para una función (D102): si ya está concedida, sigue sin
+/// preguntar; si no, explica para qué es [reason] y deja que el teléfono
+/// pregunte. Si ya no deja preguntar, ofrece abrir los ajustes. Devuelve si
+/// quedó permitida. Con [notifyDenied] en falso no avisa del no (la pantalla
+/// que sigue ya lo explica).
+Future<bool> requestCameraAccess(
+  BuildContext context,
+  PermissionText reason, {
+  bool notifyDenied = true,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final phone = container.read(phonePermissionsProvider);
+  final external = container.read(externalActivityProvider);
+  final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  try {
+    if (await phone.cameraGranted()) return true;
+    if (!context.mounted || !await showPermissionSheet(context, reason)) {
+      return false;
+    }
+    var answer = PhoneAnswer.denied;
+    await external.run(() async => answer = await phone.askCamera());
+    if (answer == PhoneAnswer.blocked &&
+        navigator.mounted &&
+        await showPermissionSheet(
+          navigator.context,
+          PermissionTexts.cameraBlocked,
+        )) {
+      await external.run(phone.openAppSettings);
+      // Pudo permitirla allá.
+      if (await phone.cameraGranted()) answer = PhoneAnswer.granted;
+    }
+    container.invalidate(cameraPermissionProvider);
+    if (answer == PhoneAnswer.granted) return true;
+    if (!notifyDenied) return false;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text(PermissionTexts.cameraDenied)),
+      );
+  } on Object catch (e) {
+    if (context.mounted) showErrorSnack(context, e);
+  }
+  return false;
+}
+
 /// Explica para qué se leen los SMS que llegan y, solo si se acepta, deja que
 /// el teléfono pregunte. Devuelve si quedó permitido.
 Future<bool> requestSmsAccess(BuildContext context) => _requestSms(

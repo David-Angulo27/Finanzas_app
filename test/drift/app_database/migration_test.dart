@@ -924,4 +924,40 @@ void main() {
       await db.close();
     },
   );
+
+  test(
+    'v19 → v20 conserva los movimientos y crea las facturas vacías (D102)',
+    () async {
+      final schema = await verifier.schemaAt(19);
+      const at = "'2026-12-20T10:00:00', '2026-12-20T10:00:00'";
+      schema.rawDatabase
+        ..execute(
+          "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+        )
+        ..execute(
+          'INSERT INTO transactions (id, type, date, description, created_at, '
+          "updated_at) VALUES ('t1', 'expense', '2026-12-20', 'Mercado', $at)",
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 20);
+
+      final moves = await db
+          .customSelect('SELECT id, description FROM transactions')
+          .get();
+      expect(moves.single.read<String>('description'), 'Mercado');
+      expect(await db.select(db.invoiceTable).get(), isEmpty);
+      await db
+          .into(db.invoiceTable)
+          .insert(
+            InvoiceTableCompanion.insert(
+              transactionId: 't1',
+              cufe: const Value('abc123'),
+            ),
+          );
+      expect((await db.select(db.invoiceTable).getSingle()).cufe, 'abc123');
+
+      await db.close();
+    },
+  );
 }
