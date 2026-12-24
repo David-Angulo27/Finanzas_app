@@ -1592,6 +1592,34 @@ Pedido por el usuario el 24-dic-2026, con la versión mejorada de los avatares h
   los widgets no se veía. Al saludar, el brazo derecho sube por encima del hombro y se mece (`AvatarPose.rightArm`);
   lo demás es la animación del archivo. Con el cabello largo, el cuerpo gira un poco para que el pelo no tape la mano.
 - Se borraron los cuatro modelos anteriores, `glb_reader.dart` y `avatar_model.dart`.
+- Las seis imágenes de respaldo del widget y de su vista previa (`res/drawable-nodpi`), que se ven antes de que la app
+  dibuje el avatar de la persona, se rehicieron con el modelo nuevo y los mismos nombres (`tool/today_widget_images_test.dart`,
+  24-dic-2026): no queda ninguna imagen del modelo anterior.
+
+## D109 — Logros
+
+Pedido por el usuario el 24-dic-2026, segundo de tres cambios (D108–D110): solo los 8 logros que se le propusieron,
+pocos y sin agobiar.
+
+- **Los 8**: 🌱 Primer paso (el primer movimiento; un ajuste de saldo no cuenta), 🛡️ Datos a salvo (la primera copia),
+  📅 Mes completo (algo registrado en cada semana del mes: 1–7, 8–14, 15–21 y del 22 al final), ✅ Todo al día
+  (movimientos detectados y pagos por confirmar en cero, después de haber revisado alguno), 🎯 Dentro del presupuesto
+  (un mes terminado sin pasarse de ninguno, con al menos uno que ya existía en ese mes), 💚 Mes en verde (un mes
+  terminado con más ingresos que gastos, en la moneda principal), 🐷 Primer ahorro (el primer aporte confirmado, D101)
+  y 🏁 Deuda saldada (una deuda con una persona, un préstamo o una compra a cuotas pagados del todo en la app).
+- Se repiten, con ×2, ×3…: Mes completo, Dentro del presupuesto, Mes en verde y Deuda saldada. Sin rachas diarias, sin
+  contar movimientos, sin premiar el uso del crédito y sin importes.
+- **Se calculan con lo que ya hay** (`AchievementRules`, `lib/domain/achievements/`); solo se guarda cuáles se ganaron,
+  cuántas veces, cuántas se celebraron y cuándo (`achievements`, base v23). Un logro nunca baja: borrar un movimiento
+  no lo quita. Se calcula al cambiar los datos, con una espera corta, y solo con todo cargado.
+- **La primera vez se reconocen en silencio** los que ya tenía, sin fecha ("Ya lo tenías"); los siguientes esperan su
+  celebración.
+- **Dónde se ven**: "Logros" en Ajustes, junto al perfil ("3 de 8"), abre la pantalla Logros. Al ganar uno, una sola vez:
+  el avatar sube con el trofeo en el lugar del globo de los movimientos detectados ("objeto_levantar") y el globo
+  lleva a Logros. Si son varios, una sola celebración. Los movimientos por revisar van primero.
+- **Sin notificaciones del sistema.** "Celebrar en Inicio" (`user_profile.celebrate_achievements`, encendido) las
+  apaga; los logros se siguen ganando.
+- Van en las copias de seguridad. Política 1.16.
 
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en el panel de pago de tarjeta: hoy se puede indicar al editar el movimiento (en los recurrentes ya

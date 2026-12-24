@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 24-dic-2026: un solo archivo para los cuatro avatares, con animaciones (D108).
+> Última actualización: 24-dic-2026: logros (D109).
 
 ## Resumen
 
@@ -9,8 +9,8 @@
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, si D89 quedó bien en el teléfono y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
-| Esquema de base de datos | v21 (recurrentes con tarjeta débito y bolsillo, D104) |
-| Pruebas | 1713, todas pasan; `flutter analyze` sin avisos |
+| Esquema de base de datos | v23 (logros, D109) |
+| Pruebas | 1762, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (21-dic-2026)
@@ -506,7 +506,15 @@ Pedido por el usuario el 24-dic-2026, primero de tres cambios: avatares nuevos (
 inicial (D110). Los cuatro avatares salen de un solo archivo hecho por el usuario, con esqueleto, 13 animaciones y
 variantes con teléfono o trofeo; el visor sigue siendo el propio. Se revisaron los 4 en el teléfono, en una copia
 aparte: recorrido, Inicio, Ajustes y widgets. El usuario encontró una pierna que se veía cortada en el último paso
-del recorrido; quedó arreglada y con su prueba. En `main` e instalado el 24-dic-2026. Siguen D109 y D110.
+del recorrido; quedó arreglada y con su prueba. En `main` e instalado el 24-dic-2026. Con D109 se rehicieron también
+las seis imágenes de respaldo del widget, que aún eran del modelo anterior.
+
+## Logros (D109)
+
+Segundo de los tres cambios. Los 8 logros acordados, la pantalla Logros (desde Ajustes) y la celebración con el
+trofeo en Inicio, una sola vez; se pueden apagar. Base v23 y política 1.16. Probado en el teléfono en una copia
+aparte (celebración, Logros, Ajustes y que no se repite al volver a abrir). En `main` e instalado el 24-dic-2026:
+al abrirla, la app pide aceptar la política 1.16. Sigue D110 (recorrido inicial).
 
 ## Pendientes y limitaciones abiertas
 

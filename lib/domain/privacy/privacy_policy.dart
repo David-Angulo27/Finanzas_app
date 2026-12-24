@@ -41,15 +41,14 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.15';
+  static const version = '1.16';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'Puedes registrar el cuatro por mil (4×1.000) en un gasto, un ingreso o '
-        'una transferencia en pesos. Lo decides tú en cada movimiento: viene '
-        'apagado. Se guarda en tu teléfono, con el movimiento.',
-    'Si exportas a Excel o a Google Sheets, cada movimiento lleva también su '
-        'valor original, el 4×1.000 y el total.',
+    'Llegan los logros: la app calcula, con tus propios datos y en tu '
+        'teléfono, qué hábitos cumpliste (por ejemplo, un mes con más '
+        'ingresos que gastos). Guarda solo cuáles ganaste, cuántas veces y '
+        'cuándo, nunca importes, y van en tus copias de seguridad.',
   ];
 
   static const title = 'Política de privacidad';
@@ -90,7 +89,11 @@ abstract final class PrivacyPolicy {
     PolicySection('2. Qué datos se usan y dónde están', [
       const PolicyText('En tu teléfono. No los recibimos ni podemos verlos:'),
       PolicyList([
-        _t('Tu perfil', 'el nombre y el avatar que elijas.'),
+        _t(
+          'Tu perfil',
+          'el nombre y el avatar que elijas, y tus logros: cuáles ganaste, '
+              'cuántas veces y cuándo.',
+        ),
         _t(
           'Tus finanzas',
           'cuentas, saldos, movimientos, tarjetas, préstamos, presupuestos y '

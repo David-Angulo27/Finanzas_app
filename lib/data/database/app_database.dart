@@ -21,6 +21,7 @@ import '../../domain/profile/user_profile.dart';
 import '../../domain/recurring/recurring.dart';
 import 'app_database.steps.dart';
 import 'converters.dart';
+import 'tables/achievement_tables.dart';
 import 'tables/capture_tables.dart';
 import 'tables/card_tables.dart';
 import 'tables/currencies_table.dart';
@@ -74,6 +75,7 @@ part 'app_database.g.dart';
     ReferenceRateTable,
     LoanDetailsTable,
     LoanPaymentTable,
+    AchievementTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -118,12 +120,13 @@ class AppDatabase extends _$AppDatabase {
   /// v20: facturas electrónicas (D102).
   /// v21: recurrentes con tarjeta débito y bolsillo de la tarjeta (D104).
   /// v22: cuatro por mil de cada movimiento (D106).
+  /// v23: logros (D109).
   @override
   int get schemaVersion => currentSchemaVersion;
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 22;
+  static const currentSchemaVersion = 23;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -391,6 +394,15 @@ class AppDatabase extends _$AppDatabase {
       from21To22: (m, schema) => transaction(() async {
         await m.addColumn(schema.transactions, schema.transactions.gmfAmount);
         await customStatement('PRAGMA user_version = 22');
+      }),
+      // D109: los logros. Se reconocen al abrir la app, en silencio.
+      from22To23: (m, schema) => transaction(() async {
+        await m.createTable(schema.achievements);
+        await m.addColumn(
+          schema.userProfile,
+          schema.userProfile.celebrateAchievements,
+        );
+        await customStatement('PRAGMA user_version = 23');
       }),
     ),
     beforeOpen: (details) async {

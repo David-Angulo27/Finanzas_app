@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/profile/user_profile.dart';
+import '../features/achievements/achievement_providers.dart';
 import '../features/capture/capture_providers.dart';
 import '../features/security/presentation/lock_screen.dart';
 import '../features/today_widget/today_widget_sync.dart';
@@ -42,6 +43,8 @@ class _App extends ConsumerWidget {
     if (profile.hasValue) ref.watch(captureSyncProvider);
     // Y el widget de la pantalla de inicio (D71).
     if (profile.hasValue) ref.watch(todayWidgetSyncProvider);
+    // Y los logros (D109).
+    if (profile.hasValue) ref.watch(achievementSyncProvider);
 
     return switch (profile) {
       AsyncData(:final value) => MaterialApp.router(

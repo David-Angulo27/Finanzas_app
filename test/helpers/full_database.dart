@@ -77,6 +77,7 @@ Future<void> fillEveryTable(
     'onboarding_completed': 1,
     'notifications_enabled': 0,
     'auto_exchange_rates': 0,
+    'celebrate_achievements': 0,
   });
   await update('capture_preferences', {
     'is_enabled': 1,
@@ -395,5 +396,11 @@ Future<void> fillEveryTable(
   await insert('recurring_aliases', {
     'rule_id': 'recurrente',
     'alias': 'otro nombre',
+  });
+  await insert('achievements', {
+    'key': 'greenMonth',
+    'count': 2,
+    'celebrated': 1,
+    'earned_at': when,
   });
 }

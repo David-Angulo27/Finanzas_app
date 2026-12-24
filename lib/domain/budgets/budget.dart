@@ -12,6 +12,7 @@ final class Budget {
     required this.categoryId,
     required this.limit,
     required this.alertPercent,
+    this.since,
   });
 
   final String id;
@@ -20,6 +21,9 @@ final class Budget {
 
   /// Porcentaje del límite a partir del cual se avisa (1–100).
   final int alertPercent;
+
+  /// Día en que se creó (para los logros, D109).
+  final LocalDate? since;
 }
 
 final class BudgetInput {

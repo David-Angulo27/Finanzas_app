@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../core/ids.dart';
+import '../../core/local_date.dart';
 import '../../core/money/money.dart';
 import '../../domain/budgets/budget.dart';
 import '../../domain/errors.dart';
@@ -24,6 +25,7 @@ final class DriftBudgetRepository implements BudgetRepository {
               categoryId: r.categoryId,
               limit: Money(r.limitAmount, r.currencyCode),
               alertPercent: r.alertPercent,
+              since: LocalDate.fromDateTime(r.createdAt.toLocal()),
             ),
         ],
       );
