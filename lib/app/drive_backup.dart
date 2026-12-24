@@ -259,6 +259,9 @@ final class DriveRestoreController extends Notifier<DriveRestoreState> {
 /// El aviso del teléfono cuando las copias llevan varias fallas seguidas.
 OneTimeAlert driveBackupAlert(DriveBackupState state) => OneTimeAlert(
   key: 'copia-drive',
+  kind: ReminderKind.backup,
+  // Donde se ve qué pasó y se vuelve a conectar Drive.
+  target: const ReminderTarget(ReminderPlace.backups),
   title: 'Tus copias en Google Drive no se están guardando',
   body: (state.lastProblem ?? DriveProblem.failed).message,
 );

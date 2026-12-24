@@ -680,6 +680,20 @@ void main() {
         '${r.at.month}-${r.at.day} ${r.title}',
     ];
 
+    test('al tocarlos abren el préstamo, donde se paga la cuota', () {
+      final loan = bigLoan(firstDue: LocalDate(2026, 12, 20));
+      final reminders = ReminderPlanner.plan(
+        now: DateTime(2026, 12, 10, 8),
+        rules: const [],
+        cards: const [],
+        loans: [loan],
+      );
+      expect(reminders, isNotEmpty);
+      expect(reminders.map((r) => r.target).toSet(), {
+        ReminderTarget(ReminderPlace.loan, loan.id),
+      });
+    });
+
     test('tres días antes y el mismo día', () {
       expect(plan(bigLoan(firstDue: LocalDate(2026, 12, 20))), [
         '12-17 La cuota de Préstamo vence en 3 días',

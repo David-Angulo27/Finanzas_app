@@ -189,6 +189,9 @@ final class SheetsExportController extends AsyncNotifier<SheetsExportState> {
 /// fallas seguidas.
 OneTimeAlert sheetsExportAlert(SheetsExportState state) => OneTimeAlert(
   key: 'hoja-sheets',
+  kind: ReminderKind.sheets,
+  // Donde se elige otra hoja o se vuelve a conectar.
+  target: const ReminderTarget(ReminderPlace.sheets),
   title: 'Tu hoja de Google Sheets no se está actualizando',
   body: (state.lastProblem ?? SheetsProblem.failed).message,
 );

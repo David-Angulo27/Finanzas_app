@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/reminders/reminder_planner.dart';
 import '../features/account/presentation/welcome_page.dart';
 import '../features/accounts/presentation/account_detail_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
@@ -36,6 +37,24 @@ import 'di.dart';
 import 'privacy.dart';
 import 'shell.dart';
 import 'tab_transition.dart';
+
+/// La pantalla que abre un aviso al tocarlo: donde está lo que hay que
+/// revisar o cambiar. Sin la tarjeta o el préstamo, la lista de cuentas.
+String reminderRoute(ReminderTarget target) => switch (target.place) {
+  ReminderPlace.recurring => Routes.recurring,
+  ReminderPlace.card => switch (target.id) {
+    final id? => Routes.card(id),
+    null => Routes.accounts,
+  },
+  ReminderPlace.loan => switch (target.id) {
+    final id? => Routes.loan(id),
+    null => Routes.accounts,
+  },
+  ReminderPlace.budgets => Routes.budgets,
+  ReminderPlace.backups => Routes.backups,
+  ReminderPlace.sheets => Routes.sheets,
+  ReminderPlace.home => Routes.home,
+};
 
 abstract final class Routes {
   /// Entrar de nuevo con Google o sin cuenta tras cerrar sesión (D56).
