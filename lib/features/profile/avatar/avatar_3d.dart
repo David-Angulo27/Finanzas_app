@@ -7,20 +7,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/avatar_palette.dart';
 import '../../../domain/profile/avatar_config.dart';
-import 'avatar_model.dart';
 import 'avatar_models.dart';
+import 'avatar_rig.dart';
 
-/// Qué parte del avatar se ve.
+/// Qué parte del avatar se ve. Las alturas van desde los pies.
 enum AvatarFraming {
   /// Del pecho hacia arriba (perfil).
-  bust(2.0, 3.5, 3.5),
+  bust(3.38, 3.5, 3.5),
 
   /// De pies a cabeza (recorrido inicial).
-  full(1.02, 3.3, 5.3),
+  full(2.4, 3.3, 5.3),
 
   /// Asomado desde abajo, con sitio para el brazo levantado (widget
   /// cuadrado).
-  peek(2.02, 4.2, 3.15);
+  peek(3.4, 4.2, 3.15);
 
   const AvatarFraming(this.center, this.width, this.height);
 
@@ -30,48 +30,73 @@ enum AvatarFraming {
   final double height;
 }
 
-/// Postura del avatar. Los ángulos van en radianes; todo en cero, de frente.
+/// Las animaciones del archivo de los avatares (D108), con su nombre en él y
+/// su duración en segundos.
+enum AvatarClip {
+  idle('reposo', 2.4),
+  walk('caminar', 1),
+  wave('saludar', 2.6),
+  cheer('celebrar', 2.2),
+  objectFloat('objeto_flotar', 2.4),
+  objectTake('objeto_tomar', 1.6),
+  objectHold('objeto_sostener', 2.4),
+  objectRightHand('objeto_mano_derecha', 2.4),
+  objectLeftHand('objeto_mano_izquierda', 2.4),
+  objectUse('objeto_usar', 2.4),
+  objectShow('objeto_mostrar', 3),
+  objectRaise('objeto_levantar', 2.4),
+  objectAlone('objeto_solo', 4);
+
+  const AvatarClip(this.file, this.seconds);
+
+  final String file;
+  final double seconds;
+
+  Duration get duration => Duration(milliseconds: (seconds * 1000).round());
+}
+
+/// Lo que el avatar tiene en la mano, si algo.
+enum AvatarItem {
+  none(''),
+  phone('_telefono'),
+  trophy('_trofeo');
+
+  const AvatarItem(this.suffix);
+
+  /// Lo que se agrega al nombre de la variante del archivo.
+  final String suffix;
+}
+
+/// Postura del avatar: un momento de una animación del archivo, más giros y
+/// saltos que se le suman. Los ángulos van en radianes.
 final class AvatarPose {
   const AvatarPose({
+    this.clip = AvatarClip.idle,
+    this.time = 0,
     this.yaw = defaultYaw,
     this.headYaw = 0.1,
     this.headPitch = 0,
     this.headRoll = 0,
-    this.leftArm = 0,
-    this.rightArm = 0,
     this.lift = 0,
     this.squash = 0,
     this.blink = 0,
+    this.rightArm = 0,
   });
 
   static const defaultYaw = -0.3;
 
-  /// La misma postura con el cuerpo girado [angle] más.
-  AvatarPose turned(double angle) => AvatarPose(
-    yaw: yaw + angle,
-    headYaw: headYaw,
-    headPitch: headPitch,
-    headRoll: headRoll,
-    leftArm: leftArm,
-    rightArm: rightArm,
-    lift: lift,
-    squash: squash,
-    blink: blink,
-  );
+  /// La animación y su segundo.
+  final AvatarClip clip;
+  final double time;
 
   /// Giro del cuerpo; con positivo mira hacia la derecha de la pantalla.
   final double yaw;
 
   /// Giro, cabeceo (positivo, hacia abajo) e inclinación de la cabeza, sobre
-  /// los del cuerpo.
+  /// los de la animación.
   final double headYaw;
   final double headPitch;
   final double headRoll;
-
-  /// Cuánto se levantan los brazos hacia los lados (el izquierdo del
-  /// personaje se ve a la derecha).
-  final double leftArm;
-  final double rightArm;
 
   /// Salto: altura de los pies sobre el piso.
   final double lift;
@@ -81,21 +106,84 @@ final class AvatarPose {
 
   /// 0 = ojos abiertos, 1 = cerrados.
   final double blink;
+
+  /// Cuánto sube el brazo derecho hacia el lado, en radianes, en lugar de lo
+  /// que haga en la animación (0: lo que diga la animación). Para saludar con
+  /// la mano en alto: el saludo del archivo la deja a la altura del pecho.
+  final double rightArm;
+
+  /// La misma postura con el cuerpo girado [angle] más.
+  AvatarPose turned(double angle) => copyWith(yaw: yaw + angle);
+
+  AvatarPose copyWith({
+    AvatarClip? clip,
+    double? time,
+    double? yaw,
+    double? headYaw,
+    double? headPitch,
+    double? headRoll,
+    double? lift,
+    double? squash,
+    double? blink,
+    double? rightArm,
+  }) => AvatarPose(
+    clip: clip ?? this.clip,
+    time: time ?? this.time,
+    yaw: yaw ?? this.yaw,
+    headYaw: headYaw ?? this.headYaw,
+    headPitch: headPitch ?? this.headPitch,
+    headRoll: headRoll ?? this.headRoll,
+    lift: lift ?? this.lift,
+    squash: squash ?? this.squash,
+    blink: blink ?? this.blink,
+    rightArm: rightArm ?? this.rightArm,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is AvatarPose &&
+      other.clip == clip &&
+      other.time == time &&
+      other.yaw == yaw &&
+      other.headYaw == headYaw &&
+      other.headPitch == headPitch &&
+      other.headRoll == headRoll &&
+      other.lift == lift &&
+      other.squash == squash &&
+      other.blink == blink &&
+      other.rightArm == rightArm;
+
+  @override
+  int get hashCode => Object.hash(
+    clip,
+    time,
+    yaw,
+    headYaw,
+    headPitch,
+    headRoll,
+    lift,
+    squash,
+    blink,
+    rightArm,
+  );
 }
 
-/// Un avatar en 3D (D65), dibujado con `Canvas.drawVertices`: sin motor 3D
-/// ni dependencias. Carga su modelo la primera vez.
+/// El avatar en 3D (D65, D108), dibujado con `Canvas.drawVertices`: sin motor
+/// 3D ni dependencias. Es el único que hay en la app; carga el archivo la
+/// primera vez.
 class Avatar3d extends StatefulWidget {
   const Avatar3d({
     required this.config,
     this.framing = AvatarFraming.bust,
     this.pose = const AvatarPose(),
+    this.item = AvatarItem.none,
     super.key,
   });
 
   final AvatarConfig config;
   final AvatarFraming framing;
   final AvatarPose pose;
+  final AvatarItem item;
 
   @override
   State<Avatar3d> createState() => _Avatar3dState();
@@ -105,19 +193,9 @@ class _Avatar3dState extends State<Avatar3d> {
   @override
   void initState() {
     super.initState();
-    _load();
-  }
-
-  @override
-  void didUpdateWidget(Avatar3d old) {
-    super.didUpdateWidget(old);
-    if (old.config.style != widget.config.style) _load();
-  }
-
-  void _load() {
-    if (AvatarModels.peek(widget.config.style) != null) return;
+    if (AvatarModels.peek() != null) return;
     unawaited(
-      AvatarModels.load(widget.config.style).then((_) {
+      AvatarModels.load().then((_) {
         if (mounted) setState(() {});
       }),
     );
@@ -125,12 +203,18 @@ class _Avatar3dState extends State<Avatar3d> {
 
   @override
   Widget build(BuildContext context) {
-    final model = AvatarModels.peek(widget.config.style);
+    final rig = AvatarModels.peek();
     return CustomPaint(
       size: Size.infinite,
-      painter: model == null
+      painter: rig == null
           ? null
-          : AvatarPainter(model, widget.config, widget.framing, widget.pose),
+          : AvatarPainter(
+              rig,
+              widget.config,
+              widget.framing,
+              widget.pose,
+              item: widget.item,
+            ),
     );
   }
 }
@@ -146,105 +230,55 @@ typedef AvatarMesh = ({
 /// Dibuja el modelo de atrás hacia adelante (algoritmo del pintor).
 class AvatarPainter extends CustomPainter {
   const AvatarPainter(
-    this.model,
+    this.rig,
     this.config,
     this.framing,
     this.pose, {
+    this.item = AvatarItem.none,
     this.pitch = defaultPitch,
   });
 
   static const defaultPitch = 0.11;
 
-  final AvatarModel model;
+  final AvatarRig rig;
   final AvatarConfig config;
   final AvatarFraming framing;
   final AvatarPose pose;
+  final AvatarItem item;
 
   /// Desde qué tan arriba se mira, en radianes.
   final double pitch;
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      _Render(model, config, framing, pose, pitch, size).paint(canvas);
+  void paint(Canvas canvas, Size size) => _Render(this, size).paint(canvas);
 
   /// Los triángulos que dibuja, en píxeles de un cuadro de [size].
-  AvatarMesh mesh(Size size) =>
-      _Render(model, config, framing, pose, pitch, size).mesh();
+  AvatarMesh mesh(Size size) => _Render(this, size).mesh();
 
   @override
   bool shouldRepaint(AvatarPainter old) =>
-      old.model != model ||
+      old.rig != rig ||
       old.config != config ||
       old.framing != framing ||
       old.pose != pose ||
+      old.item != item ||
       old.pitch != pitch;
 }
 
-/// Matriz de giro de 3 × 3, por filas.
-typedef _Turn = List<double>;
-
-_Turn _aroundX(double a) {
-  final c = math.cos(a), s = math.sin(a);
-  return [1, 0, 0, 0, c, -s, 0, s, c];
-}
-
-_Turn _aroundY(double a) {
-  final c = math.cos(a), s = math.sin(a);
-  return [c, 0, s, 0, 1, 0, -s, 0, c];
-}
-
-_Turn _aroundZ(double a) {
-  final c = math.cos(a), s = math.sin(a);
-  return [c, -s, 0, s, c, 0, 0, 0, 1];
-}
-
-_Turn _times(_Turn a, _Turn b) => [
-  for (var r = 0; r < 3; r++)
-    for (var c = 0; c < 3; c++)
-      a[r * 3] * b[c] + a[r * 3 + 1] * b[c + 3] + a[r * 3 + 2] * b[c + 6],
-];
-
-/// Parte del modelo con su giro y su lugar: `giro × (p − pivote) + lugar`.
-final class _Part {
-  _Part(this.turn, this.pivot, this.place);
-
-  final _Turn turn;
-  final List<double> pivot;
-  final List<double> place;
-
-  /// Dónde queda [eye] visto desde la parte (el giro al revés).
-  List<double> seenFrom(List<double> eye) {
-    final d = [for (var k = 0; k < 3; k++) eye[k] - place[k]];
-    return [
-      for (var k = 0; k < 3; k++)
-        turn[k] * d[0] + turn[k + 3] * d[1] + turn[k + 6] * d[2] + pivot[k],
-    ];
-  }
-}
-
 final class _Render {
-  _Render(
-    this.model,
-    AvatarConfig config,
-    this.framing,
-    this.pose,
-    this.pitch,
-    this.size,
-  ) : _colors = _linearColors(model, config);
+  _Render(this.painter, this.size);
 
-  final AvatarModel model;
-  final AvatarFraming framing;
-  final AvatarPose pose;
-  final double pitch;
+  final AvatarPainter painter;
   final Size size;
+
+  AvatarRig get rig => painter.rig;
+  AvatarPose get pose => painter.pose;
 
   /// Distancia de la cámara.
   static const _distance = 14.0;
 
   /// Hacia la luz: de frente, desde arriba y un poco a la izquierda.
   static const _light = [-0.36, 0.60, 0.715];
-
-  final List<List<double>> _colors;
 
   final _positions = <double>[];
   final _tints = <int>[];
@@ -265,11 +299,17 @@ final class _Render {
   }
 
   AvatarMesh mesh() {
+    final framing = painter.framing;
     final scale = math.min(
       size.width / framing.width,
       size.height / framing.height,
     );
-    if (scale <= 0) {
+    final variant = AvatarModels.variant(
+      rig,
+      painter.config.style,
+      painter.item,
+    );
+    if (scale <= 0 || variant < 0) {
       return (
         positions: Float32List(0),
         colors: Int32List(0),
@@ -277,68 +317,58 @@ final class _Render {
       );
     }
 
-    // El cuerpo gira sobre sí mismo; la cámara mira al centro del encuadre.
-    final view = _times(_aroundX(pitch), _aroundY(pose.yaw));
-    final target = framing.center;
-    final body = _Part(view, [0, target, 0], [0, 0, 0]);
-    const eye = [0.0, 0.0, _distance];
-
-    // La cabeza, sobre el cuello.
-    final neck = _apply(body, 0, AvatarModel.neck, 0);
-    final head = _Part(
-      _times(
-        view,
-        _times(
-          _times(_aroundY(pose.headYaw), _aroundX(pose.headPitch)),
-          _aroundZ(pose.headRoll),
-        ),
-      ),
-      [0, 0, 0],
-      neck,
+    final head = rig.node('cabeza');
+    final arm = rig.node('brazo_R');
+    final world = rig.pose(
+      rig.clips[pose.clip.file],
+      pose.time,
+      turns: {
+        if (head >= 0)
+          head: (yaw: pose.headYaw, pitch: pose.headPitch, roll: pose.headRoll),
+      },
+      replaced: {
+        if (arm >= 0 && pose.rightArm != 0)
+          // Un poco hacia adelante: así el cabello largo no tapa la mano.
+          arm: (yaw: 0, pitch: 0.9, roll: -pose.rightArm),
+      },
     );
 
-    final inBody = body.seenFrom(eye);
-    final lights = _lights(body.turn);
+    // El cuerpo gira sobre sí mismo; la cámara mira al centro del encuadre.
+    final view = Affines.times(
+      Affines.times(_aroundX(painter.pitch), _aroundY(pose.yaw)),
+      Affines.trs([0, -framing.center, 0], const [0, 0, 0, 1], const [1, 1, 1]),
+    );
+    // Las partes primero: al armarlas se agregan los colores de la sonrisa.
+    final visible = rig.parts(variant);
+    final colors = _linearColors();
 
-    final arms = [
-      if (pose.leftArm.abs() > 0.01) (model.leftArm, 1.0, pose.leftArm),
-      if (pose.rightArm.abs() > 0.01) (model.rightArm, -1.0, pose.rightArm),
-    ];
-    void drawArm((AvatarNode?, double, double) arm) {
-      final (tree, side, raise) = arm;
-      final x = AvatarModel.shoulderX * side;
-      final part = _Part(
-        _times(view, _aroundZ(raise * side)),
-        [x, AvatarModel.shoulderY, 0],
-        // Un poco hacia afuera, para no entrar en el cabello.
-        _apply(
-          body,
-          x + side * 0.06 * math.sin(raise.abs()),
-          AvatarModel.shoulderY,
-          0,
-        ),
-      );
-      _walk(tree, part.seenFrom(eye), part, _lights(part.turn));
+    // De lejos a cerca: cada parte por su centro y, dentro de ella, por su
+    // árbol.
+    final parts = [
+      for (final part in visible)
+        () {
+          final toCamera = Affines.times(view, world[part.node]);
+          final c = part.center;
+          final z =
+              toCamera[8] * c[0] +
+              toCamera[9] * c[1] +
+              toCamera[10] * c[2] +
+              toCamera[11];
+          return (part: part, toCamera: toCamera, z: z);
+        }(),
+    ]..sort((a, b) => a.z.compareTo(b.z));
+    for (final (:part, :toCamera, z: _) in parts) {
+      final fromCamera = Affines.inverse(toCamera);
+      final eye = [
+        fromCamera[2] * _distance + fromCamera[3],
+        fromCamera[6] * _distance + fromCamera[7],
+        fromCamera[10] * _distance + fromCamera[11],
+      ];
+      _walk(part, part.tree, eye, toCamera, colors);
     }
 
-    // Un brazo levantado va detrás de todo, o delante si la cámara está más
-    // afuera que él.
-    bool near((AvatarNode?, double, double) arm) =>
-        inBody[0] * arm.$2 > AvatarModel.shoulderX;
-    arms.where((a) => !near(a)).forEach(drawArm);
-    _walk(
-      model.body,
-      inBody,
-      body,
-      lights,
-      skipLeft: pose.leftArm.abs() > 0.01,
-      skipRight: pose.rightArm.abs() > 0.01,
-    );
-    arms.where(near).forEach(drawArm);
-    _walk(model.head, head.seenFrom(eye), head, _lights(head.turn));
-
     // A píxeles. El salto y el aplastamiento se hacen desde los pies.
-    final floor = _project(_apply(body, 0, AvatarModel.bottom, 0)).dy;
+    final floor = _project([view[3], view[7], view[11]]).dy;
     final wide = 1 + pose.squash * 0.5, high = 1 - pose.squash;
     final positions = Float32List(_positions.length);
     for (var i = 0; i < _positions.length; i += 2) {
@@ -354,14 +384,14 @@ final class _Render {
     );
   }
 
-  static List<double> _apply(_Part p, double x, double y, double z) {
-    final a = x - p.pivot[0], b = y - p.pivot[1], c = z - p.pivot[2];
-    final t = p.turn;
-    return [
-      t[0] * a + t[1] * b + t[2] * c + p.place[0],
-      t[3] * a + t[4] * b + t[5] * c + p.place[1],
-      t[6] * a + t[7] * b + t[8] * c + p.place[2],
-    ];
+  static Affine _aroundX(double a) {
+    final c = math.cos(a), s = math.sin(a);
+    return Float64List.fromList([1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0]);
+  }
+
+  static Affine _aroundY(double a) {
+    final c = math.cos(a), s = math.sin(a);
+    return Float64List.fromList([c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0]);
   }
 
   static Offset _project(List<double> v) {
@@ -369,33 +399,11 @@ final class _Render {
     return Offset(v[0] * k, -v[1] * k);
   }
 
-  /// Luz sobre cada uno de los seis lados: cuánta y cuánto brillo.
-  static List<(double, double)> _lights(_Turn turn) => [
-    for (var side = 0; side < 6; side++)
-      () {
-        final sign = side.isOdd ? 1.0 : -1.0;
-        final axis = side >> 1;
-        final n = [for (var r = 0; r < 3; r++) turn[r * 3 + axis] * sign];
-        final facing = math.max(
-          0.0,
-          n[0] * _light[0] + n[1] * _light[1] + n[2] * _light[2],
-        );
-        return (
-          0.5 + 0.54 * facing + 0.09 * n[1],
-          // Un velo claro: sin él, el cabello negro sería una mancha.
-          0.016 + 0.036 * facing,
-        );
-      }(),
-  ];
-
-  static List<List<double>> _linearColors(
-    AvatarModel model,
-    AvatarConfig config,
-  ) => [
-    for (var i = 0; i < model.materials.length; i++)
-      switch (AvatarPalette.colorOf(model.materials[i], config)) {
+  List<List<double>> _linearColors() => [
+    for (var i = 0; i < rig.materials.length; i++)
+      switch (AvatarPalette.colorOf(rig.materials[i], painter.config)) {
         final c? => [_toLinear(c.r), _toLinear(c.g), _toLinear(c.b)],
-        null => model.colors[i],
+        null => rig.colors[i],
       },
   ];
 
@@ -408,84 +416,46 @@ final class _Render {
     return (s * 255).round();
   }
 
-  /// Recorre el árbol de lejos a cerca de [eye].
+  /// Recorre el árbol de lejos a cerca de [eye] (en el espacio de la parte).
   void _walk(
-    AvatarNode? root,
+    RigPart part,
+    RigNode? node,
     List<double> eye,
-    _Part part,
-    List<(double, double)> lights, {
-    bool skipLeft = false,
-    bool skipRight = false,
-  }) {
-    final tints = <int, int>{};
-    void visit(AvatarNode? node) {
-      if (node == null) return;
-      final above = eye[node.axis] >= node.position;
-      visit(above ? node.below : node.above);
-      for (final face in node.faces) {
-        if ((skipLeft && face.kind == FaceKind.leftArm) ||
-            (skipRight && face.kind == FaceKind.rightArm)) {
-          continue;
-        }
-        final tint = tints[face.material * 6 + face.side] ??= _tint(
-          _colors[face.material],
-          lights[face.side],
-        );
-        _add(face, part, tint);
-      }
-      visit(above ? node.above : node.below);
+    Affine toCamera,
+    List<List<double>> colors,
+  ) {
+    if (node == null) return;
+    final n = node.normal;
+    final front = n[0] * eye[0] + n[1] * eye[1] + n[2] * eye[2] >= node.offset;
+    _walk(part, front ? node.back : node.front, eye, toCamera, colors);
+    for (final face in node.faces) {
+      _add(part, face, toCamera, colors);
     }
-
-    visit(root);
+    _walk(part, front ? node.front : node.back, eye, toCamera, colors);
   }
 
-  static int _tint(List<double> color, (double, double) light) =>
-      0xFF000000 |
-      _toByte(color[0] * light.$1 + light.$2) << 16 |
-      _toByte(color[1] * light.$1 + light.$2) << 8 |
-      _toByte(color[2] * light.$1 + light.$2);
-
-  /// Alturas entre las que cuelga el cabello largo y las de los ojos.
-  static const _hairEnd = 0.6;
-  static const _eyeLevel = 0.644;
-
-  /// El cabello largo sigue a la cabeza: pegado a ella arriba, casi quieto
-  /// abajo.
-  (double, double, double) _hang(double x, double y, double z) {
-    final pull =
-        0.3 +
-        0.7 * ((y - _hairEnd) / (AvatarModel.chin - _hairEnd)).clamp(0.0, 1.0);
-    final (cr, sr) = _turnOf(pose.headRoll * pull);
-    final (cp, sp) = _turnOf(pose.headPitch * pull);
-    final (cy, sy) = _turnOf(pose.headYaw * pull);
-    final dy = y - AvatarModel.neck;
-    final x1 = x * cr - dy * sr, y1 = x * sr + dy * cr;
-    final y2 = y1 * cp - z * sp, z2 = y1 * sp + z * cp;
-    return (x1 * cy + z2 * sy, y2 + AvatarModel.neck, z2 * cy - x1 * sy);
-  }
-
-  static (double, double) _turnOf(double a) => (math.cos(a), math.sin(a));
-
-  void _add(AvatarFace face, _Part part, int tint) {
+  void _add(RigPart part, RigFace face, Affine m, List<List<double>> colors) {
     final start = _positions.length >> 1;
     final p = face.points;
-    var area = 0.0;
+    final count = p.length ~/ 3;
+    final eyeLevel = part.eyeLevel;
+    final squint = face.kind == RigFaceKind.eye && eyeLevel != null
+        ? 1 - 0.92 * pose.blink
+        : 1.0;
     for (var i = 0; i < p.length; i += 3) {
-      var x = p[i], y = p[i + 1], z = p[i + 2];
-      switch (face.kind) {
-        case FaceKind.eye when pose.blink > 0:
-          y = _eyeLevel + (y - _eyeLevel) * (1 - 0.92 * pose.blink);
-        case FaceKind.lowHair:
-          (x, y, z) = _hang(x, y, z);
-        default:
-          break;
-      }
-      final o = _project(_apply(part, x, y, z));
+      final x = p[i], z = p[i + 2];
+      var y = p[i + 1];
+      if (squint != 1) y = eyeLevel! + (y - eyeLevel) * squint;
+      final o = _project([
+        m[0] * x + m[1] * y + m[2] * z + m[3],
+        m[4] * x + m[5] * y + m[6] * z + m[7],
+        m[8] * x + m[9] * y + m[10] * z + m[11],
+      ]);
       _positions
         ..add(o.dx)
         ..add(o.dy);
     }
-    final count = p.length ~/ 3;
+    var area = 0.0;
     for (var i = 0; i < count; i++) {
       final a = (start + i) * 2, b = (start + (i + 1) % count) * 2;
       area +=
@@ -496,6 +466,7 @@ final class _Render {
       _positions.length = start * 2;
       return;
     }
+    final tint = _tint(colors[face.material], _lightOn(face.normal, m));
     for (var i = 0; i < count; i++) {
       _tints.add(tint);
     }
@@ -506,4 +477,29 @@ final class _Render {
         ..add(start + i + 1);
     }
   }
+
+  /// Cuánta luz recibe una cara y cuánto brillo, según hacia dónde mira.
+  static (double, double) _lightOn(Float64List normal, Affine m) {
+    var x = m[0] * normal[0] + m[1] * normal[1] + m[2] * normal[2];
+    var y = m[4] * normal[0] + m[5] * normal[1] + m[6] * normal[2];
+    var z = m[8] * normal[0] + m[9] * normal[1] + m[10] * normal[2];
+    final length = math.sqrt(x * x + y * y + z * z);
+    if (length > 0) {
+      x /= length;
+      y /= length;
+      z /= length;
+    }
+    final facing = math.max(0.0, x * _light[0] + y * _light[1] + z * _light[2]);
+    return (
+      0.5 + 0.54 * facing + 0.09 * y,
+      // Un velo claro: sin él, el cabello negro sería una mancha.
+      0.016 + 0.036 * facing,
+    );
+  }
+
+  static int _tint(List<double> color, (double, double) light) =>
+      0xFF000000 |
+      _toByte(color[0] * light.$1 + light.$2) << 16 |
+      _toByte(color[1] * light.$1 + light.$2) << 8 |
+      _toByte(color[2] * light.$1 + light.$2);
 }

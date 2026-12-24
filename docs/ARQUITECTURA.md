@@ -101,14 +101,16 @@ programador falso.
 - Las llamadas a los canales nativos pasan por `callNative` (`lib/data/io/native_channel.dart`): si la
   plataforma no los tiene, el usuario ve un mensaje claro (D49).
 
-## Avatares 3D (D65)
+## Avatares 3D (D65, D108)
 
 ```
-assets/avatars/*.glb                  los 4 modelos, hechos en Blender (cabeza y cuerpo, un color por material)
+assets/avatars/avatares_compartidos.glb  los 4 avatares en un archivo: esqueleto, 13 animaciones y variantes con
+                                      teléfono o trofeo, hechos en Blender
 domain/profile/avatar_config          AvatarConfig: personaje + piel + cabello + ojos ↔ clave guardada
-features/profile/avatar/glb_reader    lee los bloques y calcomanías de un .glb
-features/profile/avatar/avatar_model  quita caras tapadas y las ordena en un árbol, una vez
-features/profile/avatar/avatar_3d     Avatar3d: postura, luz y un drawVertices por cuadro
+features/profile/avatar/avatar_rig    AvatarRig: lee el .glb, reparte las caras por hueso, las ordena una vez y
+                                      reproduce las animaciones
+features/profile/avatar/avatar_models carga el archivo una sola vez y elige la variante de cada avatar
+features/profile/avatar/avatar_3d     Avatar3d: animación, postura, luz y un drawVertices por cuadro
 features/profile/avatar/avatar_motion AvatarMove: los gestos (saludar, saltar, celebrar…), en el recorrido y en D81
 features/home/…/home_greeting         el saludo del inicio y el avatar que se asoma (D81)
 features/capture/…/inbox_cleared_avatar  el avatar que celebra la bandeja vacía (D81)

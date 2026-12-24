@@ -276,10 +276,7 @@ class _HomeGreetingState extends ConsumerState<HomeGreeting>
                                 animation: _wave,
                                 builder: (context, _) => Avatar3d(
                                   config: avatar,
-                                  pose: AvatarMove.wave.at(
-                                    _wave.value,
-                                    look: -0.6,
-                                  ),
+                                  pose: _waving(avatar, _wave.value),
                                 ),
                               ),
                             ),
@@ -295,6 +292,20 @@ class _HomeGreetingState extends ConsumerState<HomeGreeting>
       },
     );
   }
+}
+
+/// Saluda mirando hacia el globo. Con el cabello largo, el cuerpo gira un
+/// poco hacia el otro lado: así el brazo queda delante y el cabello no tapa
+/// la mano (D108).
+AvatarPose _waving(AvatarConfig avatar, double t) {
+  final pose = AvatarMove.wave.at(t, look: -0.6);
+  return switch (avatar.style) {
+    AvatarStyle.femaleStraight || AvatarStyle.femaleCurly => pose.copyWith(
+      yaw: pose.yaw + 0.5,
+      headYaw: pose.headYaw - 0.3,
+    ),
+    AvatarStyle.maleStraight || AvatarStyle.maleCurly => pose,
+  };
 }
 
 /// Corta solo por abajo, donde empieza la tarjeta: al saltar, la cabeza y la

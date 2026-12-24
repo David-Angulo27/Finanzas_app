@@ -72,8 +72,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   void initState() {
     super.initState();
     _pages.addListener(() => _page.value = _pages.page ?? _page.value);
-    // Los cuatro modelos, listos antes de que se vean.
-    unawaited(AvatarModels.loadAll());
+    // El modelo, listo antes de que se vea.
+    unawaited(AvatarModels.warmUp());
     // Saluda al verse: si la animación de entrada tapa la app, al terminar.
     ref.listenManual(introShowingProvider, (_, showing) {
       if (showing) return;

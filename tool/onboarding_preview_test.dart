@@ -67,7 +67,7 @@ void main() {
     const height = int.fromEnvironment('H', defaultValue: 960);
     const dark = bool.fromEnvironment('DARK');
     await tester.runAsync(_loadFonts);
-    await tester.runAsync(AvatarModels.loadAll);
+    await tester.runAsync(AvatarModels.warmUp);
     tester.view.physicalSize = const Size(width * 2.0, height * 2.0);
     tester.view.devicePixelRatio = 2;
     tester.platformDispatcher.platformBrightnessTestValue = dark

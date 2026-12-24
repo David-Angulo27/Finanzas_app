@@ -109,14 +109,14 @@ void main() {
   final peek = find.byKey(const Key('home-avatar-peek'));
   final bubble = find.byKey(const Key('home-detected-bubble'));
 
-  /// Si algún brazo está levantado: está saludando o celebrando.
+  /// Si hace una animación distinta de estar de pie: saluda o celebra.
   bool moving(WidgetTester tester, Finder parent) {
     final pose = tester
         .widget<Avatar3d>(
           find.descendant(of: parent, matching: find.byType(Avatar3d)),
         )
         .pose;
-    return pose.leftArm != 0 || pose.rightArm != 0;
+    return pose.clip != AvatarClip.idle;
   }
 
   /// Deja pasar [seconds] y dice si en algún cuadro se movió.
@@ -319,8 +319,16 @@ void main() {
     for (final move in AvatarMove.values) {
       for (final t in [0.0, 1.0]) {
         final pose = move.at(t);
+        expect(pose.clip, AvatarClip.idle, reason: '$move en $t');
         expect(
-          [pose.leftArm, pose.rightArm, pose.lift, pose.squash, pose.headRoll],
+          [
+            pose.time,
+            pose.lift,
+            pose.squash,
+            pose.headPitch,
+            pose.headRoll,
+            pose.rightArm,
+          ],
           everyElement(0),
           reason: '$move en $t',
         );

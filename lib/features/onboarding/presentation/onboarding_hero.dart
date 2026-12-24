@@ -84,7 +84,8 @@ class OnboardingHeroState extends ConsumerState<OnboardingHero>
     with TickerProviderStateMixin {
   late final _idle = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 6),
+    // Tres vueltas de la animación de reposo, sin saltos al repetir.
+    duration: const Duration(milliseconds: 7200),
   );
   late final _reaction = AnimationController(vsync: this);
   AvatarMove _move = AvatarMove.jump;
@@ -129,7 +130,8 @@ class OnboardingHeroState extends ConsumerState<OnboardingHero>
       !_still && _reaction.isAnimating ? _reaction.value : 0,
       look: look,
     );
-    var AvatarPose(:yaw, :headYaw, :headRoll, :lift, :squash) = move;
+    var AvatarPose(:clip, :time, :yaw, :headYaw, :headRoll, :lift, :squash) =
+        move;
     var blink = 0.0;
 
     if (!_still) {
@@ -140,9 +142,12 @@ class OnboardingHeroState extends ConsumerState<OnboardingHero>
       squash -= 0.04 * math.sin(2 * math.pi * t).abs();
       if (to.turn) yaw += 2 * math.pi * e;
 
-      // En reposo: respira, se mece y parpadea.
+      // En reposo: la animación del archivo (respira y se mece), mira un poco
+      // a los lados y parpadea.
+      if (clip == AvatarClip.idle) {
+        time = (_idle.value * 7.2) % AvatarClip.idle.seconds;
+      }
       final phase = _idle.value * 2 * math.pi;
-      squash += 0.013 * math.sin(2 * phase);
       yaw += 0.035 * math.sin(phase);
       headRoll += 0.03 * math.sin(phase);
       headYaw += 0.05 * math.sin(phase + 1);
@@ -152,11 +157,12 @@ class OnboardingHeroState extends ConsumerState<OnboardingHero>
       blink = blink.clamp(0.0, 1.0);
     }
     return AvatarPose(
+      clip: clip,
+      time: time,
       yaw: yaw,
       headYaw: headYaw,
       headPitch: move.headPitch,
       headRoll: headRoll,
-      leftArm: move.leftArm,
       rightArm: move.rightArm,
       lift: lift,
       squash: squash,

@@ -76,7 +76,9 @@ void main() {
             }
           }
           // En centésimas de la imagen.
-          expect(arm * 100 / (b.width * b.height), greaterThan(1.5));
+          // Los brazos del modelo de D108 son más delgados, y el cabello crespo
+          // largo tapa una parte.
+          expect(arm * 100 / (b.width * b.height), greaterThan(0.6));
         }
       });
     });
