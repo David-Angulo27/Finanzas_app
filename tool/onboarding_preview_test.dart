@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/features/onboarding/presentation/onboarding_hero.dart';
 import 'package:finanzas_app/features/profile/avatar/avatar_models.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -119,34 +120,47 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await shot('01');
-    await tap(find.byKey(const Key('onboarding-next')));
-    await shot('02');
+    String name(int step) => (step + 1).toString().padLeft(2, '0');
+    final next = find.byKey(const Key('onboarding-next'));
+
+    // La bienvenida y lo que hace la app (D110), hasta la cuenta.
+    await shot(name(0));
+    for (var step = 1; step <= OnboardingSteps.account; step++) {
+      await tap(next);
+      await shot(name(step));
+      // Entre las dos primeras, a mitad del deslizamiento: el avatar toma el
+      // teléfono en el aire.
+      if (step == OnboardingSteps.firstFeature) {
+        final drag = await tester.startGesture(tester.getCenter(pages));
+        for (var k = 0; k < 4; k++) {
+          await drag.moveBy(const Offset(-width / 9, 0));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await shot('${name(step)}_medio', settle: false);
+        await drag.up();
+        await tester.pumpAndSettle();
+        // Pudo volver solo o pasar al siguiente.
+        final at = tester.widget<PageView>(pages).controller!.page!.round();
+        if (at != step) await tap(find.byKey(const Key('onboarding-back')));
+      }
+    }
     // Sin aceptar la política no se puede entrar (D73).
     final tick = find.byKey(const Key('privacy-tick'));
     await tester.ensureVisible(tick);
     await tap(tick);
     await tester.ensureVisible(find.byKey(const Key('welcome-local')));
     await tap(find.byKey(const Key('welcome-local')));
-    for (var i = 3; i <= 11; i++) {
-      await shot(i.toString().padLeft(2, '0'));
-      // Entre el 4 y el 5, también a mitad del deslizamiento.
-      if (i == 4) {
-        final drag = await tester.startGesture(tester.getCenter(pages));
-        for (var k = 0; k < 4; k++) {
-          await drag.moveBy(const Offset(-width / 9, 0));
-          await tester.pump(const Duration(milliseconds: 50));
-        }
-        await shot('04_medio', settle: false);
-        await drag.up();
-        await tester.pumpAndSettle();
-        await tap(find.byKey(const Key('onboarding-back')));
-      }
+    for (
+      var step = OnboardingSteps.avatar;
+      step <= OnboardingSteps.pin;
+      step++
+    ) {
+      await shot(name(step));
       final later = find.byKey(const Key('capture-intro-later'));
       if (later.evaluate().isNotEmpty) {
         await tap(later);
-      } else if (i < 11) {
-        await tap(find.byKey(const Key('onboarding-next')));
+      } else if (step < OnboardingSteps.pin) {
+        await tap(next);
       }
     }
   });

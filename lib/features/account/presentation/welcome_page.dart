@@ -8,6 +8,7 @@ import '../../../app/theme/onboarding_palette.dart';
 import '../../../domain/account/account.dart';
 import '../../../domain/profile/avatar_config.dart';
 import '../../onboarding/presentation/onboarding_art.dart';
+import '../../onboarding/presentation/onboarding_hero.dart';
 import '../../onboarding/presentation/onboarding_widgets.dart';
 import '../../privacy/presentation/privacy_tick.dart';
 
@@ -49,7 +50,7 @@ class GoogleAccountStep extends ConsumerStatefulWidget {
   final VoidCallback? onDone;
 
   /// Su lugar en el recorrido.
-  static const step = 1;
+  static const step = OnboardingSteps.account;
 
   @override
   ConsumerState<GoogleAccountStep> createState() => _GoogleAccountStepState();

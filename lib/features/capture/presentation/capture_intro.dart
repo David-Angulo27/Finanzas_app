@@ -38,7 +38,7 @@ class CaptureIntroStep extends ConsumerWidget {
 
   /// Su color y su lugar para el avatar: los del paso de preferencias del
   /// recorrido (D95), donde ahora se ofrece la captura.
-  static const step = 5;
+  static const step = OnboardingSteps.preferences;
 
   /// Con la etiqueta "Nuevo".
   final bool isNews;

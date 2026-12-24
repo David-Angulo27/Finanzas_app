@@ -19,15 +19,16 @@ import '../../profile/avatar/avatar_motion.dart';
 import '../../profile/presentation/avatar_view.dart';
 import '../../security/presentation/security_page.dart';
 import 'onboarding_art.dart';
+import 'onboarding_features.dart';
 import 'onboarding_hero.dart';
 import 'onboarding_setup.dart';
 import 'onboarding_widgets.dart';
 
-/// Recorrido inicial (D57, D65), después de la presentación de marca. Siete
-/// pasos (D95): bienvenida (lo que hace la app, en secciones desplegables),
-/// cuenta de Google, perfil (avatar y nombre), monedas, cuentas y saldos,
-/// preferencias (con la captura de SMS, D66) y el PIN. Un mismo avatar
-/// acompaña todo el recorrido.
+/// Recorrido inicial (D57, D65), después de la presentación de marca: la
+/// bienvenida, seis pantallas con lo que hace la app (D110) y la
+/// configuración de D95: cuenta de Google, perfil (avatar y nombre), monedas,
+/// cuentas y saldos, preferencias (con la captura de SMS, D66) y el PIN. Un
+/// mismo avatar acompaña todo el recorrido.
 ///
 /// Se avanza deslizando o con los botones, pero del paso de la cuenta no se
 /// pasa sin elegir. "Omitir" lleva a la configuración (monedas) y, en ella,
@@ -41,11 +42,11 @@ class OnboardingPage extends ConsumerStatefulWidget {
 }
 
 class _OnboardingPageState extends ConsumerState<OnboardingPage> {
-  static const _count = 7;
-  static const _accountStep = 1;
-  static const _avatarStep = 2;
-  static const _firstSetupStep = 3;
-  static const _lastStep = _count - 1;
+  static const _accountStep = OnboardingSteps.account;
+  static const _avatarStep = OnboardingSteps.avatar;
+  static const _firstSetupStep = OnboardingSteps.currency;
+  static const _lastStep = OnboardingSteps.pin;
+  static const _count = OnboardingSteps.count;
 
   final _pages = PageController();
   final _hero = GlobalKey<OnboardingHeroState>();
@@ -211,12 +212,15 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         StepTitle('¡Bienvenido a Hoymoni!'),
         StepText(
           'Tu aliado para organizar, controlar y hacer crecer tu dinero de '
-          'forma simple y segura. Toca cada tema para ver qué puedes hacer.',
+          'forma simple y segura.',
         ),
-        SizedBox(height: 8),
-        WelcomeFeatures(),
+        StepText(
+          'Tus cuentas, billeteras y tarjetas en un solo lugar, en la moneda '
+          'que sea.',
+        ),
       ],
     ),
+    _ when step < _accountStep => OnboardingFeatures.step(step),
     _accountStep => GoogleAccountStep(onDone: () => _goTo(_avatarStep)),
     _avatarStep => OnboardingStep(
       step: _avatarStep,
@@ -248,8 +252,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         _NameField(_name),
       ],
     ),
-    3 => const OnboardingStep(
-      step: 3,
+    OnboardingSteps.currency => const OnboardingStep(
+      step: OnboardingSteps.currency,
       art: CurrencyArt(),
       children: [
         StepTitle('Tus monedas'),
@@ -259,8 +263,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         SetupLater('Ajustes › Moneda'),
       ],
     ),
-    4 => const OnboardingStep(
-      step: 4,
+    OnboardingSteps.accounts => const OnboardingStep(
+      step: OnboardingSteps.accounts,
       art: AccountsArt(),
       children: [
         StepTitle('Tus cuentas y saldos'),
@@ -272,8 +276,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         AccountsSetup(),
       ],
     ),
-    5 => const OnboardingStep(
-      step: 5,
+    OnboardingSteps.preferences => const OnboardingStep(
+      step: OnboardingSteps.preferences,
       art: CaptureArt(),
       children: [
         StepTitle('Tus preferencias'),

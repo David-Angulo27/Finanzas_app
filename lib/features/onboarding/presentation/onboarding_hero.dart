@@ -12,6 +12,20 @@ import '../../profile/avatar/avatar_motion.dart';
 /// pruebas lo apagan: con algo moviéndose siempre, nunca terminarían.
 final idleMotionProvider = Provider<bool>((_) => true);
 
+/// Dónde va cada paso del recorrido: la bienvenida, seis pantallas con lo que
+/// hace la app (D110) y la configuración de D95, desde la cuenta.
+abstract final class OnboardingSteps {
+  static const firstFeature = 1;
+  static const features = 6;
+  static const account = firstFeature + features;
+  static const avatar = account + 1;
+  static const currency = avatar + 1;
+  static const accounts = currency + 1;
+  static const preferences = accounts + 1;
+  static const pin = preferences + 1;
+  static const count = pin + 1;
+}
+
 /// Cómo se acomoda el avatar en cada paso.
 final class HeroSpot {
   const HeroSpot({
@@ -20,6 +34,8 @@ final class HeroSpot {
     this.look = 0,
     this.move = AvatarMove.jump,
     this.turn = false,
+    this.item = AvatarItem.none,
+    this.rest = AvatarClip.idle,
   });
 
   /// Parte del alto que ocupa el escenario (lo demás es texto).
@@ -41,11 +57,53 @@ final class HeroSpot {
   /// Da una vuelta completa al llegar deslizando.
   final bool turn;
 
-  /// Los pasos del recorrido.
-  /// Los siete pasos del recorrido (D95). En los de configuración el
-  /// escenario es más bajo: abajo van tarjetas y secciones.
+  /// Lo que tiene en la mano: el teléfono donde se habla de él y el trofeo
+  /// en los logros (D110).
+  final AvatarItem item;
+
+  /// Animación del archivo mientras espera; dura 2,4 s, como "reposo", para
+  /// repetirse sin saltos.
+  final AvatarClip rest;
+
+  /// Los pasos del recorrido: la bienvenida, seis pantallas con lo que hace
+  /// la app (D110) y los siete de D95 desde la cuenta. En los de
+  /// configuración el escenario es más bajo: abajo van tarjetas y secciones.
   static const all = [
     HeroSpot(stage: 0.36, x: 0.37, move: AvatarMove.wave),
+    HeroSpot(
+      stage: 0.44,
+      x: 0.26,
+      look: 1,
+      move: AvatarMove.show,
+      item: AvatarItem.phone,
+      rest: AvatarClip.objectUse,
+    ),
+    HeroSpot(
+      stage: 0.44,
+      x: 0.74,
+      look: -1,
+      move: AvatarMove.show,
+      item: AvatarItem.phone,
+      rest: AvatarClip.objectUse,
+    ),
+    HeroSpot(stage: 0.44, x: 0.26, look: 1, move: AvatarMove.nod),
+    HeroSpot(stage: 0.44, x: 0.74, look: -1),
+    HeroSpot(
+      stage: 0.44,
+      x: 0.26,
+      look: 1,
+      move: AvatarMove.show,
+      item: AvatarItem.phone,
+      rest: AvatarClip.objectUse,
+    ),
+    HeroSpot(
+      stage: 0.44,
+      x: 0.74,
+      look: -1,
+      move: AvatarMove.raise,
+      item: AvatarItem.trophy,
+      rest: AvatarClip.objectHold,
+    ),
     HeroSpot(stage: 0.33, x: 0.36, look: 1, move: AvatarMove.nod),
     HeroSpot(stage: 0.32),
     HeroSpot(stage: 0.27, x: 0.2, look: 1, turn: true),
@@ -91,9 +149,6 @@ class OnboardingHeroState extends ConsumerState<OnboardingHero>
   AvatarMove _move = AvatarMove.jump;
   bool _still = false;
 
-  /// Paso donde el usuario puede girarlo.
-  static const _avatarStep = 2;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -133,6 +188,10 @@ class OnboardingHeroState extends ConsumerState<OnboardingHero>
     var AvatarPose(:clip, :time, :yaw, :headYaw, :headRoll, :lift, :squash) =
         move;
     var blink = 0.0;
+    // Mientras espera, la animación del paso más cercano: con el teléfono,
+    // lo usa; con el trofeo, lo sostiene (D110).
+    final resting = clip == AvatarClip.idle;
+    if (resting) clip = (t < 0.5 ? from : to).rest;
 
     if (!_still) {
       // Al deslizar: mira hacia donde va y avanza a saltitos.
@@ -144,9 +203,7 @@ class OnboardingHeroState extends ConsumerState<OnboardingHero>
 
       // En reposo: la animación del archivo (respira y se mece), mira un poco
       // a los lados y parpadea.
-      if (clip == AvatarClip.idle) {
-        time = (_idle.value * 7.2) % AvatarClip.idle.seconds;
-      }
+      if (resting) time = (_idle.value * 7.2) % clip.seconds;
       final phase = _idle.value * 2 * math.pi;
       yaw += 0.035 * math.sin(phase);
       headRoll += 0.03 * math.sin(phase);
@@ -199,7 +256,10 @@ class OnboardingHeroState extends ConsumerState<OnboardingHero>
 
     var pose = _pose(from, to, t);
     if (widget.spin case final spin?) {
-      final weight = (1 - (page - _avatarStep).abs()).clamp(0.0, 1.0);
+      final weight = (1 - (page - OnboardingSteps.avatar).abs()).clamp(
+        0.0,
+        1.0,
+      );
       if (weight > 0) pose = pose.turned(spin.value * weight);
     }
 
@@ -261,6 +321,8 @@ class OnboardingHeroState extends ConsumerState<OnboardingHero>
             config: widget.config,
             framing: AvatarFraming.full,
             pose: pose,
+            // Lo toma o lo guarda a mitad de camino, en el aire.
+            item: (t < 0.5 ? from : to).item,
           ),
         ),
       ],

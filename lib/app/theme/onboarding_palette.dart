@@ -3,13 +3,20 @@ import 'package:material_ui/material_ui.dart';
 import 'app_theme.dart';
 import 'palette.dart';
 
-/// Colores del recorrido inicial (D65): cada paso con su degradado vivo, que
+/// Colores del recorrido inicial (D65, D110): cada paso con su degradado vivo, que
 /// se mezcla con el siguiente al deslizar. Son iguales en modo claro y
 /// oscuro. Arriba, el tono brillante (tras el avatar); abajo, uno profundo,
 /// para que el texto blanco se lea (4,5:1).
 abstract final class OnboardingPalette {
   static const pages = [
     (Color(0xFF4CD964), Color(0xFF0E6B34)), // verde
+    // Lo que hace la app (D110), una pantalla por tema.
+    (Color(0xFFFF8A65), Color(0xFFA3341C)), // coral: registrar sin escribir
+    (Color(0xFFFF6FB5), Color(0xFF9E1A63)), // rosa: pagos
+    (Color(0xFF7C8CFF), Color(0xFF2F3A9E)), // índigo: entender tu dinero
+    (Color(0xFF38C6F4), Color(0xFF0B5E8A)), // celeste: más control
+    (Color(0xFF5ED39A), Color(0xFF0F6A4B)), // esmeralda: a mano y seguro
+    (Color(0xFFFFC93C), Color(0xFF9A5B00)), // dorado: logros
     (Color(0xFF3FB2FF), Color(0xFF0B4FB3)), // azul
     (Color(0xFFB57BFF), Color(0xFF5A21B6)), // violeta
     (Color(0xFF22D8C7), Color(0xFF066570)), // turquesa: monedas

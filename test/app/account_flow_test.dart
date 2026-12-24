@@ -76,8 +76,7 @@ void main() {
       'nombre y entra', (tester) async {
     await pumpApp(tester);
     expect(find.text('¡Bienvenido a Hoymoni!'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('onboarding-next')));
-    await tester.pumpAndSettle();
+    await nextToAccountStep(tester);
     expect(welcome, findsOneWidget);
     expect(find.text('Continuar sin cuenta'), findsOneWidget);
     // Sin elegir, no hay "Siguiente": la cuenta no se salta sin querer.
@@ -134,8 +133,7 @@ void main() {
 
   testWidgets('continuar sin cuenta entra sin tocar Google', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byKey(const Key('onboarding-next')));
-    await tester.pumpAndSettle();
+    await nextToAccountStep(tester);
     await tickPrivacy(tester);
     await tester.tap(find.byKey(const Key('welcome-local')));
     await tester.pumpAndSettle();
@@ -149,8 +147,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.byKey(const Key('onboarding-next')));
-    await tester.pumpAndSettle();
+    await nextToAccountStep(tester);
 
     await tickPrivacy(tester);
     auth.failWith = AuthErrorKind.network;

@@ -1621,6 +1621,27 @@ pocos y sin agobiar.
   apaga; los logros se siguen ganando.
 - Van en las copias de seguridad. Política 1.16.
 
+## D110 — Recorrido inicial con lo que hace la app
+Pedido por el usuario el 24-dic-2026, tercero de tres cambios (D108–D110). Reemplaza el límite de siete pantallas de D95
+("no hay límite de pantallas") y las secciones desplegables de la bienvenida.
+- **Seis pantallas por tema** después de la bienvenida, cada una con su color, su ilustración, el avatar y dos o tres
+  funciones en frases cortas (`OnboardingFeatures`): registrar sin escribir (SMS, factura con QR, recibos y
+  pantallazos), nunca olvidar un pago (recurrentes, Google Calendar, préstamos, tarjetas y avances), entender el dinero
+  (presupuestos e informes, deudas con personas, compartir), más control (28 monedas, ahorro fijo y bolsillos, cuatro
+  por mil), siempre a mano y seguro (widget y acceso directo, copias cifradas, Google Sheets y Excel con los formatos
+  que se leen) y logros. Solo funciones que ya funcionan. Si no caben, la pantalla se desliza hacia abajo y
+  "Siguiente" queda al pie.
+- **El avatar con el teléfono** en registrar, pagos y "a mano" (lo enseña al llegar, "objeto_mostrar", y luego lo usa,
+  "objeto_usar"), y **con el trofeo** en logros ("objeto_levantar" al llegar, "objeto_sostener" después). Lo toma o lo
+  guarda a mitad del deslizamiento. Es el mismo avatar y el mismo visor de todo el recorrido.
+- **Se mantienen** los colores, el saludo, "Omitir" (desde estas pantallas lleva a la cuenta o a la configuración,
+  como antes) y los siete pasos de configuración de D95, que ahora van del 8 al 13.
+- **Los números de los pasos** están en un solo lugar (`OnboardingSteps`); la cuenta y la presentación de la captura
+  los leen de ahí, para no quedar con su color o su lugar de antes.
+- Se reutilizan las ilustraciones de pagos, gastos y copias; se agregan la de más control y la de los logros, y se
+  borraron la de movimientos y la de importar, que no se usaban. Sin imágenes nuevas.
+- Sin cambios en la base, en los permisos ni en la política de privacidad.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en el panel de pago de tarjeta: hoy se puede indicar al editar el movimiento (en los recurrentes ya
   está, D104).

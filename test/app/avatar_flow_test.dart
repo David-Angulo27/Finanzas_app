@@ -3,6 +3,7 @@ import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/app/floating_nav_bar.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
+import 'package:finanzas_app/features/onboarding/presentation/onboarding_hero.dart';
 import 'package:finanzas_app/features/profile/avatar/avatar_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +51,7 @@ void main() {
       'se guardan como configuración', (tester) async {
     await pumpApp(tester);
     // Bienvenida y cuenta (ya elegida "sin cuenta"): al paso del avatar.
-    for (var i = 0; i < 2; i++) {
+    for (var i = 0; i < OnboardingSteps.avatar; i++) {
       await tester.tap(find.byKey(const Key('onboarding-next')));
       await tester.pumpAndSettle();
     }
