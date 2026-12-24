@@ -42,7 +42,7 @@ class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
   StatefulNavigationShell get navigationShell => widget.navigationShell;
   Timer? _syncDebounce;
-  StreamSubscription<ReminderKind>? _reminderTaps;
+  StreamSubscription<ReminderTarget>? _reminderTaps;
   bool _incomingRead = false;
   bool _newsShown = false;
   bool _readingShortcut = false;
@@ -302,14 +302,9 @@ class _AppShellState extends ConsumerState<AppShell>
     await _showNews();
   }
 
-  /// El usuario tocó un recordatorio.
-  void _openReminder(ReminderKind kind) =>
-      ref.read(routerProvider).go(switch (kind) {
-        ReminderKind.recurring => Routes.recurring,
-        ReminderKind.card => Routes.home,
-        ReminderKind.backup => Routes.backups,
-        ReminderKind.budget => Routes.budgets,
-      });
+  /// El usuario tocó un aviso: abre lo suyo (ver [ReminderTarget]).
+  void _openReminder(ReminderTarget target) =>
+      ref.read(routerProvider).go(reminderRoute(target));
 
   /// Mensaje pendiente (por ejemplo, el resultado de restaurar una copia).
   void _showPendingNotice() {

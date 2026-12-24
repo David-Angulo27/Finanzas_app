@@ -1,5 +1,7 @@
 import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
+import 'package:finanzas_app/app/drive_backup.dart';
+import 'package:finanzas_app/app/sheets_export.dart';
 import 'package:finanzas_app/app/theme/capture_colors.dart';
 import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/core/local_date.dart';
@@ -13,6 +15,7 @@ import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_profile_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_recurring_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
+import 'package:finanzas_app/domain/backup/drive_backup.dart';
 import 'package:finanzas_app/domain/capture/capture.dart';
 import 'package:finanzas_app/domain/capture/generic_extractor.dart';
 import 'package:finanzas_app/domain/capture/merchant_catalog.dart';
@@ -20,9 +23,15 @@ import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/recurring/recurring.dart';
 import 'package:finanzas_app/domain/reminders/notification_preferences.dart';
 import 'package:finanzas_app/domain/reminders/reminder_planner.dart';
+import 'package:finanzas_app/domain/sheets/sheets_export.dart';
+import 'package:finanzas_app/features/backup/presentation/backup_page.dart';
+import 'package:finanzas_app/features/budgets/presentation/budgets_page.dart';
 import 'package:finanzas_app/features/capture/presentation/capture_words_page.dart';
 import 'package:finanzas_app/features/capture/presentation/detected_page.dart';
+import 'package:finanzas_app/features/home/presentation/home_page.dart';
 import 'package:finanzas_app/features/notifications/presentation/notifications_page.dart';
+import 'package:finanzas_app/features/recurring/presentation/recurring_page.dart';
+import 'package:finanzas_app/features/sheets/presentation/sheets_export_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -368,11 +377,30 @@ void main() {
     expect(system.settingsOpened, 1);
   });
 
-  testWidgets('tocar el recordatorio de copia abre las copias', (tester) async {
+  testWidgets('cada aviso abre lo suyo al tocarlo', (tester) async {
     await pumpHome(tester);
-    system.tapped.add(ReminderKind.budget);
-    await tester.pumpAndSettle();
-    expect(find.text('Presupuestos'), findsWidgets);
+    Future<void> tap(ReminderTarget target) async {
+      system.tapped.add(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(const ReminderTarget(ReminderPlace.budgets));
+    expect(find.byType(BudgetsPage), findsOneWidget);
+    // La hoja de Google Sheets que no se encontró: su pantalla.
+    await tap(
+      sheetsExportAlert(
+        const SheetsExportState(lastProblem: SheetsProblem.sheetMissing),
+      ).target,
+    );
+    expect(find.byType(SheetsExportPage), findsOneWidget);
+    // Las copias en Drive que fallan: Copias de seguridad.
+    await tap(driveBackupAlert(const DriveBackupState()).target);
+    expect(find.byType(BackupPage), findsOneWidget);
+    await tap(const ReminderTarget(ReminderPlace.recurring));
+    expect(find.byType(RecurringPage), findsOneWidget);
+    // Un aviso que no se entiende abre Inicio.
+    await tap(ReminderTarget.decode('otra-cosa'));
+    expect(find.byType(HomePage), findsOneWidget);
   });
 
   testWidgets('palabras clave: apagar una de la app y agregar otra', (

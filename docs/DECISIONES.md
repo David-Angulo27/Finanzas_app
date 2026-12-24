@@ -1544,6 +1544,33 @@ Pedido por el usuario el 24-dic-2026: registrar el GMF a mano, solo en pesos col
 - **Política 1.15**: nombra las dos columnas nuevas de Sheets y el 4×1.000 guardado con el movimiento.
 - Fuera por ahora: recurrentes, pagos de tarjeta, préstamos y deudas no llevan el interruptor.
 
+## D107 — Cada notificación abre lo suyo
+
+Pedido por el usuario el 24-dic-2026, como regla importante: al tocar una notificación, la app abre el lugar donde
+está el error o lo que hay que cambiar; si no es práctico, la pestaña más cercana (Inicio, Movimientos, Datos,
+Informes o Ajustes). El aviso de que no se encontró la hoja de Google Sheets abría Presupuestos: los avisos
+inmediatos salían todos como de presupuesto.
+
+- Cada aviso lleva su destino (`ReminderTarget`, en `reminder_planner.dart`) y `reminderRoute` (`router.dart`)
+  lo convierte en la pantalla:
+
+  | Aviso | Abre |
+  |---|---|
+  | Recurrentes por confirmar | Recurrentes |
+  | Cuota de un préstamo | Ese préstamo ("Pagar cuota") |
+  | Pago de una tarjeta | Esa tarjeta |
+  | Presupuesto al 80 % o pasado | Presupuestos |
+  | Recordatorio semanal de copia | Copias de seguridad |
+  | Copias en Drive que fallan | Copias de seguridad (sección de Drive) |
+  | Hoja de Google Sheets que no se actualiza | Google Sheets |
+  | Movimiento detectado (SMS) | Ese pendiente en Movimientos detectados (ya era así, D66) |
+
+- Sin la tarjeta o el préstamo (avisos de la versión anterior), la lista de cuentas; lo que no se entienda, Inicio.
+  Solo se acepta un id con forma de id, para que el aviso nunca cambie la ruta que se abre.
+- Los avisos ya programados por la versión anterior siguen abriendo algo con sentido.
+- El aviso de Sheets tiene su propio canal ("Hoja de Google Sheets") y el de Drive va en "Copia de seguridad";
+  antes salían como "Avisos de presupuesto".
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en el panel de pago de tarjeta: hoy se puede indicar al editar el movimiento (en los recurrentes ya
   está, D104).

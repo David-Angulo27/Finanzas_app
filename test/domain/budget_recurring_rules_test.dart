@@ -555,6 +555,26 @@ void main() {
       expect(reminders.first.body, contains(r'$500.000'));
     });
 
+    test('cada aviso abre lo suyo: la tarjeta, Recurrentes o las copias', () {
+      final reminders = ReminderPlanner.plan(
+        now: morning,
+        rules: [rule(start: d(2026, 12, 1))],
+        cards: [card(-500000)],
+        remindBackup: true,
+      );
+      final byKind = {for (final r in reminders) r.kind: r.target};
+      expect(byKind, {
+        ReminderKind.recurring: const ReminderTarget(ReminderPlace.recurring),
+        ReminderKind.card: const ReminderTarget(ReminderPlace.card, 'visa'),
+        ReminderKind.backup: const ReminderTarget(ReminderPlace.backups),
+      });
+      // Los de presupuesto abren Presupuestos.
+      expect(
+        const OneTimeAlert(key: 'k', title: 't', body: 'b').target,
+        const ReminderTarget(ReminderPlace.budgets),
+      );
+    });
+
     test('cada clase de aviso se puede apagar', () {
       Set<ReminderKind> kinds(
         NotificationPreferences preferences, {

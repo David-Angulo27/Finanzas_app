@@ -12,10 +12,10 @@ final class FakeNotificationScheduler implements NotificationScheduler {
   /// Lo que responde el usuario cuando el teléfono pregunta.
   bool grants = true;
   int settingsOpened = 0;
-  final tapped = StreamController<ReminderKind>.broadcast();
+  final tapped = StreamController<ReminderTarget>.broadcast();
 
   @override
-  Stream<ReminderKind> get taps => tapped.stream;
+  Stream<ReminderTarget> get taps => tapped.stream;
 
   @override
   Future<bool> isAllowed() async => allowed;

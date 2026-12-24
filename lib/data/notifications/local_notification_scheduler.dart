@@ -45,9 +45,14 @@ final class LocalNotificationScheduler implements NotificationScheduler {
       channelDescription: 'Cuando llegas al límite de un presupuesto',
       importance: Importance.high,
     ),
+    ReminderKind.sheets: AndroidNotificationDetails(
+      'sheets_alerts',
+      'Hoja de Google Sheets',
+      channelDescription: 'Cuando tu hoja no se puede actualizar',
+    ),
   };
 
-  late final _taps = StreamController<ReminderKind>.broadcast(
+  late final _taps = StreamController<ReminderTarget>.broadcast(
     onListen: () => unawaited(_readLaunch()),
   );
   bool _launchRead = false;
@@ -80,10 +85,7 @@ final class LocalNotificationScheduler implements NotificationScheduler {
         IOSFlutterLocalNotificationsPlugin
       >();
 
-  void _tapped(String? payload) {
-    final kind = ReminderKind.values.asNameMap()[payload];
-    if (kind != null) _taps.add(kind);
-  }
+  void _tapped(String? payload) => _taps.add(ReminderTarget.decode(payload));
 
   /// ¿La app se abrió tocando un aviso?
   Future<void> _readLaunch() async {
@@ -101,7 +103,7 @@ final class LocalNotificationScheduler implements NotificationScheduler {
   }
 
   @override
-  Stream<ReminderKind> get taps => _taps.stream;
+  Stream<ReminderTarget> get taps => _taps.stream;
 
   @override
   Future<bool> isAllowed() async {
@@ -143,7 +145,7 @@ final class LocalNotificationScheduler implements NotificationScheduler {
         matchDateTimeComponents: r.repeatsWeekly
             ? DateTimeComponents.dayOfWeekAndTime
             : null,
-        payload: r.kind.name,
+        payload: r.target.encode(),
       );
     }
   }
@@ -155,10 +157,8 @@ final class LocalNotificationScheduler implements NotificationScheduler {
       id: _alertIdBase + (alert.key.hashCode & 0xFFFFF),
       title: alert.title,
       body: alert.body,
-      notificationDetails: NotificationDetails(
-        android: _channels[ReminderKind.budget],
-      ),
-      payload: ReminderKind.budget.name,
+      notificationDetails: NotificationDetails(android: _channels[alert.kind]),
+      payload: alert.target.encode(),
     );
   }
 

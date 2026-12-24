@@ -6,8 +6,58 @@ import '../loans/loan.dart';
 import '../recurring/recurring.dart';
 import 'notification_preferences.dart';
 
-/// De qué es un aviso: decide su canal de Android y qué abre al tocarlo.
-enum ReminderKind { recurring, card, backup, budget }
+/// De qué es un aviso: decide su canal de Android.
+enum ReminderKind { recurring, card, backup, budget, sheets }
+
+/// La parte de la app que abre un aviso al tocarlo.
+enum ReminderPlace { recurring, card, loan, budgets, backups, sheets, home }
+
+/// A dónde lleva un aviso al tocarlo. Regla del usuario: cada aviso abre el
+/// lugar donde está lo que hay que revisar o cambiar; si eso no se puede,
+/// la pestaña más cercana.
+final class ReminderTarget {
+  const ReminderTarget(this.place, [this.id]);
+
+  final ReminderPlace place;
+
+  /// La tarjeta o el préstamo, si el aviso es de uno.
+  final String? id;
+
+  /// Lo que viaja dentro del aviso.
+  String encode() => id == null ? place.name : '${place.name}:$id';
+
+  /// Lee lo que guardó el aviso. Entiende también los avisos de versiones
+  /// anteriores, que solo guardaban su clase; lo que no entienda abre Inicio.
+  static ReminderTarget decode(String? payload) {
+    if (payload == null) return const ReminderTarget(ReminderPlace.home);
+    final cut = payload.indexOf(':');
+    final name = cut < 0 ? payload : payload.substring(0, cut);
+    final id = cut < 0 ? null : payload.substring(cut + 1);
+    final place =
+        ReminderPlace.values.asNameMap()[name] ??
+        _before[name] ??
+        ReminderPlace.home;
+    // Solo un id con forma de id: nunca cambia la ruta que se abre.
+    final safe = id != null && _id.hasMatch(id) ? id : null;
+    return ReminderTarget(place, safe);
+  }
+
+  static final _id = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
+  static const _before = {
+    'backup': ReminderPlace.backups,
+    'budget': ReminderPlace.budgets,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReminderTarget && other.place == place && other.id == id;
+
+  @override
+  int get hashCode => Object.hash(place, id);
+
+  @override
+  String toString() => encode();
+}
 
 /// Notificación local programada para una fecha y hora.
 final class Reminder {
@@ -17,11 +67,15 @@ final class Reminder {
     required this.kind,
     required this.title,
     required this.body,
+    required this.target,
   });
 
   final int id;
   final DateTime at;
   final ReminderKind kind;
+
+  /// Lo que abre al tocarlo.
+  final ReminderTarget target;
   final String title;
   final String body;
 
@@ -38,9 +92,15 @@ final class OneTimeAlert {
     required this.key,
     required this.title,
     required this.body,
+    this.kind = ReminderKind.budget,
+    this.target = const ReminderTarget(ReminderPlace.budgets),
   });
 
   final String key;
+  final ReminderKind kind;
+
+  /// Lo que abre al tocarlo.
+  final ReminderTarget target;
   final String title;
   final String body;
 }
@@ -71,17 +131,38 @@ abstract final class ReminderPlanner {
     final today = LocalDate.fromDateTime(now);
     final horizon = today.addDays(horizonDays);
     final drafts =
-        <({DateTime at, ReminderKind kind, String title, String body})>[];
+        <
+          ({
+            DateTime at,
+            ReminderKind kind,
+            ReminderTarget target,
+            String title,
+            String body,
+          })
+        >[];
     if (!preferences.recurring) {
       rules = const [];
       loans = const [];
     }
     if (!preferences.other) cards = const [];
 
-    void add(LocalDate day, ReminderKind kind, String title, String body) {
+    const toRecurring = ReminderTarget(ReminderPlace.recurring);
+    void add(
+      LocalDate day,
+      ReminderKind kind,
+      String title,
+      String body, {
+      ReminderTarget target = toRecurring,
+    }) {
       final at = _at(day);
       if (at.isAfter(now)) {
-        drafts.add((at: at, kind: kind, title: title, body: body));
+        drafts.add((
+          at: at,
+          kind: kind,
+          target: target,
+          title: title,
+          body: body,
+        ));
       }
     }
 
@@ -116,6 +197,7 @@ abstract final class ReminderPlanner {
     // Cuotas de préstamos: unos días antes y el mismo día. La que ya venció
     // se recuerda una vez más.
     for (final l in LoanRules.active(loans)) {
+      final toLoan = ReminderTarget(ReminderPlace.loan, l.id);
       for (final i in l.schedule) {
         final notice = i.dueDate.addDays(-cardNoticeDays);
         if (notice.isAfter(horizon)) break;
@@ -127,6 +209,7 @@ abstract final class ReminderPlanner {
             ReminderKind.recurring,
             'Tienes vencida la cuota de ${l.name}',
             'Si ya la pagaste, regístrala.',
+            target: toLoan,
           );
           // Las siguientes se calculan como si esta se pagara.
           break;
@@ -136,12 +219,14 @@ abstract final class ReminderPlanner {
           ReminderKind.recurring,
           'La cuota de ${l.name} vence en $cardNoticeDays días',
           body,
+          target: toLoan,
         );
         add(
           i.dueDate,
           ReminderKind.recurring,
           'Hoy vence la cuota de ${l.name}',
           body,
+          target: toLoan,
         );
       }
     }
@@ -153,17 +238,20 @@ abstract final class ReminderPlanner {
       if (!amount.isPositive) continue;
       final due = c.nextDue(today);
       final value = MoneyFormatter.format(amount);
+      final toCard = ReminderTarget(ReminderPlace.card, c.account.id);
       add(
         due.addDays(-cardNoticeDays),
         ReminderKind.card,
         'Tu tarjeta ${c.account.name} vence en $cardNoticeDays días',
         'Pago sugerido: $value.',
+        target: toCard,
       );
       add(
         due,
         ReminderKind.card,
         'Hoy vence el pago de ${c.account.name}',
         'Pago sugerido: $value.',
+        target: toCard,
       );
     }
 
@@ -171,6 +259,7 @@ abstract final class ReminderPlanner {
       drafts.add((
         at: preferences.nextBackupReminder(now),
         kind: ReminderKind.backup,
+        target: const ReminderTarget(ReminderPlace.backups),
         title: 'Haz tu copia de seguridad',
         body:
             'Tus datos solo están en este teléfono. Guarda una copia para no '
@@ -187,6 +276,7 @@ abstract final class ReminderPlanner {
           kind: d.kind,
           title: d.title,
           body: d.body,
+          target: d.target,
         ),
     ];
   }
@@ -238,7 +328,7 @@ abstract interface class NotificationScheduler {
   Future<void> openSettings();
 
   /// Avisos que el usuario toca, también el que abrió la app.
-  Stream<ReminderKind> get taps;
+  Stream<ReminderTarget> get taps;
 
   /// Reemplaza TODOS los recordatorios programados por [reminders].
   Future<void> replaceScheduled(List<Reminder> reminders);

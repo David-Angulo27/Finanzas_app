@@ -49,7 +49,8 @@ instalado el 23-dic-2026. Leer recibos y pantallazos sin QR (D103), con el lecto
 `main` e instalado el 23-dic-2026. Recurrentes con tarjeta débito, bolsillo opcional de la tarjeta y pagos de cada
 cuenta (D104), base v21: en `main` e instalado el 23-dic-2026. Desglose de la deuda en "Deudas" y pantalla de cada
 deuda con una persona (D105): en `main` e instalado el 23-dic-2026. Cuatro por mil (4×1.000) opcional en gastos, ingresos y
-transferencias en pesos (D106), base v22 y política 1.15: en `main` e instalado el 24-dic-2026.
+transferencias en pesos (D106), base v22 y política 1.15: en `main` e instalado el 24-dic-2026. Cada notificación abre su pantalla (D107): en
+`main` e instalado el 24-dic-2026; falta verlo con avisos reales mientras se usa la app.
 
 ## Comandos
 
@@ -83,6 +84,8 @@ Flutter está en `C:\Users\davis\Desktop\flutter\bin` (en el PATH de usuario).
 - Repo **público**: nunca subir bases de datos, backups, exportaciones, datos reales ni imágenes con derechos.
 - Importar desde `package:material_ui/material_ui.dart` (Flutter 3.50 separó Material del SDK), no `package:flutter/material.dart`.
 - Pantalla nueva: `GlassAppBar` con `extendBodyBehindAppBar: true` y `PageListView` (D80). La letra sale del tema, nunca descargada.
+- Toda notificación, al tocarla, abre donde está lo que hay que revisar o cambiar (`ReminderTarget` +
+  `reminderRoute`, D107); si no es práctico, la pestaña más cercana. Cada aviso nuevo lleva su destino y su prueba.
 - Colores solo desde `lib/app/theme/` (`AppPalette`, `ColorScheme`, `FinanceColors`). No usar `ColorScheme.fromSeed` ni colores sueltos en widgets.
 
 ## Documentación
