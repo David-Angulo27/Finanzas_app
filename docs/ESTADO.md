@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, si D89 quedó bien en el teléfono y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v21 (recurrentes con tarjeta débito y bolsillo, D104) |
-| Pruebas | 1651, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1707, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (21-dic-2026)
@@ -484,6 +484,13 @@ Pedido por el usuario el 23-dic-2026: tocar "Deuda" (o "Te deben") en Inicio abr
 en tarjetas de crédito, préstamos del banco y personas, y con qué cuenta o persona tiene que ver cada una. Cada deuda
 con una persona tiene su pantalla: con quién, de qué cuenta salió el dinero y su historial. Solo muestra; base v21 y
 política sin cambios. En `main` e instalado (23-dic-2026); probado por el usuario en el teléfono.
+
+## Cuatro por mil (D106)
+
+Pedido por el usuario el 24-dic-2026: "Aplicar cuatro por mil (4×1.000)" en gastos, ingresos y transferencias en pesos,
+apagado por defecto, calculado al 0,4 % y corregible. Se guarda aparte del valor original y ya va en los saldos; en
+Informes es gasto, en su propia porción, y en Excel y Sheets lleva sus columnas. Base v22, política 1.15. En
+`main` e instalado el 24-dic-2026; probado en el teléfono por el usuario y por Claude (sin guardar nada).
 
 ## Pendientes y limitaciones abiertas
 

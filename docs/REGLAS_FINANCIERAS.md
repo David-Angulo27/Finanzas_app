@@ -436,6 +436,13 @@ que el resto de la app. Cada informe es de **una moneda** (se elige si hay varia
 - **Cuotas pendientes**: capital por mes de vencimiento en los próximos 12 meses; las vencidas sin pagar se
   suman al mes actual. Incluye los planes anteriores a la app (D41).
 
+### Cuatro por mil (D106)
+- Opcional y manual, apagado por defecto. Solo gastos, ingresos y transferencias en COP, sin otra moneda.
+- Se calcula al 0,4 % redondeado al peso y se puede corregir. Se guarda aparte del valor original y ya va en las
+  partidas: gasto y transferencia descuentan valor + impuesto (el destino recibe el valor); un ingreso suma valor −
+  impuesto; con tarjeta de crédito, la deuda sube por el total.
+- En los informes es gasto una sola vez, en su propia porción "4×1.000"; no cuenta en el presupuesto de la categoría.
+
 ## Calendario, Google Sheets y compartir (D86 a D88)
 
 - **Calendario (`CalendarEventDraft`, D86):** solo recurrentes de gasto activos. El evento lleva "Pago:" y el nombre, la

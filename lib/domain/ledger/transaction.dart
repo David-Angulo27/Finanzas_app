@@ -5,6 +5,7 @@ import '../../core/money/money_formatter.dart';
 import '../cards/installment_terms.dart';
 import '../errors.dart';
 import '../loans/loan_payment_kind.dart';
+import 'gmf.dart';
 
 /// Tipo de operación. Se guarda por nombre en la base de datos.
 ///
@@ -142,6 +143,7 @@ sealed class TransactionDraft {
     this.description,
     this.debitCardId,
     this.exchange,
+    this.gmf,
   });
 
   final LocalDate date;
@@ -152,6 +154,10 @@ sealed class TransactionDraft {
 
   /// Si interviene otra moneda (D67).
   final CurrencyExchange? exchange;
+
+  /// El cuatro por mil (D106), aparte de [amount]: solo en gastos, ingresos
+  /// y transferencias en pesos. `null` = no se aplicó.
+  final Money? gmf;
   final String? description;
 
   /// Tarjeta débito con la que se pagó (gasto, transferencia o pago de
@@ -170,6 +176,7 @@ final class IncomeDraft extends TransactionDraft {
     required this.categoryId,
     super.description,
     super.exchange,
+    super.gmf,
   });
 
   final String accountId;
@@ -188,6 +195,7 @@ final class ExpenseDraft extends TransactionDraft {
     super.description,
     super.debitCardId,
     super.exchange,
+    super.gmf,
     this.installments = 1,
     this.terms,
   });
@@ -218,6 +226,7 @@ final class TransferDraft extends TransactionDraft {
     super.description,
     super.debitCardId,
     super.exchange,
+    super.gmf,
   });
 
   final String fromAccountId;
@@ -537,6 +546,7 @@ final class TransactionView {
     this.terms,
     this.original,
     this.exchangeMicros,
+    this.gmf,
     this.attachmentCount = 0,
     this.debitCardId,
     this.debitCardLabel,
@@ -575,6 +585,10 @@ final class TransactionView {
     ),
     _ => null,
   };
+
+  /// El cuatro por mil (D106), si se aplicó. Ya está en las partidas: lo
+  /// que movió la cuenta es [total]; [amount] es el valor original.
+  final Money? gmf;
 
   /// Comprobantes adjuntos (punto 24).
   final int attachmentCount;
@@ -673,9 +687,23 @@ final class TransactionView {
       ? Money.zero(currencyCode)
       : lines.map((l) => l.amount).reduce((a, b) => a + b);
 
-  /// Importe positivo de la operación, en la moneda de la cuenta principal.
-  /// Lo que se pagó en otra moneda está en [exchange].
-  Money get amount => switch (type) {
+  /// Importe positivo de la operación, en la moneda de la cuenta principal:
+  /// el valor original, sin el cuatro por mil. Lo que se pagó en otra moneda
+  /// está en [exchange].
+  Money get amount {
+    final moved = _moved;
+    return switch (gmf) {
+      null => moved,
+      final g when type == TransactionType.income => moved + g,
+      final g => moved - g,
+    };
+  }
+
+  /// Lo que movió la cuenta principal, positivo: el valor original más el
+  /// cuatro por mil (en un ingreso, menos: llegó el neto).
+  Money get total => gmf == null ? amount : _moved;
+
+  Money get _moved => switch (type) {
     // El total de la cuenta (mi gasto real es [effect]).
     TransactionType.sharedExpense => sharedTotal ?? effect.abs(),
     TransactionType.transfer ||
@@ -707,6 +735,7 @@ final class TransactionView {
       date: date,
       amount: amount,
       exchange: exchange,
+      gmf: gmf,
       accountId: destination!.accountId,
       categoryId: categoryId!,
       description: description,
@@ -715,6 +744,7 @@ final class TransactionView {
       date: date,
       amount: amount,
       exchange: exchange,
+      gmf: gmf,
       terms: terms,
       accountId: source!.accountId,
       categoryId: categoryId!,
@@ -726,6 +756,7 @@ final class TransactionView {
       date: date,
       amount: amount,
       exchange: exchange,
+      gmf: gmf,
       fromAccountId: source!.accountId,
       toAccountId: destination!.accountId,
       description: description,
@@ -886,11 +917,13 @@ extension TransactionDraftQuickEdit on TransactionDraft {
     final d = date ?? this.date;
     final text = description ?? this.description;
     final x = _exchangeFor(a);
+    final g = Gmf.rescale(gmf, this.amount, a);
     return switch (this) {
       IncomeDraft(:final accountId, categoryId: final c) => IncomeDraft(
         date: d,
         amount: a,
         exchange: x,
+        gmf: g,
         accountId: accountId,
         categoryId: categoryId ?? c,
         description: text,
@@ -905,6 +938,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
           date: d,
           amount: a,
           exchange: x,
+          gmf: g,
           terms: terms,
           accountId: accountId,
           categoryId: categoryId ?? c,
@@ -916,6 +950,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         date: d,
         amount: a,
         exchange: x,
+        gmf: g,
         fromAccountId: fromAccountId,
         toAccountId: toAccountId,
         description: text,
@@ -1039,6 +1074,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       date: date,
       amount: amount,
       exchange: exchange,
+      gmf: gmf,
       accountId: accountId,
       categoryId: categoryId,
       description: description,
@@ -1048,6 +1084,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         date: date,
         amount: amount,
         exchange: exchange,
+        gmf: gmf,
         terms: terms,
         accountId: accountId,
         categoryId: categoryId,
@@ -1059,6 +1096,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
       date: date,
       amount: amount,
       exchange: exchange,
+      gmf: gmf,
       fromAccountId: accountId,
       toAccountId: toAccountId,
       description: description,
@@ -1180,6 +1218,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         date: date,
         amount: amount,
         exchange: exchange,
+        gmf: gmf,
         accountId: accountId,
         categoryId: categoryId,
         description: description,
@@ -1188,6 +1227,7 @@ extension TransactionDraftQuickEdit on TransactionDraft {
         date: date,
         amount: amount,
         exchange: exchange,
+        gmf: gmf,
         accountId: accountId,
         categoryId: categoryId,
         description: description,

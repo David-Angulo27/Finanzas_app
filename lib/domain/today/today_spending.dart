@@ -1,5 +1,6 @@
 import '../../core/local_date.dart';
 import '../../core/money/money.dart';
+import '../ledger/gmf.dart';
 import '../ledger/transaction.dart';
 import '../ledger/transaction_filter.dart';
 import '../reports/reports.dart';
@@ -37,7 +38,13 @@ final class TodaySpending {
       if (amount == null) continue;
       if (t.refunded case final refunded?) amount -= refunded;
       if (!amount.isPositive) continue;
-      expenses.add(TodayExpense(t.title, amount));
+      // De un ingreso o una transferencia solo es gasto el cuatro por mil.
+      final onlyGmf =
+          t.type == TransactionType.income ||
+          t.type == TransactionType.transfer;
+      expenses.add(
+        TodayExpense(onlyGmf ? '${Gmf.label} · ${t.title}' : t.title, amount),
+      );
       final code = amount.currencyCode;
       totals[code] = (totals[code] ?? Money.zero(code)) + amount;
     }

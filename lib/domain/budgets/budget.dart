@@ -133,6 +133,8 @@ abstract final class BudgetRules {
       final effect = t.effect;
       if (effect.currencyCode != currencyCode) continue;
       total -= effect;
+      // El cuatro por mil no es de la categoría (D106).
+      if (t.gmf case final gmf?) total -= gmf;
     }
     return total;
   }

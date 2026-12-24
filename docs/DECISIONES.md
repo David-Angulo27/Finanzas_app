@@ -1521,6 +1521,29 @@ ver, sin quitar el total de deuda de Inicio. Aprobó incluir también las tarjet
   suma el total. Solo lee: no hay tabla nueva, la base sigue en v21 y la política no cambia. Compartir sigue saliendo
   solo de `ShareSummary`.
 
+## D106 — Cuatro por mil (4×1.000) en gastos, ingresos y transferencias
+
+Pedido por el usuario el 24-dic-2026: registrar el GMF a mano, solo en pesos colombianos y **apagado por defecto**.
+
+- **Dónde se guarda**: `transactions.gmf_amount` (v22), en la moneda del movimiento. El impuesto ya va dentro de las
+  partidas: gasto `-(valor + 4×1.000)`, ingreso `valor − 4×1.000`, transferencia: sale `valor + 4×1.000` y llega `valor`.
+  El valor original y el total se derivan (`TransactionView.amount` y `.total`), no se guardan: editar, recalcular o
+  restaurar una copia no lo duplica. No es otro movimiento ni una categoría. Los movimientos de antes quedan en nulo.
+- **Reglas** (`LedgerRules._gmf`): solo `IncomeDraft`, `ExpenseDraft` y `TransferDraft`; moneda COP, sin otra moneda
+  (en una transferencia, las dos cuentas en pesos); mayor que cero y menor que el valor. Lo valida también la importación.
+- **Cálculo** (`Gmf.suggest`): 0,4 % redondeado al peso. Si la persona escribe otro valor, se respeta: al cambiar el
+  importe solo se recalcula el que era el calculado (`Gmf.rescale`).
+- **Tarjeta de crédito**: la deuda sube por el total. En una compra a cuotas, el plan es del valor original y los $400
+  quedan en el próximo pago sugerido (deuda menos cuotas futuras).
+- **Informes**: el impuesto es gasto una sola vez (`ReportRules.spendingOf`). Por categoría va aparte, en la porción
+  "4×1.000"; los presupuestos de la categoría cuentan solo el valor original. Un ingreso cuenta por su valor original y
+  su impuesto como gasto, así el neto cuadra con el saldo. "Ingresos y gastos" dice cuánto 4×1.000 se pagó.
+- **Excel, CSV y Google Sheets**: "Importe" pasa a llamarse "Valor original" y se agregan "4×1.000" (cero si no se
+  aplicó) y "Total". En Sheets el gasto de cada mes suma la columna del 4×1.000; por categoría no. Al importar, la
+  columna se reconoce ("4×1.000", "GMF", "cuatro por mil") y solo se lee en filas en pesos.
+- **Política 1.15**: nombra las dos columnas nuevas de Sheets y el 4×1.000 guardado con el movimiento.
+- Fuera por ahora: recurrentes, pagos de tarjeta, préstamos y deudas no llevan el interruptor.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en el panel de pago de tarjeta: hoy se puede indicar al editar el movimiento (en los recurrentes ya
   está, D104).

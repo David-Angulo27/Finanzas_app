@@ -1004,4 +1004,41 @@ void main() {
       await db.close();
     },
   );
+
+  test(
+    'v21 → v22: los movimientos de antes quedan sin 4×1.000 (D106)',
+    () async {
+      final schema = await verifier.schemaAt(21);
+      const at = "'2026-12-20T10:00:00', '2026-12-20T10:00:00'";
+      schema.rawDatabase
+        ..execute(
+          "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+        )
+        ..execute(
+          'INSERT INTO accounts (id, name, kind, currency_code, '
+          'opening_balance, opening_date, sort_order, created_at, updated_at) '
+          "VALUES ('banco', 'Banco', 'bank', 'COP', 50000000, '2026-11-01', 0, "
+          '$at)',
+        )
+        ..execute(
+          'INSERT INTO transactions (id, type, date, description, created_at, '
+          "updated_at) VALUES ('t1', 'expense', '2026-12-01', 'Mercado', $at)",
+        )
+        ..execute(
+          'INSERT INTO entries (id, transaction_id, account_id, amount, '
+          "currency_code) VALUES ('e1', 't1', 'banco', -10000000, 'COP')",
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 22);
+
+      final tx = await db.select(db.transactionTable).getSingle();
+      expect(tx.description, 'Mercado');
+      expect(tx.gmfAmount, equals(null));
+      final entry = await db.select(db.entryTable).getSingle();
+      expect(entry.amount, -10000000);
+
+      await db.close();
+    },
+  );
 }

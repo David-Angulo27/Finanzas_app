@@ -17,7 +17,7 @@ import 'sheets_client.dart';
 /// o un mensaje del banco que empiece con "=" no se vuelve fórmula. Las únicas
 /// fórmulas son las del resumen, y las arma la app.
 abstract final class SheetsLayout {
-  static const _columns = 13;
+  static const _columns = 15;
 
   // Columnas de "Movimientos" que usa el resumen (ver TransactionExport).
   static const _date = 'A';
@@ -25,6 +25,7 @@ abstract final class SheetsLayout {
   static const _category = 'C';
   static const _amount = 'I';
   static const _currency = 'J';
+  static const _gmf = 'N';
 
   static const _header = AppPalette.leaf;
   static const _headerText = AppPalette.white;
@@ -291,6 +292,7 @@ abstract final class SheetsLayout {
           SheetsExportRules.monthLabel(m.year, m.month),
           m.currency,
           _monthFilter(m),
+          withGmf: true,
         ),
     ]);
     final categoryStart = rows.length + 3;
@@ -341,12 +343,16 @@ abstract final class SheetsLayout {
 
   /// Una fila del resumen en la fila [row] de la hoja (desde 1). [filter]:
   /// la condición del mes o de la categoría.
+  ///
+  /// El cuatro por mil (D106) suma al gasto del mes, como en Informes; por
+  /// categoría no, porque no es de ninguna.
   static List<Map<String, Object?>> _summaryRow(
     int row,
     String label,
     String currency,
-    String filter,
-  ) {
+    String filter, {
+    bool withGmf = false,
+  }) {
     final pattern = SheetsExportRules.currencyPattern(
       Currencies.byCode(currency),
     );
@@ -379,7 +385,8 @@ abstract final class SheetsLayout {
         'userEnteredValue': {
           'formulaValue':
               '=SUMPRODUCT(($expense-$refund)*$inCurrency*$filter*'
-              '${col(_amount)})',
+              '${col(_amount)})'
+              '${withGmf ? '+SUMPRODUCT($inCurrency*$filter*${col(_gmf)})' : ''}',
         },
         'userEnteredFormat': {
           'numberFormat': money,

@@ -214,6 +214,9 @@ final class TransactionSummary {
         income[code] = Money.zero(code);
         expense[code] = Money.zero(code);
       }
+      // El cuatro por mil (D106) es gasto, también en ingresos y
+      // transferencias.
+      if (tx.gmf case final gmf?) expense[code] = expense[code]! + gmf;
       switch (tx.type) {
         case TransactionType.income:
           income[code] = income[code]! + tx.amount;

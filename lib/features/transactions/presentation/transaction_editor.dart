@@ -25,6 +25,7 @@ import '../../../domain/errors.dart';
 import '../../../domain/invoices/dian_invoice.dart';
 import '../../../domain/invoices/invoice_repository.dart';
 import '../../../domain/invoices/receipt_reader.dart';
+import '../../../domain/ledger/gmf.dart';
 import '../../../domain/ledger/ledger_rules.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/rates/conversion.dart';
@@ -41,6 +42,7 @@ import '../../loans/presentation/loan_payment_sheet.dart';
 import '../../rates/presentation/currency_fields.dart';
 import '../../rates/presentation/terms_fields.dart';
 import '../../reconciliation/presentation/adjustment_sheet.dart';
+import 'gmf_section.dart';
 import 'refund_sheet.dart';
 import 'transaction_actions.dart';
 
@@ -160,6 +162,9 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   final _installments = TextEditingController(text: '1');
   final _exchange = ExchangeForm();
   final _terms = TermsForm();
+
+  /// El cuatro por mil (D106): apagado salvo que el movimiento ya lo tenga.
+  final _gmf = GmfForm();
   late final _files = AttachmentDrafts(widget.files);
   late TransactionType _type;
   late LocalDate _date;
@@ -238,6 +243,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
       original.exchange,
       second: _accountById(_toAccountId)?.currencyCode,
     );
+    _gmf.load(original.gmf);
   }
 
   @override
@@ -247,6 +253,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
     _installments.dispose();
     _exchange.dispose();
     _terms.dispose();
+    _gmf.dispose();
     _files.dispose();
     super.dispose();
   }
@@ -608,6 +615,23 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
   Money? get _accountAmount =>
       _exchange.tryResolve(_conversion, _typed)?.amount;
 
+  /// El cuatro por mil se puede aplicar (D106): gasto, ingreso o
+  /// transferencia en pesos, sin otra moneda (en una transferencia, las dos
+  /// cuentas en pesos).
+  bool get _gmfAllowed {
+    final basic = switch (_type) {
+      TransactionType.income ||
+      TransactionType.expense ||
+      TransactionType.transfer => true,
+      _ => false,
+    };
+    if (!basic || !Gmf.appliesTo(_accountCurrency)) return false;
+    if (_conversion.currency != _accountCurrency) return false;
+    if (_type != TransactionType.transfer) return true;
+    final to = _accountById(_toAccountId)?.currencyCode;
+    return to == null || to == _accountCurrency;
+  }
+
   /// Cuotas que tendría la compra, con su capital si ya se sabe el importe.
   List<TermsInstallment> _schedule() {
     final count = _installmentCount;
@@ -777,6 +801,11 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
           'Escribe un número de cuotas entre 1 y '
           '${InstallmentSchedule.maxInstallments}.';
     }
+    // El cuatro por mil solo cuenta si se puede aplicar aquí (D106).
+    final gmf = _gmfAllowed ? _gmf.value(amount.currencyCode) : null;
+    if (_gmfAllowed && _gmf.isOn && gmf == null) {
+      missing = 'Escribe el valor del ${Gmf.label} o desactívalo.';
+    }
     if (missing != null) {
       setState(() => _error = missing);
       return null;
@@ -791,6 +820,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         debitCardId: _validDebitCardId,
         installments: installments,
         exchange: exchange,
+        gmf: gmf,
         terms: installments > 1 ? _terms.build() : null,
       ),
       TransactionType.income => IncomeDraft(
@@ -800,6 +830,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         categoryId: _categoryId!,
         description: description,
         exchange: exchange,
+        gmf: gmf,
       ),
       TransactionType.transfer => TransferDraft(
         date: _date,
@@ -809,6 +840,7 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         description: description,
         debitCardId: _validDebitCardId,
         exchange: exchange,
+        gmf: gmf,
       ),
       TransactionType.cardPayment => CardPaymentDraft(
         date: _date,
@@ -979,7 +1011,11 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                           onCurrency: (code) =>
                               setState(() => _exchange.currency = code),
                           onChanged: (_) {
-                            if (_isCardExpense) setState(() {});
+                            if (_gmf.isOn) {
+                              setState(() => _gmf.baseChanged(_typed));
+                            } else if (_isCardExpense) {
+                              setState(() {});
+                            }
                           },
                           onSubmitted: (_) => unawaited(_save()),
                         ),
@@ -1143,6 +1179,14 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                       onChanged: (id) => setState(() => _toAccountId = id),
                     ),
                   ],
+                  // Junto a la cuenta, de la que depende (solo en pesos, D106).
+                  if (_gmfAllowed)
+                    GmfSection(
+                      form: _gmf,
+                      base: () => _typed,
+                      isIncome: _type == TransactionType.income,
+                      onChanged: () => setState(() {}),
+                    ),
                   const SizedBox(height: 12),
                   Align(
                     alignment: Alignment.centerLeft,

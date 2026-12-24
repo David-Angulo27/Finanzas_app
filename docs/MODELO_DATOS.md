@@ -36,6 +36,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 19 | D101 | `recurring_rules.is_savings` (BOOLEAN, por defecto 0); `recurring_occurrences` (PK `rule_id` + `date`; `status` `confirmed`/`skipped`; `transaction_id` opcional, SET NULL; CASCADE con la regla): qué se hizo con cada fecha. Frecuencia nueva `semimonthly` (texto, sin cambio de columna) |
 | 20 | D102 | `invoices` (PK y FK `transaction_id`, CASCADE; `cufe`, `nit`, `number` opcionales; índice por `cufe`): la factura electrónica de un gasto |
 | 21 | D104 | `recurring_rules.debit_card_id` (FK RESTRICT → `debit_cards`, nula = se cobra a la cuenta); `debit_cards.separate_since` (DATETIME?, hora de SQLite: desde cuándo se maneja aparte, con bolsillo); `card_pocket_moves` (`id`, `debit_card_id` FK RESTRICT, `amount` ≠ 0: positivo a la tarjeta, negativo a la cuenta, `currency_code`): pasos de dinero al bolsillo. No son movimientos: no cambian saldos |
+| 22 | D106 | `transactions.gmf_amount` (INTEGER?, unidad mínima, siempre COP): el cuatro por mil del movimiento. Ya está en las partidas; nulo = no se aplicó (los de antes) |
 
 ## Tablas de la versión 1
 
