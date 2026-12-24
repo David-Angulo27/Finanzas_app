@@ -13,6 +13,8 @@ import '../features/capture/presentation/detected_page.dart';
 import '../features/cards/presentation/card_detail_page.dart';
 import '../features/categories/presentation/categories_page.dart';
 import '../features/data_grid/presentation/data_grid_page.dart';
+import '../features/debts/presentation/debt_detail_page.dart';
+import '../features/debts/presentation/debts_page.dart';
 import '../features/debts/presentation/people_page.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/loans/presentation/loan_detail_page.dart';
@@ -55,6 +57,11 @@ abstract final class Routes {
   // pestaña.
   static const homeCategories = '/inicio/categorias';
   static const homeNotifications = '/inicio/notificaciones';
+
+  /// El desglose de la deuda (D105); con [owed], lo que te deben.
+  static String debts({bool owed = false}) =>
+      owed ? '/inicio/deudas?ver=te-deben' : '/inicio/deudas';
+  static String debt(String id) => '/inicio/deudas/$id';
   static const people = '/inicio/personas';
   static String person(String id) => '/inicio/personas/$id';
   static const transactions = '/movimientos';
@@ -183,6 +190,21 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'categorias',
                     builder: (_, _) => const CategoriesPage(),
+                  ),
+                  GoRoute(
+                    path: 'deudas',
+                    builder: (_, state) => DebtsPage(
+                      initial: state.uri.queryParameters['ver'] == 'te-deben'
+                          ? DebtsView.receivable
+                          : DebtsView.debt,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder: (_, state) =>
+                            DebtDetailPage(debtId: state.pathParameters['id']!),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'personas',

@@ -10,7 +10,7 @@
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, si D89 quedó bien en el teléfono y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v21 (recurrentes con tarjeta débito y bolsillo, D104) |
-| Pruebas | 1638, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1651, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (21-dic-2026)
@@ -477,6 +477,13 @@ Pedido por el usuario el 23-dic-2026: "Se cobra en" la cuenta o una de sus tarje
 con su bolsillo, como en Nequi (apagado por defecto; el saldo total no cambia); "Pagos recurrentes" en la pantalla de cada
 cuenta y "Por cuenta y tarjeta" en Recurrentes. Las tarjetas de crédito siguen aparte. Base v21, política sin cambios.
 En `main` e instalado (23-dic-2026); probado por el usuario en el teléfono.
+
+## Desglose de la deuda y pantalla de cada deuda (D105)
+
+Pedido por el usuario el 23-dic-2026: tocar "Deuda" (o "Te deben") en Inicio abre "Deudas", con el mismo total desglosado
+en tarjetas de crédito, préstamos del banco y personas, y con qué cuenta o persona tiene que ver cada una. Cada deuda
+con una persona tiene su pantalla: con quién, de qué cuenta salió el dinero y su historial. Solo muestra; base v21 y
+política sin cambios. En `main` e instalado (23-dic-2026); probado por el usuario en el teléfono.
 
 ## Pendientes y limitaciones abiertas
 

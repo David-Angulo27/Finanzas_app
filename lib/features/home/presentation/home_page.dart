@@ -688,17 +688,21 @@ class _SummaryCardState extends ConsumerState<_SummaryCard>
                     children: [
                       if (!main.debt.isZero)
                         _HeroPill(
+                          key: const Key('hero-debt'),
                           icon: Icons.south_east,
                           label: 'Deuda',
                           money: main.debt,
                           progress: _count,
+                          onTap: () => context.go(Routes.debts()),
                         ),
                       if (!main.receivable.isZero)
                         _HeroPill(
+                          key: const Key('hero-receivable'),
                           icon: Icons.north_east,
                           label: 'Te deben',
                           money: main.receivable,
                           progress: _count,
+                          onTap: () => context.go(Routes.debts(owed: true)),
                         ),
                     ],
                   ),
@@ -747,6 +751,8 @@ class _HeroPill extends StatelessWidget {
     required this.label,
     required this.money,
     required this.progress,
+    required this.onTap,
+    super.key,
   });
 
   final IconData icon;
@@ -754,32 +760,43 @@ class _HeroPill extends StatelessWidget {
   final Money money;
   final Animation<double> progress;
 
+  /// Abre el desglose (D105).
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final colors = FinanceColors.of(context);
     final style = Theme.of(context).textTheme.labelLarge
         ?.copyWith(color: colors.onHero);
-    return DecoratedBox(
-      decoration: BoxDecoration(
+    final radius = BorderRadius.circular(AppRadii.pill);
+    return Semantics(
+      button: true,
+      hint: 'Ver el desglose',
+      child: Material(
         color: colors.heroStart,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16, color: colors.onHero),
-            const SizedBox(width: 6),
-            Text('$label ', style: style),
-            Flexible(
-              child: CountUpMoney(
-                money,
-                progress: progress,
-                style: style?.copyWith(fontWeight: FontWeight.w700),
-              ),
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: colors.onHero),
+                const SizedBox(width: 6),
+                Text('$label ', style: style),
+                Flexible(
+                  child: CountUpMoney(
+                    money,
+                    progress: progress,
+                    style: style?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Icon(Icons.chevron_right, size: 16, color: colors.onHero),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

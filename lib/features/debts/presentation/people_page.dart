@@ -364,7 +364,7 @@ class _DebtCard extends StatelessWidget {
 
     return Card(
       child: InkWell(
-        onTap: () => unawaited(showDebtEditor(context, existing: debt)),
+        onTap: () => unawaited(context.push(Routes.debt(debt.id))),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(

@@ -1500,6 +1500,27 @@ poder manejar una tarjeta con saldo aparte (por defecto todo unificado) y un res
   `RecurringTotalsRules.byPayer`; su suma cuadra con el total de recurrentes sin préstamos.
 - Base v21. La política no cambia: no se usan datos nuevos ni sale nada del teléfono.
 
+## D105 — Desglose de la deuda y pantalla de cada deuda con una persona
+
+Pedido por el usuario el 23-dic-2026: ver de qué cuenta salió el dinero de una deuda y con qué cuenta o persona tiene que
+ver, sin quitar el total de deuda de Inicio. Aprobó incluir también las tarjetas de crédito y los préstamos del banco.
+
+- **El total "Deuda" de Inicio no cambia**; ahora se toca y abre "Deudas" (`/inicio/deudas`). "Te deben" abre la misma
+  pantalla en "Me deben". Cada total se arma con `DebtOverviewRules`, con las mismas reglas que
+  `BalanceCalculator.summarize` (saldo negativo de tarjetas, préstamos y deudas con personas; lo que te deben más el saldo
+  a favor de una tarjeta; las archivadas siguen contando), así que suma lo mismo que Inicio (lo comprueban las pruebas).
+- **Agrupado** en tarjetas de crédito (pago sugerido y fecha), préstamos del banco (próxima cuota y la cuenta a la que
+  entró el dinero) y personas (con quién y de dónde salió). Cada fila abre su pantalla: la de la tarjeta, la del préstamo
+  o la nueva de la deuda. Se abren encima, para volver a donde se estaba.
+- **Pantalla de la deuda** (`/inicio/deudas/:id`): lo que falta, lo pagado de cuánto y el vencimiento; "Con quién" (abre la
+  persona); "De dónde salió" (la cuenta y la fecha del préstamo, "ya existía, no movió dinero" o la parte de un gasto
+  compartido); y el historial (préstamo, préstamos de más y pagos, cada uno con su cuenta). Pagar, Prestar más, Compartir
+  y Editar usan los paneles de siempre. En la pantalla de la persona, tocar una deuda abre esta pantalla (antes, el
+  editor, que ahora está en el lápiz).
+- **Regla pura `DebtHistoryRules.of`**: sale de las partidas de la deuda, así que los pagos suman lo pagado y lo demás
+  suma el total. Solo lee: no hay tabla nueva, la base sigue en v21 y la política no cambia. Compartir sigue saliendo
+  solo de `ShareSummary`.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en el panel de pago de tarjeta: hoy se puede indicar al editar el movimiento (en los recurrentes ya
   está, D104).
