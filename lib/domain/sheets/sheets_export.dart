@@ -245,10 +245,13 @@ abstract final class SheetsExportRules {
 
   /// Los totales que debería mostrar el resumen, calculados aquí con
   /// enteros: para comprobarlo en las pruebas y en el teléfono.
+  /// [withGmf]: sumar el cuatro por mil al gasto (D106), como en el resumen
+  /// por mes.
   static ({Money income, Money expense}) totals(
     Iterable<TransactionView> txs, {
     required String currency,
     bool Function(TransactionView)? where,
+    bool withGmf = true,
   }) {
     var income = 0;
     var expense = 0;
@@ -257,6 +260,7 @@ abstract final class SheetsExportRules {
       if (incomeTypes.contains(t.type)) income += t.amount.minor;
       if (expenseTypes.contains(t.type)) expense += t.amount.minor;
       if (t.type == refundType) expense -= t.amount.minor;
+      if (withGmf && t.gmf != null) expense += t.gmf!.minor;
     }
     return (income: Money(income, currency), expense: Money(expense, currency));
   }

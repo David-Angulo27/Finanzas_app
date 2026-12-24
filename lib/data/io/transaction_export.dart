@@ -4,6 +4,7 @@ import '../../core/date_labels.dart';
 import '../../core/io/csv.dart';
 import '../../core/local_date.dart';
 import '../../core/money/money.dart';
+import '../../domain/ledger/gmf.dart';
 import '../../domain/ledger/transaction.dart';
 import 'xlsx.dart';
 
@@ -39,12 +40,19 @@ abstract final class TransactionExport {
     'Destino',
     'Tarjeta débito',
     'Cuotas',
-    'Importe',
+    'Valor original',
     'Moneda',
     'ID',
     'Pagado en otra divisa',
     'Tasa de cambio',
+    Gmf.label,
+    'Total',
   ];
+
+  /// Columnas del valor original, el cuatro por mil y el total (D106).
+  static const amountColumn = 8;
+  static const gmfColumn = 13;
+  static const totalColumn = 14;
 
   /// El tipo de un aporte a ahorros confirmado (D101).
   static const savingsLabel = 'Aporte a ahorros';
@@ -76,6 +84,9 @@ abstract final class TransactionExport {
           final m => '${decimal(m, separator: ',')} ${m.currencyCode}',
         },
         t.exchange?.rate.label ?? '',
+        // Cero si no se aplicó: así la columna siempre suma.
+        t.gmf ?? Money.zero(t.currencyCode),
+        t.total,
       ],
   ];
 

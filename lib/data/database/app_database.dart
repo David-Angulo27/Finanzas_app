@@ -117,12 +117,13 @@ class AppDatabase extends _$AppDatabase {
   /// v18: avances de tarjeta (D100). v19: aportes a ahorros (D101).
   /// v20: facturas electrónicas (D102).
   /// v21: recurrentes con tarjeta débito y bolsillo de la tarjeta (D104).
+  /// v22: cuatro por mil de cada movimiento (D106).
   @override
   int get schemaVersion => currentSchemaVersion;
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 21;
+  static const currentSchemaVersion = 22;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -385,6 +386,11 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.debitCards, schema.debitCards.separateSince);
         await m.createTable(schema.cardPocketMoves);
         await customStatement('PRAGMA user_version = 21');
+      }),
+      // D106: el cuatro por mil de cada movimiento. Los de antes quedan sin él.
+      from21To22: (m, schema) => transaction(() async {
+        await m.addColumn(schema.transactions, schema.transactions.gmfAmount);
+        await customStatement('PRAGMA user_version = 22');
       }),
     ),
     beforeOpen: (details) async {

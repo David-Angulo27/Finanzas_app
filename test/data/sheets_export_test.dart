@@ -151,9 +151,16 @@ void main() {
           })
             ((c['userEnteredValue']! as Map)['numberValue'], p),
       ];
+      // Valor original, 4×1.000 (cero si no se aplicó) y total (D106).
       expect(amounts, [
         (3000000, '"\$"#,##0'),
+        (0, '"\$"#,##0'),
+        (3000000, '"\$"#,##0'),
         (45000, '"\$"#,##0'),
+        (0, '"\$"#,##0'),
+        (45000, '"\$"#,##0'),
+        (20, '"US\$"#,##0.00'),
+        (0, '"US\$"#,##0.00'),
         (20, '"US\$"#,##0.00'),
       ]);
       expect(movement.first['userEnteredValue'], {
@@ -226,6 +233,9 @@ void main() {
         expect(formulas.first, contains('DATE(2027,1,1)'));
         expect(formulas[1], contains('"Gasto compartido"'));
         expect(formulas[1], contains('-(Movimientos!\$B\$2:\$B="Devolución")'));
+        // El gasto del mes suma el 4×1.000 (columna N); por categoría no.
+        expect(formulas[1], contains('Movimientos!\$N\$2:\$N'));
+        expect(formulas[3 * 2 + 1], isNot(contains('\$N\$2')));
         expect(
           formulas.where((f) => f.contains('\$C\$2:\$C=""')),
           hasLength(2),

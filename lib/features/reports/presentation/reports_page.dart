@@ -11,6 +11,7 @@ import '../../../core/money/money_formatter.dart';
 import '../../../core/year_month.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/cards/card.dart';
+import '../../../domain/ledger/gmf.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan.dart';
 import '../../../domain/reports/reports.dart';
@@ -307,6 +308,12 @@ class _FlowsCardState extends State<_FlowsCard> {
       currencyCode: widget.currency,
     );
     final total = ReportRules.total(flows, widget.currency);
+    // El cuatro por mil del período (D106): ya está en los gastos.
+    final gmf = ReportRules.gmfPaid(
+      widget.txs,
+      period: widget.period,
+      currencyCode: widget.currency,
+    );
     final selected = _selected ?? flows.length - 1;
     final pick = flows[selected];
     final series = [
@@ -344,6 +351,15 @@ class _FlowsCardState extends State<_FlowsCard> {
             ),
           ],
         ),
+        if (gmf.isPositive) ...[
+          const SizedBox(height: 8),
+          Text(
+            '${Gmf.label} pagado: ${MoneyFormatter.format(gmf)} (incluido en '
+            'los gastos)',
+            key: const Key('report-gmf'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
         if (flows.length > 1) ...[
           const SizedBox(height: 16),
           if (_table)

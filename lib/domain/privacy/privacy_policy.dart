@@ -41,17 +41,15 @@ final class PolicySection {
 /// subir [version] y escribir [changes].
 abstract final class PrivacyPolicy {
   /// Al subirla, la app pide aceptar la nueva antes de continuar.
-  static const version = '1.14';
+  static const version = '1.15';
 
   /// Qué cambió frente a la versión anterior. Vacío en la primera.
   static const changes = <String>[
-    'Si un recibo no tiene QR, puedes tomarle una foto o elegir un pantallazo '
-        '(por ejemplo, de Nequi o Daviplata) o un PDF para llenar el '
-        'movimiento. La app lee el texto de esa imagen en tu teléfono, sin '
-        'internet, y no guarda ese texto: solo los datos que revises y guardes.',
-    'La foto o el archivo queda como comprobante del movimiento, y lo puedes '
-        'quitar. Si el recibo trae un NIT, la app recuerda el nombre y la '
-        'categoría que le pones, como con las facturas electrónicas.',
+    'Puedes registrar el cuatro por mil (4×1.000) en un gasto, un ingreso o '
+        'una transferencia en pesos. Lo decides tú en cada movimiento: viene '
+        'apagado. Se guarda en tu teléfono, con el movimiento.',
+    'Si exportas a Excel o a Google Sheets, cada movimiento lleva también su '
+        'valor original, el 4×1.000 y el total.',
   ];
 
   static const title = 'Política de privacidad';
@@ -178,8 +176,9 @@ abstract final class PrivacyPolicy {
               '"Hoymoni" y, dentro, una hoja de cálculo llamada "Hoymoni", donde '
               'guarda tus movimientos: fecha, tipo, categoría, descripción, '
               'cuenta, destino, tarjeta débito (su nombre y los últimos 4 '
-              'dígitos), cuotas, monto, moneda, un identificador del '
-              'movimiento, lo pagado en otra divisa y la tasa de cambio, más un '
+              'dígitos), cuotas, monto (valor original, 4×1.000 y total), '
+              'moneda, un identificador del movimiento, lo pagado en otra '
+              'divisa y la tasa de cambio, más un '
               'resumen por mes y por categoría. La hoja se actualiza cuando '
               'tocas "Exportar ahora" y una vez por semana, con la app cerrada, '
               'si dejas activa esa opción. La app solo puede ver y modificar '

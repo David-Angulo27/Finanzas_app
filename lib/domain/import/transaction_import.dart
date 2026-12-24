@@ -4,6 +4,7 @@ import '../../core/money/money.dart';
 import '../accounts/account.dart';
 import '../categories/category.dart';
 import '../errors.dart';
+import '../ledger/gmf.dart';
 import '../ledger/ledger_rules.dart';
 import '../ledger/transaction.dart';
 import '../ledger/transaction_filter.dart';
@@ -20,7 +21,10 @@ enum ImportField {
   type('Tipo (gasto / ingreso / transferencia)'),
   category('Categoría'),
   account('Cuenta'),
-  toAccount('Cuenta de destino (transferencias)');
+  toAccount('Cuenta de destino (transferencias)'),
+
+  /// El cuatro por mil (D106). Solo se lee en filas en pesos.
+  gmf('4×1.000 (solo en pesos)');
 
   const ImportField(this.label, {this.required = false});
 
@@ -111,6 +115,8 @@ final class ImportMapping {
       final h = TransactionFilter.normalize(raw);
       final field = switch (h) {
         _ when _any(h, ['fecha', 'date', 'dia']) => ImportField.date,
+        _ when _any(h, ['4×1', '4x1', '4 x 1', 'gmf', 'cuatro por mil']) =>
+          ImportField.gmf,
         _ when _any(h, ['destino', 'hacia']) => ImportField.toAccount,
         _ when _any(h, ['debito', 'cargo', 'retiro', 'salida', 'egreso']) =>
           ImportField.outflow,
@@ -220,14 +226,21 @@ final class ImportPlan {
           _previewView('$i', d),
       ]);
 
-  static TransactionView _previewView(String id, TransactionDraft d) {
-    final sign = d is IncomeDraft ? d.amount : -d.amount;
-    return TransactionView(
-      id: id,
-      type: d.type,
-      date: d.date,
-      lines: [TransactionLine(accountId: '', accountName: '', amount: sign)],
-    );
+  static TransactionView _previewView(String id, TransactionDraft d) =>
+      TransactionView(
+        id: id,
+        type: d.type,
+        date: d.date,
+        gmf: d.gmf,
+        lines: [
+          TransactionLine(accountId: '', accountName: '', amount: _moved(d)),
+        ],
+      );
+
+  /// Lo que mueve la cuenta principal, con signo y con el cuatro por mil.
+  static Money _moved(TransactionDraft d) {
+    final gmf = d.gmf ?? Money.zero(d.amount.currencyCode);
+    return d is IncomeDraft ? d.amount - gmf : -(d.amount + gmf);
   }
 
   /// Lee [table] (filas del archivo) con [mapping], valida cada fila con las
@@ -335,6 +348,25 @@ final class ImportPlan {
     final amount = signed?.abs();
     if (amount != null && amount.isZero) errors.add('El importe es cero.');
 
+    // El cuatro por mil (D106): solo en pesos; en otra moneda no se aplica.
+    Money? gmf;
+    final gmfText = cell(ImportField.gmf);
+    if (gmfText.isNotEmpty) {
+      final value = ImportValues.amount(gmfText, currency);
+      if (value == null) {
+        errors.add('${Gmf.label} no válido: "$gmfText".');
+      } else if (!value.isZero) {
+        if (Gmf.appliesTo(currency.code)) {
+          gmf = value.abs();
+        } else {
+          warnings.add(
+            'El ${Gmf.label} solo se aplica en pesos (COP): esta fila se '
+            'importa sin él.',
+          );
+        }
+      }
+    }
+
     var description = cell(ImportField.description);
     if (description.length > maxDescription) {
       description = description.substring(0, maxDescription);
@@ -375,6 +407,7 @@ final class ImportPlan {
         draft = ExpenseDraft(
           date: date,
           amount: amount!,
+          gmf: gmf,
           accountId: account.id,
           categoryId: c,
           description: description,
@@ -391,6 +424,7 @@ final class ImportPlan {
         draft = IncomeDraft(
           date: date,
           amount: amount!,
+          gmf: gmf,
           accountId: account.id,
           categoryId: c,
           description: description,
@@ -412,6 +446,7 @@ final class ImportPlan {
         draft = TransferDraft(
           date: date,
           amount: amount!,
+          gmf: gmf,
           fromAccountId: account.id,
           toAccountId: to.id,
           description: description,
@@ -476,22 +511,16 @@ final class ImportPlan {
       '${TransactionFilter.normalize(description ?? '')}';
 
   static String _keyOfDraft(TransactionDraft d) => switch (d) {
-    IncomeDraft(:final accountId) => _key(
+    IncomeDraft(:final accountId) || ExpenseDraft(:final accountId) => _key(
       d.date,
       accountId,
-      d.amount,
-      d.description,
-    ),
-    ExpenseDraft(:final accountId) => _key(
-      d.date,
-      accountId,
-      -d.amount,
+      _moved(d),
       d.description,
     ),
     TransferDraft(:final fromAccountId) => _key(
       d.date,
       fromAccountId,
-      -d.amount,
+      _moved(d),
       d.description,
     ),
     _ => '',

@@ -58,6 +58,7 @@ final class DriftLedgerRepository implements LedgerRepository {
         '  t.recurring_rule_id, t.debit_card_id, t.refund_of_id, t.fee_of_id, '
         '  rr.is_savings, '
         '  t.original_amount, t.original_currency, t.exchange_rate, '
+        '  t.gmf_amount, '
         '  ip.interest_rate, ip.interest_basis, ip.interest_from, '
         '  ip.note AS plan_note, '
         '  lp.loan_id, lp.interest AS loan_interest, '
@@ -176,6 +177,10 @@ final class DriftLedgerRepository implements LedgerRepository {
               r.readNullable<String>('original_currency'),
             ),
             exchangeMicros: r.readNullable<int>('exchange_rate'),
+            gmf: switch (r.readNullable<int>('gmf_amount')) {
+              null => null,
+              final minor => Money(minor, r.read<String>('currency_code')),
+            },
             attachmentCount: r.read<int>('attachment_count'),
             recurringRuleId: r.readNullable<String>('recurring_rule_id'),
             refundOfId: r.readNullable<String>('refund_of_id'),
@@ -284,6 +289,7 @@ final class DriftLedgerRepository implements LedgerRepository {
             originalAmount: Value(draft.exchange?.original.minor),
             originalCurrency: Value(draft.exchange?.original.currencyCode),
             exchangeRate: Value(draft.exchange?.rate.micros),
+            gmfAmount: Value(draft.gmf?.minor),
           ),
         );
     await _insertEntries(id, entries);
@@ -511,6 +517,8 @@ final class DriftLedgerRepository implements LedgerRepository {
           originalAmount: Value(draft.exchange?.original.minor),
           originalCurrency: Value(draft.exchange?.original.currencyCode),
           exchangeRate: Value(draft.exchange?.rate.micros),
+          // Se reemplaza, nunca se suma al anterior: editar no lo duplica.
+          gmfAmount: Value(draft.gmf?.minor),
           updatedAt: Value(DateTime.now()),
         ),
       );
@@ -1019,6 +1027,10 @@ final class DriftLedgerRepository implements LedgerRepository {
       terms: plan?.terms,
       original: originalMoney(tx.originalAmount, tx.originalCurrency),
       exchangeMicros: tx.exchangeRate,
+      gmf: switch (tx.gmfAmount) {
+        null => null,
+        final minor => Money(minor, currency),
+      },
       lines: [
         for (final row in entries)
           () {

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/attachments/attachment.dart';
+import '../../../domain/ledger/gmf.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/loans/loan_payment_kind.dart';
 import '../../../shared/emojis/transaction_drawing.dart';
@@ -49,6 +50,11 @@ class TransactionTile extends StatelessWidget {
       // Lo que se pagó en otra moneda, antes que el resto: es lo que el
       // usuario recuerda.
       if (tx.original case final original?) MoneyFormatter.format(original),
+      // El cuatro por mil (D106): ya está en el importe que se muestra.
+      if (tx.gmf case final gmf?)
+        tx.type == TransactionType.income
+            ? 'Menos ${MoneyFormatter.format(gmf)} de ${Gmf.label}'
+            : 'Con ${MoneyFormatter.format(gmf)} de ${Gmf.label}',
       tx.moneyTrail,
       if (tx.loanSplit case final split?
           when split.kind == LoanPaymentKind.installment)

@@ -208,6 +208,11 @@ class TransactionTable extends Table with AuditColumns, SoftDeleteColumn {
   TextColumn get originalCurrency => text().nullable()();
   IntColumn get exchangeRate => integer().nullable()();
 
+  /// El cuatro por mil (v22, D106), en la moneda del movimiento (siempre
+  /// COP). Ya está sumado en las partidas: el valor original es lo que movió
+  /// la cuenta sin él. Nulo = no se aplicó (los movimientos de antes).
+  IntColumn get gmfAmount => integer().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

@@ -221,9 +221,10 @@ abstract final class PermissionTexts {
         'Qué se envía',
         'Tus movimientos, con las mismas columnas de la exportación a Excel: '
             'fecha, tipo, categoría, descripción, cuenta, destino, tarjeta '
-            'débito (su nombre y los últimos 4 dígitos), cuotas, monto, '
-            'moneda, un identificador, lo pagado en otra divisa y la tasa de '
-            'cambio. También un resumen por mes y por categoría.',
+            'débito (su nombre y los últimos 4 dígitos), cuotas, monto (valor '
+            'original, 4×1.000 y total), moneda, un identificador, lo pagado '
+            'en otra divisa y la tasa de cambio. También un resumen por mes y '
+            'por categoría.',
       ),
       (
         'A dónde',

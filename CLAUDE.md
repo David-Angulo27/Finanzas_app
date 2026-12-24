@@ -48,7 +48,8 @@ política 1.10 publicada: en `main` e instalado el 22-dic-2026. Préstamos siemp
 instalado el 23-dic-2026. Leer recibos y pantallazos sin QR (D103), con el lector de Google Play y política 1.14: en
 `main` e instalado el 23-dic-2026. Recurrentes con tarjeta débito, bolsillo opcional de la tarjeta y pagos de cada
 cuenta (D104), base v21: en `main` e instalado el 23-dic-2026. Desglose de la deuda en "Deudas" y pantalla de cada
-deuda con una persona (D105): en `main` e instalado el 23-dic-2026.
+deuda con una persona (D105): en `main` e instalado el 23-dic-2026. Cuatro por mil (4×1.000) opcional en gastos, ingresos y
+transferencias en pesos (D106), base v22 y política 1.15: en `main` e instalado el 24-dic-2026.
 
 ## Comandos
 

@@ -3,6 +3,7 @@ import '../../core/money/money.dart';
 import '../../core/year_month.dart';
 import '../accounts/account.dart';
 import '../cards/card.dart';
+import '../ledger/gmf.dart';
 import '../ledger/transaction.dart';
 
 /// Períodos de los informes (punto 27). Siempre son meses completos que
@@ -165,9 +166,13 @@ enum BalanceSeries {
 /// app: una devolución resta del gasto (D38), en un gasto compartido solo
 /// cuenta mi parte (D40), y las transferencias, pagos de tarjeta,
 /// préstamos, pagos de deuda y ajustes no son ingreso ni gasto.
+///
+/// El cuatro por mil (D106) es gasto: en un gasto va con él, y en un ingreso
+/// o una transferencia es lo único que cuenta como gasto. Por categoría se
+/// muestra aparte, en "4×1.000", y el ingreso cuenta por su valor original.
 abstract final class ReportRules {
   /// Gasto que aporta una operación (positivo; negativo en una devolución),
-  /// o `null` si no es un gasto.
+  /// o `null` si no es un gasto. Incluye el cuatro por mil.
   static Money? spendingOf(TransactionView t) => switch (t.type) {
     TransactionType.expense ||
     TransactionType.cardFee ||
@@ -175,12 +180,27 @@ abstract final class ReportRules {
     // De una cuota, solo los intereses y el seguro.
     TransactionType.bankLoanPayment ||
     TransactionType.refund => -t.effect,
-    _ => null,
+    _ => t.gmf,
   };
 
-  /// Ingreso que aporta una operación, o `null` si no es un ingreso.
+  /// Ingreso que aporta una operación, o `null` si no es un ingreso: su
+  /// valor original (el cuatro por mil se cuenta como gasto).
   static Money? incomeOf(TransactionView t) =>
-      t.type == TransactionType.income ? t.effect : null;
+      t.type == TransactionType.income ? t.amount : null;
+
+  /// Clave y nombre de la porción del cuatro por mil en [byCategory].
+  static const gmfKey = '__4x1000__';
+  static const gmfEmoji = '🏦';
+
+  /// El cuatro por mil pagado en el período, en [currencyCode].
+  static Money gmfPaid(
+    Iterable<TransactionView> txs, {
+    required ReportPeriod period,
+    required String currencyCode,
+  }) => _in(txs, period, currencyCode).fold(
+    Money.zero(currencyCode),
+    (sum, t) => t.gmf == null ? sum : sum + t.gmf!,
+  );
 
   static Iterable<TransactionView> _in(
     Iterable<TransactionView> txs,
@@ -236,8 +256,14 @@ abstract final class ReportRules {
     final sums = <String, Money>{};
     final labels = <String, (String, String?)>{};
     for (final t in _in(txs, period, currencyCode)) {
-      final value = income ? incomeOf(t) : spendingOf(t);
+      var value = income ? incomeOf(t) : spendingOf(t);
       if (value == null) continue;
+      if (t.gmf case final gmf? when !income) {
+        sums[gmfKey] = (sums[gmfKey] ?? Money.zero(currencyCode)) + gmf;
+        labels[gmfKey] ??= (Gmf.label, gmfEmoji);
+        value -= gmf;
+        if (value.isZero) continue;
+      }
       final key = t.categoryId ?? '';
       sums[key] = (sums[key] ?? Money.zero(currencyCode)) + value;
       labels[key] ??= (t.categoryName ?? 'Sin categoría', t.categoryEmoji);

@@ -199,6 +199,7 @@ Future<void> fillEveryTable(
     'original_amount': 1250,
     'original_currency': 'USD',
     'exchange_rate': 40000000,
+    'gmf_amount': 3200,
     'deleted_at': when,
   });
   await insert('entries', {

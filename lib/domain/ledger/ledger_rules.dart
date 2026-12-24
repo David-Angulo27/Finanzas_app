@@ -7,6 +7,7 @@ import '../cards/installment_schedule.dart';
 import '../categories/category.dart';
 import '../errors.dart';
 import '../loans/loan_payment_kind.dart';
+import 'gmf.dart';
 import 'transaction.dart';
 
 /// Gasto al que apunta una devolución, con lo que ya se devolvió en OTRAS
@@ -65,6 +66,11 @@ abstract final class LedgerRules {
     }
     _debitCard(draft, accounts, debitCards, previous);
     _exchange(draft);
+    _gmf(draft);
+    // El cuatro por mil (D106) se suma a lo que sale de la cuenta, o se resta
+    // de lo que llega en un ingreso. Lo que recibe el destino de una
+    // transferencia no cambia.
+    final gmf = draft.gmf ?? Money.zero(draft.amount.currencyCode);
 
     switch (draft) {
       case IncomeDraft(:final accountId, :final categoryId):
@@ -77,7 +83,7 @@ abstract final class LedgerRules {
         }
         _category(categories, categoryId, CategoryKind.income, previous);
         _sameCurrency(draft, account);
-        return [Entry(accountId: account.id, amount: draft.amount)];
+        return [Entry(accountId: account.id, amount: draft.amount - gmf)];
 
       case ExpenseDraft(
         :final accountId,
@@ -112,7 +118,7 @@ abstract final class LedgerRules {
         _sameCurrency(draft, account);
         // Con tarjeta: la partida negativa aumenta la deuda de la tarjeta y
         // el dinero disponible no cambia.
-        return [Entry(accountId: account.id, amount: -draft.amount)];
+        return [Entry(accountId: account.id, amount: -(draft.amount + gmf))];
 
       case TransferDraft(:final fromAccountId, :final toAccountId):
         if (fromAccountId == toAccountId) {
@@ -135,7 +141,7 @@ abstract final class LedgerRules {
         // Entre monedas distintas, lo que sale y lo que llega son el mismo
         // dinero con la tasa del movimiento.
         return [
-          Entry(accountId: from.id, amount: -draft.amount),
+          Entry(accountId: from.id, amount: -(draft.amount + gmf)),
           Entry(accountId: to.id, amount: _amountIn(draft, from, to)),
         ];
 
@@ -734,6 +740,42 @@ abstract final class LedgerRules {
       throw DomainException(
         'La tasa no cuadra: ${MoneyFormatter.format(original)} no son '
         '${MoneyFormatter.format(draft.amount)} con ${exchange.rate.label}.',
+      );
+    }
+  }
+
+  /// El cuatro por mil (D106): solo en gastos, ingresos y transferencias en
+  /// pesos, sin otra moneda, mayor que cero y menor que el importe.
+  static void _gmf(TransactionDraft draft) {
+    final gmf = draft.gmf;
+    if (gmf == null) return;
+    final allowed = switch (draft) {
+      IncomeDraft() || ExpenseDraft() || TransferDraft() => true,
+      _ => false,
+    };
+    if (!allowed) {
+      throw const DomainException(
+        'El ${Gmf.label} solo se aplica a gastos, ingresos y transferencias.',
+      );
+    }
+    if (!Gmf.appliesTo(draft.amount.currencyCode) ||
+        gmf.currencyCode != draft.amount.currencyCode ||
+        draft.exchange != null) {
+      throw const DomainException(
+        'El ${Gmf.label} solo se aplica a movimientos en pesos colombianos '
+        '(COP), sin otra moneda.',
+      );
+    }
+    if (!gmf.isPositive) {
+      throw const DomainException(
+        'El ${Gmf.label} debe ser mayor que cero. Si no lo cobraron, '
+        'desactívalo.',
+      );
+    }
+    if (gmf >= draft.amount) {
+      throw const DomainException(
+        'El ${Gmf.label} no puede ser igual o mayor que el valor del '
+        'movimiento.',
       );
     }
   }
