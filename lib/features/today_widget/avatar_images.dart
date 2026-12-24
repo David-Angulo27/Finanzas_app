@@ -12,7 +12,7 @@ import 'avatar_raster.dart';
 /// Usa la misma figura que la app.
 abstract final class AvatarImages {
   /// Sube al cambiar las poses o el dibujo: se rehacen en todos los teléfonos.
-  static const _version = 2;
+  static const _version = 3;
 
   /// De cuerpo completo (widget largo) y asomado desde abajo (cuadrado).
   static const _full = ui.Size(416, 544);
@@ -22,8 +22,9 @@ abstract final class AvatarImages {
   static const _pitch = 0.2;
   static const _standing = AvatarPose(yaw: -0.5, headYaw: 0.12);
 
-  /// Con el cabello largo gira hacia el otro lado: así el brazo queda delante
-  /// y el cabello no lo tapa.
+  /// Con la mano en alto: en una imagen quieta, el saludo del archivo (D108)
+  /// apenas se notaría. Con el cabello largo gira hacia el otro lado: así el
+  /// brazo queda delante y el cabello no lo tapa.
   static AvatarPose _waving(AvatarConfig config) => switch (config.style) {
     AvatarStyle.femaleStraight || AvatarStyle.femaleCurly => const AvatarPose(
       yaw: 0.2,
@@ -42,10 +43,10 @@ abstract final class AvatarImages {
   static String keyOf(AvatarConfig config) => '${config.key}:$_version';
 
   static Future<WidgetAvatar> draw(AvatarConfig config) async {
-    final model = await AvatarModels.load(config.style);
+    final rig = await AvatarModels.load();
     final waving = _waving(config);
     AvatarMesh mesh(AvatarFraming framing, AvatarPose pose, ui.Size size) =>
-        AvatarPainter(model, config, framing, pose, pitch: _pitch).mesh(size);
+        AvatarPainter(rig, config, framing, pose, pitch: _pitch).mesh(size);
     return _rasterize(
       standing: mesh(AvatarFraming.full, _standing, _full),
       waving: mesh(AvatarFraming.full, waving, _full),

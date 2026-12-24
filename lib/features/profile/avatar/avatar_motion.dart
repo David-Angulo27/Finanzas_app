@@ -4,72 +4,87 @@ import 'package:material_ui/material_ui.dart';
 
 import 'avatar_3d.dart';
 
-/// Los gestos del avatar: en el recorrido (D65) y en la bandeja (D81).
+/// Los gestos del avatar: en el recorrido (D65), en Inicio (D81) y en los
+/// logros. Casi todos son animaciones del archivo (D108); asentir, saltar y
+/// girar se hacen aquí, sobre "reposo", moviendo la cabeza y el cuerpo.
 enum AvatarMove {
-  wave(1500),
-  nod(800),
-  jump(800),
-  spin(1000),
-  cheer(1500);
+  wave(clip: AvatarClip.wave),
+  cheer(clip: AvatarClip.cheer),
+  nod(milliseconds: 800),
+  jump(milliseconds: 800),
+  spin(milliseconds: 1000),
 
-  const AvatarMove(this._milliseconds);
+  /// Con el trofeo en alto (al ganar un logro).
+  raise(clip: AvatarClip.objectRaise),
 
-  final int _milliseconds;
+  /// Con el teléfono en la mano, usándolo.
+  usePhone(clip: AvatarClip.objectUse),
 
-  Duration get duration => Duration(milliseconds: _milliseconds);
+  /// Mostrando lo que tiene en la mano.
+  show(clip: AvatarClip.objectShow);
+
+  const AvatarMove({this.clip, this.milliseconds});
+
+  /// La animación del archivo; sin ella, el gesto se hace sobre "reposo".
+  final AvatarClip? clip;
+
+  /// Lo que dura el gesto hecho aquí.
+  final int? milliseconds;
+
+  Duration get duration =>
+      clip?.duration ?? Duration(milliseconds: milliseconds!);
 
   /// La postura en el momento [t] del gesto, de 0 a 1 (en los extremos, de
   /// pie), mirando hacia [look]: −1, a la izquierda; 1, a la derecha.
   AvatarPose at(double t, {double look = 0}) {
     var yaw = look * 0.34;
-    var headPitch = 0.0, headRoll = 0.0, lift = 0.0, squash = 0.0;
-    var leftArm = 0.0, rightArm = 0.0;
-    if (t > 0 && t < 1) {
-      var height = 0.0;
-      var hop = t;
+    final headYaw = look * 0.24;
+    var headPitch = 0.0, lift = 0.0, squash = 0.0;
+    final inside = t > 0 && t < 1;
+    if (clip case final clip?) {
+      return AvatarPose(
+        clip: inside ? clip : AvatarClip.idle,
+        time: inside ? t * clip.seconds : 0,
+        yaw: yaw,
+        headYaw: headYaw,
+        // En el archivo, "saludar" lleva la mano a la altura del pecho; donde
+        // el avatar se asoma (Inicio) no se vería. El brazo sube por encima
+        // del hombro y se mece; lo demás es la animación del archivo.
+        rightArm: this == AvatarMove.wave ? _raisedHand(t) : 0,
+      );
+    }
+    if (inside) {
       switch (this) {
-        case AvatarMove.jump:
-          height = 0.75;
-        case AvatarMove.spin:
-          height = 0.8;
-          yaw += 2 * math.pi * Curves.easeInOutCubic.transform(t);
         case AvatarMove.nod:
           headPitch = 0.2 * math.sin(t * 4 * math.pi) * (1 - t);
-        case AvatarMove.wave:
-          height = 0.4;
-          hop = t * 2.2;
-          final up = _hold(t, 0.2);
-          final arm = up * (2.0 + 0.3 * math.sin(t * 10 * math.pi));
-          // Saluda con el brazo de afuera.
-          if (look < 0) {
-            leftArm = arm;
-          } else {
-            rightArm = arm;
-          }
-          headRoll = (look < 0 ? -0.1 : 0.1) * up;
-        case AvatarMove.cheer:
-          height = 0.65;
-          hop = t < 0.5 ? t * 2 : t * 2 - 1;
-          leftArm = rightArm =
-              _hold(t, 0.15) * (2.1 + 0.2 * math.sin(t * 8 * math.pi));
+        case AvatarMove.jump:
+          (lift, squash) = _jump(t, 0.75);
+        case AvatarMove.spin:
+          yaw += 2 * math.pi * Curves.easeInOutCubic.transform(t);
+          (lift, squash) = _jump(t, 0.8);
+        default:
+          break;
       }
-      if (height > 0) (lift, squash) = _jump(hop, height);
     }
     return AvatarPose(
+      time: inside ? t * duration.inMilliseconds / 1000 : 0,
       yaw: yaw,
-      headYaw: look * 0.24,
+      headYaw: headYaw,
       headPitch: headPitch,
-      headRoll: headRoll,
-      leftArm: leftArm,
-      rightArm: rightArm,
       lift: lift,
       squash: squash,
     );
   }
 
-  /// Sube de 0 a 1, se sostiene y vuelve a 0.
-  static double _hold(double t, double edge) =>
-      Curves.easeInOut.transform((math.min(t, 1 - t) / edge).clamp(0.0, 1.0));
+  /// El brazo del saludo: sube, se mece tres veces y baja.
+  static double _raisedHand(double t) {
+    if (t <= 0 || t >= 1) return 0;
+    final e = Curves.easeInOut.transform(
+      math.min(1.0, math.min(t / 0.15, (1 - t) / 0.12)),
+    );
+    // Nunca 0 dentro del gesto: 0 es "lo que diga la animación".
+    return math.max(0.01, e * (2.35 + 0.3 * math.sin(t * 6 * math.pi)));
+  }
 
   /// Un salto: se agacha, sube y amortigua. Altura y aplastamiento.
   static (double, double) _jump(double t, double height) {

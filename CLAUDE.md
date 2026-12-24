@@ -50,7 +50,8 @@ instalado el 23-dic-2026. Leer recibos y pantallazos sin QR (D103), con el lecto
 cuenta (D104), base v21: en `main` e instalado el 23-dic-2026. Desglose de la deuda en "Deudas" y pantalla de cada
 deuda con una persona (D105): en `main` e instalado el 23-dic-2026. Cuatro por mil (4×1.000) opcional en gastos, ingresos y
 transferencias en pesos (D106), base v22 y política 1.15: en `main` e instalado el 24-dic-2026. Cada notificación abre su pantalla (D107): en
-`main` e instalado el 24-dic-2026; falta verlo con avisos reales mientras se usa la app.
+`main` e instalado el 24-dic-2026; falta verlo con avisos reales mientras se usa la app. Los cuatro avatares en un
+solo archivo con animaciones (D108): en `main` e instalado el 24-dic-2026; siguen logros (D109) y recorrido (D110).
 
 ## Comandos
 

@@ -1571,6 +1571,28 @@ inmediatos salían todos como de presupuesto.
 - El aviso de Sheets tiene su propio canal ("Hoja de Google Sheets") y el de Drive va en "Copia de seguridad";
   antes salían como "Avisos de presupuesto".
 
+## D108 — Un solo archivo para los cuatro avatares, con esqueleto y animaciones
+
+Pedido por el usuario el 24-dic-2026, con la versión mejorada de los avatares hecha por él: un solo
+`avatares_compartidos.glb` (223 KB) en lugar de los cuatro de D65 (290 KB).
+
+- El archivo trae un esqueleto de 13 huesos, 13 animaciones (reposo, caminar, saludar, celebrar y nueve con el
+  objeto en la mano) y 14 variantes: cada avatar solo, con teléfono o con trofeo, y el teléfono o el trofeo solos.
+- Se sigue dibujando con el visor propio (D65), sin motor 3D: `AvatarRig` (`avatar_rig.dart`) lee el archivo, pone
+  cada triángulo en el hueso que más lo mueve y arma, por variante y una sola vez, las partes ya ordenadas. Cada
+  cuadro reproduce la animación y dibuja las partes de atrás hacia adelante.
+- La sonrisa, que en el archivo es una imagen, se dibuja con polígonos sacados de esa imagen: el visor no usa texturas.
+- La cabeza va en dos mitades, la de atrás y la de adelante: el cabello largo cuelga detrás o delante del cuerpo y
+  así no lo tapa al verlo de espaldas.
+- "Asentir", "saltar" y "girar" no vienen en el archivo: se hacen en el código sobre "reposo" (`AvatarMove`).
+- Cada persona conserva su avatar y sus colores: la clave guardada no cambia. Los widgets rehacen sus imágenes
+  (versión 3).
+- Un solo visor animado a la vez: el círculo del perfil, la bienvenida y los widgets usan cuadros quietos.
+- "Saludar" del archivo deja la mano a la altura del pecho: donde el avatar se asoma (Inicio) y en la imagen quieta de
+  los widgets no se veía. Al saludar, el brazo derecho sube por encima del hombro y se mece (`AvatarPose.rightArm`);
+  lo demás es la animación del archivo. Con el cabello largo, el cuerpo gira un poco para que el pelo no tape la mano.
+- Se borraron los cuatro modelos anteriores, `glb_reader.dart` y `avatar_model.dart`.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en el panel de pago de tarjeta: hoy se puede indicar al editar el movimiento (en los recurrentes ya
   está, D104).
