@@ -37,6 +37,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 20 | D102 | `invoices` (PK y FK `transaction_id`, CASCADE; `cufe`, `nit`, `number` opcionales; índice por `cufe`): la factura electrónica de un gasto |
 | 21 | D104 | `recurring_rules.debit_card_id` (FK RESTRICT → `debit_cards`, nula = se cobra a la cuenta); `debit_cards.separate_since` (DATETIME?, hora de SQLite: desde cuándo se maneja aparte, con bolsillo); `card_pocket_moves` (`id`, `debit_card_id` FK RESTRICT, `amount` ≠ 0: positivo a la tarjeta, negativo a la cuenta, `currency_code`): pasos de dinero al bolsillo. No son movimientos: no cambian saldos |
 | 22 | D106 | `transactions.gmf_amount` (INTEGER?, unidad mínima, siempre COP): el cuatro por mil del movimiento. Ya está en las partidas; nulo = no se aplicó (los de antes) |
+| 23 | D109 | `achievements` (PK `key` = nombre del logro; `count` ≥ 0 veces ganado, `celebrated` ≥ 0 veces celebrado, `earned_at` DATETIME? la primera vez, nula si ya lo tenía): los logros; lo que los gana se calcula. `user_profile.celebrate_achievements` (por defecto 1) |
 
 ## Tablas de la versión 1
 

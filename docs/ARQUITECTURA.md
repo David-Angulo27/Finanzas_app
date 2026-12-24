@@ -120,6 +120,16 @@ tool/avatar_moments_preview_test.dart los dos momentos del avatar, cuadro a cuad
 tool/avatar_preview_test.dart         genera una hoja PNG con los avatares para revisarlos
 ```
 
+## Logros (D109)
+
+```
+domain/achievements/achievement     los 8 logros, AchievementRules (qué se ganó con los datos de hoy y qué guardar)
+data/repositories/drift_achievement_repository  la tabla achievements (cuenta, celebradas y fecha)
+features/achievements/achievement_providers  calcula al cambiar los datos (solo con todo cargado) y qué falta celebrar
+features/achievements/presentation/achievements_page  pantalla Logros (desde Ajustes) y "Celebrar en Inicio"
+features/home/…/home_greeting         la celebración con el trofeo, una vez, en el lugar del globo de D81
+```
+
 ## Interfaz (D62)
 
 ```

@@ -11,6 +11,7 @@ import '../../../app/sheets_export.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../core/money/currency.dart';
 import '../../../data/io/app_shortcuts.dart';
+import '../../../domain/achievements/achievement.dart';
 import '../../../domain/profile/user_profile.dart';
 import '../../../shared/widgets/currency_picker.dart';
 import '../../../shared/widgets/dialogs.dart';
@@ -20,6 +21,7 @@ import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
 import '../../account/presentation/account_section.dart';
 import '../../account/presentation/erase_data.dart';
+import '../../achievements/achievement_providers.dart';
 import '../../capture/presentation/auto_capture_page.dart';
 import '../../home/presentation/main_currency_pill.dart';
 import '../../privacy/presentation/contact_dialog.dart';
@@ -52,6 +54,7 @@ class SettingsPage extends ConsumerWidget {
             trailing: const Icon(Icons.edit_outlined),
             onTap: () => unawaited(_editProfile(context, ref, profile)),
           ),
+          const _AchievementsTile(),
           const Divider(),
           const _SectionTitle('Cuenta'),
           const AccountSection(),
@@ -422,4 +425,24 @@ class _ProfileEditorState extends State<_ProfileEditor> {
       ],
     ),
   );
+}
+
+/// El acceso a los logros (D109), junto al perfil: cuántos van ganados.
+class _AchievementsTile extends ConsumerWidget {
+  const _AchievementsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final earned = (ref.watch(achievementsProvider).value ?? const [])
+        .where((r) => r.isEarned)
+        .length;
+    return ListTile(
+      key: const Key('settings-achievements'),
+      leading: const Icon(Icons.emoji_events_outlined),
+      title: const Text('Logros'),
+      subtitle: Text('$earned de ${Achievement.values.length}'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.go(Routes.achievements),
+    );
+  }
 }

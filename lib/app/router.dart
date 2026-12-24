@@ -6,6 +6,7 @@ import '../domain/reminders/reminder_planner.dart';
 import '../features/account/presentation/welcome_page.dart';
 import '../features/accounts/presentation/account_detail_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
+import '../features/achievements/presentation/achievements_page.dart';
 import '../features/attachments/presentation/storage_page.dart';
 import '../features/backup/presentation/backup_page.dart';
 import '../features/budgets/presentation/budgets_page.dart';
@@ -66,6 +67,7 @@ abstract final class Routes {
   static String card(String id) => '/inicio/tarjetas/$id';
   static String loan(String id) => '/inicio/prestamos/$id';
   static const budgets = '/inicio/presupuestos';
+  static const achievements = '/inicio/logros';
   static const recurring = '/inicio/recurrentes';
   static const detected = '/inicio/detectados';
 
@@ -192,6 +194,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'presupuestos',
                     builder: (_, _) => const BudgetsPage(),
+                  ),
+                  GoRoute(
+                    path: 'logros',
+                    builder: (_, _) => const AchievementsPage(),
                   ),
                   GoRoute(
                     path: 'recurrentes',

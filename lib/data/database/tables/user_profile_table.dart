@@ -32,6 +32,10 @@ class UserProfileTable extends Table with AuditColumns {
   BoolColumn get autoExchangeRates =>
       boolean().withDefault(const Constant(true))();
 
+  /// Celebrar en Inicio cada logro ganado (v23, D109).
+  BoolColumn get celebrateAchievements =>
+      boolean().withDefault(const Constant(true))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 

@@ -12,6 +12,7 @@ final class UserProfile {
     required this.onboardingCompleted,
     this.notificationsEnabled = true,
     this.autoExchangeRates = true,
+    this.celebrateAchievements = true,
   });
 
   final String? displayName;
@@ -23,6 +24,9 @@ final class UserProfile {
 
   /// Tasas de cambio de referencia automáticas (D93).
   final bool autoExchangeRates;
+
+  /// Celebrar en Inicio cada logro ganado (D109).
+  final bool celebrateAchievements;
 }
 
 /// Contrato de acceso al perfil. La implementación vive en la capa de datos.
@@ -45,4 +49,6 @@ abstract interface class ProfileRepository {
   Future<void> setNotificationsEnabled({required bool enabled});
 
   Future<void> setAutoExchangeRates({required bool enabled});
+
+  Future<void> setCelebrateAchievements({required bool enabled});
 }

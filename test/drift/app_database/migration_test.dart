@@ -820,10 +820,16 @@ void main() {
     // Las que ya estaban no cambian.
     expect(codes['USD']!.name, 'Dólar');
     expect(codes['CLP']!.minorUnits, 0);
-    final profile = await db.select(db.userProfileTable).getSingle();
-    expect(profile.displayName, 'Ana');
-    expect(profile.mainCurrencyCode, 'USD');
-    expect(profile.autoExchangeRates, isTrue);
+    // Solo las columnas de v15: el perfil de hoy tiene más (D109).
+    final profile = await db
+        .customSelect(
+          'SELECT display_name, main_currency_code, auto_exchange_rates '
+          'FROM user_profile',
+        )
+        .getSingle();
+    expect(profile.read<String>('display_name'), 'Ana');
+    expect(profile.read<String>('main_currency_code'), 'USD');
+    expect(profile.read<bool>('auto_exchange_rates'), isTrue);
     expect((await db.select(db.accountTable).getSingle()).name, 'Bancolombia');
     final rate = await db.select(db.exchangeRateTable).getSingle();
     expect(
@@ -1037,6 +1043,33 @@ void main() {
       expect(tx.gmfAmount, equals(null));
       final entry = await db.select(db.entryTable).getSingle();
       expect(entry.amount, -10000000);
+
+      await db.close();
+    },
+  );
+
+  test(
+    'v22 → v23: llegan los logros, vacíos y con las celebraciones encendidas '
+    '(D109)',
+    () async {
+      final schema = await verifier.schemaAt(22);
+      schema.rawDatabase
+        ..execute(
+          "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+        )
+        ..execute(
+          'INSERT INTO user_profile (id, display_name, main_currency_code, '
+          "created_at, updated_at) VALUES (1, 'Ana', 'COP', "
+          "'2026-12-20T10:00:00', '2026-12-20T10:00:00')",
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 23);
+
+      final profile = await db.select(db.userProfileTable).getSingle();
+      expect(profile.displayName, 'Ana');
+      expect(profile.celebrateAchievements, isTrue);
+      expect(await db.select(db.achievementTable).get(), isEmpty);
 
       await db.close();
     },

@@ -208,6 +208,19 @@ final captureSyncProvider = Provider<void>((ref) {
   unawaited(attend());
 });
 
+/// Para el logro "Todo al día" (D109): cuántos esperan revisión y si ya se
+/// confirmó alguno. `null` mientras carga.
+final captureProgressProvider = Provider<({int pending, bool handled})?>((ref) {
+  if (!ref.watch(_pendingProvider).hasValue ||
+      !ref.watch(_recordedIdsProvider).hasValue) {
+    return null;
+  }
+  return (
+    pending: ref.watch(captureInboxProvider).length,
+    handled: ref.watch(_recordedIdsProvider).value!.isNotEmpty,
+  );
+});
+
 /// Bandeja "Movimientos detectados".
 final captureInboxProvider = Provider<List<InboxItem>>((ref) {
   final pending = ref.watch(_pendingProvider).value ?? const [];
