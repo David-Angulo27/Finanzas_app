@@ -1470,9 +1470,39 @@ Pedido por el usuario el 23-dic-2026, después de D102.
   huella atrapa cualquier error.
 - Base sin cambios (v20). Política 1.14. Solo Android por ahora.
 
+## D104 — Recurrentes con tarjeta débito, bolsillo de la tarjeta y pagos de cada cuenta
+
+Pedido por el usuario el 23-dic-2026: asociar los recurrentes a las tarjetas de su cuenta, verlos al entrar a la cuenta,
+poder manejar una tarjeta con saldo aparte (por defecto todo unificado) y un resumen en Recurrentes.
+
+- **Tarjetas de crédito: siguen aparte** (decisión del usuario): son una cuenta propia, no se ligan a una cuenta del banco
+  ni aparecen dentro de ella. Un recurrente se les cobra como antes, eligiéndolas como cuenta: sube su deuda y no toca el
+  banco; el pago de la tarjeta sigue igual, sin contar dos veces.
+- **"Se cobra en"** en el recurrente de gasto: la cuenta o una de sus tarjetas débito. Al registrarse, el gasto sale de la
+  cuenta una sola vez y lleva la tarjeta, como un movimiento hecho con ella. Si esa vez se paga con otra cuenta, no se
+  usa la tarjeta. Los recurrentes de antes quedan sin tarjeta.
+- **Bolsillo de la tarjeta, como en Nequi** (opción del usuario "Bolsillo de la tarjeta"): "Manejar aparte" en la tarjeta
+  débito, apagado por defecto. "Pasar" aparta dinero de lo disponible (nunca más de lo que hay) y "Devolver" lo regresa.
+  No es un movimiento: el saldo de la cuenta, el total de Cuentas, los informes y las copias de los movimientos no
+  cambian. Un pago con la tarjeta sale de su bolsillo y, si no alcanza, de lo disponible; si lo disponible queda en
+  negativo, se cubre con los bolsillos. Regla pura `CardPocketRules.split`: recorre en orden de registro lo que pasó
+  desde que se activó; disponible + bolsillos = saldo, siempre (lo comprueban las pruebas).
+- **Horas:** `created_at` lo pone SQLite (UTC, al segundo); `separate_since` y los pasos se guardan igual y se comparan
+  en SQL, texto con texto. En el mismo segundo, los pasos al bolsillo van antes que los pagos.
+- **Al archivar o unificar** una tarjeta, su bolsillo vuelve a lo disponible; al archivarla, sus recurrentes pasan a la
+  cuenta (si no, no se podrían registrar). Una tarjeta con recurrentes o con bolsillo no se elimina: se archiva.
+- **En la pantalla de la cuenta:** bajo el saldo, "Disponible … · en tarjetas …" solo si hay alguna aparte; cada tarjeta
+  aparte muestra su bolsillo con "Pasar" y "Devolver"; "Pagos recurrentes" con los de la cuenta y los de cada tarjeta
+  débito (nombre ••1234), con su frecuencia y próxima fecha. Los préstamos no van: cada cuota se paga desde la cuenta que
+  se elija ese día.
+- **En Recurrentes, "Por cuenta y tarjeta"**, debajo de las reglas (para no mover lo de arriba): cuánto se cobra al mes en
+  cada cuenta, tarjeta débito y tarjeta de crédito (gastos recurrentes, cuotas de manejo y cuotas de compras). Regla
+  `RecurringTotalsRules.byPayer`; su suma cuadra con el total de recurrentes sin préstamos.
+- Base v21. La política no cambia: no se usan datos nuevos ni sale nada del teléfono.
+
 ## Pendientes de decidir (en su fase)
-- Tarjeta débito en reglas recurrentes y en el panel de pago de tarjeta: hoy se puede indicar al editar el
-  movimiento; evaluar si vale la pena en la regla misma.
+- Tarjeta débito en el panel de pago de tarjeta: hoy se puede indicar al editar el movimiento (en los recurrentes ya
+  está, D104).
 - Importar pagos de tarjeta y compras a cuotas desde archivos (hoy son error): requieren elegir tarjeta y
   cuotas por fila.
 - Fijar la primera columna (Fecha) de la tabla al desplazarse horizontalmente.

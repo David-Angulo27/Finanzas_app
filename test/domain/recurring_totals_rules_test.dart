@@ -290,4 +290,102 @@ void main() {
       );
     });
   });
+
+  group('Por cuenta y tarjeta (D104)', () {
+    RecurringRule paid(
+      Money amount, {
+      String account = 'bank',
+      String accountName = 'Bancolombia',
+      String? cardId,
+      String? cardLabel,
+      RecurrenceFrequency frequency = RecurrenceFrequency.monthly,
+      TransactionType type = TransactionType.expense,
+      bool paused = false,
+    }) => RecurringRule(
+      id: 'p${_seq++}',
+      type: type,
+      amount: amount,
+      accountId: account,
+      accountName: accountName,
+      debitCardId: cardId,
+      debitCardLabel: cardLabel,
+      categoryId: 'cat',
+      frequency: frequency,
+      startDate: d(2026, 1, 5),
+      nextDate: d(2026, 12, 5),
+      isPaused: paused,
+    );
+
+    test('separa lo de la cuenta de lo de cada tarjeta débito', () {
+      final payers = RecurringTotalsRules.byPayer(
+        rules: [
+          paid(cop(80000)),
+          paid(cop(20000)),
+          paid(cop(45000), cardId: 'deb', cardLabel: 'Débito ••1234'),
+        ],
+        cards: const [],
+      );
+      expect(payers.map((p) => (p.name, p.monthly, p.count)), [
+        ('Bancolombia', cop(100000), 2),
+        ('Débito ••1234', cop(45000), 1),
+      ]);
+      expect(payers.last.accountId, 'bank');
+      expect(payers.last.debitCardId, 'deb');
+    });
+
+    test('la tarjeta de crédito suma sus recurrentes, cuota de manejo y '
+        'cuotas', () {
+      final payers = RecurringTotalsRules.byPayer(
+        rules: [paid(cop(30000), account: 'card-Visa', accountName: 'Visa')],
+        cards: [card('Visa', debt: cop(100), fee: cop(15000))],
+        plans: [plan('Nevera', cop(50000))],
+      );
+      expect(payers.single.name, 'Visa');
+      expect(payers.single.monthly, cop(95000));
+      expect(payers.single.count, 3);
+    });
+
+    test('cuadra con el total de recurrentes, sin préstamos', () {
+      final rules = [
+        paid(cop(52000), frequency: RecurrenceFrequency.weekly),
+        paid(cop(120000), frequency: RecurrenceFrequency.yearly),
+        paid(cop(10000), cardId: 'deb', cardLabel: 'Débito'),
+      ];
+      final cards = [card('Visa', debt: cop(100), fee: cop(30000))];
+      final plans = [plan('Nevera', cop(50000))];
+      final total = RecurringTotalsRules.monthly(
+        rules: rules,
+        cards: cards,
+        plans: plans,
+      ).single.total;
+      final sum = RecurringTotalsRules.byPayer(
+        rules: rules,
+        cards: cards,
+        plans: plans,
+      ).fold(cop(0), (a, p) => a + p.monthly);
+      expect(sum, total);
+    });
+
+    test('no cuenta ingresos, transferencias ni lo pausado', () {
+      expect(
+        RecurringTotalsRules.byPayer(
+          rules: [
+            paid(cop(1000), type: TransactionType.income),
+            paid(cop(1000), type: TransactionType.transfer),
+            paid(cop(1000), paused: true),
+          ],
+          cards: const [],
+        ),
+        isEmpty,
+      );
+    });
+
+    test('monedas distintas de la misma cuenta van aparte', () {
+      final payers = RecurringTotalsRules.byPayer(
+        rules: [paid(cop(1000)), paid(usd(10))],
+        cards: const [],
+      );
+      expect(payers, hasLength(2));
+    });
+  });
 }

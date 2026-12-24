@@ -4,6 +4,7 @@ import '../../core/ids.dart';
 import '../../core/local_date.dart';
 import '../../core/money/exchange_rate.dart';
 import '../../core/money/money.dart';
+import '../../domain/accounts/debit_card.dart';
 import '../../domain/errors.dart';
 import '../../domain/ledger/transaction.dart';
 import '../../domain/recurring/recurring.dart';
@@ -24,16 +25,19 @@ final class DriftRecurringRepository implements RecurringRepository {
   Stream<List<RecurringRule>> watchRules() => _db
       .customSelect(
         'SELECT r.*, a.name AS account_name, b.name AS to_account_name, '
-        '  c.name AS category_name, c.emoji AS category_emoji '
+        '  c.name AS category_name, c.emoji AS category_emoji, '
+        '  d.name AS debit_card_name, d.last_digits AS debit_card_digits '
         'FROM recurring_rules r '
         'JOIN accounts a ON a.id = r.account_id '
         'LEFT JOIN accounts b ON b.id = r.to_account_id '
         'LEFT JOIN categories c ON c.id = r.category_id '
+        'LEFT JOIN debit_cards d ON d.id = r.debit_card_id '
         'ORDER BY r.paused_at IS NOT NULL, r.next_date, r.created_at',
         readsFrom: {
           _db.recurringRuleTable,
           _db.accountTable,
           _db.categoryTable,
+          _db.debitCardTable,
         },
       )
       .watch()
@@ -46,6 +50,15 @@ final class DriftRecurringRepository implements RecurringRepository {
               toAccountName: row.readNullable<String>('to_account_name'),
               categoryName: row.readNullable<String>('category_name'),
               categoryEmoji: row.readNullable<String>('category_emoji'),
+              debitCardLabel: switch (row.readNullable<String>(
+                'debit_card_name',
+              )) {
+                final name? => DebitCard.labelFor(
+                  name,
+                  row.readNullable<String>('debit_card_digits'),
+                ),
+                null => null,
+              },
             ),
         ],
       );
@@ -56,6 +69,7 @@ final class DriftRecurringRepository implements RecurringRepository {
     String? toAccountName,
     String? categoryName,
     String? categoryEmoji,
+    String? debitCardLabel,
   }) => RecurringRule(
     id: r.id,
     type: r.type,
@@ -82,6 +96,8 @@ final class DriftRecurringRepository implements RecurringRepository {
     isPaused: r.pausedAt != null,
     priority: r.priority,
     isSavings: r.isSavings,
+    debitCardId: r.debitCardId,
+    debitCardLabel: debitCardLabel,
     accountName: accountName,
     toAccountName: toAccountName,
     categoryName: categoryName,
@@ -118,6 +134,7 @@ final class DriftRecurringRepository implements RecurringRepository {
                 isAutomatic: Value(input.isAutomatic),
                 priority: Value(input.priority),
                 isSavings: Value(input.isSavings),
+                debitCardId: Value(input.debitCardId),
                 originalAmount: Value(input.exchange?.original.minor),
                 originalCurrency: Value(input.exchange?.original.currencyCode),
                 exchangeRate: Value(input.exchange?.rate.micros),
@@ -161,6 +178,7 @@ final class DriftRecurringRepository implements RecurringRepository {
         isAutomatic: Value(input.isAutomatic),
         priority: Value(input.priority),
         isSavings: Value(input.isSavings),
+        debitCardId: Value(input.debitCardId),
         originalAmount: Value(input.exchange?.original.minor),
         originalCurrency: Value(input.exchange?.original.currencyCode),
         exchangeRate: Value(input.exchange?.rate.micros),

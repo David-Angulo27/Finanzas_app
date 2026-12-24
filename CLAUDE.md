@@ -46,7 +46,8 @@ política 1.10 publicada: en `main` e instalado el 22-dic-2026. Préstamos siemp
 `main` e instalado el 23-dic-2026. Aporte fijo a ahorros (D101), base v19 y política 1.12: en
 `main` e instalado el 23-dic-2026. Escanear el QR de la factura electrónica (D102), base v20 y política 1.13: en `main` e
 instalado el 23-dic-2026. Leer recibos y pantallazos sin QR (D103), con el lector de Google Play y política 1.14: en
-`main` e instalado el 23-dic-2026.
+`main` e instalado el 23-dic-2026. Recurrentes con tarjeta débito, bolsillo opcional de la tarjeta y pagos de cada
+cuenta (D104), base v21: en `main` e instalado el 23-dic-2026.
 
 ## Comandos
 

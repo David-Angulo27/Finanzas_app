@@ -54,6 +54,7 @@ part 'app_database.g.dart';
     RecurringOccurrenceTable,
     NotificationLogTable,
     DebitCardTable,
+    CardPocketMoveTable,
     ImportBatchTable,
     ReconciliationTable,
     PersonTable,
@@ -112,12 +113,16 @@ class AppDatabase extends _$AppDatabase {
   /// v13: préstamos del banco (D68).
   /// v14: SMS con su propio permiso y avisos solo de bancos (D76).
   /// v15: más monedas y tasas de referencia automáticas (D93).
+  /// v16: llave Bre-B de las cuentas (D96). v17: avatar de Inicio (D97).
+  /// v18: avances de tarjeta (D100). v19: aportes a ahorros (D101).
+  /// v20: facturas electrónicas (D102).
+  /// v21: recurrentes con tarjeta débito y bolsillo de la tarjeta (D104).
   @override
   int get schemaVersion => currentSchemaVersion;
 
   /// Versión del esquema de esta app (para validar copias sin abrir una
   /// base de datos).
-  static const currentSchemaVersion = 20;
+  static const currentSchemaVersion = 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -370,6 +375,16 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(schema.invoices);
         await m.createIndex(schema.idxInvoicesCufe);
         await customStatement('PRAGMA user_version = 20');
+      }),
+      // D104: recurrentes con tarjeta débito y el bolsillo de cada tarjeta.
+      from20To21: (m, schema) => transaction(() async {
+        await m.addColumn(
+          schema.recurringRules,
+          schema.recurringRules.debitCardId,
+        );
+        await m.addColumn(schema.debitCards, schema.debitCards.separateSince);
+        await m.createTable(schema.cardPocketMoves);
+        await customStatement('PRAGMA user_version = 21');
       }),
     ),
     beforeOpen: (details) async {

@@ -960,4 +960,48 @@ void main() {
       await db.close();
     },
   );
+
+  test(
+    'v20 → v21 deja los recurrentes y las tarjetas como antes (D104)',
+    () async {
+      final schema = await verifier.schemaAt(20);
+      const at = "'2026-12-20T10:00:00', '2026-12-20T10:00:00'";
+      schema.rawDatabase
+        ..execute(
+          "INSERT INTO currencies VALUES ('COP','Peso colombiano','\$',2,0)",
+        )
+        ..execute(
+          'INSERT INTO accounts (id, name, kind, currency_code, '
+          'opening_balance, opening_date, sort_order, created_at, updated_at) '
+          "VALUES ('banco', 'Banco', 'bank', 'COP', 50000000, '2026-11-01', 0, "
+          '$at)',
+        )
+        ..execute(
+          'INSERT INTO debit_cards (id, account_id, name, last_digits, '
+          "created_at, updated_at) VALUES ('d1', 'banco', 'Débito', '1234', "
+          '$at)',
+        )
+        ..execute(
+          'INSERT INTO recurring_rules (id, type, amount, currency_code, '
+          'account_id, description, frequency, start_date, next_date, '
+          'created_at, updated_at) VALUES '
+          "('r1', 'expense', 4500000, 'COP', 'banco', 'Netflix', 'monthly', "
+          "'2026-11-05', '2026-12-05', $at)",
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 21);
+
+      final rule = await db.select(db.recurringRuleTable).getSingle();
+      expect(rule.description, 'Netflix');
+      expect(rule.amount, 4500000);
+      expect(rule.debitCardId, equals(null));
+      final card = await db.select(db.debitCardTable).getSingle();
+      expect(card.lastDigits, '1234');
+      expect(card.separateSince, equals(null));
+      expect(await db.select(db.cardPocketMoveTable).get(), isEmpty);
+
+      await db.close();
+    },
+  );
 }

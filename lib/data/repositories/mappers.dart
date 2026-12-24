@@ -56,6 +56,7 @@ extension DebitCardRowMapper on DebitCardRow {
     name: name,
     lastDigits: lastDigits,
     isArchived: archivedAt != null,
+    separateSince: separateSince,
   );
 }
 

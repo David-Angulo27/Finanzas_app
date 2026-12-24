@@ -7,9 +7,11 @@ import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_card_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_debit_card_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_recurring_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
+import 'package:finanzas_app/domain/accounts/debit_card.dart';
 import 'package:finanzas_app/domain/cards/card.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/recurring/recurring.dart';
@@ -355,5 +357,68 @@ void main() {
     await tester.binding.handlePopRoute();
     await settleBackgroundTasks(tester);
     expect(find.widgetWithText(AppBar, 'Recurrentes'), findsOneWidget);
+  });
+
+  testWidgets('D104: un recurrente se cobra en la tarjeta débito de su '
+      'cuenta, y el resumen lo separa', (tester) async {
+    late String debit;
+    await tester.runAsync(() async {
+      final balances = await DriftAccountRepository(db).watchBalances().first;
+      debit = await DriftDebitCardRepository(db).create(
+        DebitCardInput(
+          accountId: balances
+              .firstWhere((b) => b.account.name == 'Bancolombia')
+              .account
+              .id,
+          name: 'Débito',
+          lastDigits: '1234',
+        ),
+      );
+    });
+    await openRecurring(tester);
+
+    final tile = find.text('Arriendo').last;
+    await Scrollable.ensureVisible(tester.element(tile), alignment: 0.4);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    final chip = find.byKey(Key('recurring-card-$debit'));
+    await tester.ensureVisible(chip);
+    await tester.pumpAndSettle();
+    expect(find.text('Se cobra en'), findsOneWidget);
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar cambios'));
+    await settleBackgroundTasks(tester);
+
+    final rule = (await tester.runAsync(
+      () => DriftRecurringRepository(
+        db,
+        DriftLedgerRepository(db),
+      ).watchRules().first,
+    ))!.firstWhere((r) => r.description == 'Arriendo');
+    expect(rule.debitCardId, debit);
+    expect(rule.debitCardLabel, 'Débito ••1234');
+    // La lista dice con qué se cobra.
+    expect(find.text('Débito ••1234'), findsWidgets);
+
+    // El resumen: la tarjeta débito y la de crédito, cada una con lo suyo.
+    final payer = find.byKey(Key('payer-$debit'));
+    await tester.scrollUntilVisible(
+      payer,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: payer, matching: find.text(r'$1.500.000')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: payer, matching: find.text('Débito · 1 compromiso')),
+      findsOneWidget,
+    );
+    expect(find.text('Crédito · 1 compromiso'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

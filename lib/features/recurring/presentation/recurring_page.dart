@@ -14,6 +14,7 @@ import '../../../core/money/currency.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/accounts/account.dart';
+import '../../../domain/accounts/debit_card.dart';
 import '../../../domain/cards/card.dart';
 import '../../../domain/categories/category.dart';
 import '../../../domain/errors.dart';
@@ -61,6 +62,11 @@ class RecurringPage extends ConsumerWidget {
       cards: cards,
       plans: plans,
       loans: loans,
+    );
+    final payers = RecurringTotalsRules.byPayer(
+      rules: rules,
+      cards: cards,
+      plans: plans,
     );
     final dueLoans = ref.watch(dueLoansProvider);
     final pending = ref.watch(pendingOccurrencesProvider);
@@ -114,6 +120,16 @@ class RecurringPage extends ConsumerWidget {
                 ], indent: RowDivider.avatarIndent),
               ),
             ),
+          // Debajo de las reglas, para no mover lo de arriba (D104).
+          if (payers.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text('Por cuenta y tarjeta', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            _PayersCard(
+              payers: payers,
+              creditCards: {for (final c in cards) c.account.id},
+            ),
+          ],
           const SizedBox(height: 24),
           Text('Aportes a ahorros', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
@@ -206,6 +222,57 @@ class _ExplainedCard extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Cuánto se le cobra al mes a cada cuenta y tarjeta (D104).
+class _PayersCard extends StatelessWidget {
+  const _PayersCard({required this.payers, required this.creditCards});
+
+  final List<RecurringPayer> payers;
+
+  /// Ids de las tarjetas de crédito, para su ícono.
+  final Set<String> creditCards;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return _ExplainedCard(
+      explanation:
+          'Al mes, lo que se cobra en cada una: gastos recurrentes, cuotas '
+          'de manejo y cuotas de compras. Lo de una tarjeta débito sale de '
+          'su cuenta; lo de una tarjeta de crédito sube su deuda. Los '
+          'préstamos no entran: cada cuota se paga desde la cuenta que '
+          'elijas.',
+      children: [
+        for (final p in payers)
+          ListTile(
+            key: Key('payer-${p.debitCardId ?? p.accountId}'),
+            leading: CircleAvatar(
+              backgroundColor: theme.colorScheme.secondaryContainer,
+              foregroundColor: theme.colorScheme.onSecondaryContainer,
+              child: Icon(
+                p.debitCardId != null
+                    ? Icons.payment_outlined
+                    : creditCards.contains(p.accountId)
+                    ? Icons.credit_card
+                    : Icons.account_balance_outlined,
+              ),
+            ),
+            title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(
+              [
+                if (p.debitCardId != null)
+                  'Débito'
+                else if (creditCards.contains(p.accountId))
+                  'Crédito',
+                p.count == 1 ? '1 compromiso' : '${p.count} compromisos',
+              ].join(' · '),
+            ),
+            trailing: MoneyText(p.monthly, style: theme.textTheme.titleSmall),
+          ),
+      ],
+    );
+  }
 }
 
 /// Lo que hay que tener listo cada mes, con su explicación abajo.
@@ -631,7 +698,7 @@ class _RuleTile extends StatelessWidget {
         : 'Próximo ${DateLabels.short(r.nextDate, today: today)}';
     final accounts = r.type == TransactionType.transfer
         ? '${r.accountName} → ${r.toAccountName}'
-        : r.accountName;
+        : r.debitCardLabel ?? r.accountName;
     final slots = amountSlots(
       context,
       amount: MoneyText(
@@ -1021,6 +1088,9 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
   final _exchange = ExchangeForm();
   late final _description = TextEditingController(text: _rule?.description);
   late String? _accountId = _rule?.accountId;
+
+  /// Tarjeta débito de la cuenta con la que se cobra (D104). Nula: la cuenta.
+  late String? _debitCardId = _rule?.debitCardId;
   late String? _toAccountId = _rule?.toAccountId;
   late String? _categoryId = _rule?.categoryId;
   late RecurrenceFrequency _frequency =
@@ -1081,6 +1151,22 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           b.account,
     ];
   }
+
+  /// Tarjetas débito de la cuenta elegida, solo para un gasto (D104). Una
+  /// archivada solo si el recurrente ya la tenía.
+  List<DebitCard> _cardOptions() {
+    if (_type != TransactionType.expense || _accountId == null) return const [];
+    return [
+      for (final c in ref.read(debitCardsProvider).value ?? const <DebitCard>[])
+        if (c.accountId == _accountId &&
+            (!c.isArchived || c.id == _rule?.debitCardId))
+          c,
+    ];
+  }
+
+  /// Tarjeta a guardar: solo si sigue siendo de la cuenta elegida.
+  String? get _validDebitCardId =>
+      _cardOptions().any((c) => c.id == _debitCardId) ? _debitCardId : null;
 
   String? _nameOf(String? accountId) =>
       (ref.read(accountBalancesProvider).value ?? const <AccountBalance>[])
@@ -1170,6 +1256,7 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
       priority: _priority,
       isSavings: _savings,
       exchange: exchange,
+      debitCardId: _validDebitCardId,
     );
     final repo = ref.read(recurringRepositoryProvider);
     final today = ref.today;
@@ -1298,7 +1385,8 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
     final today = ref.today;
     ref
       ..watch(accountBalancesProvider)
-      ..watch(categoriesProvider);
+      ..watch(categoriesProvider)
+      ..watch(debitCardsProvider);
     final kind = _type == TransactionType.income
         ? CategoryKind.income
         : CategoryKind.expense;
@@ -1475,8 +1563,40 @@ class _RecurringEditorState extends ConsumerState<_RecurringEditor> {
           },
           value: _accountId,
           options: _type == TransactionType.income ? destinations : sources,
-          onChanged: (id) => setState(() => _accountId = id),
+          onChanged: (id) => setState(() {
+            if (id != _accountId) _debitCardId = null;
+            _accountId = id;
+          }),
         ),
+        if (_cardOptions() case final cards when cards.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text('Se cobra en', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              ChoiceChip(
+                key: const Key('recurring-card-none'),
+                label: Text(_nameOf(_accountId) ?? 'La cuenta'),
+                selected: _validDebitCardId == null,
+                onSelected: (_) => setState(() => _debitCardId = null),
+              ),
+              for (final c in cards)
+                ChoiceChip(
+                  key: Key('recurring-card-${c.id}'),
+                  // El ícono ya está: el chulo se dibujaría encima.
+                  showCheckmark: false,
+                  avatar: const Icon(Icons.payment_outlined, size: 18),
+                  label: Text(
+                    c.isArchived ? '${c.label} (archivada)' : c.label,
+                  ),
+                  selected: c.id == _validDebitCardId,
+                  onSelected: (_) => setState(() => _debitCardId = c.id),
+                ),
+            ],
+          ),
+        ],
         if (_type == TransactionType.transfer) ...[
           const SizedBox(height: 12),
           _AccountField(

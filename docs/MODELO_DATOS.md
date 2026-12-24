@@ -35,6 +35,7 @@ Claves foráneas activadas en cada conexión (`PRAGMA foreign_keys = ON`).
 | 18 | D100 | `transactions.fee_of_id` (FK a `transactions`, RESTRICT): la comisión de un avance apunta al avance; se elimina y se restaura con él. Tipo de movimiento nuevo `cashAdvance` (texto, sin cambio de columna) |
 | 19 | D101 | `recurring_rules.is_savings` (BOOLEAN, por defecto 0); `recurring_occurrences` (PK `rule_id` + `date`; `status` `confirmed`/`skipped`; `transaction_id` opcional, SET NULL; CASCADE con la regla): qué se hizo con cada fecha. Frecuencia nueva `semimonthly` (texto, sin cambio de columna) |
 | 20 | D102 | `invoices` (PK y FK `transaction_id`, CASCADE; `cufe`, `nit`, `number` opcionales; índice por `cufe`): la factura electrónica de un gasto |
+| 21 | D104 | `recurring_rules.debit_card_id` (FK RESTRICT → `debit_cards`, nula = se cobra a la cuenta); `debit_cards.separate_since` (DATETIME?, hora de SQLite: desde cuándo se maneja aparte, con bolsillo); `card_pocket_moves` (`id`, `debit_card_id` FK RESTRICT, `amount` ≠ 0: positivo a la tarjeta, negativo a la cuenta, `currency_code`): pasos de dinero al bolsillo. No son movimientos: no cambian saldos |
 
 ## Tablas de la versión 1
 
@@ -194,6 +195,11 @@ Columnas nuevas: `transactions.recurring_rule_id` (FK SET NULL: borrar la regla 
 
 Columna nueva: `transactions.debit_card_id` (FK RESTRICT: una tarjeta usada se archiva, no se borra). La
 tarjeta debe ser de la cuenta de origen de la operación; no cambia ninguna partida.
+
+Desde v21 (D104) una tarjeta puede manejarse aparte (`separate_since`): una parte del saldo de su cuenta se
+reparte como su bolsillo con `card_pocket_moves`. El saldo de la cuenta se sigue derivando solo de sus partidas;
+`CardPocketRules` reparte ese saldo en disponible + bolsillos, siempre con la misma suma. Archivar la tarjeta (o
+unificarla) devuelve su bolsillo a lo disponible y pasa sus recurrentes a la cuenta.
 
 ## Tablas de la versión 6 (Fase 6)
 

@@ -40,6 +40,9 @@ class _DebitCardEditorState extends ConsumerState<DebitCardEditor> {
   late final _name = TextEditingController(text: _card?.name);
   late final _digits = TextEditingController(text: _card?.lastDigits);
   late String? _accountId = _card?.accountId ?? widget.accountId;
+
+  /// Con su bolsillo, como en Nequi (D104).
+  late bool _separate = _card?.isSeparate ?? false;
   String? _error;
   bool _saving = false;
 
@@ -82,9 +85,18 @@ class _DebitCardEditorState extends ConsumerState<DebitCardEditor> {
       lastDigits: _digits.text,
     );
     final repo = ref.read(debitCardRepositoryProvider);
-    await _run(
-      () => _isEditing ? repo.update(_card!.id, input) : repo.create(input),
-    );
+    await _run(() async {
+      final String id;
+      if (_card case final card?) {
+        await repo.update(card.id, input);
+        id = card.id;
+      } else {
+        id = await repo.create(input);
+      }
+      if (_separate != (_card?.isSeparate ?? false)) {
+        await repo.setSeparate(id, separate: _separate);
+      }
+    });
   }
 
   Future<void> _toggleArchive() => _run(
@@ -229,6 +241,22 @@ class _DebitCardEditorState extends ConsumerState<DebitCardEditor> {
                 'completo.',
           ),
         ),
+        if (!(_card?.isArchived ?? false))
+          SwitchListTile(
+            key: const Key('debit-card-separate'),
+            contentPadding: EdgeInsets.zero,
+            value: _separate,
+            onChanged: (v) => setState(() => _separate = v),
+            title: const Text('Manejar aparte'),
+            subtitle: Text(
+              _separate || !(_card?.isSeparate ?? false)
+                  ? 'Como un bolsillo: pasas dinero de la cuenta a la '
+                        'tarjeta y sus pagos salen de ahí. El saldo total de '
+                        'la cuenta no cambia.'
+                  : 'Lo que tenga su bolsillo vuelve a lo disponible de la '
+                        'cuenta.',
+            ),
+          ),
       ],
     );
   }

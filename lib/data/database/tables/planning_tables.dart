@@ -86,6 +86,15 @@ class RecurringRuleTable extends Table with AuditColumns {
   /// automática.
   BoolColumn get isSavings => boolean().withDefault(const Constant(false))();
 
+  /// Tarjeta débito de la cuenta con la que se cobra (v21, D104). Nula: se
+  /// cobra a la cuenta. RESTRICT: una tarjeta usada se archiva, y al
+  /// archivarla sus recurrentes vuelven a la cuenta.
+  TextColumn get debitCardId => text().nullable().references(
+    DebitCardTable,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 

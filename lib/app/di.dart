@@ -58,6 +58,7 @@ import '../data/security/device_security.dart';
 import '../data/security/secure_store.dart';
 import '../data/security/security_repository.dart';
 import '../domain/accounts/account.dart';
+import '../domain/accounts/card_pocket.dart';
 import '../domain/accounts/debit_card.dart';
 import '../domain/attachments/attachment.dart';
 import '../domain/attachments/attachment_storage.dart';
@@ -527,6 +528,13 @@ final accountBalancesProvider = StreamProvider<List<AccountBalance>>(
 /// Tarjetas débito (activas y archivadas).
 final debitCardsProvider = StreamProvider<List<DebitCard>>(
   (ref) => ref.watch(debitCardRepositoryProvider).watchAll(),
+);
+
+/// Lo disponible y el bolsillo de cada tarjeta manejada aparte de una
+/// cuenta (D104).
+final pocketSplitProvider = StreamProvider.family<PocketSplit, String>(
+  (ref, accountId) =>
+      ref.watch(debitCardRepositoryProvider).watchSplit(accountId),
 );
 
 final importBatchesProvider = StreamProvider<List<ImportBatch>>(

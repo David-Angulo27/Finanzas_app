@@ -1,11 +1,14 @@
+import '../../core/money/money.dart';
 import '../errors.dart';
 import 'account.dart';
+import 'card_pocket.dart';
 
 /// Tarjeta débito: un medio de pago de una cuenta bancaria o billetera.
 ///
 /// NO es una cuenta: no tiene saldo propio. Pagar con ella descuenta del
 /// saldo derivado de la cuenta vinculada; la tarjeta solo indica con qué se
-/// pagó. Nunca se guarda el número completo: como mucho los últimos 4
+/// pagó. Si se maneja aparte (D104), una parte de ese saldo se aparta como
+/// su bolsillo (`CardPocketRules`), sin crear dinero. Nunca se guarda el número completo: como mucho los últimos 4
 /// dígitos, para distinguir tarjetas del mismo banco.
 final class DebitCard {
   const DebitCard({
@@ -14,6 +17,7 @@ final class DebitCard {
     required this.name,
     this.lastDigits,
     this.isArchived = false,
+    this.separateSince,
   });
 
   final String id;
@@ -23,6 +27,12 @@ final class DebitCard {
   /// Últimos 4 dígitos (opcional).
   final String? lastDigits;
   final bool isArchived;
+
+  /// Desde cuándo se maneja aparte, con su bolsillo (D104). Nulo: todo
+  /// unificado con la cuenta, como siempre.
+  final DateTime? separateSince;
+
+  bool get isSeparate => separateSince != null && !isArchived;
 
   /// Texto corto para listas: "Débito Bancolombia ••1234".
   String get label => labelFor(name, lastDigits);
@@ -99,4 +109,17 @@ abstract interface class DebitCardRepository {
 
   /// Solo elimina tarjetas que nunca se usaron. Usadas → archivar.
   Future<void> deleteIfUnused(String id);
+
+  /// Maneja la tarjeta aparte, con su bolsillo, o la vuelve a unificar con
+  /// la cuenta (D104). Al unificarla, lo de su bolsillo vuelve a lo
+  /// disponible. No cambia ningún saldo ni movimiento.
+  Future<void> setSeparate(String id, {required bool separate});
+
+  /// Reparto del saldo de [accountId] entre lo disponible y los bolsillos,
+  /// observado en vivo (D104).
+  Stream<PocketSplit> watchSplit(String accountId);
+
+  /// Pasa [amount] de la cuenta al bolsillo de [cardId] o, si [toCard] es
+  /// falso, del bolsillo a la cuenta. No crea movimientos.
+  Future<void> movePocket(String cardId, Money amount, {required bool toCard});
 }

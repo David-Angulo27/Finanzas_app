@@ -139,6 +139,13 @@ Future<void> fillEveryTable(
     'name': 'Débito de prueba',
     'last_digits': '4321',
     'archived_at': when,
+    'separate_since': when,
+  });
+  await insert('card_pocket_moves', {
+    'id': 'bolsillo',
+    'debit_card_id': 'debito',
+    'amount': 2000000,
+    'currency_code': 'COP',
   });
   await insert('import_batches', {
     'id': 'lote',
@@ -166,6 +173,7 @@ Future<void> fillEveryTable(
     'original_currency': 'USD',
     'exchange_rate': 40000000,
     'is_savings': 1,
+    'debit_card_id': 'debito',
   });
 
   // Una operación de cada tipo, y una devolución eliminada con todo lleno.

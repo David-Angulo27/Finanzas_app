@@ -49,7 +49,108 @@ final class RecurringTotals {
   Money get total => essential + flexible;
 }
 
+/// Lo que se le cobra cada mes a una cuenta, una tarjeta débito o una
+/// tarjeta de crédito (D104).
+final class RecurringPayer {
+  const RecurringPayer({
+    required this.accountId,
+    required this.name,
+    required this.monthly,
+    required this.count,
+    this.debitCardId,
+  });
+
+  /// La cuenta o la tarjeta de crédito que paga.
+  final String accountId;
+
+  /// Si se cobra con una tarjeta débito de [accountId].
+  final String? debitCardId;
+
+  /// "Bancolombia", "Débito Bancolombia ••1234" o "Visa ••5678".
+  final String name;
+
+  /// Equivalente mensual, en la moneda de quien paga.
+  final Money monthly;
+
+  /// Cuántos compromisos suma.
+  final int count;
+}
+
 abstract final class RecurringTotalsRules {
+  /// Lo que se va al mes por cuenta y por tarjeta (D104), de más a menos:
+  /// los gastos recurrentes activos (en la cuenta, o en su tarjeta débito si
+  /// se cobran con ella), las cuotas de manejo y la próxima cuota de cada
+  /// compra de [plans], en su tarjeta de crédito.
+  ///
+  /// Los préstamos no entran: cada cuota se paga desde la cuenta que se elija
+  /// ese día. Como en [monthly], lo semanal o anual se pasa a su equivalente
+  /// en un mes, redondeando una sola vez por grupo.
+  static List<RecurringPayer> byPayer({
+    required Iterable<RecurringRule> rules,
+    required Iterable<CardSummary> cards,
+    Iterable<InstallmentPlanView> plans = const [],
+  }) {
+    final groups = <String, _PayerSum>{};
+    void add({
+      required String accountId,
+      required String? cardId,
+      required String name,
+      required Money amount,
+      int yearly = 0,
+      int monthly = 0,
+    }) {
+      final g = groups.putIfAbsent(
+        '${cardId ?? accountId}/${amount.currencyCode}',
+        () => _PayerSum(accountId, cardId, name, amount.currencyCode),
+      );
+      g.yearly += yearly;
+      g.monthly += monthly;
+      g.count++;
+    }
+
+    for (final r in rules) {
+      if (!counts(r)) continue;
+      add(
+        accountId: r.accountId,
+        cardId: r.debitCardId,
+        name: r.debitCardLabel ?? r.accountName ?? r.title,
+        amount: r.amount,
+        yearly: r.amount.minor * r.frequency.perYear,
+      );
+    }
+    for (final f in cardFees(cards)) {
+      add(
+        accountId: f.cardId,
+        cardId: null,
+        name: f.cardName,
+        amount: f.fee.amount,
+        yearly: f.fee.amount.minor * (12 ~/ f.fee.frequency.months),
+      );
+    }
+    for (final p in plans) {
+      add(
+        accountId: p.cardId,
+        cardId: null,
+        name: p.cardName,
+        amount: p.nextAmount,
+        monthly: p.nextAmount.minor,
+      );
+    }
+    return [
+      for (final g in groups.values)
+        RecurringPayer(
+          accountId: g.accountId,
+          debitCardId: g.cardId,
+          name: g.name,
+          monthly: Money((g.yearly + 6) ~/ 12 + g.monthly, g.code),
+          count: g.count,
+        ),
+    ]..sort((a, b) {
+      final byAmount = b.monthly.minor.compareTo(a.monthly.minor);
+      return byAmount != 0 ? byAmount : a.name.compareTo(b.name);
+    });
+  }
+
   /// Cuotas de manejo vigentes: tarjetas no archivadas con la cuota activa.
   static List<CardFeeCommitment> cardFees(Iterable<CardSummary> cards) => [
     for (final c in cards)
@@ -155,4 +256,17 @@ abstract final class RecurringTotalsRules {
         ),
     ];
   }
+}
+
+/// Suma de un grupo de [RecurringTotalsRules.byPayer].
+final class _PayerSum {
+  _PayerSum(this.accountId, this.cardId, this.name, this.code);
+
+  final String accountId;
+  final String? cardId;
+  final String name;
+  final String code;
+  int yearly = 0;
+  int monthly = 0;
+  int count = 0;
 }

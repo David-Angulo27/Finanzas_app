@@ -65,6 +65,11 @@ class DebitCardTable extends Table with AuditColumns {
   TextColumn get lastDigits => text().nullable()();
   DateTimeColumn get archivedAt => dateTime().nullable()();
 
+  /// Desde cuándo se maneja aparte, con su bolsillo (v21, D104). Se guarda
+  /// con la hora de SQLite, como `created_at`, para compararlas. Nula: todo
+  /// unificado con la cuenta.
+  DateTimeColumn get separateSince => dateTime().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 
@@ -73,6 +78,28 @@ class DebitCardTable extends Table with AuditColumns {
     'CHECK (last_digits IS NULL OR (length(last_digits) = 4 AND '
         "last_digits GLOB '[0-9][0-9][0-9][0-9]'))",
   ];
+}
+
+/// Paso de dinero entre una cuenta y el bolsillo de su tarjeta débito (v21,
+/// D104): positivo, a la tarjeta; negativo, de vuelta a la cuenta. NO es un
+/// movimiento: no cambia saldos ni informes, solo reparte el saldo de la
+/// cuenta (`CardPocketRules`). RESTRICT: una tarjeta con bolsillo se archiva.
+@DataClassName('CardPocketMoveRow')
+class CardPocketMoveTable extends Table with AuditColumns {
+  @override
+  String get tableName => 'card_pocket_moves';
+
+  TextColumn get id => text()();
+  TextColumn get debitCardId =>
+      text().references(DebitCardTable, #id, onDelete: KeyAction.restrict)();
+  IntColumn get amount => integer()();
+  TextColumn get currencyCode => text().references(CurrencyTable, #code)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => ['CHECK (amount <> 0)'];
 }
 
 /// Lote de importación (v6): agrupa los movimientos que entraron desde un

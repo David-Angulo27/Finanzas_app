@@ -8,15 +8,18 @@ import '../../../app/di.dart';
 import '../../../app/theme/app_shapes.dart';
 import '../../../app/theme/look_palette.dart';
 import '../../../core/date_labels.dart';
+import '../../../core/local_date.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/year_month.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/accounts/account_flow.dart';
+import '../../../domain/accounts/card_pocket.dart';
 import '../../../domain/accounts/debit_card.dart';
 import '../../../domain/accounts/payment_key.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/reconciliation/reconciliation.dart';
+import '../../../domain/recurring/recurring.dart';
 import '../../../shared/widgets/credit_card_face.dart';
 import '../../../shared/widgets/entity_avatar.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
@@ -26,10 +29,12 @@ import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
 import '../../../shared/widgets/pressable.dart';
 import '../../reconciliation/presentation/reconcile_sheet.dart';
+import '../../recurring/presentation/recurring_page.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import 'account_editor.dart';
 import 'debit_card_editor.dart';
+import 'pocket_sheet.dart';
 
 /// Pantalla de una cuenta de dinero: banco, billetera, ahorro o efectivo
 /// (D90). Su saldo, lo que entró y salió este mes, sus tarjetas débito y sus
@@ -94,6 +99,20 @@ class _AccountDetailPageState extends ConsumerState<AccountDetailPage> {
         .toList();
     // Una tarjeta que ya no existe no deja la lista vacía.
     final cardId = cards.any((c) => c.id == _cardId) ? _cardId : null;
+    // El reparto solo se calcula si alguna tarjeta se maneja aparte (D104).
+    final split = cards.any((c) => c.isSeparate)
+        ? ref.watch(pocketSplitProvider(account.id)).value
+        : null;
+    // Lo que se paga solo desde esta cuenta (D104): gastos y
+    // transferencias que salen de ella, sin los terminados.
+    final recurring = [
+      for (final r
+          in ref.watch(recurringRulesProvider).value ?? const <RecurringRule>[])
+        if (r.accountId == account.id &&
+            r.type != TransactionType.income &&
+            !r.isFinished)
+          r,
+    ];
     final movements = [
       for (final t in txs)
         if (AccountFlowRules.matches(t, account.id, _filter) &&
@@ -133,7 +152,12 @@ class _AccountDetailPageState extends ConsumerState<AccountDetailPage> {
       body: PageListView(
         padding: pageInsets(context, const EdgeInsets.fromLTRB(16, 8, 16, 32)),
         children: [
-          _Hero(balance: balance, flow: flow, reconciled: reconciled),
+          _Hero(
+            balance: balance,
+            flow: flow,
+            reconciled: reconciled,
+            split: split,
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
             child: Text(
@@ -192,11 +216,16 @@ class _AccountDetailPageState extends ConsumerState<AccountDetailPage> {
               cards: cards,
               selected: cardId,
               canAdd: !archived,
+              split: split,
               onSelect: (id) => setState(() {
                 _cardId = id == cardId ? null : id;
                 _shown = _page;
               }),
             ),
+          ],
+          if (recurring.isNotEmpty) ...[
+            const SizedBox(height: 32),
+            _RecurringPayments(rules: recurring, cards: cards, today: today),
           ],
           const SizedBox(height: 32),
           // Con una tarjeta elegida, el título dice de cuál son, para no
@@ -306,11 +335,15 @@ class _Hero extends StatelessWidget {
     required this.balance,
     required this.flow,
     required this.reconciled,
+    this.split,
   });
 
   final AccountBalance balance;
   final AccountMonthFlow flow;
   final String? reconciled;
+
+  /// Con tarjetas manejadas aparte: lo disponible y lo de sus bolsillos.
+  final PocketSplit? split;
 
   @override
   Widget build(BuildContext context) {
@@ -378,6 +411,15 @@ class _Hero extends StatelessWidget {
                 style: text.displaySmall?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
+            if (split case final split? when split.hasPockets) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Disponible ${MoneyFormatter.format(split.available)} · '
+                'en tarjetas ${MoneyFormatter.format(split.pockets.values.fold(Money.zero(split.available.currencyCode), (a, b) => a + b))}',
+                key: const Key('account-available'),
+                style: text.bodyMedium?.copyWith(color: style.soft),
+              ),
+            ],
             if (reconciled case final reconciled?) ...[
               const SizedBox(height: 4),
               Text(
@@ -487,6 +529,7 @@ class _DebitCards extends StatelessWidget {
     required this.selected,
     required this.canAdd,
     required this.onSelect,
+    this.split,
   });
 
   final Account account;
@@ -495,6 +538,9 @@ class _DebitCards extends StatelessWidget {
   final bool canAdd;
   final ValueChanged<String> onSelect;
 
+  /// El bolsillo de las tarjetas manejadas aparte (D104).
+  final PocketSplit? split;
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -502,7 +548,8 @@ class _DebitCards extends StatelessWidget {
       final on = selected == card.id;
       // Un nodo propio: sin esto TalkBack lee el título de la sección junto
       // con la tarjeta.
-      return Semantics(
+      final pocket = card.isSeparate ? split?.pocketOf(card.id) : null;
+      final faceWidget = Semantics(
         container: true,
         selected: on,
         child: AnimatedOpacity(
@@ -511,9 +558,16 @@ class _DebitCards extends StatelessWidget {
           child: CreditCardFace(
             key: Key('debit-card-${card.id}'),
             name: card.label,
-            kindLabel: card.isArchived ? 'Débito · archivada' : 'Débito',
+            kindLabel: card.isArchived
+                ? 'Débito · archivada'
+                : card.isSeparate
+                ? 'Débito · aparte'
+                : 'Débito',
             look: account.look,
             color: account.color,
+            amount: pocket == null
+                ? null
+                : MoneyText(pocket, key: Key('pocket-${card.id}')),
             detail: on
                 ? 'Mostrando sus movimientos'
                 : 'Toca para ver sus movimientos',
@@ -522,6 +576,43 @@ class _DebitCards extends StatelessWidget {
                 unawaited(showDebitCardEditor(context, existing: card)),
           ),
         ),
+      );
+      if (!card.isSeparate || account.isArchived) return faceWidget;
+      void move({required bool toCard}) => unawaited(
+        showPocketSheet(
+          context,
+          card: card,
+          currencyCode: account.currencyCode,
+          toCard: toCard,
+        ),
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          faceWidget,
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  key: Key('pocket-in-${card.id}'),
+                  onPressed: () => move(toCard: true),
+                  icon: const Icon(Icons.south_east, size: 18),
+                  label: const Text('Pasar'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: Key('pocket-out-${card.id}'),
+                  onPressed: () => move(toCard: false),
+                  icon: const Icon(Icons.north_west, size: 18),
+                  label: const Text('Devolver'),
+                ),
+              ),
+            ],
+          ),
+        ],
       );
     }
 
@@ -566,6 +657,113 @@ class _DebitCards extends StatelessWidget {
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Los recurrentes que se pagan desde la cuenta (D104): primero los que se
+/// cobran a la cuenta y luego los de cada tarjeta débito. Tocar uno lo edita.
+class _RecurringPayments extends StatelessWidget {
+  const _RecurringPayments({
+    required this.rules,
+    required this.cards,
+    required this.today,
+  });
+
+  final List<RecurringRule> rules;
+  final List<DebitCard> cards;
+  final LocalDate today;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final groups = <String?, List<RecurringRule>>{};
+    for (final r in rules) {
+      groups.putIfAbsent(r.debitCardId, () => []).add(r);
+    }
+    final order = [
+      if (groups.containsKey(null)) null,
+      for (final c in cards)
+        if (groups.containsKey(c.id)) c.id,
+      // Una tarjeta que ya no está en la lista: sus recurrentes no se pierden.
+      for (final id in groups.keys)
+        if (id != null && !cards.any((c) => c.id == id)) id,
+    ];
+    String title(String? cardId) => switch (cardId) {
+      null => 'De la cuenta',
+      final id =>
+        cards.where((c) => c.id == id).firstOrNull?.label ??
+            groups[id]!.first.debitCardLabel ??
+            'Tarjeta débito',
+    };
+    return Column(
+      key: const Key('account-recurring'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Header('Pagos recurrentes'),
+        for (final id in order) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+            child: Row(
+              children: [
+                Icon(
+                  id == null ? Icons.account_balance_outlined : Icons.payment,
+                  size: 16,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    id == null ? 'De la cuenta' : 'Débito · ${title(id)}',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Card(
+            child: Column(
+              children: withDividers([
+                for (final r in groups[id]!)
+                  ListTile(
+                    key: Key('account-recurring-${r.id}'),
+                    title: Text(
+                      r.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      [
+                        r.frequency.label,
+                        if (r.isPaused)
+                          'En pausa'
+                        else
+                          'Próximo ${DateLabels.short(r.nextDate, today: today)}',
+                        if (r.type == TransactionType.transfer)
+                          'a ${r.toAccountName}',
+                      ].join(' · '),
+                    ),
+                    trailing: MoneyText(
+                      -r.amount,
+                      tone: r.type == TransactionType.transfer
+                          ? MoneyTone.neutral
+                          : MoneyTone.signed,
+                    ),
+                    onTap: () => unawaited(
+                      showRecurringEditor(
+                        context,
+                        existing: r,
+                        savings: r.isSavings,
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ],
       ],
     );
   }

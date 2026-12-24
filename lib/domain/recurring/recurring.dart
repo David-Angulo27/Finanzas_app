@@ -70,6 +70,8 @@ final class RecurringRule {
     this.priority = RecurringPriority.essential,
     this.isSavings = false,
     this.exchange,
+    this.debitCardId,
+    this.debitCardLabel,
     this.accountName,
     this.toAccountName,
     this.categoryName,
@@ -106,7 +108,14 @@ final class RecurringRule {
   /// que nunca se registra sola; cada fecha espera confirmación.
   final bool isSavings;
 
+  /// Tarjeta débito de la cuenta con la que se cobra (D104). Nula: se cobra
+  /// a la cuenta. El gasto sale igual de la cuenta; la tarjeta solo dice
+  /// con qué se pagó, como en un movimiento.
+  final String? debitCardId;
+
   // Nombres para mostrar (resueltos por el repositorio).
+  /// "Débito Bancolombia ••1234".
+  final String? debitCardLabel;
   final String? accountName;
   final String? toAccountName;
   final String? categoryName;
@@ -148,7 +157,9 @@ final class RecurringRule {
   String get title => description ?? categoryName ?? type.label;
 
   /// Borrador de la operación para una ocurrencia. [accountId] y
-  /// [debitCardId], si esta vez se pagó con otra cuenta.
+  /// [debitCardId], si esta vez se pagó con otra cuenta o tarjeta. Si no se
+  /// dice la tarjeta, se usa la del recurrente, solo si se paga con su
+  /// misma cuenta.
   TransactionDraft draftFor(
     LocalDate date, {
     Money? amount,
@@ -165,7 +176,11 @@ final class RecurringRule {
       amount: charged.amount,
       exchange: charged.exchange,
       accountId: accountId ?? this.accountId,
-      debitCardId: debitCardId,
+      debitCardId:
+          debitCardId ??
+          ((accountId ?? this.accountId) == this.accountId
+              ? this.debitCardId
+              : null),
       toAccountId: toAccountId,
       categoryId: categoryId,
       description: description,
@@ -188,6 +203,7 @@ final class RecurringInput {
     this.priority = RecurringPriority.essential,
     this.isSavings = false,
     this.exchange,
+    this.debitCardId,
   });
 
   /// Un aporte fijo a ahorros (D101).
@@ -225,12 +241,16 @@ final class RecurringInput {
   final RecurringPriority priority;
   final bool isSavings;
 
+  /// Tarjeta débito de [accountId] con la que se cobra (D104).
+  final String? debitCardId;
+
   TransactionDraft get templateDraft => RecurrenceRules.draft(
     type: type,
     date: startDate,
     amount: amount,
     exchange: exchange,
     accountId: accountId,
+    debitCardId: debitCardId,
     toAccountId: toAccountId,
     categoryId: categoryId,
     description: description,

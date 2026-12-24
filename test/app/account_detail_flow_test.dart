@@ -10,10 +10,12 @@ import 'package:finanzas_app/data/repositories/drift_card_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_debit_card_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
+import 'package:finanzas_app/data/repositories/drift_recurring_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
 import 'package:finanzas_app/domain/accounts/debit_card.dart';
 import 'package:finanzas_app/domain/cards/card.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
+import 'package:finanzas_app/domain/recurring/recurring.dart';
 import 'package:finanzas_app/features/accounts/presentation/account_editor.dart';
 import 'package:finanzas_app/features/transactions/presentation/transaction_editor.dart';
 import 'package:finanzas_app/features/transactions/presentation/transaction_tile.dart';
@@ -35,6 +37,7 @@ void main() {
   late AppDatabase db;
   late String bancolombia;
   late String visa;
+  late String debit;
 
   setUp(() async {
     db = createTestDatabase();
@@ -68,7 +71,7 @@ void main() {
         dueDay: 15,
       ),
     );
-    final debit = await DriftDebitCardRepository(db).create(
+    debit = await DriftDebitCardRepository(db).create(
       DebitCardInput(
         accountId: bancolombia,
         name: 'Débito Bancolombia',
@@ -319,5 +322,107 @@ void main() {
     expect(find.text('La cuenta no existe.'), findsOneWidget);
     await go(tester, Routes.account('no-existe'));
     expect(find.text('La cuenta no existe.'), findsOneWidget);
+  });
+
+  testWidgets('D104: el bolsillo de una tarjeta aparte y los pagos '
+      'recurrentes de la cuenta', (tester) async {
+    late String pocketCard;
+    await tester.runAsync(() async {
+      final cards = DriftDebitCardRepository(db);
+      // Una tarjeta nueva, sin pagos: su bolsillo no depende del reloj.
+      pocketCard = await cards.create(
+        DebitCardInput(
+          accountId: bancolombia,
+          name: 'Débito compras',
+          lastDigits: '9876',
+        ),
+      );
+      await cards.setSeparate(pocketCard, separate: true);
+      await cards.movePocket(pocketCard, cop(100000), toCard: true);
+      final cats = await DriftCategoryRepository(db).watchAll().first;
+      final food = cats.firstWhere((c) => c.name == 'Alimentación').id;
+      final recurring = DriftRecurringRepository(db, DriftLedgerRepository(db));
+      RecurringInput rule(String name, int pesos, {String? card, String? to}) =>
+          RecurringInput(
+            type: TransactionType.expense,
+            amount: cop(pesos),
+            accountId: to ?? bancolombia,
+            categoryId: food,
+            description: name,
+            frequency: RecurrenceFrequency.monthly,
+            startDate: LocalDate(2026, 12, 5),
+            debitCardId: card,
+          );
+      await recurring.create(rule('Arriendo', 1500000), today: today);
+      await recurring.create(rule('Netflix', 45000, card: debit), today: today);
+      await recurring.create(rule('Gimnasio', 90000, to: visa), today: today);
+    });
+    await pumpApp(tester);
+    await go(tester, Routes.account(bancolombia));
+
+    // El saldo no cambia; solo se reparte.
+    expect(text(tester, const Key('account-balance')), contains('3.180.000'));
+    expect(
+      text(tester, const Key('account-available')),
+      allOf(contains('Disponible \$3.080.000'), contains('\$100.000')),
+    );
+    expect(text(tester, Key('pocket-$pocketCard')), contains('100.000'));
+
+    final section = find.byKey(const Key('account-recurring'));
+    await tester.ensureVisible(section);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: section, matching: find.text('Arriendo')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: section, matching: find.text('Netflix')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: section,
+        matching: find.text('Débito · Débito Bancolombia ••1234'),
+      ),
+      findsOneWidget,
+    );
+    // Lo de la tarjeta de crédito no es de esta cuenta.
+    expect(find.text('Gimnasio'), findsNothing);
+
+    // Pasar más de lo disponible no se permite.
+    await tapVisible(tester, find.byKey(Key('pocket-in-$pocketCard')));
+    await tester.enterText(find.byKey(const Key('pocket-amount')), '9000000');
+    await tester.tap(find.byKey(const Key('pocket-save')));
+    await settleBackgroundTasks(tester);
+    expect(find.textContaining('disponibles en la cuenta'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('pocket-amount')), '50000');
+    await tester.tap(find.byKey(const Key('pocket-save')));
+    await settleBackgroundTasks(tester);
+
+    expect(find.byKey(const Key('pocket-save')), findsNothing);
+    expect(text(tester, Key('pocket-$pocketCard')), contains('150.000'));
+    // La lista se construye a medida: se vuelve arriba para ver el saldo.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('account-available')),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      text(tester, const Key('account-available')),
+      contains('Disponible \$3.030.000'),
+    );
+    expect(text(tester, const Key('account-balance')), contains('3.180.000'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('D104: sin tarjetas aparte, la cuenta se ve como siempre', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await go(tester, Routes.account(bancolombia));
+    expect(find.byKey(const Key('account-available')), findsNothing);
+    expect(find.byKey(const Key('account-recurring')), findsNothing);
+    expect(find.byKey(Key('pocket-in-$debit')), findsNothing);
   });
 }

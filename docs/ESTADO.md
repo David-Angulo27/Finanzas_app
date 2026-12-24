@@ -9,8 +9,8 @@
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
 | Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, si D89 quedó bien en el teléfono y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
-| Esquema de base de datos | v20 (facturas electrónicas, D102) |
-| Pruebas | 1578, todas pasan; `flutter analyze` sin avisos |
+| Esquema de base de datos | v21 (recurrentes con tarjeta débito y bolsillo, D104) |
+| Pruebas | 1638, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
 ## Retomar aquí (21-dic-2026)
@@ -470,6 +470,13 @@ vez de 49,5). Base v20 sin cambios, política 1.14. En `main` e instalado (23-di
 comprobante real (23-dic-2026): ML Kit arranca una sola vez (`MlKitStarter`), un error inesperado muestra un resumen
 corto en toda la app, los retiros en cajero son transferencias a efectivo, y en la detección automática las palabras
 que dicen qué pasó mandan sobre "pago" o "transferencia". En `main` e instalados.
+
+## Recurrentes con tarjeta débito y bolsillo de la tarjeta (D104)
+
+Pedido por el usuario el 23-dic-2026: "Se cobra en" la cuenta o una de sus tarjetas débito; "Manejar aparte" una tarjeta
+con su bolsillo, como en Nequi (apagado por defecto; el saldo total no cambia); "Pagos recurrentes" en la pantalla de cada
+cuenta y "Por cuenta y tarjeta" en Recurrentes. Las tarjetas de crédito siguen aparte. Base v21, política sin cambios.
+En `main` e instalado (23-dic-2026); probado por el usuario en el teléfono.
 
 ## Pendientes y limitaciones abiertas
 
