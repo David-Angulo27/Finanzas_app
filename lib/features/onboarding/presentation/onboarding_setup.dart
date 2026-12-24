@@ -9,7 +9,6 @@ import '../../../app/theme/onboarding_palette.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
-import '../../../data/io/table_file.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/cards/card.dart';
 import '../../../domain/errors.dart';
@@ -162,96 +161,7 @@ class SetupLater extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Paso 1: lo que hace Hoymoni.
-
-/// Lo que hace la app, en secciones desplegables (antes eran seis pasos).
-class WelcomeFeatures extends StatelessWidget {
-  const WelcomeFeatures({super.key});
-
-  @override
-  Widget build(BuildContext context) => const Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SetupSection(
-        icon: Icons.account_balance_wallet_outlined,
-        title: 'Controla tu dinero',
-        children: [
-          SetupText(
-            'Agrega tus cuentas, billeteras y tarjetas y conoce todo tu '
-            'dinero en un solo lugar.',
-          ),
-        ],
-      ),
-      SetupSection(
-        icon: Icons.swap_vert,
-        title: 'Registra tus movimientos',
-        children: [
-          SetupText(
-            'Registra tus ingresos, gastos y transferencias de forma rápida '
-            'y sencilla, en la moneda que sea.',
-          ),
-        ],
-      ),
-      SetupSection(
-        icon: Icons.event_repeat_outlined,
-        title: 'No olvides tus pagos',
-        children: [
-          SetupText(
-            'Programa tus pagos recurrentes y recibe recordatorios para '
-            'evitar retrasos.',
-          ),
-        ],
-      ),
-      SetupSection(
-        icon: Icons.pie_chart_outline,
-        title: 'Organiza y analiza tus gastos',
-        children: [
-          SetupText(
-            'Usa categorías, presupuestos y estadísticas para entender en qué '
-            'gastas y mejorar tus hábitos financieros.',
-          ),
-        ],
-      ),
-      _ImportSection(),
-      SetupSection(
-        icon: Icons.cloud_done_outlined,
-        title: 'Copias y sin internet',
-        children: [
-          SetupText(
-            'Crea copias de seguridad cifradas de tus datos y guárdalas en '
-            'Google Drive o en otro lugar seguro.',
-          ),
-          SetupText(
-            'Puedes usar Hoymoni sin internet. Tus datos se guardan en tu '
-            'teléfono.',
-          ),
-        ],
-      ),
-    ],
-  );
-}
-
-class _ImportSection extends StatelessWidget {
-  const _ImportSection();
-
-  @override
-  Widget build(BuildContext context) => SetupSection(
-    icon: Icons.table_chart_outlined,
-    title: 'Importa tus datos desde Excel',
-    children: [
-      const SetupText(
-        '¿Ya tienes tus movimientos en Excel? Impórtalos a Hoymoni y sigue '
-        'gestionando tu dinero.',
-      ),
-      SetupText(
-        'Formatos: ${TableFile.formats.map((f) => f.toUpperCase()).join(', ')}.',
-      ),
-    ],
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Paso 4: monedas.
+// Monedas.
 
 /// La moneda principal en tarjetas con bandera, y las tasas automáticas.
 class CurrencySetup extends ConsumerWidget {
@@ -434,7 +344,7 @@ class _CurrencyCard extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Paso 5: cuentas y saldos.
+// Cuentas y saldos.
 
 /// Las cuentas y tarjetas que ya agregó, y los botones para agregar más con
 /// los editores de siempre. Solo datos que no son sensibles.
@@ -610,7 +520,7 @@ class _AccountRow extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Paso 6: preferencias.
+// Preferencias.
 
 /// Captura de SMS, recordatorios, copias y apariencia, en secciones
 /// desplegables. Cada una usa el mismo camino que su apartado de Ajustes.

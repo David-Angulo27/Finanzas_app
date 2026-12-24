@@ -2,6 +2,7 @@ import 'package:finanzas_app/app/app.dart';
 import 'package:finanzas_app/app/di.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/domain/account/account.dart';
+import 'package:finanzas_app/features/onboarding/presentation/onboarding_hero.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,7 +49,11 @@ void main() {
   }
 
   Future<void> goTo(WidgetTester tester, String title) async {
-    for (var i = 0; i < 6 && find.text(title).evaluate().isEmpty; i++) {
+    for (
+      var i = 0;
+      i < OnboardingSteps.count && find.text(title).evaluate().isEmpty;
+      i++
+    ) {
       await tester.tap(next);
       await tester.pumpAndSettle();
     }

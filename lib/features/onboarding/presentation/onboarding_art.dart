@@ -7,8 +7,10 @@ import '../../../app/theme/onboarding_palette.dart';
 import '../../../app/theme/palette.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
+import '../../../domain/achievements/achievement.dart';
 import '../../../domain/profile/avatar_config.dart';
 import '../../../shared/widgets/charts.dart';
+import '../../../shared/widgets/emoji_view.dart';
 import '../../profile/avatar/avatar_3d.dart';
 import 'onboarding_widgets.dart';
 
@@ -483,49 +485,47 @@ class AccountsArt extends StatelessWidget {
   }
 }
 
-/// Paso 5: ingreso, gasto y transferencia.
-class MovementsArt extends StatelessWidget {
-  const MovementsArt({super.key});
+/// "Más control" (D110): ahorro fijo, el bolsillo de la tarjeta y el cuatro
+/// por mil.
+class ControlArt extends StatelessWidget {
+  const ControlArt({super.key});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final finance = FinanceColors.of(context);
     return _Cards(
-      label: 'Ejemplo: un ingreso, un gasto y una transferencia',
-      propOnRight: true,
-      prop: Badge3d(
-        size: 50,
-        circle: false,
-        child: Icon(Icons.receipt_long, size: 28, color: scheme.primary),
-      ),
+      label:
+          'Ejemplo: un ahorro fijo cada mes, el bolsillo de una tarjeta y el '
+          'cuatro por mil de un pago',
+      prop: Badge3d(size: 50, child: EmojiIcon('🐷', size: 30)),
       cards: [
         MiniCard(
-          icon: Icons.arrow_upward,
+          icon: Icons.savings_outlined,
           tint: finance.income,
-          label: 'Ingreso',
-          value: '+${_cop(1500000)}',
+          label: 'Ahorro fijo',
+          value: '+${_cop(200000)}',
           valueColor: finance.income,
         ),
         MiniCard(
-          icon: Icons.arrow_downward,
-          tint: finance.expense,
-          label: 'Gasto',
-          value: '-${_cop(235000)}',
-          valueColor: finance.expense,
+          icon: Icons.credit_card,
+          tint: scheme.secondary,
+          label: 'Bolsillo de la tarjeta',
+          value: _cop(150000),
         ),
         MiniCard(
-          icon: Icons.swap_horiz,
-          tint: scheme.secondary,
-          label: 'Transferencia',
-          value: _cop(100000),
+          icon: Icons.percent,
+          tint: finance.expense,
+          label: '4×1.000',
+          value: '-${_cop(400)}',
+          valueColor: finance.expense,
         ),
       ],
     );
   }
 }
 
-/// Paso 6: un pago planificado con su recordatorio (no se descuenta solo).
+/// "Nunca olvides un pago": un pago planificado con su recordatorio (no se descuenta solo).
 class PaymentsArt extends StatelessWidget {
   const PaymentsArt({super.key});
 
@@ -597,7 +597,7 @@ class PaymentsArt extends StatelessWidget {
   }
 }
 
-/// Paso 7: dona de gastos por categoría.
+/// "Entiende tu dinero": dona de gastos por categoría.
 class SpendingArt extends StatelessWidget {
   const SpendingArt({super.key});
 
@@ -687,89 +687,27 @@ class SpendingArt extends StatelessWidget {
   }
 }
 
-/// Paso 9: hoja de cálculo → Hoymoni, con los formatos que se leen.
-class ImportArt extends StatelessWidget {
-  const ImportArt({required this.formats, super.key});
-
-  final List<String> formats;
+/// "Gana logros" (D110): las insignias de los ocho logros.
+class AchievementsArt extends StatelessWidget {
+  const AchievementsArt({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return StepArt(
-      label:
-          'Una hoja de cálculo pasa a Hoymoni. Formatos: '
-          '${formats.join(', ')}',
-      width: 226,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Badge3d(
-                size: 84,
-                circle: false,
-                color: FinanceColors.of(context).income,
-                child: Icon(
-                  Icons.grid_on_rounded,
-                  size: 46,
-                  color: scheme.onPrimary,
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 34,
-                  color: OnboardingPalette.on,
-                ),
-              ),
-              Badge3d(
-                size: 84,
-                circle: false,
-                child: Image.asset(
-                  'assets/brand/logo.png',
-                  width: 56,
-                  height: 56,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              for (final f in formats)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: OnboardingPalette.on,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    f,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: scheme.primary,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => StepArt(
+    label: 'Las insignias de los ocho logros',
+    width: 216,
+    child: Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final a in Achievement.values)
+          Badge3d(size: 48, child: EmojiIcon(a.emoji, size: 26)),
+      ],
+    ),
+  );
 }
 
-/// Paso 10: copia cifrada desde el teléfono o el computador, y sin internet.
+/// "Siempre a mano y seguro": copia cifrada desde el teléfono o el computador, y sin internet.
 class BackupArt extends StatelessWidget {
   const BackupArt({super.key});
 
@@ -827,7 +765,7 @@ class BackupArt extends StatelessWidget {
   );
 }
 
-/// Paso 11: escudo con candado.
+/// El PIN: escudo con candado.
 class SecurityArt extends StatelessWidget {
   const SecurityArt({super.key});
 

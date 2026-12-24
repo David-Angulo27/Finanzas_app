@@ -8,7 +8,9 @@ import 'package:finanzas_app/data/io/table_file.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
 import 'package:finanzas_app/domain/account/account.dart';
 import 'package:finanzas_app/domain/profile/avatar_config.dart';
+import 'package:finanzas_app/features/onboarding/presentation/onboarding_features.dart';
 import 'package:finanzas_app/features/onboarding/presentation/onboarding_hero.dart';
+import 'package:finanzas_app/features/profile/avatar/avatar_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,9 +69,10 @@ void main() {
   Finder forward() => next;
   Future<void> advance(WidgetTester tester) => tap(tester, forward());
 
-  /// Los siete pasos (D95): como máximo siete pantallas.
-  const titles = [
+  /// La bienvenida, lo que hace la app (D110) y los pasos de D95.
+  final titles = [
     '¡Bienvenido a Hoymoni!',
+    ...OnboardingFeatures.titles,
     'Inicia con tu cuenta de Google',
     'Elige y modifica tu avatar',
     'Tus monedas',
@@ -78,20 +81,22 @@ void main() {
     'Mantén tu información siempre segura',
   ];
 
-  testWidgets('los 7 pasos en orden, con Atrás y el gesto de volver', (
+  testWidgets('los pasos en orden, con Atrás y el gesto de volver', (
     tester,
   ) async {
     await pumpApp(tester);
     expect(find.text(titles.first), findsOneWidget);
     expect(find.text('Comenzar'), findsOneWidget);
     expect(back, findsNothing);
-    expect(find.bySemanticsLabel('Paso 1 de 7'), findsOneWidget);
-    expect(titles.length, lessThanOrEqualTo(7));
+    expect(find.bySemanticsLabel('Paso 1 de ${titles.length}'), findsOneWidget);
 
     for (var i = 1; i < titles.length; i++) {
       await advance(tester);
       expect(find.text(titles[i]), findsOneWidget, reason: titles[i]);
-      expect(find.bySemanticsLabel('Paso ${i + 1} de 7'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Paso ${i + 1} de ${titles.length}'),
+        findsOneWidget,
+      );
     }
     // Último paso: decidir el PIN, sin "Siguiente" ni "Omitir".
     expect(next, findsNothing);
@@ -102,16 +107,16 @@ void main() {
     // El gesto de volver retrocede un paso (no cierra la app).
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text(titles[5]), findsOneWidget);
+    expect(find.text(titles[OnboardingSteps.preferences]), findsOneWidget);
     await tap(tester, back);
-    expect(find.text(titles[4]), findsOneWidget);
+    expect(find.text(titles[OnboardingSteps.accounts]), findsOneWidget);
   });
 
   testWidgets('"Omitir" lleva a la configuración y la omite paso a paso; '
       '"Continuar sin PIN" entra a la app', (tester) async {
     await pumpApp(tester);
     await tap(tester, onboardingSkip);
-    for (var i = 3; i < titles.length; i++) {
+    for (var i = OnboardingSteps.currency; i < titles.length; i++) {
       expect(find.text(titles[i]), findsOneWidget, reason: titles[i]);
       if (i < titles.length - 1) await tap(tester, onboardingSkip);
     }
@@ -157,27 +162,47 @@ void main() {
     expect(store.values['pin_hash'], isNot(contains('2580')));
   });
 
-  testWidgets('la bienvenida reúne lo que hace la app en secciones que se '
-      'abren; Excel muestra solo los formatos que se importan', (tester) async {
+  testWidgets('lo que hace la app, en seis pantallas: el avatar con el '
+      'teléfono o el trofeo donde tienen que ver (D110)', (tester) async {
     await pumpApp(tester);
-    for (final section in [
-      'Controla tu dinero',
-      'Registra tus movimientos',
-      'No olvides tus pagos',
-      'Organiza y analiza tus gastos',
-      'Importa tus datos desde Excel',
-      'Copias y sin internet',
-    ]) {
-      expect(find.text(section), findsOneWidget, reason: section);
+    AvatarItem item() => tester
+        .widget<Avatar3d>(
+          find.descendant(
+            of: find.byType(OnboardingHero),
+            matching: find.byType(Avatar3d),
+          ),
+        )
+        .item;
+    expect(OnboardingFeatures.count, OnboardingSteps.features);
+    expect(item(), AvatarItem.none);
+    const items = [
+      AvatarItem.phone, // registrar sin escribir
+      AvatarItem.phone, // pagos (los avisos llegan al teléfono)
+      AvatarItem.none,
+      AvatarItem.none,
+      AvatarItem.phone, // widget y acceso directo
+      AvatarItem.trophy, // logros
+    ];
+    for (var i = 0; i < items.length; i++) {
+      await advance(tester);
+      final step = OnboardingSteps.firstFeature + i;
+      expect(find.text(titles[step]), findsOneWidget, reason: titles[step]);
+      expect(item(), items[i], reason: titles[step]);
+      expect(onboardingSkip, findsOneWidget);
     }
-    final excel = find.text('Importa tus datos desde Excel');
-    await tester.ensureVisible(excel);
-    await tap(tester, excel);
-    // .xls no se puede leer: no se promete.
+    // En la de Excel, solo los formatos que se leen (.xls no se promete).
+    await tap(tester, back);
     expect(
-      find.text('Formatos: ${TableFile.formats.join(', ')}.'),
+      find.textContaining(
+        TableFile.formats.map((f) => f.toUpperCase()).join(', '),
+      ),
       findsOneWidget,
     );
+    expect(find.textContaining('XLS,'), findsNothing);
+    await advance(tester);
+    await advance(tester);
+    expect(find.text(titles[OnboardingSteps.account]), findsOneWidget);
+    expect(item(), AvatarItem.none);
   });
 
   testWidgets('en un teléfono pequeño ningún paso se desborda', (tester) async {
@@ -201,11 +226,14 @@ void main() {
     for (var i = 1; i < titles.length; i++) {
       await swipe(-250);
       expect(find.text(titles[i]), findsOneWidget, reason: titles[i]);
-      expect(find.bySemanticsLabel('Paso ${i + 1} de 7'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Paso ${i + 1} de ${titles.length}'),
+        findsOneWidget,
+      );
     }
     expect(find.text('Crear un PIN'), findsOneWidget);
     await swipe(250);
-    expect(find.text(titles[5]), findsOneWidget);
+    expect(find.text(titles[OnboardingSteps.preferences]), findsOneWidget);
   });
 
   testWidgets('deslizando no se salta el paso de la cuenta sin elegir', (
@@ -221,17 +249,17 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < OnboardingSteps.account + 3; i++) {
       await swipe();
     }
-    expect(find.text(titles[1]), findsOneWidget);
+    expect(find.text(titles[OnboardingSteps.account]), findsOneWidget);
     expect(next, findsNothing);
 
     await tap(tester, find.byKey(const Key('privacy-tick')));
     await tap(tester, find.byKey(const Key('welcome-local')));
-    expect(find.text(titles[2]), findsOneWidget);
+    expect(find.text(titles[OnboardingSteps.avatar]), findsOneWidget);
     await tap(tester, next);
-    expect(find.text(titles[3]), findsOneWidget);
+    expect(find.text(titles[OnboardingSteps.currency]), findsOneWidget);
   });
 
   testWidgets('con "quitar animaciones" los pasos cambian sin moverse', (
@@ -241,11 +269,18 @@ void main() {
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await pumpApp(tester, accountMode: null);
+    // "Comenzar" se cambia por "Atrás" y "Siguiente" con un fundido corto.
     await tap(tester, next);
+    for (var i = 2; i <= OnboardingSteps.account; i++) {
+      await tester.tap(forward());
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(titles[i]), findsOneWidget, reason: titles[i]);
+    }
     await tap(tester, find.byKey(const Key('privacy-tick')));
     await tap(tester, find.byKey(const Key('welcome-local')));
-    expect(find.text(titles[2]), findsOneWidget);
-    for (var i = 3; i < titles.length; i++) {
+    expect(find.text(titles[OnboardingSteps.avatar]), findsOneWidget);
+    for (var i = OnboardingSteps.currency; i < titles.length; i++) {
       await tester.tap(forward());
       await tester.pump();
       await tester.pump();
@@ -261,7 +296,7 @@ void main() {
     for (var i = 1; i < titles.length; i++) {
       await advance(tester);
       expect(tester.state(find.byType(OnboardingHero)), same(hero));
-      if (i == 2) {
+      if (i == OnboardingSteps.avatar) {
         await tap(tester, find.byKey(const Key('avatar-next')));
       }
     }

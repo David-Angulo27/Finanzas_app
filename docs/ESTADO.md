@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 24-dic-2026: logros (D109).
+> Última actualización: 24-dic-2026: recorrido inicial con lo que hace la app (D110).
 
 ## Resumen
 
@@ -514,7 +514,14 @@ las seis imágenes de respaldo del widget, que aún eran del modelo anterior.
 Segundo de los tres cambios. Los 8 logros acordados, la pantalla Logros (desde Ajustes) y la celebración con el
 trofeo en Inicio, una sola vez; se pueden apagar. Base v23 y política 1.16. Probado en el teléfono en una copia
 aparte (celebración, Logros, Ajustes y que no se repite al volver a abrir). En `main` e instalado el 24-dic-2026:
-al abrirla, la app pide aceptar la política 1.16. Sigue D110 (recorrido inicial).
+al abrirla, la app pide aceptar la política 1.16.
+
+## Recorrido inicial con lo que hace la app (D110)
+
+Tercero de los tres cambios. Después de la bienvenida, seis pantallas por tema (registrar sin escribir, pagos,
+entender el dinero, más control, siempre a mano y seguro, y logros), con el avatar con el teléfono o con el trofeo
+donde tienen que ver; luego la configuración de siempre. 13 pasos. Probado en el teléfono en una copia aparte. En
+`main` e instalado el 24-dic-2026. Con esto quedan hechos los tres cambios del 24-dic-2026 (D108–D110).
 
 ## Pendientes y limitaciones abiertas
 

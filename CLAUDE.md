@@ -52,7 +52,8 @@ deuda con una persona (D105): en `main` e instalado el 23-dic-2026. Cuatro por m
 transferencias en pesos (D106), base v22 y política 1.15: en `main` e instalado el 24-dic-2026. Cada notificación abre su pantalla (D107): en
 `main` e instalado el 24-dic-2026; falta verlo con avisos reales mientras se usa la app. Los cuatro avatares en un
 solo archivo con animaciones (D108): en `main` e instalado el 24-dic-2026. Logros (D109), base v23 y política 1.16:
-en `main` e instalado el 24-dic-2026; sigue el recorrido inicial (D110).
+en `main` e instalado el 24-dic-2026. Recorrido inicial con seis pantallas de lo que hace la app y el avatar con el
+teléfono o el trofeo (D110): en `main` e instalado el 24-dic-2026.
 
 ## Comandos
 
