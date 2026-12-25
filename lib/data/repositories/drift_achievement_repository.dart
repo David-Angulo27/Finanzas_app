@@ -41,6 +41,56 @@ final class DriftAchievementRepository implements AchievementRepository {
       });
 
   @override
+  Future<void> unlock(Achievement achievement, DateTime now) =>
+      _db.transaction(() async {
+        final row = await (_db.select(
+          _db.achievementTable,
+        )..where((t) => t.key.equals(achievement.name))).getSingleOrNull();
+        if (row != null && row.count > 0) return;
+        await _db
+            .into(_db.achievementTable)
+            .insertOnConflictUpdate(
+              AchievementTableCompanion.insert(
+                key: achievement.name,
+                count: const Value(1),
+                celebrated: Value(row?.celebrated ?? 0),
+                earnedAt: Value(now),
+                updatedAt: Value(now),
+              ),
+            );
+      });
+
+  /// Solo si existe algo, nunca qué es. Lo de movimientos eliminados no
+  /// cuenta.
+  @override
+  Stream<AchievementTraces> watchTraces() => _db
+      .customSelect(
+        'SELECT '
+        'EXISTS (SELECT 1 FROM invoices i JOIN transactions t '
+        'ON t.id = i.transaction_id WHERE t.deleted_at IS NULL) AS invoice, '
+        'EXISTS (SELECT 1 FROM attachments a JOIN transactions t '
+        'ON t.id = a.transaction_id WHERE t.deleted_at IS NULL) AS attachment, '
+        'EXISTS (SELECT 1 FROM reconciliations) AS reconciliation, '
+        'EXISTS (SELECT 1 FROM shared_expense_parts) AS shared_expense',
+        readsFrom: {
+          _db.invoiceTable,
+          _db.attachmentTable,
+          _db.transactionTable,
+          _db.reconciliationTable,
+          _db.sharedExpensePartTable,
+        },
+      )
+      .watchSingle()
+      .map(
+        (row) => AchievementTraces(
+          invoice: row.read<bool>('invoice'),
+          attachment: row.read<bool>('attachment'),
+          reconciliation: row.read<bool>('reconciliation'),
+          sharedExpense: row.read<bool>('shared_expense'),
+        ),
+      );
+
+  @override
   Future<void> markCelebrated() => _db.customUpdate(
     'UPDATE achievements SET celebrated = count, updated_at = ? '
     'WHERE celebrated <> count',

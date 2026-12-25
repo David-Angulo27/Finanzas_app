@@ -151,13 +151,13 @@ abstract final class OnboardingFeatures {
     ),
     const _Feature(
       title: 'Gana logros',
-      text: 'Celebran tus buenos hábitos, sin rachas ni presión.',
+      text: 'Celebran tus buenos hábitos y te muestran lo que puedes hacer.',
       art: AchievementsArt(),
       tiles: [
         FeatureTile(
           icon: Icons.emoji_events_outlined,
-          title: 'Ocho logros',
-          text: 'Como un mes con más ingresos que gastos.',
+          title: 'Hábitos y descubrimientos',
+          text: 'Como un mes en verde o tu primera factura con QR.',
         ),
         FeatureTile(
           icon: Icons.celebration_outlined,

@@ -9,12 +9,14 @@ import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_recurring_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
+import 'package:finanzas_app/domain/achievements/achievement.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/domain/recurring/recurring.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/achievements.dart';
 import '../helpers/fake_calendar.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
@@ -158,6 +160,9 @@ void main() {
       ).watchRules().first,
     );
     expect(rules!.map((r) => r.title), contains('Gym'));
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.autopilot), 1);
+    expect(await earnedCount(tester, db, Achievement.inCalendar), 1);
   });
 
   testWidgets('abre el calendario con el pago, sin monto salvo que se pida', (
@@ -224,6 +229,8 @@ void main() {
       find.textContaining('No encontramos una app de calendario'),
       findsOneWidget,
     );
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.inCalendar), 0);
   });
 
   testWidgets('no aparece en los ingresos', (tester) async {

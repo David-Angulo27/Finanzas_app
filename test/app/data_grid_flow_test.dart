@@ -13,15 +13,16 @@ import 'package:finanzas_app/data/repositories/drift_account_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
+import 'package:finanzas_app/domain/achievements/achievement.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/features/data_grid/presentation/import_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/achievements.dart';
 import '../helpers/attachment_fakes.dart';
 import '../helpers/emoji_finder.dart';
-
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/onboarding.dart';
@@ -298,6 +299,8 @@ void main() {
       'Nequi',
     ]);
     expect(rows[1][8], '45000');
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.sheetReady), 1);
   });
 
   testWidgets('importar CSV: errores y duplicados no entran; deshacer '

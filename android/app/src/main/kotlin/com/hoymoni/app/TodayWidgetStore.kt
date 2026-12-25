@@ -40,6 +40,7 @@ object TodayWidgetStore {
                     TodayWidget.refresh(app)
                     result.success(null)
                 }
+                "hasWidget" -> result.success(TodayWidget.hasAny(app))
                 "avatarKey" -> result.success(
                     preferences(app).getString(AVATAR, null)
                         ?.takeIf { IMAGES.all { name -> file(app, name).exists() } },

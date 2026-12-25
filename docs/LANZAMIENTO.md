@@ -1,6 +1,6 @@
 # Periodo de prueba y lanzamiento
 
-Qué falta para publicar Hoymoni en Google Play, al **20-dic-2026**. Marcar cada punto al terminarlo.
+Qué falta para publicar Hoymoni en Google Play, al **24-dic-2026**. Marcar cada punto al terminarlo.
 
 ## Dónde estamos
 
@@ -16,7 +16,8 @@ Ya está listo:
       [eliminar cuenta](https://david-angulo27.github.io/Finanzas_app/delete-account.html).
 - [x] Política revisada contra el código: versión 1.2 (D79), publicada e instalada. La 1.3 (D84, comprobantes), en
       `main` desde el 20-dic-2026. La 1.4 (D86, calendario), la 1.5 (D87, Google Sheets) y la 1.6 (D88,
-      compartir), en `main` y publicadas desde el 21-dic-2026.
+      compartir), en `main` y publicadas desde el 21-dic-2026. De la 1.7 a la 1.16 (D92 a D109), publicadas con cada
+      cambio, la última el 24-dic-2026.
 - [x] Archivos de iPhone preparados, sin compilar (D74).
 - [x] SMS por el permiso oficial y copias automáticas en Drive (D76, D77). Instalado. Los SMS se
       probaron en un teléfono virtual; **falta un SMS real**. Drive se probó con una cuenta real (19-dic-2026).
@@ -24,8 +25,8 @@ Ya está listo:
 
 ## 1. Durante la prueba
 
-- [x] Instalar la última versión: instalación limpia el 11-dic-2026 y actualizada el 21-dic-2026 (calendario, Google Sheets, compartir
-      y los emojis de la tabla de Datos).
+- [x] Instalar la última versión: instalación limpia el 11-dic-2026 y actualizada el 24-dic-2026 (hasta D111, los logros de
+      Descubre Hoymoni).
 - [ ] **Hacer una copia de seguridad** al empezar y repetirla cada semana. Los datos solo están en el teléfono: entrar con
       Google no los recupera.
 - [ ] Restaurar una copia al menos una vez, para comprobar que sirve y que se recuerda la contraseña.
@@ -46,6 +47,12 @@ Ya está listo:
 - [ ] **Google Sheets (D87):** exportar, ver la hoja en Drive, una actualización semanal sola y desconectar.
 - [ ] **Compartir (D88):** una deuda, un préstamo, un gasto compartido, un movimiento y una compra a cuotas, como imagen y
       como texto, por WhatsApp y por correo.
+- [ ] **Accesos directos (D89):** el mosaico "Agregar gasto" con el teléfono bloqueado.
+- [ ] **Notificaciones (D107):** que cada aviso real abra su lugar mientras se usa la app.
+- [ ] **Factura con QR y recibos (D102, D103):** una factura de papel nítida, un tiquete sin QR y un pantallazo de Nequi.
+- [ ] **Avances, aporte a ahorros y 4×1.000 (D100, D101, D106):** uno de cada uno con datos reales, y que el saldo cuadre.
+- [ ] **Logros (D109, D111):** que se ganen al usar cada función y que la celebración salga una sola vez.
+- [ ] **Avatar:** la pierna del personaje en todas las pantallas (recorrido, Inicio, perfil, widgets).
 - [ ] Widget "Gastos de hoy": que cambie al registrar y a medianoche.
 - [ ] Mirar las pantallas en modo oscuro y con la letra del teléfono grande.
 - [ ] Permisos: negar uno y comprobar que la app sigue funcionando; luego darlo en Ajustes › Privacidad y seguridad ›
@@ -84,7 +91,7 @@ Antes de subir la versión final, revisar:
 - [x] **GitHub Pages** desde la carpeta `/docs` de `main`; las tres páginas abren (19-dic-2026).
 - [ ] **Firebase:** plan gratuito y límites vigentes.
 - [ ] **Política de privacidad:** que siga diciendo lo que la app hace. Si cambió, subir su versión. Última revisión contra el
-      código: versión 1.6 (D88, 21-dic-2026).
+      código: versión 1.16 (D109, 24-dic-2026); D110 y D111 no la cambian.
 - [ ] `flutter analyze` y todas las pruebas sin errores, y el número de versión más alto que el anterior.
 
 ## 3. Recomendado antes de lanzar
@@ -112,7 +119,7 @@ Ninguna impide publicar:
 
 - Recordatorio de vencimiento de las deudas con personas.
 - Importar pagos de tarjeta y compras a cuotas desde un archivo.
-- Elegir la tarjeta débito en los recurrentes y al pagar una tarjeta de crédito.
+- Elegir la tarjeta débito al pagar una tarjeta de crédito (en los recurrentes ya se puede, D104).
 - Fijar la primera columna de la tabla al deslizarla de lado.
 - Ajustar los formatos de los bancos con mensajes reales (sin subirlos al repositorio: es público).
 - Corregir la herramienta de capturas que se queda esperando

@@ -14,6 +14,7 @@ import '../../../core/money/money_formatter.dart';
 import '../../../data/io/attachment_picker.dart';
 import '../../../domain/accounts/account.dart';
 import '../../../domain/accounts/debit_card.dart';
+import '../../../domain/achievements/achievement.dart';
 import '../../../domain/attachments/attachment.dart';
 import '../../../domain/capture/capture_text.dart';
 import '../../../domain/capture/merchant_catalog.dart';
@@ -32,6 +33,7 @@ import '../../../domain/rates/conversion.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/emoji_view.dart';
 import '../../../shared/widgets/form_fields.dart';
+import '../../achievements/achievement_providers.dart';
 import '../../attachments/presentation/attachments_section.dart';
 import '../../cards/presentation/cash_advance_sheet.dart';
 import '../../categories/presentation/categories_page.dart';
@@ -82,6 +84,7 @@ Future<void> showTransactionEditor(
   TransactionSeed? seed,
   RecordTransaction? onRecord,
   List<AttachmentFile> files = const [],
+  bool scan = false,
 }) async {
   if (existing != null && !existing.type.usesGeneralEditor) {
     return showSpecialTransactionEditor(context, existing);
@@ -100,6 +103,7 @@ Future<void> showTransactionEditor(
       seed: seed,
       onRecord: onRecord,
       files: files,
+      scan: scan,
     ),
   );
   if (result != null) {
@@ -138,6 +142,7 @@ class TransactionEditor extends ConsumerStatefulWidget {
     this.seed,
     this.onRecord,
     this.files = const [],
+    this.scan = false,
     super.key,
   });
 
@@ -151,6 +156,10 @@ class TransactionEditor extends ConsumerStatefulWidget {
 
   /// Comprobantes con los que empieza (una foto recuperada, D84).
   final List<AttachmentFile> files;
+
+  /// Abre de una vez el lector de facturas y recibos ("Probar" de Sin
+  /// teclear, D111). Pide la cámara como siempre, con su explicación.
+  final bool scan;
 
   @override
   ConsumerState<TransactionEditor> createState() => _TransactionEditorState();
@@ -197,6 +206,11 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
         _selectAccount(initial);
       }
       if (widget.seed case final seed?) _applySeed(seed);
+      if (widget.scan) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_scanInvoice());
+        });
+      }
       return;
     }
     _type = original.type;
@@ -748,6 +762,9 @@ class _TransactionEditorState extends ConsumerState<TransactionEditor> {
                     .read(invoiceRepositoryProvider)
                     .recordWith(invoice, save),
         );
+        if (_invoice != null || _receipt != null) {
+          ref.read(unlockAchievementProvider)(Achievement.scanned);
+        }
         if (invoice != null) {
           await _rememberNit(
             invoice.nit,

@@ -13,6 +13,7 @@ import 'package:finanzas_app/data/repositories/drift_attachment_repository.dart'
 import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
+import 'package:finanzas_app/domain/achievements/achievement.dart';
 import 'package:finanzas_app/domain/attachments/attachment.dart';
 import 'package:finanzas_app/domain/attachments/attachment_storage.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
@@ -22,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../helpers/achievements.dart';
 import '../helpers/attachment_fakes.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
@@ -217,6 +219,8 @@ void main() {
     // En la lista: un clip con el número, no "2 comprobantes".
     expect(find.bySemanticsLabel(RegExp('2 comprobantes')), findsWidgets);
     expect(find.text('2 comprobantes'), findsNothing);
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.withReceipt), 1);
   });
 
   testWidgets('al crear y cancelar, no queda nada', (tester) async {
@@ -232,6 +236,8 @@ void main() {
     expect(await all(tester), isEmpty);
     expect(dir.listSync(), isEmpty);
     expect(picked.listSync(), isEmpty);
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.withReceipt), 0);
   });
 
   testWidgets('al editar: se guarda al momento; ver, compartir y eliminar', (

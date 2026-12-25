@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/io/app_shortcuts.dart';
 import '../data/io/attachment_picker.dart';
+import '../domain/achievements/achievement.dart';
 import '../domain/ledger/transaction.dart';
 import '../domain/reminders/reminder_planner.dart';
+import '../features/achievements/achievement_providers.dart';
 import '../features/capture/capture_providers.dart';
 import '../features/capture/presentation/capture_actions.dart';
 import '../features/capture/presentation/capture_intro.dart';
@@ -156,6 +158,7 @@ class _AppShellState extends ConsumerState<AppShell>
       _readingShortcut = false;
     }
     if (action == null || discard || !mounted) return;
+    ref.read(unlockAchievementProvider)(Achievement.oneTap);
     // Con un panel abierto (por ejemplo, un registro a medias) no se abre
     // otro encima.
     if (ModalRoute.isCurrentOf(context) == false) return;

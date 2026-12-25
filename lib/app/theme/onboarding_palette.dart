@@ -8,12 +8,17 @@ import 'palette.dart';
 /// oscuro. Arriba, el tono brillante (tras el avatar); abajo, uno profundo,
 /// para que el texto blanco se lea (4,5:1).
 abstract final class OnboardingPalette {
+  /// Índigo: "Entiende tu dinero" en el recorrido (D110) y la tarjeta de
+  /// logros de Inicio (D111), donde el trofeo dorado resalta. Texto blanco
+  /// con contraste de 4,5 o más.
+  static const indigo = (Color(0xFF7C8CFF), Color(0xFF2F3A9E));
+
   static const pages = [
     (Color(0xFF4CD964), Color(0xFF0E6B34)), // verde
     // Lo que hace la app (D110), una pantalla por tema.
     (Color(0xFFFF8A65), Color(0xFFA3341C)), // coral: registrar sin escribir
     (Color(0xFFFF6FB5), Color(0xFF9E1A63)), // rosa: pagos
-    (Color(0xFF7C8CFF), Color(0xFF2F3A9E)), // índigo: entender tu dinero
+    indigo, // entender tu dinero
     (Color(0xFF38C6F4), Color(0xFF0B5E8A)), // celeste: más control
     (Color(0xFF5ED39A), Color(0xFF0F6A4B)), // esmeralda: a mano y seguro
     (Color(0xFFFFC93C), Color(0xFF9A5B00)), // dorado: logros

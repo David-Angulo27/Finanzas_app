@@ -103,7 +103,7 @@ void main() {
 
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
-    expect(find.text('1 de 8'), findsOneWidget);
+    expect(find.text('1 de 20'), findsOneWidget);
   });
 
   testWidgets(
@@ -136,7 +136,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AchievementsPage), findsOneWidget);
       expect(find.byKey(const Key('achievements-earned')), findsOneWidget);
-      expect(find.text('1 de 8'), findsOneWidget);
+      expect(find.text('1 de 20'), findsOneWidget);
 
       // Ya se celebró: al volver a Inicio no sale otra vez.
       await tester.tap(find.byType(BackButton));
@@ -166,7 +166,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settings-achievements')));
     await tester.pumpAndSettle();
-    expect(find.text('0 de 8'), findsOneWidget);
+    expect(find.text('0 de 20'), findsOneWidget);
     for (final title in [
       'Primer paso',
       'Datos a salvo',

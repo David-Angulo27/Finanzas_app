@@ -11,7 +11,7 @@ Prioridad: 1) integridad financiera 2) funcionalidad 3) arquitectura 4) segurida
 **Al empezar, leer [`docs/ESTADO.md`](docs/ESTADO.md)**: fases hechas y pendientes, próxima fase, limitaciones
 abiertas y cómo retomar. Actualizarlo al cerrar cada fase. No empezar una fase nueva sin que el usuario lo pida.
 
-### Qué falta (21-dic-2026)
+### Qué falta (24-dic-2026)
 
 **Periodo de prueba** (D75): el usuario usa la app y anota lo que falle. **Al retomar: preguntar qué falló y corregir eso
 primero.** Los SMS por el permiso oficial (D76) y las copias en Drive (D77) están en `main` e instalados; Drive ya sube,
@@ -31,7 +31,7 @@ correcciones de las copias de seguridad (19-dic-2026), política 1.2 revisada co
 La 1.3 (comprobantes, D84), en `main` desde el 20-dic-2026. Comprobantes con sus cuatro arreglos y fechas de los recurrentes
 (D85), en `main` e instalados el 20-dic-2026. Revisión de salud (20-dic-2026): más fluido y limpieza, en `main` e instalada;
 lo que quedó por decidir, en `docs/ESTADO.md`. Calendario (D86), Google Sheets (D87), compartir (D88) con la política 1.6
-publicada, y los emojis de la tabla de Datos: en `main` e instalados el 21-dic-2026. Guía del desarrollador al día hasta D88.
+publicada, y los emojis de la tabla de Datos: en `main` e instalados el 21-dic-2026.
 El cuarto cambio, accesos directos a "Agregar gasto" (D89): en `main` e instalado el 21-dic-2026; falta probar el
 mosaico con el teléfono bloqueado. La pantalla propia de cada cuenta (D90): en `main` e instalada el 22-dic-2026.
 Presupuestos con el aspecto de Informes (D91): en `main` e instalado el 22-dic-2026.
@@ -53,7 +53,9 @@ transferencias en pesos (D106), base v22 y política 1.15: en `main` e instalado
 `main` e instalado el 24-dic-2026; falta verlo con avisos reales mientras se usa la app. Los cuatro avatares en un
 solo archivo con animaciones (D108): en `main` e instalado el 24-dic-2026. Logros (D109), base v23 y política 1.16:
 en `main` e instalado el 24-dic-2026. Recorrido inicial con seis pantallas de lo que hace la app y el avatar con el
-teléfono o el trofeo (D110): en `main` e instalado el 24-dic-2026.
+teléfono o el trofeo (D110): en `main` e instalado el 24-dic-2026. Logros de Descubre Hoymoni (12 más, 20 en total) y la
+tarjeta del trofeo en Inicio (D111): en `main` e instalado el 24-dic-2026. Documentación y guía del desarrollador al día
+hasta D111 (24-dic-2026).
 
 ## Comandos
 

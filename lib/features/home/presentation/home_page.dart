@@ -39,6 +39,7 @@ import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
 import '../../../shared/widgets/pressable.dart';
+import '../../achievements/presentation/achievements_home_card.dart';
 import '../../budgets/presentation/budgets_page.dart';
 import '../../capture/presentation/inbox_card.dart';
 import '../../debts/presentation/people_page.dart';
@@ -207,6 +208,10 @@ class HomePage extends ConsumerWidget {
             ),
             PendingOccurrencesCard(pending: pending, loans: dueLoans, limit: 3),
           ],
+          const SizedBox(height: 24),
+          // Los logros, para conocer lo que hace la app (D111). Después de lo
+          // que hay que confirmar, que es más urgente.
+          const AchievementsHomeCard(),
           const SizedBox(height: 24),
           _SectionHeader(
             title: 'Presupuestos del mes',

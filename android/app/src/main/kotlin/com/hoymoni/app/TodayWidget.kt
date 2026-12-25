@@ -64,6 +64,13 @@ open class TodayWidget : AppWidgetProvider() {
         /// Altos (en dp) desde los que caben uno, dos y tres gastos.
         private val heights = listOf(40, 130, 155)
 
+        /// Si hay algún widget de Hoymoni en la pantalla de inicio (logro "A un
+        /// toque", D111).
+        fun hasAny(context: Context): Boolean {
+            val manager = AppWidgetManager.getInstance(context) ?: return false
+            return kinds.any { ids(context, manager, it).isNotEmpty() }
+        }
+
         /// Vuelve a dibujar todos los widgets.
         fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return

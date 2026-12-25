@@ -15,9 +15,11 @@ import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
 import '../../profile/avatar/avatar_3d.dart';
 import '../achievement_providers.dart';
+import 'achievement_try.dart';
 
-/// Los 8 logros (D109): los ganados con su fecha y sus veces, y los que
-/// faltan, con qué los gana. Nunca muestra importes.
+/// Los logros (D109, D111), en dos grupos: hábitos y Descubre Hoymoni. Los
+/// ganados con su fecha y sus veces, y los que faltan, con qué los gana; los
+/// de Descubre Hoymoni, con su pista y "Probar". Nunca muestra importes.
 class AchievementsPage extends ConsumerWidget {
   const AchievementsPage({super.key});
 
@@ -33,10 +35,6 @@ class AchievementsPage extends ConsumerWidget {
     final earned = records.values.where((r) => r.isEarned).length;
     final total = Achievement.values.length;
     final theme = Theme.of(context);
-    final cards = [
-      for (final a in Achievement.values)
-        _AchievementCard(achievement: a, record: records[a]),
-    ];
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: const GlassAppBar(title: Text('Logros')),
@@ -75,8 +73,8 @@ class AchievementsPage extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Celebran hábitos que cuidan tu dinero, sin rachas '
-                      'ni presión.',
+                      'Celebran hábitos que cuidan tu dinero y te muestran '
+                      'lo que puedes hacer en Hoymoni, sin rachas ni presión.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -94,23 +92,19 @@ class AchievementsPage extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
-          for (var i = 0; i < cards.length; i += 2) ...[
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: cards[i]),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: i + 1 < cards.length
-                        ? cards[i + 1]
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ),
+          for (final group in AchievementGroup.values) ...[
+            const SizedBox(height: 24),
+            _GroupHeader(
+              group: group,
+              earned: Achievement.of(group)
+                  .where((a) => records[a]?.isEarned ?? false)
+                  .length,
             ),
             const SizedBox(height: 12),
+            ..._grid([
+              for (final a in Achievement.of(group))
+                _AchievementCard(achievement: a, record: records[a]),
+            ]),
           ],
           const SizedBox(height: 12),
           if (profile != null)
@@ -137,6 +131,56 @@ class AchievementsPage extends ConsumerWidget {
   }
 }
 
+/// De dos en dos, con la misma altura por fila.
+List<Widget> _grid(List<Widget> cards) => [
+  for (var i = 0; i < cards.length; i += 2) ...[
+    IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: cards[i]),
+          const SizedBox(width: 12),
+          Expanded(
+            child: i + 1 < cards.length
+                ? cards[i + 1]
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    ),
+    const SizedBox(height: 12),
+  ],
+];
+
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.group, required this.earned});
+
+  final AchievementGroup group;
+  final int earned;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(group.title, style: theme.textTheme.titleMedium),
+          ),
+          Text(
+            '$earned de ${Achievement.of(group).length}',
+            key: Key('achievements-group-${group.name}'),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _AchievementCard extends StatelessWidget {
   const _AchievementCard({required this.achievement, required this.record});
 
@@ -156,13 +200,15 @@ class _AchievementCard extends StatelessWidget {
       ),
       _ => 'Ya lo tenías',
     };
+    final tip = earned ? null : AchievementTry.tip(achievement);
+    final canTry = !earned && AchievementTry.canTry(achievement);
     return Semantics(
       container: true,
       label:
           '${achievement.title}. ${achievement.description} '
           '${earned ? 'Ganado' : 'Aún no ganado'}'
-          '${(r?.count ?? 0) > 1 ? ', ${r!.count} veces' : ''}.',
-      excludeSemantics: true,
+          '${(r?.count ?? 0) > 1 ? ', ${r!.count} veces' : ''}.'
+          '${tip == null ? '' : ' $tip'}',
       child: Card(
         key: Key('achievement-${achievement.name}'),
         margin: EdgeInsets.zero,
@@ -190,10 +236,12 @@ class _AchievementCard extends StatelessWidget {
                           horizontal: 8,
                           vertical: 2,
                         ),
-                        child: Text(
-                          '×${r!.count}',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: scheme.onPrimary,
+                        child: ExcludeSemantics(
+                          child: Text(
+                            '×${r!.count}',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: scheme.onPrimary,
+                            ),
                           ),
                         ),
                       ),
@@ -201,32 +249,60 @@ class _AchievementCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                achievement.title,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: earned ? scheme.onPrimaryContainer : null,
+              ExcludeSemantics(
+                child: Text(
+                  achievement.title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: earned ? scheme.onPrimaryContainer : null,
+                  ),
                 ),
               ),
               const SizedBox(height: 4),
               Expanded(
+                child: ExcludeSemantics(
+                  child: Text(
+                    achievement.description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: earned
+                          ? scheme.onPrimaryContainer
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+              if (tip != null) ...[
+                const SizedBox(height: 8),
+                ExcludeSemantics(
+                  child: Text(
+                    tip,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.primary,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              ExcludeSemantics(
                 child: Text(
-                  achievement.description,
-                  style: theme.textTheme.bodySmall?.copyWith(
+                  status,
+                  style: theme.textTheme.labelMedium?.copyWith(
                     color: earned
                         ? scheme.onPrimaryContainer
                         : scheme.onSurfaceVariant,
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                status,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: earned
-                      ? scheme.onPrimaryContainer
-                      : scheme.onSurfaceVariant,
+              if (canTry) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.tonal(
+                    key: Key('achievement-try-${achievement.name}'),
+                    onPressed: () => AchievementTry.open(context, achievement),
+                    child: const Text('Probar'),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

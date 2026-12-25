@@ -68,6 +68,11 @@ AchievementFacts facts({
   List<Debt> debts = const [],
   List<Loan> loans = const [],
   List<InstallmentPlanView> plans = const [],
+  bool hasRecurringRule = false,
+  bool pinEnabled = false,
+  bool sheetsExported = false,
+  AchievementTraces traces = AchievementTraces.none,
+  bool widgetPinned = false,
 }) => AchievementFacts(
   today: today,
   mainCurrency: 'COP',
@@ -80,13 +85,38 @@ AchievementFacts facts({
   debts: debts,
   loans: loans,
   installmentPlans: plans,
+  hasRecurringRule: hasRecurringRule,
+  pinEnabled: pinEnabled,
+  sheetsExported: sheetsExported,
+  traces: traces,
+  widgetPinned: widgetPinned,
 );
 
 int count(Achievement a, AchievementFacts f) => AchievementRules.counts(f)[a]!;
 
 void main() {
-  test('hay 8 logros y solo 4 se repiten', () {
-    expect(Achievement.values, hasLength(8));
+  test('hay 20 logros: 8 de hábitos y 12 por descubrir; solo 4 se repiten', () {
+    expect(Achievement.values, hasLength(20));
+    expect(Achievement.of(AchievementGroup.habits), hasLength(8));
+    expect(Achievement.of(AchievementGroup.discover), [
+      Achievement.scanned,
+      Achievement.captured,
+      Achievement.autopilot,
+      Achievement.withPlan,
+      Achievement.reconciled,
+      Achievement.withFriends,
+      Achievement.withReceipt,
+      Achievement.locked,
+      Achievement.oneTap,
+      Achievement.inCalendar,
+      Achievement.sheetReady,
+      Achievement.shared,
+    ]);
+    // Los que solo se ganan al hacerlo son de Descubre Hoymoni.
+    expect(
+      Achievement.byAction.every((a) => a.group == AchievementGroup.discover),
+      isTrue,
+    );
     expect(Achievement.values.where((a) => a.repeats), [
       Achievement.fullMonth,
       Achievement.withinBudget,
@@ -363,6 +393,124 @@ void main() {
     });
   });
 
+  group('Descubre Hoymoni (D111)', () {
+    test('Sin teclear: con una factura con QR', () {
+      expect(count(Achievement.scanned, facts()), 0);
+      expect(
+        count(
+          Achievement.scanned,
+          facts(traces: const AchievementTraces(invoice: true)),
+        ),
+        1,
+      );
+    });
+
+    test('Te avisé: al confirmar un movimiento detectado', () {
+      expect(count(Achievement.captured, facts(handledDetected: true)), 1);
+    });
+
+    test('Piloto automático: con un pago que se repite', () {
+      expect(count(Achievement.autopilot, facts(hasRecurringRule: true)), 1);
+    });
+
+    test('Con un plan: con un presupuesto', () {
+      expect(count(Achievement.withPlan, facts()), 0);
+      expect(
+        count(
+          Achievement.withPlan,
+          facts(
+            budgets: [
+              Budget(
+                id: 'b',
+                categoryId: 'mercado',
+                limit: cop(100000),
+                alertPercent: 80,
+              ),
+            ],
+          ),
+        ),
+        1,
+      );
+    });
+
+    test('Cuentas claras: con una conciliación', () {
+      expect(
+        count(
+          Achievement.reconciled,
+          facts(traces: const AchievementTraces(reconciliation: true)),
+        ),
+        1,
+      );
+    });
+
+    test('Entre amigos: con una deuda o un gasto compartido', () {
+      expect(
+        count(
+          Achievement.withFriends,
+          facts(
+            debts: [
+              Debt(
+                account: account('ana', AccountKind.personReceivable),
+                person: const Person(id: 'a', name: 'Ana'),
+                balance: cop(10000),
+                paid: cop(0),
+              ),
+            ],
+          ),
+        ),
+        1,
+      );
+      expect(
+        count(
+          Achievement.withFriends,
+          facts(traces: const AchievementTraces(sharedExpense: true)),
+        ),
+        1,
+      );
+    });
+
+    test('Con soporte: con un comprobante', () {
+      expect(
+        count(
+          Achievement.withReceipt,
+          facts(traces: const AchievementTraces(attachment: true)),
+        ),
+        1,
+      );
+    });
+
+    test('Bajo llave: con el PIN activo', () {
+      expect(count(Achievement.locked, facts(pinEnabled: true)), 1);
+    });
+
+    test('A un toque: con un widget puesto', () {
+      expect(count(Achievement.oneTap, facts(widgetPinned: true)), 1);
+    });
+
+    test('Hoja lista: con una exportación a Google Sheets', () {
+      expect(count(Achievement.sheetReady, facts(sheetsExported: true)), 1);
+    });
+
+    test('los que solo se saben al hacerlo no salen de los datos', () {
+      final all = facts(
+        handledDetected: true,
+        hasRecurringRule: true,
+        pinEnabled: true,
+        sheetsExported: true,
+        widgetPinned: true,
+        traces: const AchievementTraces(
+          invoice: true,
+          attachment: true,
+          reconciliation: true,
+          sharedExpense: true,
+        ),
+      );
+      for (final a in Achievement.byAction) {
+        expect(count(a, all), 0, reason: a.name);
+      }
+    });
+  });
+
   group('Lo guardado', () {
     final now = DateTime(2026, 12, 24, 10);
     final later = DateTime(2026, 12, 30, 10);
@@ -376,7 +524,7 @@ void main() {
         only({Achievement.firstStep: 1, Achievement.greenMonth: 3}),
         now,
       );
-      expect(first, hasLength(8));
+      expect(first, hasLength(Achievement.values.length));
       expect(AchievementRules.toCelebrate(first), isEmpty);
       final step = first.firstWhere(
         (r) => r.achievement == Achievement.firstStep,
@@ -452,6 +600,58 @@ void main() {
       expect(green.count, 2);
       expect(green.earnedAt, now);
       expect(AchievementRules.toCelebrate(twice), [Achievement.greenMonth]);
+    });
+
+    test('uno que llega con una versión nueva (D111) se reconoce sin '
+        'celebrar; si aún no lo tenía, se celebra al ganarlo', () {
+      // Lo guardado antes de D111: solo los 8 de hábitos, ya celebrados.
+      final before = [
+        for (final a in Achievement.of(AchievementGroup.habits))
+          AchievementRecord(achievement: a, count: 0, celebrated: 0),
+      ];
+      final upgraded = AchievementRules.update(
+        before,
+        only({Achievement.autopilot: 1}),
+        now,
+      );
+      expect(upgraded, hasLength(Achievement.values.length));
+      expect(AchievementRules.toCelebrate(upgraded), isEmpty);
+      final autopilot = upgraded.firstWhere(
+        (r) => r.achievement == Achievement.autopilot,
+      );
+      expect(autopilot.count, 1);
+      expect(autopilot.earnedAt, isNull, reason: 'ya lo tenía');
+      final later_ = AchievementRules.update(
+        upgraded,
+        only({Achievement.autopilot: 1, Achievement.withPlan: 1}),
+        later,
+      );
+      expect(AchievementRules.toCelebrate(later_), [Achievement.withPlan]);
+    });
+
+    test('los que se ganan al hacerlo no se pierden al recalcular', () {
+      final first = AchievementRules.update(const [], only({}), now);
+      final unlocked = [
+        for (final r in first)
+          r.achievement == Achievement.shared
+              ? AchievementRecord(
+                  achievement: r.achievement,
+                  count: 1,
+                  celebrated: 0,
+                  earnedAt: later,
+                )
+              : r,
+      ];
+      final again = AchievementRules.update(
+        unlocked,
+        AchievementRules.counts(facts()),
+        later,
+      );
+      final shared = again.firstWhere(
+        (r) => r.achievement == Achievement.shared,
+      );
+      expect(shared.count, 1);
+      expect(AchievementRules.toCelebrate(again), [Achievement.shared]);
     });
 
     test('se guardan por nombre', () {

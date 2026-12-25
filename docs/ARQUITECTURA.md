@@ -120,13 +120,17 @@ tool/avatar_moments_preview_test.dart los dos momentos del avatar, cuadro a cuad
 tool/avatar_preview_test.dart         genera una hoja PNG con los avatares para revisarlos
 ```
 
-## Logros (D109)
+## Logros (D109, D111)
 
 ```
-domain/achievements/achievement     los 8 logros, AchievementRules (qué se ganó con los datos de hoy y qué guardar)
-data/repositories/drift_achievement_repository  la tabla achievements (cuenta, celebradas y fecha)
-features/achievements/achievement_providers  calcula al cambiar los datos (solo con todo cargado) y qué falta celebrar
-features/achievements/presentation/achievements_page  pantalla Logros (desde Ajustes) y "Celebrar en Inicio"
+domain/achievements/achievement     los 20 logros en dos grupos, AchievementRules (qué se ganó con los datos de hoy
+                                    y qué guardar) y AchievementTraces (si existe lo que da los de Descubre Hoymoni)
+data/repositories/drift_achievement_repository  la tabla achievements (cuenta, celebradas y fecha), unlock y rastros
+features/achievements/achievement_providers  calcula al cambiar los datos (solo con todo cargado), qué falta
+                                    celebrar, unlockAchievementProvider (al hacer la acción) y el widget puesto
+features/achievements/presentation/achievements_page  pantalla Logros en dos grupos (desde Ajustes e Inicio)
+features/achievements/presentation/achievements_home_card  la tarjeta del trofeo en 3D en Inicio (D111)
+features/achievements/presentation/achievement_try  "Probar": pista y a dónde lleva cada logro por descubrir
 features/home/…/home_greeting         la celebración con el trofeo, una vez, en el lugar del globo de D81
 ```
 
@@ -290,6 +294,78 @@ data/io/guarded_io                        al volver de la hoja de compartir no s
 
 Lo que se comparte sale solo de `ShareSummary`, nunca de la operación completa: sin saldos, cuentas, bancos, tarjetas ni
 SMS. Con intereses, se muestran estimados ("unos $X") y nunca la tasa.
+
+## Accesos directos (D89)
+
+```
+data/io/app_shortcuts                     canal finanzas/shortcuts: qué acceso abrió la app (solo expense o income)
+app/shell (_readShortcut)                 abre el registro con la app a la vista, después del PIN
+android: AppShortcuts.kt (atajos del ícono, desde el código), AddExpenseTile.kt (mosaico de ajustes rápidos),
+         MainActivity.removeOtherTasks (una sola copia de la app)        ios: Info.plist + ShortcutChannel
+```
+
+## Cuentas, tarjetas y deudas (D90, D96, D99, D104, D105)
+
+```
+domain/accounts/account_flow              "Entró" y "Salió" del mes de una cuenta, que cuadran con su saldo (D90)
+domain/accounts/payment_key               llave Bre-B: tipos, validación y cómo se muestra a medias (D96)
+domain/accounts/card_pocket               bolsillo de la tarjeta débito: disponible + bolsillos = saldo (D104)
+domain/institutions/country, institution_catalog   35 países y sus bancos, el país sale de la moneda principal (D96)
+domain/recurring/recurring_totals         cuánto se cobra al mes en cada cuenta y tarjeta (D104)
+domain/debts/debt_overview, debt_history  el desglose de "Deuda" de Inicio y la historia de cada deuda (D105)
+features/accounts/presentation/account_detail_page   la pantalla de cada cuenta (/inicio/cuentas/:id)
+features/debts/presentation/debts_page, debt_detail_page   "Deudas" y cada deuda con una persona
+```
+
+## Monedas y tasas de referencia (D93, D94)
+
+```
+domain/rates/reference_rates              validar y elegir las tasas (banco central primero), sin double
+data/rates/frankfurter_source             la petición a Frankfurter: base USD, 15 s, 512 KB como máximo
+data/repositories/drift_reference_rates_repository   la caché (reference_rates)
+app/reference_rates                       cuándo pedirlas (una vez al día; 6 h tras un fallo)
+shared/widgets/currency_picker            el selector de monedas con bandera y buscador
+```
+
+## Pagos que se repiten, avances y ahorro (D98, D100, D101, D106)
+
+```
+domain/recurring/calendar_event           eventos de recurrentes, préstamos (forLoan) y tarjetas (forCard)
+domain/cards/cash_advance                 avance: plan de cuotas con capital fijo y simulación (D100)
+features/cards/presentation/cash_advance_sheet   registrar o editar un avance
+domain/ledger/gmf                         4×1.000: el 0,4 % sugerido y cuándo recalcularlo (D106)
+features/transactions/presentation/gmf_section   el interruptor del registro
+```
+
+El aporte a ahorros (D101) es un recurrente de transferencia con `is_savings` y su historial en `recurring_occurrences`.
+
+## Facturas y recibos (D102, D103)
+
+```
+domain/invoices/dian_invoice              leer el QR de la DIAN (número, fecha, NIT, valores, CUFE)
+domain/invoices/receipt_reader            leer un tiquete o un pantallazo: el TOTAL, la fecha, el NIT, el comercio
+data/repositories/drift_invoice_repository   la tabla invoices, todo o nada con el gasto
+data/io/text_reader                       canal finanzas/text: el lector de texto de ML Kit (Google Play)
+features/invoices/presentation/invoice_scanner_page   la cámara (mobile_scanner), la galería y los archivos
+android: TextChannel.kt, MlKitStarter.kt (ML Kit se arranca una sola vez, para todos)
+```
+
+Nada se guarda solo: lo leído llena el registro y la persona revisa y guarda.
+
+## Notificaciones y su destino (D107)
+
+`domain/reminders/reminder_planner` da a cada aviso su `ReminderTarget`, y `reminderRoute` (`app/router.dart`) lo
+convierte en la pantalla que se abre. Solo se acepta un id con forma de id.
+
+## Recorrido inicial (D95, D110)
+
+```
+features/onboarding/presentation/onboarding_features   las seis pantallas de lo que hace la app
+features/onboarding/presentation/onboarding_hero       el avatar del recorrido, con el teléfono o el trofeo
+domain/profile/setup_progress            cuándo sale "Termina de configurar" en Inicio
+```
+
+Los números de los pasos están en un solo lugar (`OnboardingSteps`).
 
 ## Dibujo por tipo de movimiento (D83)
 

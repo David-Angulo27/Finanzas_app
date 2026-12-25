@@ -1642,6 +1642,36 @@ Pedido por el usuario el 24-dic-2026, tercero de tres cambios (D108–D110). Ree
   borraron la de movimientos y la de importar, que no se usaban. Sin imágenes nuevas.
 - Sin cambios en la base, en los permisos ni en la política de privacidad.
 
+## D111 — Logros de Descubre Hoymoni y el trofeo en Inicio
+
+Pedido por el usuario el 24-dic-2026: más logros para dar a conocer lo que se puede hacer en la app (todos los que se le
+propusieron menos "Viajero") y los logros también en Inicio, con un trofeo en 3D llamativo, sin quitarlos de Ajustes.
+
+- **Dos grupos** (`AchievementGroup`): Hábitos (los 8 de D109) y **Descubre Hoymoni**, 12 que se ganan una vez, la
+  primera vez que se usa la función: 📸 Sin teclear (una compra con el QR de una factura o la foto de un recibo),
+  📩 Te avisé (confirmar un movimiento detectado), 🔁 Piloto automático (el primer pago que se repite), 📝 Con un
+  plan (el primer presupuesto), 🏛️ Cuentas claras (una conciliación), 🤝 Entre amigos (una deuda o un gasto
+  compartido), 📎 Con soporte (un comprobante), 🔒 Bajo llave (el PIN), 📱 A un toque (el widget, un acceso directo o
+  el mosaico), 📆 En tu calendario (agregar un pago), 📈 Hoja lista (Google Sheets, Excel o CSV) y 📣 Compartido
+  (compartir un resumen). 20 en total.
+- **Cómo se saben, sin cambiar la base de datos.** Los que dejan rastro salen de los datos (factura, comprobante,
+  conciliación, gasto compartido, deuda, recurrente, presupuesto, PIN, hoja de Sheets), solo si existen, nunca qué
+  son (`AchievementTraces`). Los que no dejan rastro (calendario, compartir, accesos directos, Excel/CSV y un recibo
+  leído sin QR) se ganan al hacerlo: `AchievementRepository.unlock` escribe en la misma tabla `achievements` y el
+  cálculo nunca los baja. El widget cuenta como un dato más: se pone fuera de la app, así que se mira al abrirla y al
+  volver a ella (`hasWidget` en `TodayWidget.kt`, `widgetPinnedProvider`).
+- **Lo hecho antes de esta versión se reconoce en silencio**, como la primera vez en D109: un logro que aún no estaba
+  guardado queda con lo que ya tenía, sin celebración ni fecha. Así no salta una lluvia de celebraciones.
+- **"Probar"** en cada logro de Descubre Hoymoni que falta, con una pista corta, abre donde se usa la función
+  (`AchievementTry`). En Sin teclear abre el gasto con el lector de facturas, que pide la cámara como siempre.
+- **La tarjeta de Inicio** (`AchievementsHomeCard`), después de los pagos por confirmar (más urgentes): el trofeo en 3D, "9 de 20",
+  la barra y el siguiente por descubrir con su pista y "Probar"; al tocarla abre Logros, que sigue en Ajustes. El trofeo
+  es la variante "solo_trofeo" del archivo de los avatares con su animación "objeto_solo" (unos 70 triángulos, sin
+  imágenes nuevas), en el mismo componente del avatar (`Avatar3d(alone: true)`). Gira dos veces al aparecer y se
+  queda quieto; al tocarlo gira otra vez: no anima todo el tiempo junto al avatar del saludo. Colores: el índigo del
+  recorrido (`OnboardingPalette.indigo`), donde el trofeo dorado resalta.
+- La política no cambia: ya dice que se guarda cuáles logros se ganaron, cuántas veces y cuándo, en el teléfono.
+
 ## Pendientes de decidir (en su fase)
 - Tarjeta débito en el panel de pago de tarjeta: hoy se puede indicar al editar el movimiento (en los recurrentes ya
   está, D104).

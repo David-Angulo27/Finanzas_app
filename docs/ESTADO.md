@@ -1,41 +1,37 @@
 # Estado del proyecto
 
 > **Leer primero al retomar el trabajo.** Actualizar al cerrar cada fase (y antes del commit de la fase).
-> Última actualización: 24-dic-2026: recorrido inicial con lo que hace la app (D110).
+> Última actualización: 24-dic-2026: logros de Descubre Hoymoni y el trofeo en Inicio (D111), y la documentación al día.
 
 ## Resumen
 
 | Dato | Valor |
 |---|---|
 | Fases terminadas | **1 a 10 de 10** (plan del documento de requisitos completo) |
-| Próximo paso | **[Retomar aquí](#retomar-aquí-21-dic-2026)**: preguntar qué falló en la prueba, si D89 quedó bien en el teléfono y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
+| Próximo paso | **[Retomar aquí](#retomar-aquí-24-dic-2026)**: preguntar qué falló en la prueba (también el error al eliminar préstamos y la pierna del avatar) y si los recurrentes automáticos se registraron solos el 1-ene-2027. Sigue el **periodo de prueba** (D75): el usuario la usa y anota lo que falle; luego se corrige y se publica. Lista en [LANZAMIENTO.md](LANZAMIENTO.md). No empezar nada nuevo sin que lo pida |
 | Esquema de base de datos | v23 (logros, D109) |
-| Pruebas | 1762, todas pasan; `flutter analyze` sin avisos |
+| Pruebas | 1781, todas pasan; `flutter analyze` sin avisos |
 | Último commit | ver `git log`; historial por fases en [HISTORIAL.md](HISTORIAL.md) |
 
-## Retomar aquí (21-dic-2026)
+## Retomar aquí (24-dic-2026)
 
-Todo está en `main`, en GitHub y en el Xiaomi (21-dic-2026): los comprobantes (D84), las fechas de los recurrentes (D85), la
-revisión de salud (ver abajo), y tres de los cuatro cambios que pidió el usuario: calendario (D86), Google Sheets (D87) y
-compartir (D88), con la política 1.6 publicada. También la corrección de los emojis en la tabla de Datos. El cambio 4, accesos
-directos a "Agregar gasto" (D89), también está en `main`, en GitHub y en el Xiaomi (21-dic-2026). En este orden:
+Todo está en `main`, en GitHub y en el Xiaomi (24-dic-2026), hasta D111: los logros de Descubre Hoymoni y el trofeo en
+Inicio. Del 21 al 24 de diciembre se hicieron D89 a D111 (accesos directos, cuentas, monedas, bancos por país, calendario,
+avances, ahorro, facturas y recibos, tarjetas débito, deudas, 4×1.000, notificaciones, avatares, logros y recorrido), cada
+uno probado en el teléfono. En este orden:
 
-1. **Preguntar qué falló** en la prueba y corregirlo primero. De D89 falta que el usuario pruebe el mosaico con el teléfono
-   bloqueado: debe pedir desbloquearlo y luego abrir el registro.
-2. **Recurrentes automáticos (D85):** el 1-ene-2027, al abrir la app, las dos reglas automáticas del usuario deben quedar
-   registradas solas con esa fecha, sin pedir confirmación. Las que se confirman a mano siguen saliendo "por confirmar". El
-   usuario ya vio en el teléfono que la próxima fecha quedó bien.
-3. **Copias en Drive** con su cuenta: a mano (19-dic-2026) y con comprobantes, subir y bajar al restaurar (20-dic-2026),
-   funcionan. La automática también corrió sola en segundo plano, junto con la de Google Sheets (21-dic-2026, en una
-   versión de prueba que adelanta la primera a 2 minutos; lo demás es igual).
-4. **Ver un SMS real** de su banco en la bandeja, importar los últimos 90 días (aún no ha dado ese permiso) y marcar un banco
-   que avise desde su app.
+1. **Preguntar qué falló** en la prueba y corregirlo primero. Ya anotados por el usuario: un error al **eliminar
+   préstamos** (sin revisar) y la **pierna del avatar**, que debe confirmar en todas las pantallas.
+2. **Validar con el uso real** (lista en [LANZAMIENTO.md](LANZAMIENTO.md)): el mosaico de D89 con el teléfono bloqueado,
+   que cada aviso real abra su lugar (D107), una factura de papel y un recibo (D102, D103), y los logros.
+3. **Recurrentes automáticos (D85):** el 1-ene-2027, al abrir la app, las reglas automáticas deben quedar registradas solas
+   con esa fecha. Las que se confirman a mano siguen saliendo "por confirmar".
+4. **Ver un SMS real** de su banco en la bandeja, importar los últimos 90 días y marcar un banco que avise desde su app.
 5. **Google Play:** la cuenta de desarrollador y las 12 personas para la prueba cerrada las consigue el usuario; conviene
    empezar ya. El cliente de Google Cloud con la firma de Google Play se crea al subir la app ([pasos](google-cloud-oauth.md)).
 
-Ya hecho: GitHub Pages (19-dic-2026), Google Cloud sin logo (19-dic-2026), cerrar sesión y volver a entrar con Google
-(20-dic-2026), comprobantes en Drive con la cuenta real (20-dic-2026) y la guía del desarrollador hasta D88, con la corrección de
-los emojis (21-dic-2026).
+Ya hecho: GitHub Pages, Google Cloud, cerrar sesión y volver a entrar con Google, las copias en Drive (a mano, automáticas y
+con comprobantes), y la guía del desarrollador y la documentación al día hasta D111 (24-dic-2026).
 
 ### Revisión de salud (20-dic-2026)
 
@@ -522,6 +518,13 @@ Tercero de los tres cambios. Después de la bienvenida, seis pantallas por tema 
 entender el dinero, más control, siempre a mano y seguro, y logros), con el avatar con el teléfono o con el trofeo
 donde tienen que ver; luego la configuración de siempre. 13 pasos. Probado en el teléfono en una copia aparte. En
 `main` e instalado el 24-dic-2026. Con esto quedan hechos los tres cambios del 24-dic-2026 (D108–D110).
+
+## Logros de Descubre Hoymoni y el trofeo en Inicio (D111)
+
+12 logros nuevos que dan a conocer lo que hace la app (todos los propuestos menos "Viajero"), 20 en total en dos grupos,
+con "Probar" en los que faltan. En Inicio, una tarjeta con el trofeo en 3D del archivo de los avatares, cuántos lleva y
+el siguiente por descubrir; Logros sigue en Ajustes. Sin cambio de base de datos ni de política. Cada logro tiene su
+prueba en la de su función. Probado en el teléfono en una copia aparte; en `main` e instalado el 24-dic-2026.
 
 ## Pendientes y limitaciones abiertas
 
