@@ -6,12 +6,14 @@ import 'package:finanzas_app/data/io/app_shortcuts.dart';
 import 'package:finanzas_app/data/repositories/drift_profile_repository.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
 import 'package:finanzas_app/data/security/security_repository.dart';
+import 'package:finanzas_app/domain/achievements/achievement.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/features/transactions/presentation/transaction_editor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/achievements.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/onboarding.dart';
@@ -116,6 +118,8 @@ void main() {
     expect(editor, findsOneWidget);
     expect(openType(tester), TransactionType.income);
     expect(shortcuts.pending, isNull);
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.oneTap), 1);
   });
 
   testWidgets('con la app abierta, "Agregar gasto" abre el registro, y uno '
@@ -170,6 +174,8 @@ void main() {
     await skipOnboarding(tester);
     await settleBackgroundTasks(tester);
     expect(editor, findsNothing);
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.oneTap), 0);
   });
 
   group('Ajustes › Accesos directos', () {

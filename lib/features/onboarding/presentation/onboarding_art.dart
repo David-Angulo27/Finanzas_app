@@ -687,20 +687,26 @@ class SpendingArt extends StatelessWidget {
   }
 }
 
-/// "Gana logros" (D110): las insignias de los ocho logros.
+/// "Gana logros" (D110): ocho insignias, cuatro de hábitos y cuatro de
+/// Descubre Hoymoni (D111). Todas no caben sin achicarlas.
 class AchievementsArt extends StatelessWidget {
   const AchievementsArt({super.key});
 
+  static final badges = [
+    for (final group in AchievementGroup.values)
+      ...Achievement.of(group).take(4),
+  ];
+
   @override
   Widget build(BuildContext context) => StepArt(
-    label: 'Las insignias de los ocho logros',
+    label: 'Insignias de logros',
     width: 216,
     child: Wrap(
       alignment: WrapAlignment.center,
       spacing: 8,
       runSpacing: 8,
       children: [
-        for (final a in Achievement.values)
+        for (final a in badges)
           Badge3d(size: 48, child: EmojiIcon(a.emoji, size: 26)),
       ],
     ),

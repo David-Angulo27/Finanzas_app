@@ -76,6 +76,21 @@ archivos que ella crea (`drive.file`), no el resto de tu Drive. Las copias de se
 Solo lo que muestra la vista previa (D88): por ejemplo, el monto, la fecha y cuántas cuotas faltan. Nunca saldos, cuentas,
 bancos, tarjetas ni SMS. El concepto y los nombres se pueden ocultar, y los comprobantes solo van si los marcas.
 
+## ¿La foto de una factura o un recibo sale del teléfono?
+
+No (D102, D103). El QR y el texto se leen en el teléfono, sin internet. Lo leído solo llena el registro: revisas y guardas tú.
+La imagen queda como comprobante y la puedes quitar. El texto leído no se guarda.
+
+## ¿El bolsillo de una tarjeta débito mueve mi dinero?
+
+No (D104). Solo aparta una parte del saldo de la cuenta para esa tarjeta, como un bolsillo de Nequi. El saldo de la cuenta, el
+total de Cuentas y los informes no cambian. Viene apagado: todo unificado hasta que eliges "Manejar aparte".
+
+## ¿Los logros cuentan cuánto gasto?
+
+No (D109, D111). Celebran hábitos y la primera vez que usas una función. Ninguno muestra importes ni premia gastar o usar
+crédito. Solo se guarda cuáles ganaste, cuántas veces y cuándo, en el teléfono.
+
 ## Si restauro una copia sin comprobantes, ¿pierdo los del teléfono?
 
 No. Se conservan los que sean de un movimiento de la copia. En otro teléfono, esos movimientos quedan sin sus archivos.

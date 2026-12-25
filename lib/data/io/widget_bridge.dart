@@ -25,6 +25,9 @@ abstract interface class WidgetBridge {
   /// De qué avatar son las imágenes guardadas; `null` si no hay.
   Future<String?> avatarKey();
 
+  /// Si hay algún widget de Hoymoni en la pantalla de inicio (D111).
+  Future<bool> hasWidget();
+
   Future<void> saveAvatar(String key, WidgetAvatar avatar);
 }
 
@@ -42,6 +45,10 @@ final class NativeWidgetBridge implements WidgetBridge {
 
   @override
   Future<String?> avatarKey() => callNative<String>(_channel, 'avatarKey');
+
+  @override
+  Future<bool> hasWidget() async =>
+      await callNative<bool>(_channel, 'hasWidget') ?? false;
 
   @override
   Future<void> saveAvatar(String key, WidgetAvatar avatar) =>

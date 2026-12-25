@@ -455,6 +455,25 @@ que el resto de la app. Cada informe es de **una moneda** (se elige si hay varia
   cuántas cuotas van y cuántas faltan. Con intereses, "Intereses que faltan: unos $X (estimado)" y "Capital que falta"; la
   tasa nunca sale.
 
+## Cuentas, deudas, facturas y logros (D90 a D111)
+
+- **Entró y salió del mes (`AccountFlowRules`, D90):** suman las partidas de la cuenta, así que saldo al empezar + entró −
+  salió = saldo al terminar. "De eso, ingresos y gastos" usa las reglas de Informes. No se convierte otra moneda.
+- **Tasas de referencia (D93):** se leen como texto y se guardan como enteros, sin `double`. Solo proponen el valor del
+  campo; el movimiento guarda la tasa usada (D67). El orden de las monedas de una pareja es fijo.
+- **Préstamos en Inicio (D99):** un total por moneda (`LoanRules.pendingByCurrency`); monedas distintas nunca se suman.
+  Solo muestra: no crea otra cuenta ni otro saldo.
+- **Aporte a ahorros (D101):** es una transferencia que nunca se registra sola; lo pendiente sale de `next_date`, que impide
+  registrar dos veces. El historial guarda cada fecha confirmada u omitida.
+- **Facturas y recibos (D102, D103):** lo leído solo llena el registro, la persona guarda. Un CUFE ya registrado en un gasto
+  vigente se avisa antes. Sin "total" el recibo no adivina el valor. Un retiro en cajero es una transferencia a efectivo.
+- **Bolsillo de la tarjeta débito (`CardPocketRules`, D104):** no es un movimiento; disponible + bolsillos = saldo,
+  siempre. Un pago con la tarjeta sale de su bolsillo y, si no alcanza, de lo disponible.
+- **Desglose de la deuda (`DebtOverviewRules`, `DebtHistoryRules`, D105):** suma lo mismo que el total de Inicio, con las
+  mismas reglas de `BalanceCalculator`. Los pagos de la historia suman lo pagado.
+- **Logros (`AchievementRules`, D109, D111):** se calculan con los datos; solo se guarda cuáles, cuántas veces y cuándo.
+  Nunca bajan. Ninguno premia gastar ni usar crédito, y ninguno muestra importes.
+
 ## Copias de seguridad y seguridad (Fase 9)
 
 Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security/`); decisiones D45 y D46.
@@ -554,3 +573,14 @@ Reglas en `BackupRules` y `PinRules` (`lib/domain/backup/`, `lib/domain/security
 | Evento del calendario: título, fecha, repetición, fin de mes, monto solo si se pide (D86) | `test/domain/calendar_event_rules_test.dart` |
 | Resumen de Google Sheets: tipos que cuentan, una moneda por mes, cuándo toca, solo `drive.file` (D87) | `test/domain/sheets_export_rules_test.dart` |
 | Compartir: solo campos permitidos, cuotas que van y faltan, intereses estimados sin tasa (D88) | `test/domain/share_summary_test.dart` |
+| Entró y salió de una cuenta cuadran con su saldo (D90) | `test/domain/account_flow_rules_test.dart` |
+| Tasas de referencia: validación, banco central primero, sin `double` (D93) | `test/domain/reference_rates_test.dart` |
+| Llave Bre-B: tipos, validación y vista a medias (D96) | `test/domain/payment_key_test.dart` |
+| Calendario de préstamos y tarjetas (D98) | `test/domain/calendar_payments_test.dart` |
+| Avances: cuotas de capital fijo, comisión, simulación (D100) | `test/domain/cash_advance_test.dart` |
+| Aporte a ahorros: nunca automático, historial, quincenal (D101) | `test/domain/savings_contribution_test.dart` |
+| QR de la DIAN y recibos sin QR (D102, D103) | `test/domain/dian_invoice_test.dart`, `test/domain/receipt_reader_test.dart` |
+| Recurrentes por cuenta y tarjeta; bolsillo de la tarjeta (D104) | `test/domain/recurring_totals_rules_test.dart`, `test/domain/accounts/card_pocket_test.dart` |
+| Desglose e historia de una deuda (D105) | `test/domain/debt_history_test.dart` |
+| Cuatro por mil: sugerido, corregido, en partidas e informes (D106) | `test/domain/gmf_test.dart` |
+| Logros: los 20, en silencio la primera vez, nunca bajan (D109, D111) | `test/domain/achievement_rules_test.dart` |

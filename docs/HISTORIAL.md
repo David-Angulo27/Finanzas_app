@@ -485,6 +485,64 @@ A pedido del usuario, primero solo el diagnóstico: compila sin avisos, todas la
 - La columna Categoría mostraba "—" en transferencias, pagos de tarjeta y de deuda, préstamos y cuotas de préstamo. Ahora
   muestra el mismo dibujo que Movimientos y el nombre del tipo, decididos en un solo lugar.
 
+### Accesos directos (D89)
+- "Agregar gasto" y "Agregar ingreso" al mantener presionado el ícono, y un mosaico "Agregar gasto" en los ajustes rápidos.
+  Abren el registro después del PIN y nunca traen datos.
+
+### Pantalla de cada cuenta (D90)
+- Saldo, "Entró" y "Salió" del mes (cuadran con el saldo), sus tarjetas débito y sus movimientos por mes.
+
+### Presupuestos con el aspecto de Informes (D91)
+- Las barras y las tarjetas de Informes en Inicio y en Presupuestos, igual de livianas al deslizar.
+
+### Sugerencias y versión (D92)
+- "Envíanos tus sugerencias" abre un Google Forms sin nombre ni correo. "Versión 1.0.0" al final de Ajustes. Política 1.7.
+
+### Monedas, bandera y recorrido de siete pantallas (D93, D94, D95)
+- 28 monedas con bandera y tasas de referencia de Frankfurter (la TRM en Colombia), una vez al día. Base v15, política 1.8.
+- La bandera y el código de la moneda principal en Inicio; al tocarlos se cambia.
+- Recorrido inicial de siete pasos con la configuración, y "Termina de configurar" en Inicio.
+
+### Bancos según el país y llave Bre-B (D96)
+- 35 países y unos 290 bancos y billeteras, sin quitar "Otra entidad". La llave Bre-B, opcional y vista a medias. Base v16,
+  política 1.9.
+
+### El avatar presenta los movimientos detectados (D97)
+- Saluda en Inicio y explica en una frase qué son los movimientos detectados, como máximo tres veces. Base v17.
+
+### Pagos al calendario y préstamos en Inicio (D98, D99)
+- "Agregar al calendario" al crear un recurrente y en préstamos y tarjetas. Política 1.10.
+- Préstamos siempre a la vista en Inicio, con el total por moneda y "Cuota vencida".
+
+### Avances y aporte a ahorros (D100, D101)
+- Avances de tarjeta con sus cuotas, la comisión y una simulación antes de guardar. Base v18, política 1.11.
+- Aporte fijo a ahorros, siempre confirmado a mano, con historial y "Quincenal". Base v19, política 1.12.
+
+### Facturas y recibos (D102, D103)
+- El QR de la factura electrónica de la DIAN llena el gasto; la factura queda con él. Base v20, política 1.13.
+- Tiquetes y pantallazos de Nequi, Daviplata y bancos se leen en el teléfono, sin internet. Política 1.14.
+- Arreglos tras probarlo: un error técnico ya no se muestra completo, los retiros en cajero van como transferencia a
+  efectivo y la detección automática ya no toma "Transferencia recibida" como gasto.
+
+### Recurrentes con tarjeta débito y desglose de la deuda (D104, D105)
+- "Se cobra en" una tarjeta débito, el bolsillo de la tarjeta (apagado por defecto) y los pagos de cada cuenta. Base v21.
+- Al tocar "Deuda" en Inicio, de dónde sale cada deuda; y la pantalla de cada deuda con una persona.
+
+### Cuatro por mil (D106)
+- Opcional, apagado por defecto y solo en pesos, en gastos, ingresos y transferencias. Base v22, política 1.15.
+
+### Cada notificación abre lo suyo (D107)
+- El aviso de la hoja de Google Sheets abría Presupuestos; ahora cada aviso abre donde está lo que hay que revisar.
+
+### Avatares, logros y recorrido (D108, D109, D110)
+- Un solo archivo para los cuatro avatares, con esqueleto y animaciones, sin imágenes del modelo anterior.
+- 8 logros de hábitos, celebrados por el avatar con el trofeo. Base v23, política 1.16.
+- Seis pantallas de lo que hace la app en el recorrido, con el avatar con el teléfono o el trofeo.
+
+### Descubre Hoymoni (D111)
+- 12 logros que se ganan al usar una función por primera vez, con "Probar"; 20 en total.
+- La tarjeta del trofeo en 3D en Inicio, con el siguiente logro por descubrir. Sin cambios en la base ni en la política.
+
 ## Pendientes conocidos
 Lista viva en [ESTADO.md](ESTADO.md#pendientes-y-limitaciones-abiertas). Lo principal:
 - restaurar una copia en el teléfono, como parte de la prueba;

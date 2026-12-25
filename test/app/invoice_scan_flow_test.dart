@@ -17,6 +17,7 @@ import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_invoice_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
+import 'package:finanzas_app/domain/achievements/achievement.dart';
 import 'package:finanzas_app/domain/attachments/attachment.dart';
 import 'package:finanzas_app/domain/capture/merchant_catalog.dart';
 import 'package:finanzas_app/domain/errors.dart';
@@ -30,6 +31,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../helpers/achievements.dart';
 import '../helpers/attachment_fakes.dart';
 import '../helpers/emoji_finder.dart';
 import '../helpers/fake_notifications.dart';
@@ -271,6 +273,9 @@ void main() {
     expect(rule.merchantKey, InvoiceRules.ruleKey('900123456'));
     expect(rule.name, 'Supermercado Barrio');
     expect(rule.categoryId, move.categoryId);
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.scanned), 1);
+    expect(await earnedCount(tester, db, Achievement.withReceipt), 1);
   });
 
   testWidgets('una factura ya registrada avisa, y el comercio recordado llena '
@@ -429,6 +434,8 @@ void main() {
       expect(rule.merchantKey, InvoiceRules.ruleKey('900123456'));
       expect(rule.name, 'Supermercado El Barrio');
       expect(rule.categoryId, move.categoryId);
+      // Logro de Descubre Hoymoni (D111).
+      expect(await earnedCount(tester, db, Achievement.scanned), 1);
     });
 
     testWidgets('un pantallazo de "Recibiste" abre un ingreso', (tester) async {

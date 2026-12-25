@@ -4,11 +4,13 @@ import 'package:finanzas_app/core/clock.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/security/secure_store.dart';
 import 'package:finanzas_app/data/security/security_repository.dart';
+import 'package:finanzas_app/domain/achievements/achievement.dart';
 import 'package:finanzas_app/features/security/presentation/brand_intro.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/achievements.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/onboarding.dart';
@@ -193,6 +195,8 @@ void main() {
     expect(lockScreen, findsNothing);
     // Sigue en la misma pantalla: nada se perdió.
     expect(find.text('Bloquear con PIN'), findsOneWidget);
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.locked), 1);
   });
 
   testWidgets('al abrir pide el PIN; tras 5 fallos hay que esperar', (

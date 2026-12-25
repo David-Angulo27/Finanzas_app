@@ -8,6 +8,7 @@ import 'package:finanzas_app/core/local_date.dart';
 import 'package:finanzas_app/core/money/money.dart';
 import 'package:finanzas_app/data/database/app_database.dart';
 import 'package:finanzas_app/data/io/widget_bridge.dart';
+import 'package:finanzas_app/domain/achievements/achievement.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:finanzas_app/features/today_widget/today_widget_content.dart';
 import 'package:finanzas_app/features/today_widget/today_widget_sync.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/achievements.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/onboarding.dart';
@@ -34,6 +36,12 @@ final class FakeWidgetBridge implements WidgetBridge {
 
   @override
   Future<String?> avatarKey() async => key;
+
+  /// Si hay un widget puesto en la pantalla de inicio.
+  bool pinned = false;
+
+  @override
+  Future<bool> hasWidget() async => pinned;
 
   @override
   Future<void> saveAvatar(String key, WidgetAvatar avatar) async {
@@ -219,6 +227,28 @@ void main() {
       await settleBackgroundTasks(tester);
       await settleAvatar(tester);
       expect(bridge.today, isNull);
+    });
+
+    testWidgets('con un widget puesto se gana "A un toque" (D111)', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      expect(await earnedCount(tester, db, Achievement.oneTap), 0);
+      // Lo pone fuera de la app y vuelve: se mira al volver al frente.
+      bridge.pinned = true;
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(await earnedCount(tester, db, Achievement.oneTap), 1);
+      expect(find.text('¡Ganaste un logro! 📱 A un toque'), findsOneWidget);
+    });
+
+    testWidgets('si ya estaba puesto antes de esta versión, se reconoce sin '
+        'celebrar', (tester) async {
+      bridge.pinned = true;
+      await pumpHome(tester);
+      expect(await earnedCount(tester, db, Achievement.oneTap), 1);
+      expect(find.byKey(const Key('home-achievement-bubble')), findsNothing);
     });
 
     testWidgets('dibuja el avatar, y otra vez si cambia', (tester) async {

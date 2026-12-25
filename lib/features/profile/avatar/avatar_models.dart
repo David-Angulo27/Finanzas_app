@@ -21,9 +21,16 @@ abstract final class AvatarModels {
     AvatarStyle.femaleCurly => 'avatar_4_chica_crespa',
   };
 
-  /// La variante del archivo para [style] con [item]; −1 si no está.
-  static int variant(AvatarRig rig, AvatarStyle style, AvatarItem item) =>
-      rig.variants.indexOf('${name(style)}${item.suffix}');
+  /// La variante del archivo para [style] con [item]; −1 si no está. Con
+  /// [alone], el objeto sin el avatar ("solo_trofeo", D111).
+  static int variant(
+    AvatarRig rig,
+    AvatarStyle style,
+    AvatarItem item, {
+    bool alone = false,
+  }) => rig.variants.indexOf(
+    alone ? 'solo${item.suffix}' : '${name(style)}${item.suffix}',
+  );
 
   /// El archivo, si ya está listo.
   static AvatarRig? peek() => _ready;

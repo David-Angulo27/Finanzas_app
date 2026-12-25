@@ -7,11 +7,13 @@ import '../../../app/di.dart';
 import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../core/local_date.dart';
+import '../../../domain/achievements/achievement.dart';
 import '../../../domain/cards/card.dart';
 import '../../../domain/loans/loan.dart';
 import '../../../domain/recurring/calendar_event.dart';
 import '../../../domain/recurring/recurring.dart';
 import '../../../shared/widgets/sheet_form.dart';
+import '../../achievements/achievement_providers.dart';
 
 /// "Agregar al calendario" de un pago recurrente (D86): muestra el evento y
 /// abre la app de calendario del teléfono con él ya lleno.
@@ -131,6 +133,7 @@ class _CalendarEventSheetState extends ConsumerState<_CalendarEventSheet> {
     final opened = await ref.read(calendarBridgeProvider).addEvent(_event);
     if (!mounted) return;
     if (opened) {
+      ref.read(unlockAchievementProvider)(Achievement.inCalendar);
       Navigator.of(context).pop();
       return;
     }

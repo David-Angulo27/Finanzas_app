@@ -127,7 +127,9 @@ void main() {
     // 100.000 − 50.000 − 300.
     expect(find.text(r'$49.700'), findsWidgets);
     expect(await storedGmf(), 30000);
-    await showOnHome(tester, find.textContaining(Gmf.label));
-    expect(find.textContaining('Con \$300 de ${Gmf.label}'), findsOneWidget);
+    // El movimiento, con su 4×1.000, en los recientes de Inicio.
+    final row = find.textContaining('Con \$300 de ${Gmf.label}');
+    await showOnHome(tester, row);
+    expect(row, findsOneWidget);
   });
 }

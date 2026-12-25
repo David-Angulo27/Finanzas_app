@@ -9,14 +9,15 @@ import 'package:finanzas_app/data/repositories/drift_category_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_debt_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
+import 'package:finanzas_app/domain/achievements/achievement.dart';
 import 'package:finanzas_app/domain/debts/debt.dart';
 import 'package:finanzas_app/domain/ledger/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/achievements.dart';
 import '../helpers/emoji_finder.dart';
-
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
 import '../helpers/home_scroll.dart';
@@ -153,6 +154,8 @@ void main() {
           .firstWhere((t) => t.type == TransactionType.adjustment),
     );
     expect(adjustment.description, 'Cuota de manejo de la cuenta');
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.reconciled), 1);
   });
 
   testWidgets('deuda: le presto a Juan y me paga una parte', (tester) async {
@@ -199,6 +202,8 @@ void main() {
     expect(debt.pending, cop(70000));
     expect(debt.paid, cop(30000));
     expect(debt.direction, DebtDirection.owedToMe);
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.withFriends), 1);
   });
 
   testWidgets('una deuda atrasada dice "venció"; una a tiempo, "vence"', (
@@ -282,5 +287,7 @@ void main() {
     );
     // El orden entre dos personas creadas en el mismo instante no está definido.
     expect(pending, unorderedEquals([cop(66667), cop(66666)]));
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.withFriends), 1);
   });
 }

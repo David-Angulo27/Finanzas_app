@@ -20,7 +20,10 @@ enum AvatarFraming {
 
   /// Asomado desde abajo, con sitio para el brazo levantado (widget
   /// cuadrado).
-  peek(3.4, 4.2, 3.15);
+  peek(3.4, 4.2, 3.15),
+
+  /// El trofeo solo, flotando y girando en "objeto_solo" (Inicio, D111).
+  item(1.9, 0.9, 1.3);
 
   const AvatarFraming(this.center, this.width, this.height);
 
@@ -177,6 +180,7 @@ class Avatar3d extends StatefulWidget {
     this.framing = AvatarFraming.bust,
     this.pose = const AvatarPose(),
     this.item = AvatarItem.none,
+    this.alone = false,
     super.key,
   });
 
@@ -184,6 +188,9 @@ class Avatar3d extends StatefulWidget {
   final AvatarFraming framing;
   final AvatarPose pose;
   final AvatarItem item;
+
+  /// Solo [item], sin el avatar (el trofeo de Inicio, D111).
+  final bool alone;
 
   @override
   State<Avatar3d> createState() => _Avatar3dState();
@@ -214,6 +221,7 @@ class _Avatar3dState extends State<Avatar3d> {
               widget.framing,
               widget.pose,
               item: widget.item,
+              alone: widget.alone,
             ),
     );
   }
@@ -235,6 +243,7 @@ class AvatarPainter extends CustomPainter {
     this.framing,
     this.pose, {
     this.item = AvatarItem.none,
+    this.alone = false,
     this.pitch = defaultPitch,
   });
 
@@ -245,6 +254,7 @@ class AvatarPainter extends CustomPainter {
   final AvatarFraming framing;
   final AvatarPose pose;
   final AvatarItem item;
+  final bool alone;
 
   /// Desde qué tan arriba se mira, en radianes.
   final double pitch;
@@ -262,6 +272,7 @@ class AvatarPainter extends CustomPainter {
       old.framing != framing ||
       old.pose != pose ||
       old.item != item ||
+      old.alone != alone ||
       old.pitch != pitch;
 }
 
@@ -308,6 +319,7 @@ final class _Render {
       rig,
       painter.config.style,
       painter.item,
+      alone: painter.alone,
     );
     if (scale <= 0 || variant < 0) {
       return (

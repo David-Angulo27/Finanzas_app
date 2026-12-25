@@ -15,6 +15,7 @@ import 'package:finanzas_app/data/repositories/drift_debt_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_ledger_repository.dart';
 import 'package:finanzas_app/data/repositories/drift_loan_repository.dart';
 import 'package:finanzas_app/domain/accounts/account.dart';
+import 'package:finanzas_app/domain/achievements/achievement.dart';
 import 'package:finanzas_app/domain/cards/card.dart';
 import 'package:finanzas_app/domain/cards/installment_terms.dart';
 import 'package:finanzas_app/domain/debts/debt.dart';
@@ -25,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../helpers/achievements.dart';
 import '../helpers/attachment_fakes.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_security.dart';
@@ -305,6 +307,8 @@ void main() {
     await tester.pumpAndSettle();
     await send(tester);
     expect(sharer.summaries.last.files, ['factura.jpg']);
+    // Logro de Descubre Hoymoni (D111).
+    expect(await earnedCount(tester, db, Achievement.shared), 1);
   });
 
   testWidgets('como imagen se envía la tarjeta, sin texto', (tester) async {

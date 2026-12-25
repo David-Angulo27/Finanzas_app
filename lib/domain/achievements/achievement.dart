@@ -7,9 +7,21 @@ import '../ledger/transaction.dart';
 import '../loans/loan.dart';
 import '../reports/reports.dart';
 
-/// Los logros (D109). Son pocos a propósito: celebran hábitos que ayudan, sin
-/// rachas diarias, sin contar movimientos y sin premiar el uso del crédito.
-/// Nunca muestran importes. Se guardan por [name]: reordenar no cambia nada.
+/// Los dos grupos de logros: hábitos que cuidan el dinero (D109) y funciones
+/// de la app por descubrir (D111).
+enum AchievementGroup {
+  habits('Hábitos'),
+  discover('Descubre Hoymoni');
+
+  const AchievementGroup(this.title);
+
+  final String title;
+}
+
+/// Los logros (D109, D111). Celebran hábitos que ayudan y dan a conocer lo que
+/// hace la app, sin rachas diarias, sin contar movimientos y sin premiar el uso
+/// del crédito. Nunca muestran importes. Se guardan por [name]: reordenar no
+/// cambia nada.
 enum Achievement {
   firstStep('🌱', 'Primer paso', 'Registraste tu primer movimiento.'),
   dataSafe('🛡️', 'Datos a salvo', 'Hiciste tu primera copia de seguridad.'),
@@ -42,6 +54,80 @@ enum Achievement {
     'Deuda saldada',
     'Pagaste del todo una deuda, un préstamo o una compra a cuotas.',
     repeats: true,
+  ),
+
+  // Descubre Hoymoni (D111): se gana la primera vez que se usa la función.
+  scanned(
+    '📸',
+    'Sin teclear',
+    'Registraste una compra con el QR de una factura o la foto de un recibo.',
+    group: AchievementGroup.discover,
+  ),
+  captured(
+    '📩',
+    'Te avisé',
+    'Confirmaste un movimiento que llegó por SMS.',
+    group: AchievementGroup.discover,
+  ),
+  autopilot(
+    '🔁',
+    'Piloto automático',
+    'Creaste tu primer pago que se repite.',
+    group: AchievementGroup.discover,
+  ),
+  withPlan(
+    '📝',
+    'Con un plan',
+    'Creaste tu primer presupuesto.',
+    group: AchievementGroup.discover,
+  ),
+  reconciled(
+    '🏛️',
+    'Cuentas claras',
+    'Conciliaste una cuenta con el saldo de tu banco.',
+    group: AchievementGroup.discover,
+  ),
+  withFriends(
+    '🤝',
+    'Entre amigos',
+    'Registraste una deuda o un gasto compartido con una persona.',
+    group: AchievementGroup.discover,
+  ),
+  withReceipt(
+    '📎',
+    'Con soporte',
+    'Adjuntaste tu primer comprobante a un movimiento.',
+    group: AchievementGroup.discover,
+  ),
+  locked(
+    '🔒',
+    'Bajo llave',
+    'Activaste el PIN para abrir la app.',
+    group: AchievementGroup.discover,
+  ),
+  oneTap(
+    '📱',
+    'A un toque',
+    'Pusiste el widget o abriste la app con un acceso directo.',
+    group: AchievementGroup.discover,
+  ),
+  inCalendar(
+    '📆',
+    'En tu calendario',
+    'Agregaste un pago a tu calendario.',
+    group: AchievementGroup.discover,
+  ),
+  sheetReady(
+    '📈',
+    'Hoja lista',
+    'Exportaste tus movimientos a Google Sheets, Excel o CSV.',
+    group: AchievementGroup.discover,
+  ),
+  shared(
+    '📣',
+    'Compartido',
+    'Compartiste un resumen con alguien.',
+    group: AchievementGroup.discover,
   );
 
   const Achievement(
@@ -49,6 +135,7 @@ enum Achievement {
     this.title,
     this.description, {
     this.repeats = false,
+    this.group = AchievementGroup.habits,
   });
 
   final String emoji;
@@ -58,12 +145,47 @@ enum Achievement {
   /// Se puede ganar más de una vez (lleva ×2, ×3…).
   final bool repeats;
 
+  final AchievementGroup group;
+
+  /// Los de [group], en el orden de la lista.
+  static List<Achievement> of(AchievementGroup group) => [
+    for (final a in values)
+      if (a.group == group) a,
+  ];
+
+  /// Los que solo se saben al hacerlo, porque no dejan nada guardado: se
+  /// ganan con [AchievementRepository.unlock]. Sin teclear, Hoja lista y A un
+  /// toque también se ganan así con un recibo, con Excel o CSV y con un acceso
+  /// directo.
+  static const byAction = {inCalendar, shared};
+
   static Achievement? byName(String name) {
     for (final a in values) {
       if (a.name == name) return a;
     }
     return null;
   }
+}
+
+/// Si hay algo guardado de las funciones que dan logros de Descubre Hoymoni
+/// (D111). Solo si existe, nunca qué es.
+final class AchievementTraces {
+  const AchievementTraces({
+    this.invoice = false,
+    this.attachment = false,
+    this.reconciliation = false,
+    this.sharedExpense = false,
+  });
+
+  static const none = AchievementTraces();
+
+  /// Un gasto con el QR de una factura electrónica (D102).
+  final bool invoice;
+
+  /// Un comprobante adjunto a un movimiento (D84).
+  final bool attachment;
+  final bool reconciliation;
+  final bool sharedExpense;
 }
 
 /// Lo que hace falta para saber qué logros se ganaron. Todo sale de los datos
@@ -81,6 +203,11 @@ final class AchievementFacts {
     required this.debts,
     required this.loans,
     required this.installmentPlans,
+    this.hasRecurringRule = false,
+    this.pinEnabled = false,
+    this.sheetsExported = false,
+    this.traces = AchievementTraces.none,
+    this.widgetPinned = false,
   });
 
   final LocalDate today;
@@ -100,6 +227,17 @@ final class AchievementFacts {
   final List<Debt> debts;
   final List<Loan> loans;
   final List<InstallmentPlanView> installmentPlans;
+
+  /// Creó al menos un pago que se repite.
+  final bool hasRecurringRule;
+  final bool pinEnabled;
+
+  /// Exportó a Google Sheets al menos una vez (D87).
+  final bool sheetsExported;
+  final AchievementTraces traces;
+
+  /// Hay un widget de Hoymoni en la pantalla de inicio (D71, D82).
+  final bool widgetPinned;
 }
 
 /// Lo guardado de un logro: cuántas veces se ganó y cuántas ya se celebraron.
@@ -144,6 +282,19 @@ abstract final class AchievementRules {
         ? 1
         : 0,
     Achievement.debtCleared: _cleared(f),
+    Achievement.scanned: f.traces.invoice ? 1 : 0,
+    Achievement.captured: f.handledDetected ? 1 : 0,
+    Achievement.autopilot: f.hasRecurringRule ? 1 : 0,
+    Achievement.withPlan: f.budgets.isNotEmpty ? 1 : 0,
+    Achievement.reconciled: f.traces.reconciliation ? 1 : 0,
+    Achievement.withFriends: f.debts.isNotEmpty || f.traces.sharedExpense
+        ? 1
+        : 0,
+    Achievement.withReceipt: f.traces.attachment ? 1 : 0,
+    Achievement.locked: f.pinEnabled ? 1 : 0,
+    Achievement.sheetReady: f.sheetsExported ? 1 : 0,
+    Achievement.oneTap: f.widgetPinned ? 1 : 0,
+    for (final a in Achievement.byAction) a: 0,
   };
 
   /// Un ajuste corrige un saldo: no es un movimiento registrado.
@@ -226,16 +377,17 @@ abstract final class AchievementRules {
           .where((p) => p.isCompleted && p.installments.any((i) => i.isPaid))
           .length;
 
-  /// Lo que hay que guardar: [computed] sobre lo [stored]. La primera vez
-  /// (nada guardado), lo que ya tenía queda ganado sin celebración ni fecha.
-  /// Después, cada logro solo sube; al subir lleva la fecha de [now].
+  /// Lo que hay que guardar: [computed] sobre lo [stored]. Un logro que aún
+  /// no estaba guardado (la primera vez, o uno que llegó con una versión
+  /// nueva, D111) queda con lo que ya tenía, sin celebración ni fecha: así no
+  /// salta una lluvia de celebraciones. Después, cada logro solo sube; al
+  /// subir lleva la fecha de [now].
   static List<AchievementRecord> update(
     List<AchievementRecord> stored,
     Map<Achievement, int> computed,
     DateTime now,
   ) {
     final byKey = {for (final r in stored) r.achievement: r};
-    final first = stored.isEmpty;
     return [
       for (final a in Achievement.values)
         if (byKey[a] case final old?)
@@ -252,8 +404,7 @@ abstract final class AchievementRules {
           AchievementRecord(
             achievement: a,
             count: _capped(a, computed[a] ?? 0),
-            celebrated: first ? _capped(a, computed[a] ?? 0) : 0,
-            earnedAt: first || (computed[a] ?? 0) == 0 ? null : now,
+            celebrated: _capped(a, computed[a] ?? 0),
           ),
     ];
   }
@@ -274,6 +425,13 @@ abstract interface class AchievementRepository {
 
   /// Guarda lo ganado con los datos de hoy ([AchievementRules.update]).
   Future<void> record(Map<Achievement, int> computed, DateTime now);
+
+  /// Gana [achievement] al hacer la acción (D111), si aún no lo tenía: queda
+  /// esperando su celebración, con la fecha de [now].
+  Future<void> unlock(Achievement achievement, DateTime now);
+
+  /// Lo guardado de las funciones de Descubre Hoymoni, al día.
+  Stream<AchievementTraces> watchTraces();
 
   /// Ya se celebró todo lo ganado hasta ahora.
   Future<void> markCelebrated();

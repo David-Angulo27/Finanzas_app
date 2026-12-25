@@ -9,6 +9,7 @@ import '../../../app/theme/soft_transitions.dart';
 import '../../../core/date_labels.dart';
 import '../../../data/io/table_file.dart';
 import '../../../data/io/transaction_export.dart';
+import '../../../domain/achievements/achievement.dart';
 import '../../../domain/errors.dart';
 import '../../../domain/ledger/transaction.dart';
 import '../../../domain/ledger/transaction_filter.dart';
@@ -21,6 +22,7 @@ import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/money_text.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
+import '../../achievements/achievement_providers.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 import '../../transactions/presentation/transaction_editor.dart';
 import '../../transactions/presentation/transaction_filter_bar.dart';
@@ -258,6 +260,7 @@ class _DataGridPageState extends ConsumerState<DataGridPage> {
             TransactionExport.encode(rows, format),
             mimeType: format.mimeType,
           );
+      ref.read(unlockAchievementProvider)(Achievement.sheetReady);
     } on Object catch (e) {
       if (mounted) showErrorSnack(context, e);
     }

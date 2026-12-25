@@ -1,6 +1,6 @@
 # Play Console: textos listos para copiar
 
-Respuestas para los formularios de Google Play, según lo que hace el código al **21-dic-2026** (hasta D88). Si la app
+Respuestas para los formularios de Google Play, según lo que hace el código al **24-dic-2026** (hasta D111). Si la app
 cambia, hay que revisarlas. El orden de los pasos está en [guia-play-console.md](guia-play-console.md).
 
 Google decide si aprueba el permiso de SMS: estos textos lo explican, no lo garantizan. Los nombres del formulario pueden
@@ -113,8 +113,9 @@ Google llama "recopilar" a enviar datos **fuera del teléfono**. Lo que se proce
    revisión no está de acuerdo, marcar "Otra información financiera", "Fotos" y "Archivos y documentos": recopilados,
    opcionales, no compartidos, finalidad "Funcionalidad de la app". Desde D84 cada comprobante va en su propio archivo,
    también cifrado; Google solo ve cuántos hay, cuánto pesan y cuándo se subieron. La política 1.3 lo dice.
-   **Permisos de fotos y videos:** no aplica. La app usa el selector de fotos de Android y no pide `READ_MEDIA_IMAGES`,
-   `CAMERA` ni acceso a los archivos.
+   **Permisos de fotos y videos:** no aplica. La app usa el selector de fotos de Android y no pide `READ_MEDIA_IMAGES` ni
+   acceso a los archivos. Desde D102 sí declara `CAMERA`, que no es un permiso de fotos: lo pide al abrir el escáner de
+   facturas o "Tomar foto", con su explicación, y lo que ve la cámara se procesa en el teléfono y no se graba.
 2. **La dirección IP que ve GitHub** al descargar los formatos de los bancos. No va con ningún dato de la persona, no se
    usa para ubicarla y nosotros no la recibimos. **Recomendación: no declararla como ubicación**; la política sí lo dice.
 3. **Firebase Authentication.** Según su página oficial, recoge siempre la IP, el agente de usuario y el identificador de la
@@ -142,6 +143,17 @@ Google llama "recopilar" a enviar datos **fuera del teléfono**. Lo que se proce
 8. **Compartir** (D88). La persona elige qué compartir y con qué app, ve antes una vista previa y la envía con la hoja de
    compartir del sistema. Nosotros no recibimos nada. Google excluye de "compartir" lo que la persona envía porque lo
    pide, a quien elige. **No se declara.** La política 1.6 lo dice.
+9. **Sugerencias con Google Forms** (D92). La app solo abre el enlace del formulario en el navegador, sin datos de la
+   persona; lo que ella escriba lo recibe Google Forms, en la cuenta del responsable. El formulario no pide nombre ni
+   correo. **No se declara** como recopilado por la app (lo envía la persona, fuera de la app). La política 1.7 lo dice.
+10. **Tasas de referencia de Frankfurter** (D93). Una petición igual para todas las personas (las monedas del catálogo),
+    sin datos de la persona ni identificadores. Frankfurter ve la IP, como GitHub en la nota 2. **No se declara.** Se apaga
+    en Ajustes › Tasas guardadas. La política 1.8 lo dice.
+11. **Escanear facturas y leer recibos** (D102, D103). El QR y el texto se leen en el teléfono con ML Kit, sin internet; la
+    imagen no se envía. El lector de texto es el de Google Play (`play-services-mlkit-text-recognition`), al que aplica la
+    nota 4. El CUFE, el NIT y el número de la factura se guardan en el teléfono. **No se declara.** Políticas 1.13 y 1.14.
+12. **Llave Bre-B, avances, ahorro, 4×1.000 y logros** (D96 a D111). Se guardan en el teléfono y en la copia cifrada; no
+    salen de otra forma. **No se declaran.** La llave Bre-B no sale en lo que se comparte (D88).
 
 ## 4. Ficha de la tienda
 

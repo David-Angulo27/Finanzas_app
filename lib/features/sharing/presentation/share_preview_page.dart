@@ -8,12 +8,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/di.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/share_card_palette.dart';
+import '../../../domain/achievements/achievement.dart';
 import '../../../domain/attachments/attachment.dart';
 import '../../../domain/sharing/share_summary.dart';
 import '../../../shared/widgets/dialogs.dart';
 import '../../../shared/widgets/glass_app_bar.dart';
 import '../../../shared/widgets/page_insets.dart';
 import '../../../shared/widgets/page_list_view.dart';
+import '../../achievements/achievement_providers.dart';
 
 /// Vista previa de lo que se va a compartir (D88). Lo que se ve aquí es
 /// exactamente lo que se envía. [transactionId]: sus comprobantes se pueden
@@ -74,6 +76,7 @@ class _SharePreviewState extends ConsumerState<SharePreviewPage> {
             attachments: chosen,
           );
       }
+      ref.read(unlockAchievementProvider)(Achievement.shared);
     } on Object catch (e) {
       if (mounted) showErrorSnack(context, e);
     } finally {

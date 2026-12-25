@@ -46,6 +46,9 @@ final class _PhoneWidget implements WidgetBridge {
   Future<String?> avatarKey() async => null;
 
   @override
+  Future<bool> hasWidget() async => false;
+
+  @override
   Future<void> saveAvatar(String key, WidgetAvatar avatar) async {}
 }
 
